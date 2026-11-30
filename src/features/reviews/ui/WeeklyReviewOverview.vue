@@ -34,6 +34,10 @@ const highlights = computed(() => props.review.highlights.filter((item) => item.
       <strong>Что мешало</strong>
       <p>{{ review.obstacle }}</p>
     </div>
+    <div v-if="review.impression.trim()" class="weekly-review-overview__group">
+      <strong>Впечатление от недели</strong>
+      <p>{{ review.impression }}</p>
+    </div>
     <div v-if="review.nextLever" class="weekly-review-overview__group">
       <strong>{{ weeklyDecisionText(review) ? 'Ваше решение' : 'После обзора' }}</strong>
       <p>{{ review.nextLever }}</p>

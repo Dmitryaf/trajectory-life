@@ -28,11 +28,6 @@
 .review-plan-field {
   min-height: 88px;
 }
-.period-records--featured {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 16px;
-}
 .note-list,
 .factor-note-list,
 .special-day-list {

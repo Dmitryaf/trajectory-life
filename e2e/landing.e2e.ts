@@ -12,7 +12,9 @@ test('keeps the public landing independent from authentication and product stora
   await expect(page.getByRole('heading', { level: 1, name: 'Из чего складываются ваши дни' })).toBeVisible();
   await expect(page.locator('.app-shell')).toHaveCount(0);
   await expect(page.locator('a[href="/access?mode=sign-in"]')).toHaveCount(2);
-  await expect(page.getByRole('link', { name: 'Посмотреть примеры' })).toHaveAttribute('href', '#product');
+  await page.getByRole('link', { name: 'Посмотреть примеры' }).click();
+  await expect(page).toHaveURL(/#example$/);
+  await expect(page.getByRole('heading', { name: 'От записи дня к картине месяца' })).toBeInViewport();
   await page.getByRole('link', { name: 'Все возможности', exact: false }).click();
   await expect(page.locator('#features')).toBeInViewport();
   for (const name of ['Записи дня', 'Неделя и месяц', 'Динамика', 'Цель и личный эксперимент', 'Журнал', 'Копии и внешний анализ']) {
@@ -112,6 +114,11 @@ test('keeps the landing readable and accessible across supported widths', async 
     await expect(page.locator('.landing-header').getByRole('link', { name: 'Войти', exact: true })).toBeVisible();
     await expect(page.locator('.landing-example__steps > li')).toHaveCount(3);
     await expect(page.locator('.landing-example')).toContainText('Вымышленный пример записей');
+    const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
+    await expect(preview).toHaveJSProperty('naturalWidth', 324);
+    if (width === 390 || width === 1440) {
+      await expect(preview).toBeInViewport({ ratio: 1 });
+    }
     await expect(page.getByRole('tab')).toHaveCount(6);
     const productLayout = await page.locator('#product').evaluate((section) => {
       const caption = section.querySelector('.landing-gallery__caption')!.getBoundingClientRect();

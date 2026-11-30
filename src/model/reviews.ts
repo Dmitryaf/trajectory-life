@@ -41,6 +41,7 @@ export function emptyWeeklyReview(weekStart: string): WeeklyReview {
     stateContext: '',
     support: '',
     obstacle: '',
+    impression: '',
     nextLever: '',
     ifThenPlan: '',
   };
@@ -60,6 +61,7 @@ export function normalizeWeeklyReview(review: Partial<WeeklyReview> & { weekStar
     stateContext: typeof review.stateContext === 'string' ? review.stateContext : '',
     support: typeof review.support === 'string' ? review.support : '',
     obstacle: typeof review.obstacle === 'string' ? review.obstacle : '',
+    impression: typeof review.impression === 'string' ? review.impression : '',
     nextLever: typeof review.nextLever === 'string' ? review.nextLever : '',
     ifThenPlan: typeof review.ifThenPlan === 'string' ? review.ifThenPlan : '',
   };
@@ -83,6 +85,7 @@ export function emptyMonthlyReview(monthStart: string): MonthlyReview {
     support: '',
     obstacle: '',
     courseChange: '',
+    impression: '',
     nextFocus: '',
     ifThenPlan: '',
   };
@@ -97,6 +100,7 @@ export function normalizeMonthlyReview(review: Partial<MonthlyReview> & { monthS
     support: typeof review.support === 'string' ? review.support : '',
     obstacle: typeof review.obstacle === 'string' ? review.obstacle : '',
     courseChange: typeof review.courseChange === 'string' ? review.courseChange : '',
+    impression: typeof review.impression === 'string' ? review.impression : '',
     nextFocus: typeof review.nextFocus === 'string' ? review.nextFocus : '',
     ifThenPlan: typeof review.ifThenPlan === 'string' ? review.ifThenPlan : '',
   };

@@ -49,6 +49,10 @@
   color: var(--brand-strong);
 }
 .landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 36px;
   padding-block: 56px;
 }
 .landing-hero > div {
@@ -76,6 +80,19 @@
 .landing-hero__note {
   max-width: 640px;
   color: var(--muted);
+}
+.landing-hero__preview {
+  width: min(100%, 380px);
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.landing-hero__preview img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .landing-actions {
   flex-wrap: wrap;
@@ -134,11 +151,6 @@
   padding-left: 14px;
   border-left: 3px solid var(--line-success);
 }
-.landing-example__steps p {
-  margin: 20px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-}
 .landing-features h3 {
   margin: 0 0 8px;
   color: var(--navy);
@@ -166,6 +178,12 @@
   padding-block: 24px;
   border-top: 1px solid var(--line);
   font-size: 14px;
+}
+@media (max-width: 900px) {
+  .landing-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
 }
 @media (max-width: 720px) {
   .landing-header,

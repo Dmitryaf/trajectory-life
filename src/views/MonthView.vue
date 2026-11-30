@@ -2,6 +2,7 @@
 import PeriodReviewActions from '@/features/reviews/ui/PeriodReviewActions.vue';
 import MonthDailyNotes from '@/features/reviews/ui/MonthDailyNotes.vue';
 import MonthReviewContext from '@/features/reviews/ui/MonthReviewContext.vue';
+import PeriodImpressionField from '@/features/reviews/ui/PeriodImpressionField.vue';
 import SelfReminderReview from '@/features/self-reminders/ui/SelfReminderReview.vue';
 import MonthSectionLinks from '@/features/reviews/ui/MonthSectionLinks.vue';
 import MonthWeekReviews from '@/features/reviews/ui/MonthWeekReviews.vue';
@@ -13,7 +14,7 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { EChartsCoreOption } from 'echarts/core';
 import ArchivePagination from '@/features/journal/ui/ArchivePagination.vue';
-import PeriodRecordCard from '@/features/reviews/ui/PeriodRecordCard.vue';
+import PeriodJournalRecords from '@/features/reviews/ui/PeriodJournalRecords.vue';
 import PeriodAnalysisCard from '@/features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodDetails from '@/features/reviews/ui/PeriodDetails.vue';
 import ReviewHeading from '@/features/reviews/ui/ReviewPageHeading.vue';
@@ -50,8 +51,6 @@ import {
   emptyMonthlyReview,
   externalCareerIdsForOptions,
   lifeAreaOptions,
-  lifeEventTypeOptions,
-  resultAreaOptions,
   type MonthlyReview,
 } from '@/types';
 
@@ -276,38 +275,6 @@ const actionDirectionSummary = computed(() =>
     .map((option) => ({ ...option, count: actionNotes.value.filter((entry) => entry.actionDirection === option.id).length }))
     .filter((option) => option.count > 0),
 );
-const resultAreaItems = computed(() => [...resultAreaOptions, ...store.settings.customLifeAreaOptions]);
-const resultAreaSummary = computed(() => {
-  const knownAreas = resultAreaItems.value;
-  const unknownAreas = [...new Set(results.value.map((result) => result.area))]
-    .filter((area) => !knownAreas.some((option) => option.id === area))
-    .map((area) => ({ id: area, label: area, icon: '·' }));
-
-  return [...knownAreas, ...unknownAreas]
-    .map((option) => ({ ...option, count: results.value.filter((result) => result.area === option.id).length }))
-    .filter((option) => option.count > 0);
-});
-const eventTypeSummary = computed(() =>
-  lifeEventTypeOptions
-    .map((option) => ({ ...option, count: lifeEvents.value.filter((event) => event.type === option.id).length }))
-    .filter((option) => option.count > 0),
-);
-const resultRecordItems = computed(() =>
-  results.value.map((result) => ({
-    id: result.id ?? result.createdAt,
-    icon: resultAreaItems.value.find((option) => option.id === result.area)?.icon ?? '·',
-    title: result.title,
-    dateLabel: formatDate(result.date, { day: 'numeric', month: 'short' }),
-  })),
-);
-const eventRecordItems = computed(() =>
-  lifeEvents.value.map((event) => ({
-    id: event.id ?? event.createdAt,
-    icon: lifeEventTypeOptions.find((option) => option.id === event.type)?.icon ?? '·',
-    title: event.title,
-    dateLabel: formatDate(event.date, { day: 'numeric', month: 'short' }),
-  })),
-);
 const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
 const activeAreas = computed(() => lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)));
 const {
@@ -376,26 +343,7 @@ function minutesToHours(value: number | null): number | null {
 
       <MonthWeekComparison v-if="hasDailyData" :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount" />
 
-      <section v-if="hasJournal" class="period-records period-records--featured">
-        <PeriodRecordCard
-          v-if="results.length"
-          eyebrow="Сделанные дела"
-          title="Итоги месяца"
-          :items="resultRecordItems"
-          :breakdown="resultAreaSummary"
-          breakdown-label="Итоги по областям"
-          pagination-label="итогов месяца"
-        />
-        <PeriodRecordCard
-          v-if="lifeEvents.length"
-          eyebrow="Из журнала"
-          title="События месяца"
-          :items="eventRecordItems"
-          :breakdown="eventTypeSummary"
-          breakdown-label="События по типам"
-          pagination-label="событий месяца"
-        />
-      </section>
+      <PeriodJournalRecords period="month" :results="results" :events="lifeEvents" :custom-areas="store.settings.customLifeAreaOptions" />
 
       <MonthDailyNotes :entries="entries" />
       <MonthWeekReviews :weeks="savedWeeks" />
@@ -418,6 +366,7 @@ function minutesToHours(value: number | null): number | null {
           @toggle="updateReviewContextOpen"
         />
         <SelfReminderReview :key="start" />
+        <PeriodImpressionField v-model="review.impression" period="month" :has-journal="hasJournal" />
         <FormFieldLabel for="month-focus">Чему хотите уделить внимание в следующем месяце?</FormFieldLabel
         ><AutoGrowTextarea
           id="month-focus"

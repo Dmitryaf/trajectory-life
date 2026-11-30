@@ -120,6 +120,33 @@ describe('editor draft persistence', () => {
     expect(await db.editorDrafts.get('month:2026-10-01')).toBeUndefined();
   });
 
+  it('adds impressions to legacy reviews and restores them from a full backup', async () => {
+    const store = useAppStore();
+    const week = { ...emptyWeeklyReview('2026-11-02'), support: 'Неделя без спешки' };
+    const month = { ...emptyMonthlyReview('2026-10-01'), mainPattern: 'Много поездок' };
+    Reflect.deleteProperty(week, 'impression');
+    Reflect.deleteProperty(month, 'impression');
+    await db.weeklyReviews.put(week);
+    await db.monthlyReviews.put(month);
+    await store.load();
+    const previousWeek = store.reviewByWeek(week.weekStart)!;
+    const previousMonth = store.reviewByMonth(month.monthStart)!;
+    expect(previousWeek.impression).toBe('');
+    expect(previousMonth.impression).toBe('');
+
+    await store.saveReview({ ...previousWeek, impression: 'Появилось больше сил' }, previousWeek);
+    await store.saveMonthlyReview({ ...previousMonth, impression: 'Хочется тишины' }, previousMonth);
+    await expect(store.saveReview({ ...previousWeek, impression: 'Другой текст' }, previousWeek)).rejects.toMatchObject({
+      name: 'ReviewChangedError',
+    });
+    const backup = JSON.parse(JSON.stringify(store.exportData()));
+    expect(backup.version).toBe(14);
+    await store.importData(backup);
+    await store.load();
+    expect(store.reviewByWeek(week.weekStart)).toMatchObject({ impression: 'Появилось больше сил', support: week.support });
+    expect(store.reviewByMonth(month.monthStart)).toMatchObject({ impression: 'Хочется тишины', mainPattern: month.mainPattern });
+  });
+
   it('upgrades an existing version 5 database without losing records', async () => {
     await db.delete();
     const previous = new Dexie('trajectory');

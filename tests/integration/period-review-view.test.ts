@@ -30,6 +30,34 @@ vi.mock('@/features/export/browser', async (importOriginal) => ({
 }));
 
 describe('period review navigation', () => {
+  it.each(['week', 'month'] as const)('restores a legacy %s draft without treating the new field as a conflict', async (period) => {
+    const { pinia, store } = createStore();
+    const saved = period === 'week' ? emptyWeeklyReview('2026-07-20') : emptyMonthlyReview('2026-07-01');
+    const { impression, ...legacy } = saved;
+    const legacyDraft = 'Текст из прежнего черновика';
+    if ('weekStart' in saved) {
+      store.weeklyReviews = [saved];
+    } else {
+      store.monthlyReviews = [saved];
+    }
+    store.editorDrafts = [
+      {
+        key: period === 'week' ? 'week:2026-07-20' : 'month:2026-07-01',
+        value: JSON.stringify({ ...legacy, support: legacyDraft }),
+        baseline: JSON.stringify(legacy),
+        updatedAt: '2026-07-21T12:00:00.000Z',
+      },
+    ];
+    const wrapper = mount(period === 'week' ? WeekView : MonthView, {
+      global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } },
+    });
+    await flushPromises();
+    expect((wrapper.get(`#${period}-support`).element as HTMLTextAreaElement).value).toBe(legacyDraft);
+    expect((wrapper.get(`#${period}-impression`).element as HTMLTextAreaElement).value).toBe('');
+    expect(wrapper.find('.review-conflict').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('shows saved weekly reflections in a month even without daily entries and links to the source review', async () => {
     const { pinia, store } = createStore();
     store.weeklyReviews = [
