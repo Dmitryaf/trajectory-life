@@ -8,7 +8,7 @@ import { useAppStore } from '@/stores/app';
 import type { MonthlyReview, WeeklyReview } from '@/types';
 import { captureReviewSave } from './telemetry';
 import { setSyncEditorDirty } from '../sync/editing';
-import { ReviewChangedError } from './version';
+import { ReviewChangedError, sameReviewVersion } from './version';
 import { useEditorDraft } from '../editor-drafts/useEditorDraft';
 import { editorDraftKey } from '@/model/editorDraft';
 import { reviewOpensOn, reviewPath, type ReviewPeriod } from './periods';
@@ -100,7 +100,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     drafts.suspended.value = false;
     drafts.restore();
     reviewContextOpen.value = reviewHasContext.value;
-    reviewConflict.value = dirty.value && JSON.stringify(savedReview.value ?? null) !== JSON.stringify(sourceBaseline);
+    reviewConflict.value = dirty.value && !sameReviewVersion(savedReview.value, sourceBaseline);
     loading = false;
     setSyncEditorDirty(editorId, dirty.value);
   }
@@ -124,7 +124,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       if (!dirty.value) {
         loadReview();
       } else {
-        reviewConflict.value = JSON.stringify(savedReview.value ?? null) !== JSON.stringify(sourceBaseline);
+        reviewConflict.value = !sameReviewVersion(savedReview.value, sourceBaseline);
       }
     },
     { deep: true, flush: 'sync' },

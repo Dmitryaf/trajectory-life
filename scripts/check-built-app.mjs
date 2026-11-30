@@ -87,14 +87,13 @@ requireWithinBudget(
 requireWithinBudget('Landing CSS', await gzipSize(path.join('assets', landingCss)), budgets.landingCssGzip, landingCss);
 
 const screenNames = ['today', 'week', 'month', 'history', 'journal', 'settings'];
+const mediaNames = [...screenNames.flatMap((name) => [name, `${name}-desktop`]), 'review-preview'];
 const landingMedia = [];
-for (const name of screenNames) {
-  for (const suffix of ['', '-desktop']) {
-    const asset = findBuiltAsset(`Landing ${name}${suffix}`, new RegExp(`^${name}${suffix}-(?!desktop-)[A-Za-z0-9_-]+\\.webp$`));
-    const size = (await stat(path.join(distRoot, 'assets', asset))).size;
-    requireWithinBudget('Landing screen', size, budgets.landingScreenBytes, asset);
-    landingMedia.push(asset);
-  }
+for (const name of mediaNames) {
+  const asset = findBuiltAsset(`Landing ${name}`, new RegExp(`^${name}-(?!desktop-)[A-Za-z0-9_-]+\\.webp$`));
+  const size = (await stat(path.join(distRoot, 'assets', asset))).size;
+  requireWithinBudget('Landing screen', size, budgets.landingScreenBytes, asset);
+  landingMedia.push(asset);
 }
 const landingMediaBytes = (await Promise.all(landingMedia.map((assetName) => stat(path.join(distRoot, 'assets', assetName))))).reduce(
   (total, details) => total + details.size,

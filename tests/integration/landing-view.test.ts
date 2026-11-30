@@ -30,7 +30,7 @@ describe('public landing', () => {
     expect(wrapper.get('h1').text()).toBe('Из чего складываются ваши дни');
     expect(wrapper.get('.landing-example').text()).toContain('Вымышленный пример записей');
     expect(wrapper.findAll('.landing-example__steps > li')).toHaveLength(3);
-    expect(wrapper.text()).toContain('Сохранённые выводы недель соберутся в месяце');
+    expect(wrapper.text()).toContain('В месяце видны выводы недель');
     expect(wrapper.text()).toContain('Заполнять дневник каждый день, следить за показателями или ставить цель необязательно');
     expect(wrapper.text()).not.toContain('Пропуски остаются пропусками');
     expect(wrapper.text()).toContain('Траектория сама не отправляет ваши записи в нейросети');
@@ -40,7 +40,10 @@ describe('public landing', () => {
     expect(wrapper.text()).not.toMatch(/Supabase|Vercel|Resend|Шифрование содержимого на стороне клиента/);
     expect(wrapper.find('.app-shell').exists()).toBe(false);
     expect(wrapper.findAll('a[href="/access?mode=sign-in"]')).toHaveLength(2);
-    expect(wrapper.findAll('img')).toHaveLength(1);
+    expect(wrapper.get('.landing-actions a[href="#example"]').text()).toBe('Посмотреть примеры');
+    expect(wrapper.find('#example').exists()).toBe(true);
+    expect(wrapper.get('.landing-hero__preview img').attributes('alt')).toContain('Фрагмент обзора недели');
+    expect(wrapper.findAll('[role="tabpanel"] img')).toHaveLength(1);
   });
 
   it('opens the full policy as a public page without mounting the product shell', async () => {

@@ -2,14 +2,67 @@ import { expect, test, type Page } from './fixtures';
 import { readDemoPayload } from './demo-data';
 import { expectPageFitsViewport, expectSamePosition, readDocumentLayoutBox } from './layout-assertions';
 
-async function seed(page: Page, entries: Array<{ date: string; importantFact?: string }> = []) {
-  const payload = { ...readDemoPayload(), dailyEntries: entries, results: [], lifeEvents: [], weeklyReviews: [], monthlyReviews: [] };
+async function seed(
+  page: Page,
+  entries: Array<{ date: string; importantFact?: string }> = [],
+  journal: Partial<Pick<ReturnType<typeof readDemoPayload>, 'results' | 'lifeEvents'>> = {},
+) {
+  const payload = {
+    ...readDemoPayload(),
+    dailyEntries: entries,
+    results: [],
+    lifeEvents: [],
+    weeklyReviews: [],
+    monthlyReviews: [],
+    ...journal,
+  };
   await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
   await page.goto('/settings');
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: 'synthetic-journal.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
   await expect(page.locator('input[type="file"]')).toHaveValue('');
+}
+
+for (const [period, query, label, link, storedTable, saveLabel] of [
+  ['week', 'week=2026-11-02', 'Какой для вас была эта неделя?', 'Посмотреть записи недели', 'weeklyReviews', 'Сохранить обзор'],
+  ['month', 'month=2026-10-01', 'Каким для вас был этот месяц?', 'Посмотреть записи месяца', 'monthlyReviews', 'Сохранить обзор месяца'],
+] as const) {
+  test(`saves a standalone ${period} impression and keeps the draft when revisiting period records`, async ({ page }, testInfo) => {
+    const recordTitle = 'Запись выбранного периода';
+    await seed(page, [], {
+      results: [{ date: '2026-11-05', area: 'career', title: recordTitle, note: '', createdAt: '2026-11-05T12:00:00Z' }],
+      lifeEvents: [{ date: '2026-10-16', type: 'insight', title: recordTitle, note: '', createdAt: '2026-10-16T12:00:00Z' }],
+    });
+    const field = page.getByLabel(label, { exact: false });
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${period}?${query}#${period}-review`);
+      const initial = width === 390 ? '' : 'Было время выдохнуть. 390';
+      const text = `Было время выдохнуть. ${width}`;
+      await expect(field).toHaveValue(initial);
+      await field.fill(text);
+      await page.getByRole('link', { name: link }).click();
+      await expect(page).toHaveURL(new RegExp(`\\?${query}#${period}-journal$`));
+      const recordList = page.locator(`#${period}-journal`);
+      await expect(recordList.getByRole('listitem').filter({ hasText: recordTitle })).toBeInViewport();
+      await expect(field).toHaveValue(text);
+      await expectPageFitsViewport(page, `${period} review at ${width}px`);
+      await page.locator('.period-impression').screenshot({ path: testInfo.outputPath(`${period}-${width}.png`) });
+      await page.getByLabel('Предыдущий период').click();
+      await expect(page.getByRole('link', { name: link })).toHaveCount(0);
+      await page.getByLabel('Следующий период').click();
+      await expect(field).toHaveValue(text);
+      await page.getByRole('button', { name: saveLabel, exact: true }).click();
+      await expect.poll(() => records(page, storedTable)).toMatchObject([{ impression: text }]);
+      await expect.poll(() => records(page, 'editorDrafts')).toEqual([]);
+      expect(await records(page, 'dailyEntries')).toEqual([]);
+    }
+    if (period === 'week') {
+      await page.goto('/month?month=2026-11-01');
+      await expect(page.locator('.month-week-reviews')).toContainText('Было время выдохнуть. 1280');
+    }
+  });
 }
 
 async function records(page: Page, table: string) {
@@ -231,6 +284,8 @@ for (const period of ['week', 'month'] as const) {
       period === 'week' ? 'Можно продолжить как есть или пока ничего не решать' : 'Что стоит продолжить, изменить или проверить',
     );
     await expect(field).toBeVisible();
+    await expect(page.locator(`#${period}-impression`)).toBeVisible();
+    await expect(page.locator('.period-impression a')).toHaveCount(0);
     await page.screenshot({ path: `qa/drafts-20261114/empty-${period}.png`, fullPage: true, animations: 'disabled' });
     await field.fill(`Вспомнил ${period} без ежедневных отметок`);
     await page.getByLabel('Следующий период').click();

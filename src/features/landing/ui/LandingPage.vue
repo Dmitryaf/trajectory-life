@@ -2,6 +2,8 @@
 import { RouterLink } from 'vue-router';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
+import reviewPreview from '../assets/review-preview.webp';
+import example from '../example.json';
 import LandingGallery from './LandingGallery.vue';
 
 const signupAvailable = Boolean(
@@ -16,7 +18,7 @@ const features = [
   },
   {
     title: 'Неделя и месяц',
-    text: 'Вернитесь к записям, событиям и итогам. Сохранённые выводы недель соберутся в месяце. Обзор можно заполнить и по памяти.',
+    text: 'Перечитайте записи периода и сохраните своё впечатление. В месяце видны выводы недель. Обзор можно заполнить и по памяти.',
   },
   {
     title: 'Динамика',
@@ -42,7 +44,7 @@ const features = [
     <header class="landing-header">
       <a class="landing-brand" href="#top" aria-label="Траектория — начало страницы"><BrandMark /><strong>Траектория</strong></a>
       <nav class="landing-nav" aria-label="Разделы страницы">
-        <a href="#product">Примеры</a><a href="#features">Возможности</a><a href="#privacy">Данные</a>
+        <a href="#example">Примеры</a><a href="#features">Возможности</a><a href="#privacy">Данные</a>
       </nav>
       <ActionButton :as="RouterLink" variant="secondary" :to="signInLocation">Войти</ActionButton>
     </header>
@@ -52,50 +54,49 @@ const features = [
           <p class="landing-kicker">Траектория · личный дневник</p>
           <h1 id="landing-title">Из чего складываются ваши дни</h1>
           <p class="landing-hero__lead">
-            Сохраняйте события, мысли и итоги. Возвращайтесь к ним в обзорах недели и месяца, чтобы вспомнить важное и увидеть, что
-            меняется.
+            Записывайте события, мысли и итоги. В обзорах недели и месяца возвращайтесь к записям и отмечайте, каким для вас был этот
+            период.
           </p>
           <p class="landing-hero__note">
             Можно начать с одной заметки. Заполнять дневник каждый день, следить за показателями или ставить цель необязательно.
           </p>
           <div class="landing-actions">
-            <ActionButton as="a" variant="primary" href="#product">Посмотреть примеры</ActionButton
+            <ActionButton as="a" variant="primary" href="#example">Посмотреть примеры</ActionButton
             ><RouterLink v-if="signupAvailable" :to="signUpLocation">Создать аккаунт</RouterLink
             ><a v-else href="#features">Все возможности</a>
           </div>
         </div>
+        <figure class="landing-hero__preview">
+          <img :src="reviewPreview" :alt="`Фрагмент обзора недели. ${example.week}`" width="324" height="123" decoding="async" />
+        </figure>
       </section>
-      <section class="landing-section landing-example" aria-labelledby="example-title">
+      <section id="example" class="landing-section landing-example" aria-labelledby="example-title">
         <div class="landing-section__heading">
           <p class="landing-kicker">Вымышленный пример записей</p>
           <h2 id="example-title">От записи дня к картине месяца</h2>
-          <p>Со временем рядом оказываются события и ваши собственные выводы о них.</p>
         </div>
         <ol class="landing-example__steps">
           <li>
             <span class="landing-example__period">День</span>
             <h3>Сохранить момент</h3>
-            <blockquote>После работы встретились с друзьями. Давно так спокойно не разговаривали.</blockquote>
-            <p>Одна заметка — чтобы потом вспомнить этот вечер.</p>
+            <blockquote>{{ example.day }}</blockquote>
           </li>
           <li>
             <span class="landing-example__period">Неделя</span>
-            <h3>Вернуться к важному</h3>
-            <blockquote>Неделя запомнилась спешкой. Но были ещё встреча, прогулка и законченная книга.</blockquote>
-            <p>Записи помогают увидеть больше, чем последнее впечатление.</p>
+            <h3>Вспомнить неделю</h3>
+            <blockquote>{{ example.week }}</blockquote>
           </li>
           <li>
             <span class="landing-example__period">Месяц</span>
-            <h3>Собрать общую картину</h3>
-            <blockquote>В нескольких обзорах я вспоминал встречи. Хочу чаще оставлять для них свободный вечер.</blockquote>
-            <p>Выводы недель остаются рядом. Решение о следующем шаге — за вами.</p>
+            <h3>Увидеть месяц целиком</h3>
+            <blockquote>{{ example.month }}</blockquote>
           </li>
         </ol>
       </section>
       <section id="product" class="landing-section landing-product" aria-labelledby="product-title">
         <div class="landing-section__heading">
           <h2 id="product-title">Как это выглядит</h2>
-          <p>Реальные экраны приложения с вымышленными записями. Переключайте разделы, чтобы рассмотреть каждый.</p>
+          <p>Та же история на экранах «Сегодня», «Неделя», «Месяц» и «Журнал».</p>
         </div>
         <LandingGallery />
       </section>

@@ -14,7 +14,7 @@ import {
   type MonthlyReview,
   type WeeklyReview,
 } from '@/types';
-import { AI_PROMPT_CHARACTER_LIMIT, type AiReportPayload } from './payload';
+import { AI_PROMPT_CHARACTER_LIMIT, type AiReportPayload, type ReviewForAnalysis } from './payload';
 import { renderPromptSections, type PromptSection } from './promptSections';
 
 export function buildAiReportPrompt(payload: AiReportPayload, settings: AppSettings): string {
@@ -475,7 +475,7 @@ function reviewLines(payload: AiReportPayload): string[] {
   return lines;
 }
 
-function formatWeeklyReview(label: string, review: WeeklyReview): string {
+function formatWeeklyReview(label: string, review: ReviewForAnalysis<WeeklyReview>): string {
   const values = [
     review.previousPlanOutcome && `проверка прошлого решения: ${cleanText(review.previousPlanOutcome)}`,
     review.results.filter(Boolean).length && `итоги: ${review.results.filter(Boolean).map(cleanText).join('; ')}`,
@@ -487,10 +487,10 @@ function formatWeeklyReview(label: string, review: WeeklyReview): string {
     review.ifThenPlan && `план если-то: ${cleanText(review.ifThenPlan)}`,
   ].filter(Boolean);
   const coverage = review.coveredThrough ? `, ответы собраны по ${review.coveredThrough}` : '';
-  return `${label} (${review.weekStart}${coverage}): ${values.length ? values.join('; ') : 'обзор сохранён без текста'}.`;
+  return `${label} (${review.weekStart}${coverage}): ${values.length ? values.join('; ') : 'в экспортируемых полях нет текста'}.`;
 }
 
-function formatMonthlyReview(label: string, review: MonthlyReview): string {
+function formatMonthlyReview(label: string, review: ReviewForAnalysis<MonthlyReview>): string {
   const values = [
     review.mainPattern && `повторялось: ${cleanText(review.mainPattern)}`,
     review.support && `помогало: ${cleanText(review.support)}`,
@@ -499,5 +499,5 @@ function formatMonthlyReview(label: string, review: MonthlyReview): string {
     review.nextFocus && `следующая цель: ${cleanText(review.nextFocus)}`,
     review.ifThenPlan && `план если-то: ${cleanText(review.ifThenPlan)}`,
   ].filter(Boolean);
-  return `${label} (${review.monthStart}): ${values.length ? values.join('; ') : 'обзор сохранён без текста'}.`;
+  return `${label} (${review.monthStart}): ${values.length ? values.join('; ') : 'в экспортируемых полях нет текста'}.`;
 }
