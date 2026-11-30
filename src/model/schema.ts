@@ -121,6 +121,7 @@ export type WeeklyReview = {
   stateContext: string;
   support: string;
   obstacle: string;
+  impression: string;
   nextLever: string;
   ifThenPlan: string;
 };
@@ -132,6 +133,7 @@ export type MonthlyReview = {
   support: string;
   obstacle: string;
   courseChange: string;
+  impression: string;
   nextFocus: string;
   ifThenPlan: string;
 };

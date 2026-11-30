@@ -1,4 +1,6 @@
-import type { MonthlyReview, WeeklyReview } from '@/types';
+import { normalizeMonthlyReview, normalizeWeeklyReview, type MonthlyReview, type WeeklyReview } from '@/types';
+
+type Review = WeeklyReview | MonthlyReview;
 
 export class ReviewChangedError extends Error {
   constructor() {
@@ -7,8 +9,19 @@ export class ReviewChangedError extends Error {
   }
 }
 
-export function assertReviewVersion<T extends WeeklyReview | MonthlyReview>(current: T | undefined, expected: T | null | undefined) {
-  if (expected !== undefined && JSON.stringify(current ?? null) !== JSON.stringify(expected)) {
+function normalizedReview(review: Review | null | undefined) {
+  if (!review) {
+    return null;
+  }
+  return 'weekStart' in review ? normalizeWeeklyReview(review) : normalizeMonthlyReview(review);
+}
+
+export function sameReviewVersion(current: Review | null | undefined, expected: Review | null) {
+  return JSON.stringify(normalizedReview(current)) === JSON.stringify(normalizedReview(expected));
+}
+
+export function assertReviewVersion(current: Review | undefined, expected: Review | null | undefined) {
+  if (expected !== undefined && !sameReviewVersion(current, expected)) {
     throw new ReviewChangedError();
   }
 }

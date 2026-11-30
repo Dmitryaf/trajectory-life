@@ -25,13 +25,10 @@
 .page--month .review-card .primary-button {
   margin-top: 8px;
 }
-.period-records--featured,
 .period-records__content {
   display: grid;
   gap: 12px;
   margin-bottom: 16px;
-}
-.period-records__content {
   padding-bottom: 16px;
 }
 .observation-grid {
