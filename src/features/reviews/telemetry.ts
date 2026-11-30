@@ -11,13 +11,20 @@ export function hasMeaningfulReview(review: WeeklyReview | MonthlyReview): boole
       review.stateContext,
       review.support,
       review.obstacle,
+      review.impression,
       review.nextLever,
       review.ifThenPlan,
     ].some((value) => value.trim());
   }
-  return [review.mainPattern, review.support, review.obstacle, review.courseChange, review.nextFocus, review.ifThenPlan].some((value) =>
-    value.trim(),
-  );
+  return [
+    review.mainPattern,
+    review.support,
+    review.obstacle,
+    review.courseChange,
+    review.impression,
+    review.nextFocus,
+    review.ifThenPlan,
+  ].some((value) => value.trim());
 }
 function decision(review: WeeklyReview | MonthlyReview | undefined): string {
   if (!review) {

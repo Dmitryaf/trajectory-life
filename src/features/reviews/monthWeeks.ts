@@ -44,6 +44,7 @@ export function monthWeekReviews(reviews: WeeklyReview[], start: string, end: st
         { label: 'Что помогало', text: review.support },
         { label: 'Что мешало', text: review.obstacle },
         { label: 'Обстоятельства недели', text: review.stateContext },
+        { label: 'Впечатление от недели', text: review.impression },
         { label: 'План на следующую неделю', text: review.ifThenPlan },
         ...review.highlights.map((text) => ({ label: 'Важное за неделю', text })),
         ...review.results.map((text) => ({ label: 'Итог', text })),

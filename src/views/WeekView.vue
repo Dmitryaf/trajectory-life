@@ -9,7 +9,7 @@ import WeeklyExperimentCards from '../features/experiments/ui/WeeklyExperimentCa
 import { buildWeeklyExperimentCards } from '../features/experiments/weeklyReview';
 import PeriodAnalysisCard from '../features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodDetails from '../features/reviews/ui/PeriodDetails.vue';
-import PeriodRecordCard from '../features/reviews/ui/PeriodRecordCard.vue';
+import PeriodJournalRecords from '../features/reviews/ui/PeriodJournalRecords.vue';
 import Pill from '../features/reviews/ui/PeriodPill.vue';
 import ReviewHeading from '../features/reviews/ui/ReviewPageHeading.vue';
 import ReviewNotice from '../features/reviews/ui/ReviewNotice.vue';
@@ -17,6 +17,7 @@ import WeeklyReviewJournalLinks from '../features/reviews/ui/WeeklyReviewJournal
 import Insight from '@/features/reviews/ui/WeeklyInsightCard.vue';
 import WeeklyReviewContext from '../features/reviews/ui/WeeklyReviewContext.vue';
 import WeeklyReviewOverview from '../features/reviews/ui/WeeklyReviewOverview.vue';
+import PeriodImpressionField from '../features/reviews/ui/PeriodImpressionField.vue';
 import WeeklyRhythmCard from '../features/reviews/ui/WeeklyRhythmCard.vue';
 import DecisionFollowUp from '../features/reviews/ui/DecisionFollowUp.vue';
 import { buildDecisionFollowUp } from '../features/reviews/decisionFollowUp';
@@ -44,15 +45,7 @@ import {
 import { addDays, addMonths, endOfWeek, formatDate, startOfWeek, todayKey } from '../services/dates';
 import { validDate } from '@/model/normalization';
 import { useAppStore } from '../stores/app';
-import {
-  contextFactorOptions,
-  emptyWeeklyReview,
-  externalCareerIdsForOptions,
-  lifeAreaOptions,
-  lifeEventTypeOptions,
-  resultAreaOptions,
-  type WeeklyReview,
-} from '../types';
+import { contextFactorOptions, emptyWeeklyReview, externalCareerIdsForOptions, lifeAreaOptions, type WeeklyReview } from '../types';
 
 const props = defineProps<{ initialWeek?: string; initialHash?: string }>();
 const store = useAppStore();
@@ -70,38 +63,6 @@ const summary = computed(() => summarize(entries.value, externalCareerIds.value)
 const results = computed(() => resultsForPeriod(store.results, start.value, end.value));
 const lifeEvents = computed(() =>
   store.lifeEvents.filter((event) => event.date >= start.value && event.date <= end.value).sort((a, b) => b.date.localeCompare(a.date)),
-);
-const resultAreaItems = computed(() => [...resultAreaOptions, ...store.settings.customLifeAreaOptions]);
-const resultAreaSummary = computed(() => {
-  const knownAreas = resultAreaItems.value;
-  const unknownAreas = [...new Set(results.value.map((result) => result.area))]
-    .filter((area) => !knownAreas.some((option) => option.id === area))
-    .map((area) => ({ id: area, label: area, icon: '·' }));
-
-  return [...knownAreas, ...unknownAreas]
-    .map((option) => ({ ...option, count: results.value.filter((result) => result.area === option.id).length }))
-    .filter((option) => option.count > 0);
-});
-const eventTypeSummary = computed(() =>
-  lifeEventTypeOptions
-    .map((option) => ({ ...option, count: lifeEvents.value.filter((event) => event.type === option.id).length }))
-    .filter((option) => option.count > 0),
-);
-const resultRecordItems = computed(() =>
-  results.value.map((result) => ({
-    id: result.id ?? result.createdAt,
-    icon: resultAreaItems.value.find((option) => option.id === result.area)?.icon ?? '·',
-    title: result.title,
-    dateLabel: formatDate(result.date, { weekday: 'short', day: 'numeric' }),
-  })),
-);
-const eventRecordItems = computed(() =>
-  lifeEvents.value.map((event) => ({
-    id: event.id ?? event.createdAt,
-    icon: lifeEventTypeOptions.find((option) => option.id === event.type)?.icon ?? '·',
-    title: event.title,
-    dateLabel: formatDate(event.date, { weekday: 'short', day: 'numeric' }),
-  })),
 );
 const experimentCards = computed(() =>
   buildWeeklyExperimentCards({
@@ -279,31 +240,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         ><Insight>{{ summaryText }}</Insight></PeriodDetails
       >
 
-      <section
-        v-if="results.length || lifeEvents.length"
-        class="period-records period-records--featured"
-        aria-label="Главные записи недели"
-      >
-        <PeriodRecordCard
-          v-if="results.length"
-          eyebrow="Сделанные дела"
-          title="Итоги недели"
-          :items="resultRecordItems"
-          :breakdown="resultAreaSummary"
-          breakdown-label="Итоги по областям"
-          pagination-label="итогов недели"
-        />
-
-        <PeriodRecordCard
-          v-if="lifeEvents.length"
-          eyebrow="Из журнала"
-          title="События недели"
-          :items="eventRecordItems"
-          :breakdown="eventTypeSummary"
-          breakdown-label="События по типам"
-          pagination-label="событий недели"
-        />
-      </section>
+      <PeriodJournalRecords period="week" :results="results" :events="lifeEvents" :custom-areas="store.settings.customLifeAreaOptions" />
 
       <PeriodAnalysisCard
         v-if="hasDailyData || hasJournalData"
@@ -452,6 +389,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <p>{{ monthlyFocus }}</p>
           <Link :to="`/month?month=${focusSource}#month-review`">Из обзора за {{ formatDate(focusSource, { month: 'long' }) }}</Link>
         </div>
+        <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
         <FormFieldLabel for="week-decision">Что продолжить или изменить на следующей неделе?</FormFieldLabel
         ><AutoGrowTextarea
           id="week-decision"

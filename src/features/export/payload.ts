@@ -28,6 +28,7 @@ import {
 } from '@/types';
 
 export type AiReportPeriod = 'week' | 'month' | 'range';
+export type ReviewForAnalysis<T extends WeeklyReview | MonthlyReview> = Omit<T, 'impression'>;
 export const AI_PROMPT_CHARACTER_LIMIT = 48_000;
 
 export type AiReportPayload = {
@@ -47,12 +48,12 @@ export type AiReportPayload = {
   entries: DailyEntry[];
   results: ResultRecord[];
   lifeEvents: LifeEventRecord[];
-  weeklyReview?: WeeklyReview;
-  previousWeeklyReview?: WeeklyReview;
-  weeklyReviews?: WeeklyReview[];
-  monthlyReview?: MonthlyReview;
-  previousMonthlyReview?: MonthlyReview;
-  monthlyReviews?: MonthlyReview[];
+  weeklyReview?: ReviewForAnalysis<WeeklyReview>;
+  previousWeeklyReview?: ReviewForAnalysis<WeeklyReview>;
+  weeklyReviews?: ReviewForAnalysis<WeeklyReview>[];
+  monthlyReview?: ReviewForAnalysis<MonthlyReview>;
+  previousMonthlyReview?: ReviewForAnalysis<MonthlyReview>;
+  monthlyReviews?: ReviewForAnalysis<MonthlyReview>[];
   labels: ReturnType<typeof buildLabelDictionary>;
   settingsSnapshot: {
     activeDailyBlocks: AppSettings['activeDailyBlocks'];
@@ -75,6 +76,16 @@ export type AiReportSourceData = {
   settings: AppSettings;
 };
 
+function reviewForAnalysis<T extends WeeklyReview | MonthlyReview>(review: T): ReviewForAnalysis<T> {
+  const { impression, ...exported } = review;
+  return exported;
+}
+
+function findReviewForAnalysis<T extends WeeklyReview | MonthlyReview>(reviews: T[], match: (review: T) => boolean) {
+  const review = reviews.find(match);
+  return review && reviewForAnalysis(review);
+}
+
 export function buildAiReportPayload(
   period: Exclude<AiReportPeriod, 'range'>,
   anchor: string,
@@ -84,11 +95,12 @@ export function buildAiReportPayload(
   const end = period === 'week' ? endOfWeek(anchor) : endOfMonth(anchor);
   const dataThrough = end < todayKey() ? end : todayKey();
   return buildPayload(period, start, end, dataThrough, source, {
-    weeklyReview: period === 'week' ? source.reviews.find((review) => review.weekStart === start) : undefined,
-    previousWeeklyReview: period === 'week' ? source.reviews.find((review) => review.weekStart === addDays(start, -7)) : undefined,
-    monthlyReview: period === 'month' ? source.monthlyReviews.find((review) => review.monthStart === start) : undefined,
+    weeklyReview: period === 'week' ? findReviewForAnalysis(source.reviews, (review) => review.weekStart === start) : undefined,
+    previousWeeklyReview:
+      period === 'week' ? findReviewForAnalysis(source.reviews, (review) => review.weekStart === addDays(start, -7)) : undefined,
+    monthlyReview: period === 'month' ? findReviewForAnalysis(source.monthlyReviews, (review) => review.monthStart === start) : undefined,
     previousMonthlyReview:
-      period === 'month' ? source.monthlyReviews.find((review) => review.monthStart === addMonths(start, -1)) : undefined,
+      period === 'month' ? findReviewForAnalysis(source.monthlyReviews, (review) => review.monthStart === addMonths(start, -1)) : undefined,
   });
 }
 
@@ -99,7 +111,8 @@ export function buildAiReportRangePayload(rangeMonths: number, anchor: string, s
     rangeMonths,
     monthlyReviews: source.monthlyReviews
       .filter((review) => review.monthStart >= start && review.monthStart <= end)
-      .sort((a, b) => a.monthStart.localeCompare(b.monthStart)),
+      .sort((a, b) => a.monthStart.localeCompare(b.monthStart))
+      .map(reviewForAnalysis),
   });
 }
 
@@ -108,10 +121,12 @@ export function buildAiReportCustomRangePayload(start: string, end: string, sour
   return buildPayload('range', start, end, dataThrough, source, {
     weeklyReviews: source.reviews
       .filter((review) => addDays(review.weekStart, 6) >= start && review.weekStart <= dataThrough)
-      .sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
+      .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+      .map(reviewForAnalysis),
     monthlyReviews: source.monthlyReviews
       .filter((review) => endOfMonth(review.monthStart) >= start && review.monthStart <= dataThrough)
-      .sort((a, b) => a.monthStart.localeCompare(b.monthStart)),
+      .sort((a, b) => a.monthStart.localeCompare(b.monthStart))
+      .map(reviewForAnalysis),
   });
 }
 

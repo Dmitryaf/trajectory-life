@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyDailyEntry, defaultSettings } from '@/types';
+import { emptyDailyEntry, emptyMonthlyReview, emptyWeeklyReview, defaultSettings } from '@/types';
 import { BACKUP_VERSION } from '@/features/backup/version';
 import type { ExportPayload } from '@/features/backup/snapshot';
 import { CloudMergeConflictError, mergeCloudSnapshots } from '../merge';
@@ -18,6 +18,18 @@ function emptyPayload(): ExportPayload {
 }
 
 describe('cloud snapshot merge', () => {
+  it('preserves week and month impressions when merging against a legacy cloud snapshot', () => {
+    const week = emptyWeeklyReview('2026-08-24');
+    const month = emptyMonthlyReview('2026-08-01');
+    const { impression: weekImpression, ...oldWeek } = week;
+    const { impression: monthImpression, ...oldMonth } = month;
+    const base = { ...emptyPayload(), version: 13, weeklyReviews: [oldWeek], monthlyReviews: [oldMonth] };
+    const local = { ...emptyPayload(), weeklyReviews: [{ ...week, impression: 'Неделя запомнилась тишиной' }], monthlyReviews: [month] };
+    const remote = { ...emptyPayload(), weeklyReviews: [week], monthlyReviews: [{ ...month, impression: 'Месяц запомнился поездками' }] };
+    const merged = mergeCloudSnapshots(base, local, remote);
+    expect(merged.weeklyReviews).toEqual(local.weeklyReviews);
+    expect(merged.monthlyReviews).toEqual(remote.monthlyReviews);
+  });
   it('merges independent self-reminders from two devices', () => {
     const base = { ...emptyPayload(), version: 11 };
     const started = { category: 'lesson', text: 'Один вывод', createdAt: '2026-08-20T10:00:00.000Z' };
