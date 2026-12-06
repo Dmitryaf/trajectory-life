@@ -34,7 +34,8 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   const nextStep = page.getByPlaceholder('Что стоит продолжить, изменить или проверить');
   await expect(nextStep).toHaveValue('');
   await nextStep.fill('В четверг назначу разговор');
-  await page.getByRole('button', { name: 'Сохранить обзор месяца' }).click();
+  // Hold through the navigation transition that starts when the textarea loses focus.
+  await page.getByRole('button', { name: 'Сохранить обзор месяца' }).click({ delay: 220 });
   await expect(page.getByText('Итог месяца сохранён', { exact: true })).toBeVisible();
   await page.reload();
   await expect(nextStep).toHaveValue('В четверг назначу разговор');
