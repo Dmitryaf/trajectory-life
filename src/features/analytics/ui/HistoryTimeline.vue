@@ -1,63 +1,34 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
 import { RouterLink } from 'vue-router';
 import ArchivePagination from '@/features/journal/ui/ArchivePagination.vue';
 import CountBadge from '@/shared/ui/data-display/CountBadge.vue';
+import DateInput from '@/shared/ui/forms/DateInput.vue';
 import { formatDate } from '@/services/dates';
-import type { TimelineTone, TimelineItem } from '@/features/analytics/reviewTimeline';
+import { timelineTypeOptions, type TimelineTone, type TimelineItem, type TimelineFilterType } from '@/features/analytics/reviewTimeline';
 
 type TimelineSummary = { tone: TimelineTone; label: string; count: number };
 
-const props = defineProps<{
+defineProps<{
   items: TimelineItem[];
   summary: TimelineSummary[];
   total: number;
-  page: number;
   pageCount: number;
   allExperiments: boolean;
+  invalidRange: boolean;
 }>();
-defineEmits<{ 'update:page': [value: number] }>();
+const page = defineModel<number>('page', { required: true });
+const filterType = defineModel<TimelineFilterType>('filterType', { required: true });
+const dateFrom = defineModel<string>('dateFrom', { required: true });
+const dateTo = defineModel<string>('dateTo', { required: true });
 
-const list = ref<HTMLElement>();
-const reservedHeight = ref(0);
-let resizeObserver: ResizeObserver | null = null;
-let resizeFrame = 0;
-
-// Keep the space occupied by visited pages so shorter pages cannot move the controls or clamp scroll.
-watch(
-  () => props.page,
-  () => {
-    reservedHeight.value = Math.max(reservedHeight.value, list.value?.getBoundingClientRect().height ?? 0);
-  },
-  { flush: 'sync' },
-);
-watch(
-  () => props.total,
-  () => (reservedHeight.value = 0),
-);
-
-onMounted(() => {
-  let previousWidth = list.value?.getBoundingClientRect().width ?? 0;
-  resizeObserver = new ResizeObserver(([entry]) => {
-    if (entry && Math.abs(entry.contentRect.width - previousWidth) > 1) {
-      previousWidth = entry.contentRect.width;
-      cancelAnimationFrame(resizeFrame);
-      // Reset outside observer delivery: changing the observed height here can loop in WebKit.
-      resizeFrame = requestAnimationFrame(() => {
-        reservedHeight.value = 0;
-      });
-    }
-  });
-  if (list.value) {
-    resizeObserver.observe(list.value);
-  }
-});
-onBeforeUnmount(() => {
-  resizeObserver?.disconnect();
-  cancelAnimationFrame(resizeFrame);
-});
+function resetFilters() {
+  filterType.value = 'all';
+  dateFrom.value = '';
+  dateTo.value = '';
+}
 </script>
 
 <template>
@@ -66,14 +37,43 @@ onBeforeUnmount(() => {
       <div>
         <h2>{{ allExperiments ? 'Завершённые эксперименты' : 'События и выводы' }}</h2>
       </div>
-      <CountBadge>{{ total }}</CountBadge>
+      <CountBadge aria-live="polite">{{ total }}</CountBadge>
     </SectionHeading>
-    <div class="history-timeline__summary" aria-label="Типы записей за период">
+    <div v-if="!allExperiments" class="history-timeline__filters" role="group" aria-label="Фильтры ленты">
+      <label class="history-timeline__type-filter">
+        <span>Тип записи</span>
+        <select v-model="filterType">
+          <option value="all">Все типы</option>
+          <option v-for="option in timelineTypeOptions" :key="option.tone" :value="option.tone">{{ option.label }}</option>
+        </select>
+      </label>
+      <label>
+        <span>С</span>
+        <DateInput v-model="dateFrom" aria-label="С какой даты" />
+      </label>
+      <label>
+        <span>По</span>
+        <DateInput v-model="dateTo" aria-label="По какую дату" :aria-invalid="invalidRange || undefined" />
+      </label>
+      <ActionButton variant="secondary" :disabled="filterType === 'all' && !dateFrom && !dateTo" @click="resetFilters">
+        Сбросить фильтры
+      </ActionButton>
+    </div>
+    <p v-if="invalidRange && !allExperiments" class="history-timeline__empty" role="status">Дата «По» раньше даты «С»</p>
+    <p v-else-if="!total" class="history-timeline__empty" role="status">По этим фильтрам записей нет</p>
+    <div v-if="summary.length" class="history-timeline__summary" aria-label="Типы найденных записей">
       <span v-for="item in summary" :key="item.tone" :class="`history-timeline__summary-item--${item.tone}`">
         <i></i>{{ item.label }} <strong>{{ item.count }}</strong>
       </span>
     </div>
-    <div ref="list" class="history-timeline__list" :style="{ minHeight: reservedHeight ? `${reservedHeight}px` : undefined }">
+    <ArchivePagination
+      v-model:page="page"
+      class="history-timeline__pagination"
+      :page-count="pageCount"
+      context-label="ленты изменений"
+      preserve-control-position
+    />
+    <div v-if="items.length" class="history-timeline__list">
       <article
         v-for="item in items"
         :id="item.tone === 'experiment' ? `experiment-${item.key.slice('experiment:'.length)}` : undefined"
@@ -93,13 +93,6 @@ onBeforeUnmount(() => {
         </div>
       </article>
     </div>
-    <ArchivePagination
-      :page="page"
-      :page-count="pageCount"
-      context-label="ленты изменений"
-      preserve-control-position
-      @update:page="$emit('update:page', $event)"
-    />
   </SurfaceCard>
 </template>
 
@@ -124,6 +117,43 @@ onBeforeUnmount(() => {
 .history-timeline > .section-heading {
   padding-bottom: 15px;
   border-bottom: 1px solid var(--review-section-divider);
+}
+.history-timeline__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.history-timeline__filters label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.history-timeline__filters select,
+.history-timeline__filters :deep(input) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.history-timeline__empty {
+  margin: 0;
+}
+.history-timeline > .history-timeline__pagination {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  border-top: 0;
+  border-bottom: 1px solid var(--archive-pagination-divider);
+}
+.history-timeline__pagination :deep(button:first-child) {
+  justify-self: start;
+}
+.history-timeline__pagination :deep(button:last-child) {
+  justify-self: end;
 }
 .history-timeline__list {
   position: relative;
@@ -247,6 +277,16 @@ onBeforeUnmount(() => {
   line-height: 1.45;
 }
 @media (max-width: 720px) {
+  .history-timeline__filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .history-timeline__type-filter,
+  .history-timeline__filters > button {
+    grid-column: 1 / -1;
+  }
+  .history-timeline__filters > button {
+    justify-self: start;
+  }
   .history-timeline__list > article {
     grid-template-columns: 86px minmax(0, 1fr);
   }

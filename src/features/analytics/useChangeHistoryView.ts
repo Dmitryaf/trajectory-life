@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { monthlyTimeline, weeklyTimeline, type TimelineItem, type TimelineTone } from './reviewTimeline';
+import { monthlyTimeline, timelineTypeOptions, weeklyTimeline, type TimelineFilterType, type TimelineItem } from './reviewTimeline';
 import type { EChartsCoreOption } from 'echarts/core';
 import { buildEventComparison, type EventComparisonMetric } from './eventComparison';
 import { entriesForPeriod, resultsForPeriod, summarize } from './periodSummary';
@@ -23,6 +23,9 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
   const range = ref<RangeMonths>(3);
   const copying = ref(false);
   const timelinePage = ref(1);
+  const timelineType = ref<TimelineFilterType>('all');
+  const timelineDateFrom = ref('');
+  const timelineDateTo = ref('');
   const allExperiments = computed(() => archiveHash.value === '#experiments' || archiveHash.value.startsWith('#experiment-'));
   const hasArchivedExperiments = computed(() => store.settings.experimentHistory.length > 0);
   const selectedEventKey = ref('');
@@ -203,7 +206,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     },
     { immediate: true },
   );
-  watch(range, () => {
+  watch([range, timelineType, timelineDateFrom, timelineDateTo], () => {
     timelinePage.value = 1;
   });
   const selectedEvent = computed(() => lifeEvents.value.find((event) => eventKey(event) === selectedEventKey.value) ?? null);
@@ -271,8 +274,25 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
       .filter((item) => (allExperiments.value ? item.tone === 'experiment' : item.date >= start.value && item.date <= end.value))
       .sort((a, b) => b.date.localeCompare(a.date)),
   );
-  const timelinePageCount = computed(() => pageCount(decisionTimeline.value.length, timelinePageSize));
-  const displayedDecisionTimeline = computed(() => pageItems(decisionTimeline.value, timelinePage.value, timelinePageSize));
+  const invalidTimelineRange = computed(() =>
+    Boolean(timelineDateFrom.value && timelineDateTo.value && timelineDateFrom.value > timelineDateTo.value),
+  );
+  const filteredTimeline = computed(() => {
+    if (allExperiments.value) {
+      return decisionTimeline.value;
+    }
+    if (invalidTimelineRange.value) {
+      return [];
+    }
+    return decisionTimeline.value.filter(
+      (item) =>
+        (timelineType.value === 'all' || item.tone === timelineType.value) &&
+        (!timelineDateFrom.value || item.date >= timelineDateFrom.value) &&
+        (!timelineDateTo.value || (item.periodStart ?? item.date) <= timelineDateTo.value),
+    );
+  });
+  const timelinePageCount = computed(() => pageCount(filteredTimeline.value.length, timelinePageSize));
+  const displayedDecisionTimeline = computed(() => pageItems(filteredTimeline.value, timelinePage.value, timelinePageSize));
   watch(
     [archiveHash, decisionTimeline],
     ([hash, timeline]) => {
@@ -294,23 +314,10 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
   watch(timelinePageCount, (count) => {
     timelinePage.value = Math.min(timelinePage.value, count);
   });
-  const timelineSummary = computed<Array<{ tone: TimelineTone; label: string; count: number }>>(() =>
-    [
-      { tone: 'event' as const, label: 'События', count: decisionTimeline.value.filter((item) => item.tone === 'event').length },
-      { tone: 'result' as const, label: 'Итоги', count: decisionTimeline.value.filter((item) => item.tone === 'result').length },
-      { tone: 'decision' as const, label: 'Решения', count: decisionTimeline.value.filter((item) => item.tone === 'decision').length },
-      {
-        tone: 'observation' as const,
-        label: 'Наблюдения',
-        count: decisionTimeline.value.filter((item) => item.tone === 'observation').length,
-      },
-      { tone: 'outcome' as const, label: 'Проверки', count: decisionTimeline.value.filter((item) => item.tone === 'outcome').length },
-      {
-        tone: 'experiment' as const,
-        label: 'Эксперименты',
-        count: decisionTimeline.value.filter((item) => item.tone === 'experiment').length,
-      },
-    ].filter((item) => item.count > 0),
+  const timelineSummary = computed(() =>
+    timelineTypeOptions
+      .map((option) => ({ ...option, count: filteredTimeline.value.filter((item) => item.tone === option.tone).length }))
+      .filter((item) => item.count > 0),
   );
 
   function formatComparisonValue(value: number | null, format: EventComparisonMetric['format']): string {
@@ -433,6 +440,10 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     hasArchivedExperiments,
     timelinePage,
     timelinePageCount,
+    timelineType,
+    timelineDateFrom,
+    timelineDateTo,
+    invalidTimelineRange,
     selectedEventKey,
     selectedTrendMetric,
     rangeOptions,
@@ -448,6 +459,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     eventComparisonMetrics,
     lifeEvents,
     decisionTimeline,
+    timelineTotal: computed(() => filteredTimeline.value.length),
     displayedDecisionTimeline,
     timelineSummary,
     formatComparisonValue,

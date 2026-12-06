@@ -640,7 +640,7 @@ for (const scenario of [
   });
 }
 
-test('keeps the document position within its scroll range while paging the change history', async ({ page }) => {
+test('keeps the history pager visible and the shorter page compact', async ({ page }) => {
   test.slow();
   const anchor = '2026-10-02';
   await page.clock.setFixedTime(new Date(`${anchor}T12:00:00.000Z`));
@@ -695,7 +695,14 @@ test('keeps the document position within its scroll range while paging the chang
       top: window.scrollY,
       maximum: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
     }));
-    expect(afterNext.maximum, 'The shorter page should retain the space occupied by the previous page').toBeGreaterThanOrEqual(beforeNext);
+    await expect(pagination).toBeInViewport();
+    expectVerticalSeparation(
+      await readLayoutBox(pagination, 'history pagination'),
+      await readLayoutBox(list, 'history list'),
+      0,
+      'history pagination before the current entries',
+    );
+    expect(await list.evaluate((element) => element.style.minHeight)).toBe('');
     expect(afterNext.top).toBeGreaterThanOrEqual(0);
     expect(afterNext.top).toBeLessThanOrEqual(afterNext.maximum);
     // Releasing a fractional list height can settle the scroll position by one CSS pixel.
@@ -775,6 +782,11 @@ for (const width of [390, 1280]) {
         await expect(pagination.locator('span')).toHaveText(`${step.page} из 3`);
         await expect(history.locator('.history-timeline__list > article')).toHaveCount(step.count);
         await expect(history.locator('.history-timeline__list')).toHaveCSS('transition-duration', '0s');
+        const trailingSpace = await history.locator('.history-timeline__list').evaluate((element) => {
+          const last = element.lastElementChild!;
+          return element.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+        });
+        expect(trailingSpace, 'The list should end at the last entry on the current page').toBeLessThanOrEqual(1);
         expectSamePosition(before, await readLayoutBox(pagination, 'history controls after paging'), 'history paging controls');
       }
     });

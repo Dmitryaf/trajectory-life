@@ -21,6 +21,10 @@ const {
   hasArchivedExperiments,
   timelinePage,
   timelinePageCount,
+  timelineType,
+  timelineDateFrom,
+  timelineDateTo,
+  invalidTimelineRange,
   selectedEventKey,
   selectedTrendMetric,
   rangeOptions,
@@ -36,6 +40,7 @@ const {
   eventComparisonMetrics,
   lifeEvents,
   decisionTimeline,
+  timelineTotal,
   displayedDecisionTimeline,
   timelineSummary,
   formatComparisonValue,
@@ -76,10 +81,14 @@ const {
         :id="allExperiments ? 'experiments' : undefined"
         :key="range"
         v-model:page="timelinePage"
+        v-model:filter-type="timelineType"
+        v-model:date-from="timelineDateFrom"
+        v-model:date-to="timelineDateTo"
         :all-experiments="allExperiments"
+        :invalid-range="invalidTimelineRange"
         :items="displayedDecisionTimeline"
         :summary="timelineSummary"
-        :total="decisionTimeline.length"
+        :total="timelineTotal"
         :page-count="timelinePageCount"
       />
       <TrendMetricDetails
