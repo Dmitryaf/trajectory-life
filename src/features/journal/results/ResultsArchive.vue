@@ -90,8 +90,6 @@ function resultKey(result: ResultRecord) {
 <template>
   <ArchivePage
     tone="results"
-    heading-eyebrow="Конкретные результаты"
-    heading-title="Итоги"
     heading-description="Сделанное дело или полученный результат."
     archive-eyebrow="Архив"
     archive-title="Итоги"

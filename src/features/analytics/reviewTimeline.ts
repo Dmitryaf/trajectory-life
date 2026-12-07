@@ -3,6 +3,16 @@ import type { MonthlyReview, WeeklyReview } from '@/types';
 import { weeklyDecisionText } from '@/features/reviews/decisionText';
 
 export type TimelineTone = 'event' | 'result' | 'decision' | 'observation' | 'outcome' | 'experiment';
+export type TimelineFilterType = TimelineTone | 'all';
+export const timelineTypeOptions: Array<{ tone: TimelineTone; label: string }> = [
+  { tone: 'event', label: 'События' },
+  { tone: 'result', label: 'Итоги' },
+  { tone: 'decision', label: 'Решения' },
+  { tone: 'observation', label: 'Наблюдения' },
+  { tone: 'outcome', label: 'Проверки решений' },
+  { tone: 'experiment', label: 'Эксперименты' },
+];
+
 export type TimelineItem = {
   key: string;
   date: string;
@@ -11,6 +21,7 @@ export type TimelineItem = {
   title: string;
   detail: string;
   to: string;
+  periodStart?: string;
   period?: string;
   updatedDate?: string;
 };
@@ -20,6 +31,7 @@ function reviewPeriod(start: string, end: string, updatedAt: string, today: stri
   const updatedDate = Number.isNaN(updated.getTime()) ? '' : toDateKey(updated);
   return {
     date: end > today ? today : end,
+    periodStart: start,
     period: `${formatDate(start)} — ${formatDate(end, { day: 'numeric', month: 'short', year: 'numeric' })}`,
     updatedDate,
   };

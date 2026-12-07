@@ -51,13 +51,13 @@ describe('journal scenarios', () => {
     await edit.trigger('click');
     await flushPromises();
     const title = wrapper.get('.result-composer input[type="text"]');
-    expect(wrapper.get('.archive-add').attributes('open')).toBeDefined();
+    expect(wrapper.get('.archive-add').isVisible()).toBe(true);
     expect(document.activeElement).toBe(title.element);
     await title.setValue('Несохранённое изменение');
     vi.mocked(window.confirm).mockReturnValueOnce(true);
     await wrapper.get('.composer-cancel').trigger('click');
     await flushPromises();
-    expect(wrapper.get('.archive-add').attributes('open')).toBeUndefined();
+    expect(wrapper.get('.archive-add').isVisible()).toBe(false);
     expect(document.activeElement).toBe(edit.element);
     expect(store.results[0]!.title).toBe('Прежняя запись');
   });

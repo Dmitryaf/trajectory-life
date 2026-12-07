@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { readDemoPayload, visualDemoFilePath } from './demo-data';
+import { expectPageFitsViewport } from './layout-assertions';
 
 test('saves only the settings card named on the button and keeps the other edit available', async ({ page }) => {
   await page.goto('/settings');
@@ -81,4 +82,69 @@ test('opens the archived experiment and its week even outside the longest compar
   await expect(page.locator('.week-data-details')).toHaveAttribute('open', '');
   const record = page.locator('.experiment-period-card').filter({ hasText: experiment.title });
   await expect(record).toHaveAttribute('open', '');
+});
+
+test('combines timeline filters and returns to the first page when they change', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  const demo = readDemoPayload();
+  const updatedAt = '2026-12-05T12:00:00Z';
+  const payload = {
+    ...demo,
+    dailyEntries: [],
+    weeklyReviews: [],
+    monthlyReviews: [{ monthStart: '2026-11-01', mainPattern: 'Ноябрьское наблюдение', updatedAt }],
+    results: [{ date: '2026-11-15', area: 'career', title: 'Итог в середине ноября', note: '', createdAt: updatedAt }],
+    lifeEvents: [
+      ...Array.from({ length: 11 }, (_, i) => ({
+        date: '2026-12-04',
+        type: 'event',
+        title: `Событие декабря ${i + 1}`,
+        note: '',
+        createdAt: updatedAt,
+      })),
+      { date: '2026-11-15', type: 'event', title: 'Событие в середине ноября', note: '', createdAt: updatedAt },
+      { date: '2026-09-10', type: 'event', title: 'Событие до выбранного периода', note: '', createdAt: updatedAt },
+    ],
+    settings: { ...demo.settings, experimentHistory: [] },
+  };
+  await page.goto('/settings');
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'timeline.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(payload)),
+  });
+  await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
+  await page.goto('/trends');
+
+  const timeline = page.locator('.history-timeline');
+  const rows = timeline.locator('article');
+  const pager = timeline.getByRole('navigation', { name: 'Страницы ленты изменений' });
+  const type = timeline.getByRole('combobox', { name: 'Тип записи' });
+  const from = timeline.getByLabel('С какой даты');
+  const to = timeline.getByLabel('По какую дату');
+  await pager.getByRole('button', { name: 'Дальше' }).click();
+  await expect(pager).toContainText('2 из 2');
+  await type.selectOption('event');
+  await expect(pager).toContainText('1 из 2');
+  await from.fill('2026-11-15');
+  await to.fill('2026-11-15');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Событие в середине ноября');
+  await expect(pager).toHaveCount(0);
+  await type.selectOption('observation');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Ноябрьское наблюдение');
+  await expect(rows.first().getByRole('link')).toHaveAttribute('href', '/month?month=2026-11-01#month-review');
+
+  await type.selectOption('decision');
+  await expect(timeline.getByText('По этим фильтрам записей нет', { exact: true })).toBeVisible();
+  await to.fill('2026-11-14');
+  await expect(timeline.getByText('Дата «По» раньше даты «С»', { exact: true })).toBeVisible();
+  await timeline.getByRole('button', { name: 'Сбросить фильтры' }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(pager).toContainText('1 из 2');
+  await expect(timeline).not.toContainText('Событие до выбранного периода');
+  await expect(page.locator('.period-analysis-card')).toContainText('Экспорт за 3 мес.');
+  await expectPageFitsViewport(page);
 });
