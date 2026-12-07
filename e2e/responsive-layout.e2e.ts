@@ -314,13 +314,15 @@ test('keeps the Journal and archive chrome compact at pilot widths', async ({ pa
     }
 
     for (const route of ['/results', '/events']) {
-      await page.goto(route);
+      await page.goto(`${route}?create=1`);
       await expectPageFitsViewport(page, `${route} compact chrome at ${width}px`);
       const heading = await readLayoutBox(page.locator('.journal-section-header__heading'), `${route} heading at ${width}px`);
       const titleSize = await page
         .locator('.page--archive h1')
         .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-      const composer = await readLayoutBox(page.locator('.archive-composer'), `${route} composer at ${width}px`);
+      const composerLocator = page.locator('.archive-composer');
+      await expect(composerLocator).toBeVisible();
+      const composer = await readLayoutBox(composerLocator, `${route} composer at ${width}px`);
       const primaryActionHeight = await page
         .locator('.archive-composer .primary-button')
         .evaluate((element) => element.getBoundingClientRect().height);
@@ -1042,7 +1044,7 @@ test('keeps general help removed and gives journal sections a consistent header 
       await navigation.getByRole('link', { name }).click();
       await expect(page).toHaveURL(new RegExp(`${route}$`));
       await expect(navigation.locator('[aria-current="page"]')).toHaveText(name);
-      await expect(trigger).toHaveText(action);
+      await expect(trigger).toHaveAccessibleName(action);
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');
       const heading = await readLayoutBox(header.getByRole('heading', { name, exact: true }), 'journal title');
       const actions = await readLayoutBox(trigger, 'journal creator');

@@ -83,7 +83,7 @@ watch(
           :aria-controls="`archive-editor-${tone}`"
           @click="toggleComposer"
         >
-          <UiIcon v-if="!composerOpen" name="add" />
+          <span v-if="!composerOpen" aria-hidden="true">+</span>
           {{ composerOpen ? 'Свернуть форму' : tone === 'results' ? 'Добавить итог' : 'Добавить событие или мысль' }}
         </ActionButton>
       </template>

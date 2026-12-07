@@ -5,7 +5,6 @@ import { selfReminderCategories, type SelfReminder } from '@/model/selfReminder'
 import { useAppStore } from '@/stores/app';
 import EditorDraftNotice from '@/features/editor-drafts/EditorDraftNotice.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import JournalSectionHeader from '@/features/journal/ui/JournalSectionHeader.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
@@ -52,7 +51,7 @@ async function save(replace = false) {
   <PageShell class="self-reminders">
     <JournalSectionHeader section="self-reminders" description="Принципы, вопросы и уроки, к которым хочется возвращаться.">
       <template #action>
-        <ActionButton v-if="!open" :disabled="busy" @click="start(null)"><UiIcon name="add" />Добавить запись</ActionButton>
+        <ActionButton v-if="!open" :disabled="busy" @click="start(null)"><span aria-hidden="true">+</span>Добавить запись</ActionButton>
       </template>
     </JournalSectionHeader>
 
