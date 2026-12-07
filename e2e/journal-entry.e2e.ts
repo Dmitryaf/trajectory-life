@@ -3,8 +3,9 @@ import { demoFilePath } from './demo-data';
 import { expectPageFitsViewport, expectVerticalSeparation, readLayoutBox } from './layout-assertions';
 
 async function openComposer(page: Page) {
-  if ((await page.locator('.archive-add').getAttribute('open')) === null) {
-    await page.locator('.archive-add > summary').click();
+  const trigger = page.locator('.journal-section-header__action button');
+  if ((await trigger.getAttribute('aria-expanded')) === 'false') {
+    await trigger.click();
   }
   if ((await page.locator('.journal-title').getAttribute('open')) === null) {
     await page.locator('.journal-title > summary').click();
@@ -131,7 +132,7 @@ test('places both composer actions below focused notes with the same spacing', a
       if (width === 390 || width === 1440) {
         await composer.screenshot({ path: `qa/ui-polish-20261012/${route.slice(1)}-${width}.png` });
       }
-      await page.locator('.archive-navigation a[href="/more"]').click();
+      await page.locator('.journal-section-header__back').click();
       await page.waitForURL('**/more');
     }
     expect(layouts[0]).toBeCloseTo(layouts[1]!, 0);
@@ -147,7 +148,7 @@ test('does not revive the removed journal modal or composer return from legacy q
 
   for (const route of ['/results?compose=journal', '/events?compose=journal']) {
     await page.goto(route);
-    await expect(page.locator('.archive-add > summary')).toBeVisible();
+    await expect(page.locator('.journal-section-header__action button')).toBeVisible();
     await openComposer(page);
     await expect(page.locator('.archive-composer')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Отменить добавление' })).toHaveCount(0);
@@ -191,7 +192,7 @@ test('opens edits with Enter without saving on key release and returns focus aft
     await edit.focus();
     await page.keyboard.press('Enter');
     const input = page.locator('.result-composer input[type="text"]');
-    await expect(page.locator('.archive-add')).toHaveAttribute('open', '');
+    await expect(page.locator('.archive-add')).toBeVisible();
     await expect(input).toBeFocused();
     await expect(input).toBeInViewport();
     await expect(page.getByText(scenario.toast, { exact: true })).toHaveCount(0);
@@ -199,7 +200,7 @@ test('opens edits with Enter without saving on key release and returns focus aft
     await expect(card.locator('strong').first()).toHaveText(originalTitle);
     await page.getByRole('button', { name: 'Отменить редактирование' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('.archive-add')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.archive-add')).toBeHidden();
     await expect(edit).toBeFocused();
     await expect(edit).toBeInViewport();
     await expect(card.locator('strong').first()).toHaveText(originalTitle);

@@ -314,13 +314,15 @@ test('keeps the Journal and archive chrome compact at pilot widths', async ({ pa
     }
 
     for (const route of ['/results', '/events']) {
-      await page.goto(route);
+      await page.goto(`${route}?create=1`);
       await expectPageFitsViewport(page, `${route} compact chrome at ${width}px`);
-      const heading = await readLayoutBox(page.locator('.page--archive > .page-heading'), `${route} heading at ${width}px`);
+      const heading = await readLayoutBox(page.locator('.journal-section-header__heading'), `${route} heading at ${width}px`);
       const titleSize = await page
         .locator('.page--archive h1')
         .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-      const composer = await readLayoutBox(page.locator('.archive-composer'), `${route} composer at ${width}px`);
+      const composerLocator = page.locator('.archive-composer');
+      await expect(composerLocator).toBeVisible();
+      const composer = await readLayoutBox(composerLocator, `${route} composer at ${width}px`);
       const primaryActionHeight = await page
         .locator('.archive-composer .primary-button')
         .evaluate((element) => element.getBoundingClientRect().height);
@@ -640,7 +642,7 @@ for (const scenario of [
   });
 }
 
-test('keeps the document position within its scroll range while paging the change history', async ({ page }) => {
+test('keeps the history pager visible and the shorter page compact', async ({ page }) => {
   test.slow();
   const anchor = '2026-10-02';
   await page.clock.setFixedTime(new Date(`${anchor}T12:00:00.000Z`));
@@ -695,7 +697,14 @@ test('keeps the document position within its scroll range while paging the chang
       top: window.scrollY,
       maximum: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
     }));
-    expect(afterNext.maximum, 'The shorter page should retain the space occupied by the previous page').toBeGreaterThanOrEqual(beforeNext);
+    await expect(pagination).toBeInViewport();
+    expectVerticalSeparation(
+      await readLayoutBox(pagination, 'history pagination'),
+      await readLayoutBox(list, 'history list'),
+      0,
+      'history pagination before the current entries',
+    );
+    expect(await list.evaluate((element) => element.style.minHeight)).toBe('');
     expect(afterNext.top).toBeGreaterThanOrEqual(0);
     expect(afterNext.top).toBeLessThanOrEqual(afterNext.maximum);
     // Releasing a fractional list height can settle the scroll position by one CSS pixel.
@@ -775,6 +784,11 @@ for (const width of [390, 1280]) {
         await expect(pagination.locator('span')).toHaveText(`${step.page} из 3`);
         await expect(history.locator('.history-timeline__list > article')).toHaveCount(step.count);
         await expect(history.locator('.history-timeline__list')).toHaveCSS('transition-duration', '0s');
+        const trailingSpace = await history.locator('.history-timeline__list').evaluate((element) => {
+          const last = element.lastElementChild!;
+          return element.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
+        });
+        expect(trailingSpace, 'The list should end at the last entry on the current page').toBeLessThanOrEqual(1);
         expectSamePosition(before, await readLayoutBox(pagination, 'history controls after paging'), 'history paging controls');
       }
     });
@@ -986,7 +1000,7 @@ test('keeps the save action above tablet bottom navigation', async ({ page }) =>
 
 test('keeps result details editable when Backspace clears the field', async ({ page }) => {
   await page.goto('/results');
-  await page.locator('.archive-add > summary').click();
+  await page.locator('.journal-section-header__action button').click();
   const details = page.locator('.result-composer textarea');
 
   await expect(details).toBeVisible();
@@ -1001,13 +1015,13 @@ test('keeps result details editable when Backspace clears the field', async ({ p
   await expect(page.locator('.result-composer .journal-title')).not.toHaveAttribute('open', '');
 
   await page.goto('/events');
-  await page.locator('.archive-add > summary').click();
+  await page.locator('.journal-section-header__action button').click();
   await expect(page.locator('.result-composer textarea')).toBeVisible();
   await expect(page.locator('.result-composer textarea')).toHaveAttribute('rows', '4');
 });
 
-test('keeps general help removed and limits the mint highlight to archive disclosure triggers', async ({ page }, testInfo) => {
-  for (const width of [390, 1440]) {
+test('keeps general help removed and gives journal sections a consistent header and editor action', async ({ page }, testInfo) => {
+  for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/today');
     await expect(page.getByRole('button', { name: /Как пользоваться|Зачем это заполнять/ })).toHaveCount(0);
@@ -1017,21 +1031,44 @@ test('keeps general help removed and limits the mint highlight to archive disclo
     await expect(settings).toHaveCSS('border-top-width', '0px');
     await page.locator('.page-heading').screenshot({ path: testInfo.outputPath(`home-settings-original-${width}.png`) });
 
-    for (const route of ['/results', '/events']) {
-      await page.goto(route);
-      const trigger = page.locator('.archive-add > summary');
-      await expect(trigger).toHaveCSS('background-color', 'rgb(223, 247, 238)');
-      await expect(trigger).toHaveCSS('border-top-width', '1px');
-      await expect(page.locator('.archive-add')).not.toHaveAttribute('open', '');
-      await trigger.focus();
-      await page.keyboard.press('Enter');
-      await expect(page.locator('.archive-add')).toHaveAttribute('open', '');
-      await expect(page.locator('.archive-composer')).toBeVisible();
-      await page.keyboard.press('Enter');
-      await expect(page.locator('.archive-add')).not.toHaveAttribute('open', '');
-      await expect(trigger).toBeFocused();
-      await page.locator('.archive-add').screenshot({ path: testInfo.outputPath(`archive-disclosure-${route.slice(1)}-${width}.png`) });
+    await page.goto('/self-reminders');
+    const header = page.locator('.journal-section-header');
+    const navigation = header.getByRole('navigation', { name: 'Разделы журнала' });
+    const trigger = header.locator('.journal-section-header__action button');
+    await expect(navigation.getByRole('link', { name: 'Напоминания себе' })).toHaveAttribute('aria-current', 'page');
+    await expect(header.getByRole('link', { name: 'Журнал', exact: true })).toHaveAttribute('href', '/more');
+    for (const [route, name, action] of [
+      ['/results', 'Итоги', 'Добавить итог'],
+      ['/events', 'События и мысли', 'Добавить событие или мысль'],
+    ]) {
+      await navigation.getByRole('link', { name }).click();
+      await expect(page).toHaveURL(new RegExp(`${route}$`));
+      await expect(navigation.locator('[aria-current="page"]')).toHaveText(name);
+      await expect(trigger).toHaveAccessibleName(action);
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      const heading = await readLayoutBox(header.getByRole('heading', { name, exact: true }), 'journal title');
+      const actions = await readLayoutBox(trigger, 'journal creator');
+      const links = await readLayoutBox(navigation, 'journal section links');
+      if (width <= 720) {
+        expectVerticalSeparation(links, actions, 0, 'mobile section links before the creator');
+      } else {
+        expectHorizontalSeparation(heading, actions, 0, 'desktop title beside the creator');
+        expectVerticalSeparation(actions, links, 0, 'desktop creator above the section links');
+      }
+      await expectPageFitsViewport(page);
+      await header.screenshot({ path: testInfo.outputPath(`journal-header-${route.slice(1)}-${width}.png`), animations: 'disabled' });
+      await trigger.press('Enter');
+      await expect(page.locator('.archive-composer textarea')).toBeFocused();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await trigger.click();
+      await expect(page.locator('.archive-composer')).toBeHidden();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     }
+    await navigation.getByRole('link', { name: 'Напоминания себе' }).click();
+    await trigger.click();
+    await expect(page.getByLabel('Текст записи')).toBeFocused();
+    await expectPageFitsViewport(page);
+    await header.screenshot({ path: testInfo.outputPath(`journal-header-reminders-${width}.png`), animations: 'disabled' });
   }
 });
 test('opens the exact settings section from a daily card', async ({ page }) => {

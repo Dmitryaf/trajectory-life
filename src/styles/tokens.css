@@ -174,9 +174,6 @@
   --metric-switcher-text: #687287;
   --metric-switcher-active-surface: #eaf7f2;
   --metric-switcher-active-text: #235f4c;
-  --decision-follow-up-surface: #f3f7f5;
-  --decision-follow-up-status-surface: #dcefe7;
-  --decision-follow-up-status-text: #175c49;
   --decision-follow-up-border: #bfe0d2;
 
   /* Analytics */
@@ -267,11 +264,6 @@
 
   /* Journal */
   --archive-pagination-divider: #e7edea;
-  --archive-result-border: #d2e9df;
-  --archive-result-surface-start: #fafffd;
-  --archive-result-surface-end: #dff5ec;
-  --archive-event-border: #eee0c5;
-  --archive-event-surface-start: #fffdf8;
   --archive-event-surface-end: #fff0ce;
   --archive-card-shadow: rgba(16, 45, 44, 0.075);
   --archive-group-border: #dce6e1;
