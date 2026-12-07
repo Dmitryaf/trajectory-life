@@ -6,7 +6,7 @@ import { useAppStore } from '@/stores/app';
 import EditorDraftNotice from '@/features/editor-drafts/EditorDraftNotice.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
-import PageHeading from '@/shared/ui/layout/PageHeading.vue';
+import JournalSectionHeader from '@/features/journal/ui/JournalSectionHeader.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import { useSelfReminderEditor } from '../useSelfReminderEditor';
@@ -50,17 +50,14 @@ async function save(replace = false) {
 
 <template>
   <PageShell class="self-reminders">
-    <RouterLink class="self-reminders__back" to="/more"><UiIcon name="arrow-left" />К журналу</RouterLink>
-    <PageHeading>
-      <div>
-        <h1>Напоминания себе</h1>
-        <p>Принципы, вопросы и уроки, к которым хочется возвращаться.</p>
-      </div>
-    </PageHeading>
+    <JournalSectionHeader section="self-reminders" description="Принципы, вопросы и уроки, к которым хочется возвращаться.">
+      <template #action>
+        <ActionButton v-if="!open" :disabled="busy" @click="start(null)"><UiIcon name="add" />Добавить запись</ActionButton>
+      </template>
+    </JournalSectionHeader>
 
     <p v-if="entryId && !requestedEntry" role="status">Эта запись больше недоступна.</p>
-    <ActionButton v-if="!open" :disabled="busy" @click="start(null)">Добавить запись</ActionButton>
-    <SurfaceCard v-else kind="form" class="self-reminders__editor">
+    <SurfaceCard v-if="open" kind="form" class="self-reminders__editor">
       <h2>{{ source ? 'Редактировать запись' : 'Новая запись' }}</h2>
       <form @submit.prevent="save()">
         <label>
@@ -140,15 +137,6 @@ async function save(replace = false) {
 }
 .self-reminders__record-actions {
   padding: 4px 6px 10px;
-}
-.self-reminders__back {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 8px;
-  color: var(--brand-strong);
-  font-weight: 650;
-  text-underline-offset: 0.15em;
 }
 .self-reminders__editor,
 .self-reminders__collection {

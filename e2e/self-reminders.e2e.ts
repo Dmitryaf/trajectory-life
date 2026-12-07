@@ -48,7 +48,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await page.getByLabel('Заголовок').fill('Проверка идеи');
   const editedText = 'После разговора стало понятнее, что проверить дальше.';
   await page.getByLabel('Текст записи').fill(editedText);
-  await page.getByRole('link', { name: 'К журналу' }).click();
+  await page.locator('.journal-section-header__back').click();
   await page.getByRole('link', { name: /Напоминания себе/ }).click();
   await expect(page.getByLabel('Текст записи')).toHaveValue(editedText);
   await expect(page.getByLabel('Заголовок')).toHaveValue('Проверка идеи');

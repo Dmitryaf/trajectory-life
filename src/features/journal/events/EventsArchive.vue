@@ -88,8 +88,6 @@ function eventKey(event: LifeEventRecord) {
 <template>
   <ArchivePage
     tone="events"
-    heading-eyebrow="Что произошло и что вы заметили"
-    heading-title="События и мысли"
     heading-description="Важная ситуация, мысль или деталь дня."
     archive-eyebrow="Хронология"
     archive-title="События и мысли"

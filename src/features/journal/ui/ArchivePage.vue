@@ -5,17 +5,16 @@ import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import type { UiIconName } from '@/shared/ui/icons/icons';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
-import PageHeading from '@/shared/ui/layout/PageHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import JournalSectionHeader from './JournalSectionHeader.vue';
+
 const props = defineProps<{
   tone: 'results' | 'events';
   editingId: number | null;
   emptyArchive: boolean;
   openComposer?: boolean;
-  headingEyebrow: string;
-  headingTitle: string;
   headingDescription: string;
   archiveEyebrow: string;
   archiveTitle: string;
@@ -27,9 +26,18 @@ const props = defineProps<{
   emptyTitle: string;
   emptyDescription: string;
 }>();
-const composer = ref<HTMLDetailsElement | null>(null);
+const composer = ref<HTMLElement | null>(null);
 const filtersOpen = ref(false);
 const composerOpen = ref(props.editingId !== null || props.emptyArchive || Boolean(props.openComposer));
+
+async function toggleComposer() {
+  composerOpen.value = !composerOpen.value;
+  if (composerOpen.value) {
+    await nextTick();
+    composer.value?.querySelector('textarea')?.focus();
+  }
+}
+
 watch(
   () => props.openComposer,
   (open) => {
@@ -66,32 +74,25 @@ watch(
 
 <template>
   <PageShell class="page--archive" :class="`page--${tone}`">
-    <PageHeading>
-      <div>
-        <EyebrowText>{{ headingEyebrow }}</EyebrowText>
-        <h1>{{ headingTitle }}</h1>
-        <p>{{ headingDescription }}</p>
-      </div>
-    </PageHeading>
-
-    <nav class="archive-navigation" aria-label="Разделы журнала">
-      <RouterLink to="/more">К журналу</RouterLink>
-      <RouterLink to="/results" :aria-current="tone === 'results' ? 'page' : undefined">Итоги</RouterLink>
-      <RouterLink to="/events" :aria-current="tone === 'events' ? 'page' : undefined">События и мысли</RouterLink>
-      <RouterLink to="/self-reminders">Напоминания себе</RouterLink>
-    </nav>
-    <details
-      v-show="!selectedEntry || editingId !== null"
-      ref="composer"
-      class="archive-add"
-      :open="composerOpen"
-      @toggle="composerOpen = ($event.currentTarget as HTMLDetailsElement).open"
-    >
-      <summary>{{ tone === 'results' ? 'Новый итог' : 'Новое событие или мысль' }}</summary>
+    <JournalSectionHeader :section="tone" :description="headingDescription">
+      <template #action>
+        <ActionButton
+          v-if="!selectedEntry || editingId !== null"
+          :variant="composerOpen ? 'secondary' : 'primary'"
+          :aria-expanded="composerOpen"
+          :aria-controls="`archive-editor-${tone}`"
+          @click="toggleComposer"
+        >
+          <UiIcon v-if="!composerOpen" name="add" />
+          {{ composerOpen ? 'Свернуть форму' : tone === 'results' ? 'Добавить итог' : 'Добавить событие или мысль' }}
+        </ActionButton>
+      </template>
+    </JournalSectionHeader>
+    <div v-show="composerOpen && (!selectedEntry || editingId !== null)" :id="`archive-editor-${tone}`" ref="composer" class="archive-add">
       <SurfaceCard kind="form" class="result-composer archive-composer" :class="`archive-composer--${tone}`">
         <slot name="composer"></slot>
       </SurfaceCard>
-    </details>
+    </div>
 
     <section class="archive-panel">
       <SectionHeading>
@@ -155,93 +156,12 @@ watch(
   font-weight: 700;
 }
 
-.page--archive > .page-heading {
-  position: relative;
-  min-height: 132px;
-  align-items: center;
-  overflow: hidden;
-  margin: 8px 0 14px;
-  padding: 22px 24px;
-  border-radius: 24px;
-  box-shadow: var(--shadow-soft);
-}
-.page--archive > .page-heading::after {
-  content: '';
-  position: absolute;
-  width: 168px;
-  height: 168px;
-  right: -42px;
-  bottom: -128px;
-  border-radius: 50%;
-  opacity: 0.5;
-}
-.page--archive > .page-heading > * {
-  position: relative;
-  z-index: 1;
-}
-.page--archive > .page-heading h1 {
-  margin-top: 3px;
-  font-size: clamp(34px, 4vw, 44px);
-  letter-spacing: -0.035em;
-}
-.page--archive > .page-heading p {
-  font-size: 14px;
-}
-.page--results > .page-heading {
-  border: 1px solid var(--archive-result-border);
-  background: linear-gradient(135deg, var(--archive-result-surface-start), var(--archive-result-surface-end));
-}
-.page--results > .page-heading::after {
-  background: var(--mint);
-}
-.page--events > .page-heading {
-  border: 1px solid var(--archive-event-border);
-  background: linear-gradient(135deg, var(--archive-event-surface-start), var(--archive-event-surface-end));
-}
-.page--events > .page-heading::after {
-  background: var(--brand-mark-highlight);
-}
-.archive-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-.archive-navigation a {
-  color: var(--brand-strong);
-  text-underline-offset: 4px;
-}
 .archive-show-all {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   color: var(--brand-strong);
   text-underline-offset: 3px;
-}
-.archive-navigation a[aria-current] {
-  font-weight: 750;
-}
-.archive-add {
-  margin-bottom: 16px;
-}
-.archive-add > summary {
-  width: fit-content;
-  min-height: 44px;
-  margin-bottom: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--utility-action-hover-border);
-  border-radius: 14px;
-  background: var(--chip-selected-surface);
-  color: var(--action-secondary-text);
-  cursor: pointer;
-  font-weight: 750;
-}
-.archive-add > summary:hover {
-  background: var(--action-secondary-hover-surface);
-}
-.archive-add > summary:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
 }
 .archive-composer {
   position: relative;
@@ -382,26 +302,6 @@ watch(
   }
 }
 @media (max-width: 720px) {
-  .page--archive > .page-heading {
-    min-height: 102px;
-    margin: 4px 0 12px;
-    padding: 15px 18px;
-    border-radius: 20px;
-  }
-  .page--archive > .page-heading :deep(.eyebrow) {
-    display: none;
-  }
-  .page--archive > .page-heading h1 {
-    margin-bottom: 6px;
-    font-size: 32px;
-  }
-  .page--archive > .page-heading p {
-    font-size: 13px;
-  }
-  .page--archive > .page-heading::after {
-    right: -82px;
-    bottom: -142px;
-  }
   .archive-composer,
   .archive-panel {
     padding: 16px;

@@ -172,7 +172,7 @@ for (const [route, other, table, saved] of [
     await seed(page, [{ date: '2026-11-12', importantFact: 'Предыдущая дневная запись' }]);
     await page.goto('/today');
     await page.locator(`.quick-capture a[href^="/${route}?create=1&date="]`).click();
-    await expect(page.locator('.archive-add')).toHaveAttribute('open', '');
+    await expect(page.locator('.archive-add')).toBeVisible();
     const note = page.locator('.archive-composer textarea');
     await note.fill('Текст без отдельного названия. '.repeat(12));
     await page.locator(`.archive-navigation a[href="/${other}"]`).click();
@@ -212,7 +212,7 @@ for (const [route, other, table, saved] of [
     expect(String(stored[0]!.title).length).toBeLessThanOrEqual(route === 'results' ? 160 : 140);
     expect(await records(page, 'editorDrafts')).toEqual([]);
     await page.reload();
-    await expect(page.locator('.archive-add')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.archive-add')).toBeHidden();
     await expect(page.getByText(/Восстановлен черновик/)).toHaveCount(0);
     // The quick action must open an editor even after the archive has records.
     await page.goto('/today');
