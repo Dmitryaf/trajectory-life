@@ -67,6 +67,7 @@ test('previews the weekly JSON and copies instructions that refer to the downloa
 });
 
 test('includes daily reflections from an exact cross-month period', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
   await prepareClipboard(page, browserName);
   await page.goto('/settings');
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
@@ -76,15 +77,18 @@ test('includes daily reflections from an exact cross-month period', async ({ pag
   await page.getByLabel('Период анализа').selectOption('custom');
   const range = completedCrossMonthRange();
   await page.getByLabel('Начало периода анализа').fill(range.start);
-  await page.getByLabel('Конец периода анализа').fill(range.end);
+  const end = page.getByLabel('Конец периода анализа');
+  await end.fill(range.end);
+  await expect(end).toBeFocused();
   const exportPanel = page.locator('#analysis-settings .analysis-export');
-  await exportPanel.getByRole('button', { name: 'Скопировать инструкцию' }).click();
-
-  const prompt = await readCopiedPrompt(page, browserName);
-  expect(prompt).toContain(`${range.start} — ${range.end}`);
-
+  const downloadButton = exportPanel.getByRole('button', { name: 'Скачать JSON' });
+  // Hold through the navigation transition at the point where it would cover the download action.
+  await downloadButton.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    window.scrollBy(0, bounds.top + bounds.height / 2 - (innerHeight - 24));
+  });
   const downloadPromise = page.waitForEvent('download');
-  await exportPanel.getByRole('button', { name: 'Скачать JSON' }).click();
+  await downloadButton.click({ delay: 220 });
   const download = await downloadPromise;
   const downloadPath = await download.path();
   const payload = JSON.parse(await readFile(downloadPath!, 'utf8')) as {
@@ -100,6 +104,8 @@ test('includes daily reflections from an exact cross-month period', async ({ pag
   expect(payload.end).toBe(range.end);
   expect(payload.entries.length).toBeGreaterThan(0);
   expect(payload.entries.every((entry) => entry.date >= payload.start && entry.date <= payload.end)).toBe(true);
+  await exportPanel.getByRole('button', { name: 'Скопировать инструкцию' }).click();
+  expect(await readCopiedPrompt(page, browserName)).toContain(`${range.start} — ${range.end}`);
   await expect(exportPanel.locator('.analysis-export__counts div').filter({ hasText: 'Дневные записи' }).locator('dd')).toHaveText(
     String(payload.entries.length),
   );
