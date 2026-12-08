@@ -279,10 +279,8 @@ const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.cust
 const activeAreas = computed(() => lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)));
 const {
   navigation,
-  copyPrompt,
-  downloadJson,
+  loadExport,
   hasSavedReview,
-  promptCopying,
   review,
   reviewAvailable,
   reviewHint,
@@ -381,14 +379,7 @@ function minutesToHours(value: number | null): number | null {
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
 
-      <PeriodAnalysisCard
-        v-if="hasDailyData || hasJournal"
-        title="На что обратить внимание"
-        :cues="primaryReviewCues"
-        :copying="promptCopying"
-        @copy="copyPrompt"
-        @download="downloadJson"
-      />
+      <PeriodAnalysisCard v-if="hasPeriodData" title="На что обратить внимание" :cues="primaryReviewCues" :load-export="loadExport" />
 
       <PeriodDetails v-if="hasDailyData" v-slot="{ expanded }" class="month-analysis-details" title="Показать графики и сравнения">
         <SurfaceCard v-if="additionalObservations.length" kind="dashboard">
