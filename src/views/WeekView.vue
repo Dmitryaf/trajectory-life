@@ -81,10 +81,8 @@ const primaryReviewCues = computed(() =>
 );
 const {
   navigation,
-  copyPrompt,
-  downloadJson,
+  loadExport,
   hasSavedReview,
-  promptCopying,
   review,
   reviewAvailable,
   reviewHint,
@@ -242,15 +240,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
 
       <PeriodJournalRecords period="week" :results="results" :events="lifeEvents" :custom-areas="store.settings.customLifeAreaOptions" />
 
-      <PeriodAnalysisCard
-        v-if="hasDailyData || hasJournalData"
-        content="cues"
-        title="На что обратить внимание"
-        :cues="primaryReviewCues"
-        :copying="promptCopying"
-        @copy="copyPrompt"
-        @download="downloadJson"
-      />
+      <PeriodAnalysisCard v-if="hasDailyData || hasJournalData" content="cues" title="На что обратить внимание" :cues="primaryReviewCues" />
 
       <DecisionFollowUp v-if="decisionFollowUp" :follow-up="decisionFollowUp" />
 
@@ -413,14 +403,12 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
       </ReviewNotice>
 
       <PeriodAnalysisCard
-        v-if="hasDailyData || hasJournalData"
+        v-if="hasPeriodData"
         section-id="ai-analysis"
         content="external"
         title="Внешний разбор недели"
         :cues="primaryReviewCues"
-        :copying="promptCopying"
-        @copy="copyPrompt"
-        @download="downloadJson"
+        :load-export="loadExport"
       />
     </template>
   </PageShell>

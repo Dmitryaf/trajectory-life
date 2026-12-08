@@ -2,7 +2,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { copyAiPrompt } from '@/features/export/browser';
+import { copyText } from '@/features/export/browser';
 import { notifyUnknownError } from '@/services/notifications';
 import { emptyDailyEntry, emptyMonthlyReview, emptyWeeklyReview } from '@/types';
 import MonthView from '@/views/MonthView.vue';
@@ -26,7 +26,7 @@ vi.mock('@/services/notifications', () => ({
 
 vi.mock('@/features/export/browser', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/export/browser')>()),
-  copyAiPrompt: vi.fn(),
+  copyText: vi.fn(),
 }));
 
 describe('period review navigation', () => {
@@ -234,12 +234,12 @@ describe('period review navigation', () => {
     expect(emittedTelemetry).toHaveBeenCalledWith('month_review_saved', { save_kind: 'updated' });
   });
 
-  it('blocks repeated prompt copying in weekly and monthly reviews', async () => {
+  it('blocks repeated instruction copying in weekly and monthly reviews', async () => {
     const { pinia, store } = createStore();
     store.dailyEntries = [{ ...emptyDailyEntry('2026-07-21'), importantFact: 'Есть данные для анализа' }];
     let finishWeekCopy!: () => void;
     let finishMonthCopy!: () => void;
-    vi.mocked(copyAiPrompt)
+    vi.mocked(copyText)
       .mockReturnValueOnce(
         new Promise<void>((resolve) => {
           finishWeekCopy = resolve;
@@ -253,24 +253,26 @@ describe('period review navigation', () => {
     const global = { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } };
     const week = mount(WeekView, { global });
     const month = mount(MonthView, { global });
-    const weekButton = week.findAll('button').find((button) => button.text() === 'Скопировать текст для нейросети')!;
-    const monthButton = month.findAll('button').find((button) => button.text() === 'Скопировать текст для нейросети')!;
-
     for (const wrapper of [week, month]) {
+      const disclosure = wrapper.get<HTMLDetailsElement>('.period-analysis-card__external');
+      disclosure.element.open = true;
+      await disclosure.trigger('toggle');
       const customPeriodLink = wrapper.get('.range-custom-action a');
       expect(wrapper.get('.range-custom-action strong').text()).toBe('Данные для анализа за другие даты');
       expect(customPeriodLink.text()).toBe('Перейти к экспорту');
       expect(customPeriodLink.attributes('href')).toBe('/settings#analysis-settings');
     }
+    const weekButton = week.findAll('button').find((button) => button.text() === 'Скопировать инструкцию')!;
+    const monthButton = month.findAll('button').find((button) => button.text() === 'Скопировать инструкцию')!;
 
     await weekButton.trigger('click');
     await weekButton.trigger('click');
     await monthButton.trigger('click');
     await monthButton.trigger('click');
 
-    expect(copyAiPrompt).toHaveBeenCalledTimes(2);
-    expect(weekButton.text()).toBe('Скопировать текст для нейросети');
-    expect(monthButton.text()).toBe('Скопировать текст для нейросети');
+    expect(copyText).toHaveBeenCalledTimes(2);
+    expect(weekButton.text()).toBe('Скопировать инструкцию');
+    expect(monthButton.text()).toBe('Скопировать инструкцию');
     expect(weekButton.attributes('aria-busy')).toBe('true');
     expect(monthButton.attributes('aria-busy')).toBe('true');
     expect(weekButton.attributes('disabled')).toBeDefined();
@@ -280,8 +282,8 @@ describe('period review navigation', () => {
     finishMonthCopy();
     await flushPromises();
 
-    expect(weekButton.text()).toBe('Скопировать текст для нейросети');
-    expect(monthButton.text()).toBe('Скопировать текст для нейросети');
+    expect(weekButton.text()).toBe('Скопировать инструкцию');
+    expect(monthButton.text()).toBe('Скопировать инструкцию');
     expect(weekButton.attributes('disabled')).toBeUndefined();
     expect(monthButton.attributes('disabled')).toBeUndefined();
   });
@@ -531,7 +533,7 @@ describe('period review navigation', () => {
     expect(review.element.compareDocumentPosition(externalAnalysis.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(observations.element.compareDocumentPosition(details.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(details.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(observations.find('.period-actions').exists()).toBe(false);
+    expect(observations.find('.analysis-export').exists()).toBe(false);
     expect(externalAnalysis.find('.review-cue-grid').exists()).toBe(false);
     expect(wrapper.findAll('.review-cue-grid--primary .review-cue strong').map((item) => item.text())).toEqual([
       'Подготовка и шаги к цели',

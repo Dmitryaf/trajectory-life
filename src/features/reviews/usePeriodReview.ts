@@ -1,8 +1,8 @@
 import { computed, onBeforeUnmount, reactive, ref, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { buildPeriodPackage, copyAiPrompt, downloadAiPackage } from '../export/browser';
+import { buildAiReportPayload } from '../export/report';
 import { addDays, addMonths, formatDate, todayKey } from '@/services/dates';
-import { notifyInfo, notifySaved, notifyUnknownError } from '@/services/notifications';
+import { notifySaved, notifyUnknownError } from '@/services/notifications';
 import { plainCopy } from '@/services/plain';
 import { useAppStore } from '@/stores/app';
 import type { MonthlyReview, WeeklyReview } from '@/types';
@@ -32,14 +32,10 @@ const periodLabels = {
   week: {
     saved: 'Обзор недели сохранён',
     saveError: 'Не удалось сохранить обзор недели',
-    downloaded: 'Скачивание данных недели начато',
-    downloadError: 'Не удалось скачать данные недели',
   },
   month: {
     saved: 'Итог месяца сохранён',
     saveError: 'Не удалось сохранить итог месяца',
-    downloaded: 'Скачивание данных месяца начато',
-    downloadError: 'Не удалось скачать данные месяца',
   },
 } as const;
 
@@ -62,7 +58,6 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   let sourceBaseline: T | null = null;
   let loading = false;
   const dirty = computed(() => draftSignature(review) !== draftBaseline.value);
-  const promptCopying = ref(false);
   const reviewContextOpen = ref(false);
   const savedReview = computed(() => options.findReview(options.start.value));
   const hasSavedReview = computed(() => Boolean(savedReview.value));
@@ -198,8 +193,8 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     await saveReview();
   }
 
-  function createPackage() {
-    return buildPeriodPackage(options.period, options.anchor.value, {
+  function loadExport() {
+    return buildAiReportPayload(options.period, options.anchor.value, {
       entries: store.dailyEntries,
       results: store.results,
       lifeEvents: store.lifeEvents,
@@ -207,30 +202,6 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       monthlyReviews: store.monthlyReviews,
       settings: store.settings,
     });
-  }
-
-  async function copyPrompt() {
-    if (promptCopying.value) {
-      return;
-    }
-    promptCopying.value = true;
-    try {
-      await copyAiPrompt(createPackage(), store.settings);
-      notifySaved('Текст для нейросети скопирован');
-    } catch (error) {
-      notifyUnknownError(error, 'Не удалось подготовить текст для нейросети');
-    } finally {
-      promptCopying.value = false;
-    }
-  }
-
-  function downloadJson() {
-    try {
-      downloadAiPackage(createPackage());
-      notifyInfo(labels.downloaded);
-    } catch (error) {
-      notifyUnknownError(error, labels.downloadError);
-    }
   }
 
   return {
@@ -249,10 +220,8 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       draftError: drafts.error,
       retryDraft: drafts.flush,
     }),
-    copyPrompt,
-    downloadJson,
+    loadExport,
     hasSavedReview,
-    promptCopying,
     review,
     reviewAvailable,
     reviewHint,

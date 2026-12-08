@@ -7,7 +7,7 @@ import {
   experimentPeriodsOverlap,
   linkLegacyExperimentEntries,
 } from '@/features/experiments/model';
-import { buildAiReportPayload, buildAiReportPrompt } from '@/features/export/report';
+import { buildAiReportPayload } from '@/features/export/report';
 import { AI_REPORT_VERSION } from '@/model/dataVersions';
 import { defaultSettings, emptyDailyEntry, type DailyEntry, type Experiment } from '@/types';
 
@@ -107,10 +107,7 @@ describe('experiment summary', () => {
 
     expect(payload.version).toBe(AI_REPORT_VERSION);
     expect(payload.experimentHistory).toHaveLength(1);
-    const prompt = buildAiReportPrompt(payload, settings);
-    expect(prompt).toContain('вывод пользователя: Утром было немного легче');
-    expect(prompt).toContain('Это фактическая сводка, а не автоматический вывод');
-    expect(prompt).not.toContain('порог');
+    expect(payload.experimentHistory[0]).toMatchObject({ record: { conclusion: 'Утром было немного легче' }, summary: expect.any(Object) });
   });
 
   it('exports only experiments that overlap the requested period', () => {
@@ -145,8 +142,6 @@ describe('experiment summary', () => {
     expect(payload.settingsSnapshot.experiment).toBeNull();
     expect(payload.experimentHistory.map(({ record }) => record.id)).toEqual(['cross-week']);
 
-    const prompt = buildAiReportPrompt(payload, settings);
-    expect(prompt).not.toContain('Будущий эксперимент');
-    expect(prompt).toContain('Спокойный вечер');
+    expect(payload.experimentHistory[0]!.record.title).toBe('Спокойный вечер');
   });
 });

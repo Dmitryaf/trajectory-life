@@ -29,7 +29,6 @@ import {
 
 export type AiReportPeriod = 'week' | 'month' | 'range';
 export type ReviewForAnalysis<T extends WeeklyReview | MonthlyReview> = Omit<T, 'impression'>;
-export const AI_PROMPT_CHARACTER_LIMIT = 48_000;
 
 export type AiReportPayload = {
   app: 'trajectory';
@@ -109,25 +108,12 @@ export function buildAiReportRangePayload(rangeMonths: number, anchor: string, s
   const end = anchor < todayKey() ? anchor : todayKey();
   return buildPayload('range', start, end, end, source, {
     rangeMonths,
-    monthlyReviews: source.monthlyReviews
-      .filter((review) => review.monthStart >= start && review.monthStart <= end)
-      .sort((a, b) => a.monthStart.localeCompare(b.monthStart))
-      .map(reviewForAnalysis),
   });
 }
 
 export function buildAiReportCustomRangePayload(start: string, end: string, source: AiReportSourceData): AiReportPayload {
   const dataThrough = end < todayKey() ? end : todayKey();
-  return buildPayload('range', start, end, dataThrough, source, {
-    weeklyReviews: source.reviews
-      .filter((review) => addDays(review.weekStart, 6) >= start && review.weekStart <= dataThrough)
-      .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
-      .map(reviewForAnalysis),
-    monthlyReviews: source.monthlyReviews
-      .filter((review) => endOfMonth(review.monthStart) >= start && review.monthStart <= dataThrough)
-      .sort((a, b) => a.monthStart.localeCompare(b.monthStart))
-      .map(reviewForAnalysis),
-  });
+  return buildPayload('range', start, end, dataThrough, source, {});
 }
 
 function buildPayload(
@@ -164,6 +150,26 @@ function buildPayload(
     lifeEvents: source.lifeEvents
       .filter((event) => event.date >= start && event.date <= dataThrough)
       .sort((a, b) => b.date.localeCompare(a.date)),
+    weeklyReviews: source.reviews
+      .filter(
+        (review) =>
+          dataThrough >= start &&
+          review.weekStart !== extra.weeklyReview?.weekStart &&
+          addDays(review.weekStart, 6) >= start &&
+          review.weekStart <= dataThrough,
+      )
+      .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+      .map(reviewForAnalysis),
+    monthlyReviews: source.monthlyReviews
+      .filter(
+        (review) =>
+          dataThrough >= start &&
+          review.monthStart !== extra.monthlyReview?.monthStart &&
+          endOfMonth(review.monthStart) >= start &&
+          review.monthStart <= dataThrough,
+      )
+      .sort((a, b) => a.monthStart.localeCompare(b.monthStart))
+      .map(reviewForAnalysis),
     labels: buildLabelDictionary(source.settings),
     settingsSnapshot: {
       activeDailyBlocks: source.settings.activeDailyBlocks,
@@ -176,6 +182,21 @@ function buildPayload(
       experiment: activeExperimentOverlaps ? { ...source.settings.experiment } : null,
     },
     ...extra,
+  };
+}
+
+export function analysisRecordCounts(payload: AiReportPayload) {
+  return {
+    entries: payload.entries.length,
+    results: payload.results.length,
+    events: payload.lifeEvents.length,
+    reviews:
+      (payload.weeklyReviews?.length ?? 0) +
+      (payload.monthlyReviews?.length ?? 0) +
+      Number(Boolean(payload.weeklyReview)) +
+      Number(Boolean(payload.monthlyReview)),
+    previousReviews: Number(Boolean(payload.previousWeeklyReview)) + Number(Boolean(payload.previousMonthlyReview)),
+    experiments: payload.experimentHistory.length + Number(Boolean(payload.settingsSnapshot.experiment)),
   };
 }
 
