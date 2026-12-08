@@ -16,8 +16,8 @@ const hotspotContentBudgets = new Map([
   ['src/views/TodayView.vue', 23808],
   // Unsaved state is displayed on the settings card that owns the change.
   ['src/views/SettingsView.vue', 13525],
-  ['src/views/WeekView.vue', 15481],
-  ['src/views/MonthView.vue', 18149],
+  ['src/views/WeekView.vue', 15332],
+  ['src/views/MonthView.vue', 18070],
   // Separate entry defaults from historical catalogs; the settings responsibilities remain unchanged.
   ['src/features/settings/useSettingsForm.ts', 11079],
 ]);

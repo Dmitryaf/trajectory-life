@@ -16,7 +16,6 @@ import PeriodEmptyGuide from '@/shared/ui/content/PeriodEmptyGuide.vue';
 const props = withDefaults(defineProps<{ initialHash?: string }>(), { initialHash: '' });
 const {
   range,
-  copying,
   allExperiments,
   hasArchivedExperiments,
   timelinePage,
@@ -46,8 +45,7 @@ const {
   formatComparisonValue,
   observationLabel,
   selectEvent,
-  copyPrompt,
-  downloadJson,
+  loadExport,
 } = useChangeHistoryView(computed(() => props.initialHash));
 </script>
 
@@ -117,9 +115,7 @@ const {
         content="external"
         :title="`Экспорт за ${range} мес.`"
         :cues="[]"
-        :copying="copying"
-        @copy="copyPrompt"
-        @download="downloadJson"
+        :load-export="loadExport"
       />
     </template>
     <RouterLink v-if="!allExperiments && hasArchivedExperiments" to="/trends#experiments">Все завершённые эксперименты</RouterLink>

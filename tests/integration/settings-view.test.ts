@@ -581,6 +581,7 @@ describe('settings scenarios', () => {
   it('validates an exact period before preparing external analysis', async () => {
     const { pinia } = createStore();
     const wrapper = mountSettings(pinia);
+    await wrapper.get('#analysis-period').setValue('custom');
     const start = wrapper.get('[aria-label="Начало периода анализа"]');
     const end = wrapper.get('[aria-label="Конец периода анализа"]');
 
@@ -590,9 +591,13 @@ describe('settings scenarios', () => {
 
     await start.setValue('2026-07-10');
     await end.setValue('2026-07-09');
-    await wrapper.get('#analysis-settings .analysis-range').findAll('button')[0]!.trigger('click');
-
-    expect(notifyError).toHaveBeenCalledWith('Начало периода должно быть не позже окончания');
+    expect(wrapper.get('#analysis-settings [role="status"]').text()).toBe('Начало периода должно быть не позже окончания.');
+    for (const button of wrapper.get('.analysis-export').findAll('button')) {
+      expect(button.attributes('disabled')).toBeDefined();
+    }
+    await end.setValue('2026-07-14');
+    expect(wrapper.find('#analysis-settings [role="status"]').exists()).toBe(false);
+    expect(wrapper.get('.analysis-export button').attributes('disabled')).toBeUndefined();
   });
 
   it('blocks repeated external analysis copy until the current copy finishes', async () => {
@@ -608,7 +613,7 @@ describe('settings scenarios', () => {
     const copyButton = wrapper
       .get('#analysis-settings')
       .findAll('button')
-      .find((button) => button.text() === 'Скопировать текст недели')!;
+      .find((button) => button.text() === 'Скопировать инструкцию')!;
 
     await copyButton.trigger('click');
     await copyButton.trigger('click');
@@ -620,7 +625,7 @@ describe('settings scenarios', () => {
     await flushPromises();
 
     expect(copyButton.attributes('disabled')).toBeUndefined();
-    expect(notifySaved).toHaveBeenCalledWith('Текст для нейросети скопирован');
+    expect(notifySaved).toHaveBeenCalledWith('Инструкция скопирована');
   });
 
   it('reports a clipboard failure and releases the external analysis action', async () => {
@@ -632,12 +637,12 @@ describe('settings scenarios', () => {
     const copyButton = wrapper
       .get('#analysis-settings')
       .findAll('button')
-      .find((button) => button.text() === 'Скопировать текст недели')!;
+      .find((button) => button.text() === 'Скопировать инструкцию')!;
 
     await copyButton.trigger('click');
     await flushPromises();
 
-    expect(notifyUnknownError).toHaveBeenCalledWith(clipboardError, 'Не удалось подготовить текст для нейросети');
+    expect(notifyUnknownError).toHaveBeenCalledWith(clipboardError, 'Не удалось скопировать инструкцию');
     expect(copyButton.attributes('disabled')).toBeUndefined();
   });
 

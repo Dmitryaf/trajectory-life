@@ -440,10 +440,9 @@ test('separates analysis guidance from insights and centers period arrows', asyn
 
     await expect(page.locator('.period-analysis-card__external')).not.toHaveAttribute('open', '');
     await page.locator('.period-analysis-card__external > summary').click();
-    const guidanceBox = await readLayoutBox(
-      page.locator('.period-analysis-card__external > .ai-analysis-steps'),
-      `analysis guidance at ${viewport.width}px`,
-    );
+    const exportPanel = page.locator('.period-analysis-card__external > .analysis-export');
+    await expect(exportPanel).toBeVisible();
+    const guidanceBox = await readLayoutBox(exportPanel, `analysis guidance at ${viewport.width}px`);
     const insightsBox = await readLayoutBox(page.locator('.history-overview-card > .review-cue-grid'), `insights at ${viewport.width}px`);
     expectVerticalSeparation(insightsBox, guidanceBox, 16, `analysis guidance and insights at ${viewport.width}px`);
 
@@ -468,6 +467,7 @@ test('separates the custom-period action from adjacent review content', async ({
   for (const route of ['/week', '/month', '/trends']) {
     await page.goto(route);
     await page.locator('.period-analysis-card__external > summary').click();
+    await expect(page.locator('.analysis-export')).toBeVisible();
     const action = page.locator('.range-custom-action');
     await expect(action).toBeVisible();
     const spacing = await action.evaluate((element) => {
@@ -1102,9 +1102,9 @@ test('switches settings scenarios with the keyboard on a mobile screen', async (
     expect(cloudActionsBox!.y - (cloudStatusBox!.y + cloudStatusBox!.height)).toBeGreaterThanOrEqual(10);
   }
 
-  await page.locator('#analysis-settings .analysis-range > summary').click();
-  const rangeFieldsBox = await page.locator('#analysis-settings .analysis-range .form-row').boundingBox();
-  const rangeActionsBox = await page.locator('#analysis-settings .analysis-range .ai-actions').boundingBox();
+  await page.getByLabel('Период анализа').selectOption('custom');
+  const rangeFieldsBox = await page.locator('#analysis-settings .analysis-dates').boundingBox();
+  const rangeActionsBox = await page.locator('#analysis-settings .analysis-export__actions').boundingBox();
   expect(rangeFieldsBox).not.toBeNull();
   expect(rangeActionsBox).not.toBeNull();
   expect(rangeActionsBox!.y - (rangeFieldsBox!.y + rangeFieldsBox!.height)).toBeGreaterThanOrEqual(10);
@@ -1247,10 +1247,10 @@ test('keeps weekly facts, observations, reflection and external analysis in deci
   const externalAnalysis = page.locator('#ai-analysis');
   const details = page.locator('.week-data-details');
   await expect(observations.locator('.review-cue-grid')).toBeVisible();
-  await expect(observations.locator('.period-actions')).toHaveCount(0);
+  await expect(observations.locator('.analysis-export')).toHaveCount(0);
   await expect(externalAnalysis.locator('details')).not.toHaveAttribute('open', '');
   await externalAnalysis.locator('summary').click();
-  await expect(externalAnalysis.getByRole('button', { name: 'Скопировать текст для нейросети' })).toBeVisible();
+  await expect(externalAnalysis.getByRole('button', { name: 'Скопировать инструкцию' })).toBeVisible();
   await expect(externalAnalysis.locator('.review-cue-grid')).toHaveCount(0);
   await expect(details).not.toHaveAttribute('open', '');
   await expectPeriodDetailsChrome(details);
