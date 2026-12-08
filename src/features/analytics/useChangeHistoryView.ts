@@ -5,10 +5,9 @@ import { buildEventComparison, type EventComparisonMetric } from './eventCompari
 import { entriesForPeriod, resultsForPeriod, summarize } from './periodSummary';
 import { buildRangeReviewCues, selectPrimaryReviewCues } from './reviewCues';
 import { addMonths, endOfMonth, startOfWeek, formatDate, formatMinutes, monthsBetween, startOfMonth, todayKey } from '@/services/dates';
-import { buildRangePackage, copyAiPrompt as copyPackagePrompt, downloadAiPackage } from '../export/browser';
+import { buildAiReportRangePayload } from '../export/report';
 import { buildExperimentSummary } from './experimentComparison';
 import { experimentDecisionLabel } from '../experiments/model';
-import { notifyInfo, notifySaved, notifyUnknownError } from '@/services/notifications';
 import { pageCount, pageItems } from '@/services/pagination';
 import { useAppStore } from '@/stores/app';
 import { contextFactorOptions, externalCareerIdsForOptions, lifeEventTypeOptions, type ExperimentRecord } from '@/types';
@@ -21,7 +20,6 @@ const timelinePageSize = 10;
 export function useChangeHistoryView(archiveHash: Ref<string>) {
   const store = useAppStore();
   const range = ref<RangeMonths>(3);
-  const copying = ref(false);
   const timelinePage = ref(1);
   const timelineType = ref<TimelineFilterType>('all');
   const timelineDateFrom = ref('');
@@ -360,8 +358,8 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
   function selectEvent(event: (typeof store.lifeEvents)[number]) {
     selectedEventKey.value = eventKey(event);
   }
-  function createPackage() {
-    return buildRangePackage(range.value, todayKey(), {
+  function loadExport() {
+    return buildAiReportRangePayload(range.value, todayKey(), {
       entries: store.dailyEntries,
       results: store.results,
       lifeEvents: store.lifeEvents,
@@ -369,28 +367,6 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
       monthlyReviews: store.monthlyReviews,
       settings: store.settings,
     });
-  }
-  async function copyPrompt() {
-    if (copying.value) {
-      return;
-    }
-    copying.value = true;
-    try {
-      await copyPackagePrompt(createPackage(), store.settings);
-      notifySaved(`Текст за ${range.value} мес. скопирован`);
-    } catch (error) {
-      notifyUnknownError(error, 'Не удалось подготовить текст для нейросети');
-    } finally {
-      copying.value = false;
-    }
-  }
-  function downloadJson() {
-    try {
-      downloadAiPackage(createPackage());
-      notifyInfo(`Скачивание данных за ${range.value} мес. начато`);
-    } catch (error) {
-      notifyUnknownError(error, 'Не удалось скачать данные');
-    }
   }
   function minutesToHours(value: number | null): number | null {
     return value === null ? null : Math.round((value / 60) * 10) / 10;
@@ -435,7 +411,6 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
 
   return {
     range,
-    copying,
     allExperiments,
     hasArchivedExperiments,
     timelinePage,
@@ -465,8 +440,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     formatComparisonValue,
     observationLabel,
     selectEvent,
-    copyPrompt,
-    downloadJson,
+    loadExport,
     formatDate,
   };
 }

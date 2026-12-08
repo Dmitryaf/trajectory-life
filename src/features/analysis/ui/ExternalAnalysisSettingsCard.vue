@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import DataNote from '@/shared/ui/content/DataNote.vue';
-import AiAnalysisSteps from './AiAnalysisSteps.vue';
+import AnalysisExport from './AnalysisExport.vue';
 import SettingsCard from '@/features/settings/ui/SettingsCard.vue';
 import FormCardHeading from '@/shared/ui/forms/FormCardHeading.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
-import FormDisclosure from '@/shared/ui/forms/FormDisclosure.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import FormRow from '@/shared/ui/forms/FormRow.vue';
 import { useExternalAnalysis } from '../useExternalAnalysis';
 
-const { copyCustomPrompt, copyPrompt, downloadCustomData, downloadData, end, isCopying, maxDate, start } = useExternalAnalysis();
+const { end, maxDate, payload, period, rangeError, start } = useExternalAnalysis();
 </script>
 
 <template>
@@ -18,80 +15,50 @@ const { copyCustomPrompt, copyPrompt, downloadCustomData, downloadData, end, isC
     <FormCardHeading icon="goal" tone="green">
       <div>
         <h2>Данные для разбора в нейросети</h2>
-        <p>
-          Скопируйте текст с записями или скачайте данные за выбранные даты в файле JSON. Передать их в нейросеть можно самостоятельно.
-          Приложение ничего не отправляет.
-        </p>
+        <p>Выберите период. Файл содержит личные записи, которыми вы сможете поделиться самостоятельно.</p>
       </div>
     </FormCardHeading>
-    <AiAnalysisSteps />
-    <div class="ai-actions">
-      <ActionButton
-        variant="secondary"
-        type="button"
-        :disabled="isCopying('analysis-week')"
-        :aria-busy="isCopying('analysis-week')"
-        @click="copyPrompt('week')"
-      >
-        Скопировать текст недели
-      </ActionButton>
-      <ActionButton
-        variant="secondary"
-        type="button"
-        :disabled="isCopying('analysis-month')"
-        :aria-busy="isCopying('analysis-month')"
-        @click="copyPrompt('month')"
-      >
-        Скопировать текст месяца
-      </ActionButton>
-      <ActionButton variant="secondary" type="button" @click="downloadData('week')">Скачать данные недели</ActionButton>
-      <ActionButton variant="secondary" type="button" @click="downloadData('month')">Скачать данные месяца</ActionButton>
+    <div class="analysis-period">
+      <FormFieldLabel for="analysis-period">Период анализа</FormFieldLabel>
+      <select id="analysis-period" v-model="period">
+        <option value="week">Текущая неделя</option>
+        <option value="month">Текущий месяц</option>
+        <option value="custom">Выбрать даты</option>
+      </select>
     </div>
-    <FormDisclosure class="analysis-range">
-      <template #summary>Выбрать другой период</template>
-      <p>Например, можно захватить часть прошлого месяца и несколько дней текущего.</p>
-      <FormRow>
+    <template v-if="period === 'custom'">
+      <FormRow class="analysis-dates">
         <div>
           <FormFieldLabel for="analysis-start">Начало периода</FormFieldLabel>
-          <DateInput id="analysis-start" v-model="start" :max="end" aria-label="Начало периода анализа" />
+          <DateInput id="analysis-start" v-model="start" :max="end || maxDate" aria-label="Начало периода анализа" />
         </div>
         <div>
           <FormFieldLabel for="analysis-end">Конец периода</FormFieldLabel>
           <DateInput id="analysis-end" v-model="end" :min="start" :max="maxDate" aria-label="Конец периода анализа" />
         </div>
       </FormRow>
-      <div class="ai-actions">
-        <ActionButton
-          variant="secondary"
-          type="button"
-          :disabled="isCopying('analysis-range')"
-          :aria-busy="isCopying('analysis-range')"
-          @click="copyCustomPrompt"
-        >
-          Скопировать текст периода
-        </ActionButton>
-        <ActionButton variant="secondary" type="button" @click="downloadCustomData">Скачать данные периода</ActionButton>
-      </div>
-      <DataNote>
-        В текст входят записи по каждому дню выбранного периода, включая личные заметки. JSON содержит данные выбранного периода и не
-        заменяет резервную копию.
-      </DataNote>
-    </FormDisclosure>
-    <DataNote> В текст и файл входят личные заметки за выбранные даты. Просмотрите их перед передачей в нейросеть. </DataNote>
+      <p v-if="rangeError" role="status">{{ rangeError }}</p>
+    </template>
+    <AnalysisExport class="analysis-settings-export" :payload="payload" />
   </SettingsCard>
 </template>
 
 <style scoped>
-.ai-actions {
+.analysis-period {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 12px;
+  max-width: 20rem;
 }
-
-@media (max-width: 720px) {
-  .ai-actions {
-    grid-template-columns: 1fr;
-  }
+.analysis-period select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+.analysis-dates,
+.analysis-settings-export {
+  margin-top: 16px;
 }
 </style>
