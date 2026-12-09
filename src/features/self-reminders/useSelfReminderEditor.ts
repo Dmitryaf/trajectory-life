@@ -1,6 +1,13 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { editorDraftKey } from '@/model/editorDraft';
-import { normalizeSelfReminder, selfReminderCategories, type SelfReminder, type SelfReminderText } from '@/model/selfReminder';
+import {
+  isPrincipleGroup,
+  normalizeSelfReminder,
+  selfReminderCategories,
+  type PrincipleGroup,
+  type SelfReminder,
+  type SelfReminderText,
+} from '@/model/selfReminder';
 import { notifySaved, notifyUnknownError } from '@/services/notifications';
 import { plainCopy } from '@/services/plain';
 import { useAppStore } from '@/stores/app';
@@ -9,7 +16,8 @@ import { JournalChangedError } from '../journal/version';
 import { setSyncEditorDirty } from '../sync/editing';
 
 const editorId = 'self-reminder';
-const emptyForm: Required<SelfReminderText> = { category: 'principle', title: '', text: '' };
+type ReminderForm = Required<Pick<SelfReminderText, 'category' | 'title' | 'text'>> & { principleGroup: PrincipleGroup | '' };
+const emptyForm: ReminderForm = { category: 'principle', title: '', text: '', principleGroup: '' };
 
 export function useSelfReminderEditor() {
   const store = useAppStore();
@@ -20,12 +28,16 @@ export function useSelfReminderEditor() {
   const conflict = ref(false);
   const key = computed(() => editorDraftKey(editorId));
   const dirty = computed(() => {
-    if (!source.value && !form.value.text && !form.value.title) {
+    if (!source.value && !form.value.text && !form.value.title && !form.value.principleGroup) {
       return false;
     }
     const base = source.value ?? emptyForm;
     return (
-      open.value && (form.value.text !== base.text || form.value.category !== base.category || form.value.title !== (base.title ?? ''))
+      open.value &&
+      (form.value.text !== base.text ||
+        form.value.category !== base.category ||
+        form.value.title !== (base.title ?? '') ||
+        form.value.principleGroup !== (base.principleGroup ?? ''))
     );
   });
   const drafts = useEditorDraft({
@@ -35,24 +47,33 @@ export function useSelfReminderEditor() {
     baseline: () => JSON.stringify(source.value),
     reset: () => load(null, false),
     restore(value, baseline) {
-      const restored = JSON.parse(value) as SelfReminderText;
+      const restored = JSON.parse(value) as Partial<ReminderForm>;
       if (
         typeof restored?.text !== 'string' ||
         (restored.title !== undefined && typeof restored.title !== 'string') ||
-        !selfReminderCategories.some((option) => option.value === restored.category)
+        !restored.category ||
+        !selfReminderCategories.some((option) => option.value === restored.category) ||
+        (restored.principleGroup !== undefined && restored.principleGroup !== '' && !isPrincipleGroup(restored.principleGroup))
       ) {
         throw new Error('Некорректный черновик напоминания');
       }
       const original: unknown = JSON.parse(baseline);
       source.value = original === null ? null : normalizeSelfReminder(original);
-      form.value = { category: restored.category, title: restored.title ?? '', text: restored.text };
+      form.value = {
+        category: restored.category,
+        title: restored.title ?? '',
+        text: restored.text,
+        principleGroup: restored.principleGroup ?? '',
+      };
       open.value = true;
     },
   });
 
   function load(reminder: SelfReminder | null, show = true) {
     source.value = plainCopy(reminder);
-    form.value = reminder ? { category: reminder.category, title: reminder.title ?? '', text: reminder.text } : { ...emptyForm };
+    form.value = reminder
+      ? { category: reminder.category, title: reminder.title ?? '', text: reminder.text, principleGroup: reminder.principleGroup ?? '' }
+      : { ...emptyForm };
     conflict.value = false;
     open.value = show;
     drafts.saved();
@@ -88,9 +109,11 @@ export function useSelfReminderEditor() {
         return;
       }
       drafts.suspended.value = true;
-      await store.saveSelfReminder(plainCopy(form.value), replace ? plainCopy(latest()) : source.value, key.value);
+      const input = { ...form.value, principleGroup: form.value.principleGroup || undefined };
+      const saved = await store.saveSelfReminder(input, replace ? plainCopy(latest()) : source.value, key.value);
       load(null, false);
       notifySaved('Запись сохранена');
+      return saved;
     } catch (error) {
       if (error instanceof JournalChangedError) {
         conflict.value = true;
@@ -122,9 +145,28 @@ export function useSelfReminderEditor() {
     }
   }
 
+  async function updateState(reminder: SelfReminder, patch: Pick<SelfReminderText, 'pinned' | 'archived'>, message: string) {
+    if (busy.value || open.value) {
+      return;
+    }
+    busy.value = true;
+    try {
+      const saved = await store.saveSelfReminder({ ...reminder, ...patch }, plainCopy(reminder));
+      notifySaved(message);
+      return saved;
+    } catch (error) {
+      notifyUnknownError(error, 'Не удалось изменить напоминание');
+      if (error instanceof JournalChangedError) {
+        await store.load().catch(() => undefined);
+      }
+    } finally {
+      busy.value = false;
+    }
+  }
+
   watch(dirty, (value) => setSyncEditorDirty(editorId, value), { flush: 'sync' });
   onBeforeUnmount(() => setSyncEditorDirty(editorId, false));
   drafts.restore();
 
-  return { open, form, source, busy, conflict, drafts, load, finish, save, remove };
+  return { open, form, source, busy, conflict, dirty, drafts, load, finish, save, remove, updateState };
 }

@@ -68,6 +68,8 @@ describe('optional review reminders', () => {
     expect(reviewReminders(diary, '2026-11-10', {})).toEqual([]);
     expect(reviewReminders(diary, '2026-11-28', {}).map((item) => item.start)).toEqual(['2026-11-01']);
     expect(reviewReminders(diary, '2026-12-10', {}).map((item) => item.start)).toEqual(['2026-11-01']);
+    diary.selfReminders = diary.selfReminders.map((item) => ({ ...item, archived: true }));
+    expect(reviewReminders(diary, '2026-12-10', {})).toEqual([]);
   });
 
   it('round-trips only period keys for their owner and tolerates unavailable or malformed storage', () => {

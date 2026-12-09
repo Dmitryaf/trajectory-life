@@ -9,6 +9,7 @@ import {
 } from '@supabase/supabase-js';
 import { CloudOperationCancelledError, type CloudOperationScope } from './cloudOperation';
 import { isCurrentTermsAcceptance, type TermsAcceptance } from '@/model/legalDocuments';
+import { BACKUP_VERSION } from '@/model/dataVersions';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -447,7 +448,7 @@ export async function saveCloudSnapshot(payload: unknown, expectedRevision: numb
 
 export function getCloudSyncMeta(userId: string): CloudSyncMeta {
   try {
-    const value = window.localStorage.getItem(cloudSyncMetaKey(userId));
+    const value = window.localStorage.getItem(cloudSyncMetaKey(userId)) ?? window.localStorage.getItem(legacyCloudSyncMetaKey(userId));
     return value ? { ...emptyMeta, ...JSON.parse(value) } : { ...emptyMeta };
   } catch {
     return { ...emptyMeta };
@@ -507,9 +508,15 @@ export function subscribeToCloudSnapshot(userId: string, onChange: () => void) {
 
 export function clearCloudSyncMeta(userId: string) {
   window.localStorage.removeItem(cloudSyncMetaKey(userId));
+  window.localStorage.removeItem(legacyCloudSyncMetaKey(userId));
 }
 
 function cloudSyncMetaKey(userId: string) {
+  // An older tab must not use a newer snapshot's revision to replace it with an older format.
+  return `trajectory:cloud-sync:v${BACKUP_VERSION}:${userId}`;
+}
+
+function legacyCloudSyncMetaKey(userId: string) {
   return `trajectory:cloud-sync:${userId}`;
 }
 

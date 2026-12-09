@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { selfReminderCategories, type SelfReminder } from '@/model/selfReminder';
+import {
+  isActiveReminder,
+  principleGroups,
+  selfReminderCategories,
+  type SelfReminder,
+  type SelfReminderCategory,
+} from '@/model/selfReminder';
 import { useAppStore } from '@/stores/app';
 import EditorDraftNotice from '@/features/editor-drafts/EditorDraftNotice.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -9,6 +15,7 @@ import JournalSectionHeader from '@/features/journal/ui/JournalSectionHeader.vue
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import { useSelfReminderEditor } from '../useSelfReminderEditor';
+import SelfReminderImport from './SelfReminderImport.vue';
 import SelfReminderList from './SelfReminderList.vue';
 
 const store = useAppStore();
@@ -16,18 +23,21 @@ const route = useRoute();
 const router = useRouter();
 const entryId = computed(() => (typeof route.query.entry === 'string' ? route.query.entry : undefined));
 const requestedEntry = computed(() => store.selfReminders.find((item) => item.id === entryId.value));
+const archived = computed(() => (requestedEntry.value ? !isActiveReminder(requestedEntry.value) : route.query.view === 'archive'));
+const entries = computed(() => store.selfReminders.filter((item) => isActiveReminder(item) !== archived.value));
 const activeCategory = computed(
   () =>
     requestedEntry.value?.category ??
     selfReminderCategories.find((item) => '#' + item.value === route.hash)?.value ??
-    selfReminderCategories.find((item) => store.selfReminders.some((entry) => entry.category === item.value))?.value ??
+    selfReminderCategories.find((item) => entries.value.some((entry) => entry.category === item.value))?.value ??
     'principle',
 );
-const categoryEntries = computed(() => store.selfReminders.filter((item) => item.category === activeCategory.value));
+const categoryEntries = computed(() => entries.value.filter((item) => item.category === activeCategory.value));
 const editor = useSelfReminderEditor();
-const { open, form, source, busy, conflict, drafts } = editor;
+const { open, form, source, busy, conflict, dirty, drafts } = editor;
 const { notice, error } = drafts;
 const field = useTemplateRef<HTMLTextAreaElement>('reminderText');
+const viewButtons = useTemplateRef<HTMLElement>('viewButtons');
 const placeholder = computed(() => selfReminderCategories.find((option) => option.value === form.value.category)?.placeholder);
 
 async function start(reminder: SelfReminder | null) {
@@ -39,10 +49,22 @@ async function start(reminder: SelfReminder | null) {
   field.value?.focus();
 }
 async function save(replace = false) {
-  const category = form.value.category;
-  await editor.save(replace);
-  if (!open.value) {
-    await router.replace({ path: '/self-reminders', hash: '#' + category });
+  const saved = await editor.save(replace);
+  if (saved) {
+    await router.replace(collectionRoute(saved.category, Boolean(saved.archived)));
+  }
+}
+
+function collectionRoute(category: SelfReminderCategory, showArchive: boolean) {
+  return { path: '/self-reminders', hash: '#' + category, query: showArchive ? { view: 'archive' } : {} };
+}
+
+async function moveReminder(reminder: SelfReminder) {
+  const archive = isActiveReminder(reminder);
+  const saved = await editor.updateState(reminder, { archived: archive }, archive ? 'Запись в архиве' : 'Запись возвращена из архива');
+  if (saved && entryId.value !== reminder.id) {
+    await nextTick();
+    viewButtons.value?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
   }
 }
 </script>
@@ -63,6 +85,13 @@ async function save(replace = false) {
           Категория
           <select v-model="form.category" :disabled="busy">
             <option v-for="category in selfReminderCategories" :key="category.value" :value="category.value">{{ category.label }}</option>
+          </select>
+        </label>
+        <label v-if="form.category === 'principle'">
+          Группа принципа
+          <select v-model="form.principleGroup" :disabled="busy">
+            <option value="">Без группы</option>
+            <option v-for="group in principleGroups" :key="group.value" :value="group.value">{{ group.label }}</option>
           </select>
         </label>
         <label>
@@ -90,12 +119,22 @@ async function save(replace = false) {
       </form>
     </SurfaceCard>
 
+    <SelfReminderImport :blocked="dirty" />
+
     <SurfaceCard v-if="store.selfReminders.length" class="self-reminders__collection">
+      <div ref="viewButtons" class="self-reminders__views" role="group" aria-label="Состояние напоминаний">
+        <ActionButton variant="secondary" :aria-pressed="!archived" @click="router.push(collectionRoute(activeCategory, false))">
+          Актуальные
+        </ActionButton>
+        <ActionButton variant="secondary" :aria-pressed="archived" @click="router.push(collectionRoute(activeCategory, true))">
+          Архив
+        </ActionButton>
+      </div>
       <nav class="self-reminders__categories" aria-label="Категории напоминаний">
         <RouterLink
           v-for="category in selfReminderCategories"
           :key="category.value"
-          :to="{ path: '/self-reminders', hash: '#' + category.value }"
+          :to="collectionRoute(category.value, archived)"
           :aria-current="activeCategory === category.value ? 'page' : undefined"
           >{{ category.label }}</RouterLink
         >
@@ -104,17 +143,43 @@ async function save(replace = false) {
         <template #actions="{ reminder }">
           <div v-if="!open" class="self-reminders__record-actions">
             <ActionButton variant="secondary" :disabled="busy" @click="start(reminder)">Редактировать</ActionButton>
+            <ActionButton
+              v-if="reminder.category === 'principle'"
+              variant="secondary"
+              :disabled="busy"
+              @click="
+                editor.updateState(reminder, { pinned: !reminder.pinned }, reminder.pinned ? 'Принцип откреплён' : 'Принцип закреплён')
+              "
+            >
+              {{ reminder.pinned ? 'Открепить' : 'Закрепить' }}
+            </ActionButton>
+            <ActionButton variant="secondary" :disabled="busy" @click="moveReminder(reminder)">
+              {{ reminder.archived ? 'Вернуть из архива' : 'В архив' }}
+            </ActionButton>
             <ActionButton variant="danger" class="reminder-remove" :disabled="busy" @click="editor.remove(reminder)">Удалить</ActionButton>
           </div>
         </template>
       </SelfReminderList>
-      <p v-else :id="activeCategory">В этой категории пока нет записей.</p>
+      <p v-else :id="activeCategory">
+        {{ archived ? 'В архиве этой категории пока пусто.' : 'В этой категории пока нет актуальных записей.' }}
+      </p>
     </SurfaceCard>
     <p v-else-if="!open" class="self-reminders__empty">Здесь будут ваши напоминания.</p>
   </PageShell>
 </template>
 
 <style scoped>
+.self-reminders__views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.self-reminders__views button[aria-pressed='true'] {
+  border-color: var(--brand-strong);
+  background: var(--surface-success);
+  color: var(--brand-strong);
+}
 .self-reminders__categories {
   display: flex;
   flex-wrap: wrap;

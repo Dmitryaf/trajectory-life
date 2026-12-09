@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { BACKUP_VERSION } from '@/features/backup/version';
-import { saveCloudSyncBase } from '@/features/sync/base';
+import { loadCloudSyncBase, saveCloudSyncBase } from '@/features/sync/base';
 import {
   CloudRevisionConflictError,
   getCloudSyncMeta,
@@ -393,7 +393,7 @@ describe('cloud synchronization state', () => {
 
     await store.clearAll({ syncCloud: false });
 
-    expect(await db.cloudSyncBases.get('user-1')).toBeUndefined();
+    expect(await loadCloudSyncBase('user-1')).toBeNull();
   });
 
   it('rejects journal records with invalid dates before writing to IndexedDB', async () => {
