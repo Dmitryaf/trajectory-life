@@ -18,6 +18,7 @@ type JournalItem = {
   title: string;
   text: string;
   to: string;
+  archived?: boolean;
 };
 
 export function journalFeed(data: {
@@ -68,6 +69,7 @@ export function journalFeed(data: {
       title: reminder.title || reminder.text,
       text: reminder.text,
       to: `/self-reminders?entry=${encodeURIComponent(reminder.id)}`,
+      archived: reminder.archived,
     });
   }
   return items.sort(

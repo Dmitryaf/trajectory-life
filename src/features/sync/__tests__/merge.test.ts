@@ -56,6 +56,30 @@ describe('cloud snapshot merge', () => {
     );
   });
 
+  it('merges a reminder edit with pinning and archiving while protecting a conflicting group change', () => {
+    const item = {
+      id: 'one',
+      category: 'principle',
+      principleGroup: 'foundation',
+      text: 'Исходный текст',
+      createdAt: '2026-08-20T10:00:00.000Z',
+    };
+    const base = { ...emptyPayload(), selfReminders: [item] };
+    const local = { ...base, selfReminders: [{ ...item, text: 'Изменённый текст' }] };
+    const remote = { ...base, selfReminders: [{ ...item, pinned: true, archived: true }] };
+    expect(mergeCloudSnapshots(base, local, remote).selfReminders).toEqual([
+      { ...item, text: 'Изменённый текст', pinned: true, archived: true },
+    ]);
+
+    expect(() =>
+      mergeCloudSnapshots(
+        base,
+        { ...base, selfReminders: [{ ...item, principleGroup: 'practice' }] },
+        { ...base, selfReminders: [{ ...item, principleGroup: 'foresight' }] },
+      ),
+    ).toThrowError(expect.objectContaining({ conflicts: [{ path: 'selfReminders[one].principleGroup', kind: 'both_changed' }] }));
+  });
+
   it('keeps independent field edits made on two devices', () => {
     const entry = { ...emptyDailyEntry('2026-08-20'), energy: 3, importantFact: '' };
     const base = { ...emptyPayload(), dailyEntries: [entry] };

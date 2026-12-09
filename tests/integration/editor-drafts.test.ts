@@ -3,6 +3,7 @@ import Dexie from 'dexie';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
+import { BACKUP_VERSION } from '@/model/dataVersions';
 import { useAppStore } from '@/stores/app';
 import { emptyWeeklyReview, emptyMonthlyReview } from '@/types';
 
@@ -140,7 +141,7 @@ describe('editor draft persistence', () => {
       name: 'ReviewChangedError',
     });
     const backup = JSON.parse(JSON.stringify(store.exportData()));
-    expect(backup.version).toBe(14);
+    expect(backup.version).toBe(BACKUP_VERSION);
     await store.importData(backup);
     await store.load();
     expect(store.reviewByWeek(week.weekStart)).toMatchObject({ impression: 'Появилось больше сил', support: week.support });
