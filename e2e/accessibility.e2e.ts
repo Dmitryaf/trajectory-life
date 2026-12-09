@@ -126,7 +126,7 @@ test('gives chart users the same facts, sample size and limitations in text', as
 
 test('announces an asynchronous save result without relying on a visual toast', async ({ page }) => {
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Данные и синхронизация' }).click();
+  await page.getByRole('button', { name: 'Данные' }).click();
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
   const message = page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true }).last();
   await expect(message).toBeVisible();

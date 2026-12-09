@@ -25,7 +25,7 @@ describe('PwaInstallNudge', () => {
     expect(wrapper.find('.pwa-install-nudge').exists()).toBe(false);
     await wrapper.setProps({ savedEntryCount: 2 });
     expect(wrapper.text()).toContain('Открывайте «Траекторию» без браузера');
-    expect(wrapper.get('a').attributes('href')).toBe('/settings#install-settings');
+    expect(wrapper.get('a').attributes('href')).toBe('/install');
 
     await wrapper.get('.pwa-install-nudge__later').trigger('click');
     expect(wrapper.find('.pwa-install-nudge').exists()).toBe(false);

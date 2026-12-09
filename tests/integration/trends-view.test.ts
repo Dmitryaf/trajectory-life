@@ -68,8 +68,8 @@ describe('trends scenarios', () => {
     const wrapper = mount(TrendsView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
 
     expect(wrapper.get('.range-custom-action strong').text()).toBe('Данные для анализа за другие даты');
-    expect(wrapper.get('.range-custom-action a').text()).toBe('Перейти к экспорту');
-    expect(wrapper.get('.range-custom-action a').attributes('href')).toBe('/settings#analysis-settings');
+    expect(wrapper.get('.range-custom-action a').text()).toBe('Выбрать даты');
+    expect(wrapper.get('.range-custom-action a').attributes('href')).toBe('/trends#analysis-settings');
     expect(wrapper.get('h1').text()).toBe('Динамика');
     expect(wrapper.get('.review-cue__details summary').text()).toBe('Как посчитано');
     expect(wrapper.get('.review-cue__details').attributes('open')).toBeUndefined();

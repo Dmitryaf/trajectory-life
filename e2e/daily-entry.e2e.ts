@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import type { ExportPayload } from '../src/features/backup/snapshot';
-import { readLayoutBox } from './layout-assertions';
+import { expectPageFitsViewport, readLayoutBox } from './layout-assertions';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
 
@@ -216,7 +216,7 @@ test('keeps native mobile date and time inputs inside their cards', async ({ pag
   expect(overflow).toBe(0);
 
   await page.goto('/settings#experiment-settings');
-  await page.getByRole('button', { name: 'Эксперимент', exact: true }).click();
+  await expect(page).toHaveURL(/\/today\/experiment$/);
   const experimentCard = page.locator('.settings-card--experiment');
   const dateOverflow = await experimentCard.evaluate((card) => {
     const cardBox = card.getBoundingClientRect();
@@ -262,17 +262,9 @@ test('keeps iPhone text and the current-goal placeholder inside their blocks', a
 
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/settings#daily-settings');
-  const settingsHeading = page.locator('.page--settings > .page-heading');
-  await expect(settingsHeading).toBeVisible();
-  expect(await settingsHeading.evaluate((heading) => getComputedStyle(heading, '::after').content)).toBe('none');
-
-  const movementTextSize = await page
-    .locator('.settings-card--movement .form-card__heading p')
-    .evaluate((text) => getComputedStyle(text).fontSize);
-  const lifeAreasTextSize = await page
-    .locator('.settings-card--areas .form-card__heading p')
-    .evaluate((text) => getComputedStyle(text).fontSize);
-  expect(movementTextSize).toBe(lifeAreasTextSize);
+  await expect(page.getByRole('heading', { name: 'Настройки' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: /Физическая активность/ })).toBeVisible();
+  await expectPageFitsViewport(page);
 });
 
 test('moves mobile navigation away while a form field is being edited', async ({ page }) => {
@@ -549,8 +541,8 @@ for (const width of [390, 1440]) {
     await openDailyEntry(page);
     const today = (await page.getByLabel('Дата записи').getAttribute('max'))!;
 
-    await page.goto('/settings#experiment-settings');
-    await page.getByRole('button', { name: 'Эксперимент', exact: true }).click();
+    await page.getByRole('link', { name: 'Начать эксперимент', exact: true }).click();
+    await expect(page).toHaveURL(/\/today\/experiment$/);
     const card = page.locator('.settings-card--experiment');
     await card.getByRole('checkbox', { name: 'Включить эксперимент' }).check();
     await card.getByLabel('Что хотите попробовать').fill('Не читать новости вечером');
@@ -571,8 +563,8 @@ for (const width of [390, 1440]) {
     await page.locator('.floating-save-button').click();
     await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
 
-    await page.goto('/settings#experiment-settings');
-    await page.getByRole('button', { name: 'Эксперимент', exact: true }).click();
+    await page.locator('#experiment').getByRole('link', { name: 'Открыть эксперимент' }).click();
+    await expect(page).toHaveURL(/\/today\/experiment$/);
     await expect(card.getByLabel('Что хотите попробовать')).toHaveAttribute('readonly', '');
     await card.getByLabel('Что вы заметили?').fill('Эксперимент больше не актуален');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -588,13 +580,12 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Эксперимент добавлен в историю', { exact: true })).toBeVisible();
 
     await page.reload();
-    await page.getByRole('button', { name: 'Эксперимент', exact: true }).click();
     await expect(card.getByRole('checkbox', { name: 'Включить эксперимент' })).not.toBeChecked();
     await expect(card.getByRole('link', { name: 'Завершённые эксперименты в Динамике (1)' })).toHaveAttribute(
       'href',
       '/trends#experiments',
     );
-    await page.getByRole('button', { name: 'Данные и синхронизация' }).click();
+    await page.goto('/settings#data-settings');
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
     const download = await downloadPromise;
@@ -638,7 +629,6 @@ test('keeps one experiment identity while extending it across weekly slices', as
   const extendedEnd = addDays(today!, 5);
 
   await page.goto('/settings#experiment-settings');
-  await page.getByRole('button', { name: 'Эксперимент', exact: true }).click();
   const settingsCard = page.locator('.settings-card--experiment');
   await settingsCard.getByRole('checkbox', { name: 'Включить эксперимент' }).check();
   await settingsCard.getByLabel('Что хотите попробовать').fill('Начинать важное действие сразу');
@@ -671,7 +661,6 @@ test('keeps one experiment identity while extending it across weekly slices', as
   await saveExperimentDay(today!, 'Да', 'Сегодня начал сразу');
 
   await page.goto('/settings#experiment-settings');
-  await page.getByRole('button', { name: 'Эксперимент', exact: true }).click();
   const lockedCard = page.locator('.settings-card--experiment');
   await expect(lockedCard.getByLabel('Что хотите попробовать')).toHaveAttribute('readonly', '');
   await expect(lockedCard.locator('input[type="date"]').nth(0)).toBeDisabled();

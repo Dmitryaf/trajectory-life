@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { useAppStore } from '@/stores/app';
 import type { AppSettings } from '@/types';
 import { plainCopy } from '@/services/plain';
+import { notifySaved, notifyUnknownError } from '@/services/notifications';
 import { setSyncEditorDirty } from '../sync/editing';
 
 const cardFields = {
@@ -19,6 +20,7 @@ export type SettingsCardId = keyof typeof cardFields;
 export function useSettingsCards(store: ReturnType<typeof useAppStore>) {
   const settings = reactive<AppSettings>(plainCopy(store.settings));
   const settingsBaseline = ref(plainCopy(store.settings));
+  const savingActions = reactive(new Set<string>());
   const settingsDirty = computed(() => JSON.stringify(settings) !== JSON.stringify(settingsBaseline.value));
   watch(settingsDirty, (dirty) => setSyncEditorDirty('settings', dirty), { immediate: true });
   function replaceSettingsFromStore() {
@@ -57,5 +59,32 @@ export function useSettingsCards(store: ReturnType<typeof useAppStore>) {
     }
   }
 
-  return { settings, saveCard, cardDirty, replaceSettingsFromStore };
+  function isSaving(action: string) {
+    return savingActions.has(action);
+  }
+
+  async function runAction(action: string, fallback: string, operation: () => Promise<void>) {
+    if (isSaving(action)) {
+      return false;
+    }
+    savingActions.add(action);
+    try {
+      await operation();
+      return true;
+    } catch (error) {
+      notifyUnknownError(error, fallback);
+      return false;
+    } finally {
+      savingActions.delete(action);
+    }
+  }
+
+  async function save(message: string, action: SettingsCardId, nextSettings: AppSettings = plainCopy(settings)) {
+    return runAction(action, 'Не удалось сохранить настройки', async () => {
+      await saveCard(action, nextSettings);
+      notifySaved(message);
+    });
+  }
+
+  return { settings, save, runAction, isSaving, cardDirty, replaceSettingsFromStore };
 }

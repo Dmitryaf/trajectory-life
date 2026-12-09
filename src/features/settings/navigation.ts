@@ -1,10 +1,9 @@
-export type SettingsGroup = 'daily' | 'experiment' | 'data' | 'account';
+export type SettingsGroup = 'daily' | 'data' | 'account';
 
 export const settingsGroups: Array<{ id: SettingsGroup; label: string; hash: string }> = [
-  { id: 'daily', label: 'Ежедневная запись', hash: 'daily-settings' },
-  { id: 'experiment', label: 'Эксперимент', hash: 'experiment-settings' },
-  { id: 'data', label: 'Данные и синхронизация', hash: 'data-settings' },
-  { id: 'account', label: 'Аккаунт и безопасность', hash: 'account-settings' },
+  { id: 'daily', label: 'Дневник', hash: 'daily-settings' },
+  { id: 'data', label: 'Данные', hash: 'data-settings' },
+  { id: 'account', label: 'Аккаунт', hash: 'account-settings' },
 ];
 
 const dailySectionHashes = new Set([
@@ -16,15 +15,12 @@ const dailySectionHashes = new Set([
   'work-settings',
   'nutrition-settings',
 ]);
-const dataSectionHashes = new Set(['data-settings', 'install-settings', 'backup-settings', 'cloud-settings', 'analysis-settings']);
+const dataSectionHashes = new Set(['data-settings', 'backup-settings', 'cloud-settings']);
 
 export function settingsGroupForHash(hash: string): SettingsGroup | null {
   const id = hash.replace(/^#/, '');
   if (dailySectionHashes.has(id)) {
     return 'daily';
-  }
-  if (id === 'experiment-settings' || id === 'experiment-settings-group') {
-    return 'experiment';
   }
   if (dataSectionHashes.has(id)) {
     return 'data';
