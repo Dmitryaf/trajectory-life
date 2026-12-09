@@ -3,7 +3,8 @@ import { buildRepeatedUsePayload } from './demo-data';
 
 test('offers the browser install action and keeps the iOS fallback in one guide', async ({ page }) => {
   await page.goto('/settings#install-settings');
-  await page.locator('.page--settings').waitFor();
+  await expect(page).toHaveURL(/\/install$/);
+  await page.locator('.page--install').waitFor();
   const mobilePlatform = await page.evaluate(() => /iphone|ipad|ipod|android/i.test(navigator.userAgent));
   const guide = page.locator('#install-settings');
   if (!mobilePlatform) {
@@ -11,6 +12,10 @@ test('offers the browser install action and keeps the iOS fallback in one guide'
     await expect(page.getByText('Установить на телефон')).toBeHidden();
     return;
   }
+  await expect(guide).toBeVisible();
+  await page.goto('/settings');
+  await page.getByRole('link', { name: 'Установить приложение', exact: true }).click();
+  await expect(page).toHaveURL(/\/install$/);
   await guide.waitFor({ state: 'attached' });
   await page.evaluate(() => {
     Object.defineProperty(globalThis, '__trajectoryInstallPromptCalls', { value: 0, writable: true, configurable: true });

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import { experimentAppliesToDate } from '@/types';
 
 const props = defineProps<{ today: string }>();
 defineEmits<{ reviewGoal: [] }>();
@@ -15,6 +16,7 @@ const experimentDue = computed(() => {
   const { active, endDate } = store.settings.experiment;
   return Boolean(active && endDate && endDate < props.today);
 });
+const experimentInEntry = computed(() => experimentAppliesToDate(store.settings.experiment, props.today));
 </script>
 
 <template>
@@ -25,9 +27,12 @@ const experimentDue = computed(() => {
     </div>
     <div v-if="experimentDue">
       <span>Эксперимент · {{ store.settings.experiment.title }}</span>
-      <ActionButton :as="RouterLink" variant="secondary" to="/settings#experiment-settings">Подвести итог эксперимента</ActionButton>
+      <ActionButton :as="RouterLink" variant="secondary" to="/today/experiment">Подвести итог эксперимента</ActionButton>
     </div>
   </section>
+  <RouterLink v-if="!experimentInEntry && !experimentDue" class="follow-up-experiment" to="/today/experiment">
+    {{ store.settings.experiment.active ? 'Открыть эксперимент' : 'Начать эксперимент' }}
+  </RouterLink>
 </template>
 
 <style scoped>
@@ -48,5 +53,14 @@ const experimentDue = computed(() => {
   border-radius: 12px;
   background: var(--surface);
   overflow-wrap: anywhere;
+}
+.follow-up-experiment {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--accent-dark);
+  font-weight: 650;
 }
 </style>

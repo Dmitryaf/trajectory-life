@@ -47,9 +47,9 @@ const payload = computed(() => (exportOpen.value ? (props.loadExport?.() ?? null
       <ReviewNudge class="range-custom-action period-analysis-card__range">
         <div>
           <strong>Данные для анализа за другие даты</strong>
-          <p>Выберите точные даты выгрузки в настройках.</p>
+          <p>Выберите точный период выгрузки в «Динамике».</p>
         </div>
-        <ActionButton :as="RouterLink" variant="secondary" to="/settings#analysis-settings">Перейти к экспорту</ActionButton>
+        <ActionButton :as="RouterLink" variant="secondary" to="/trends#analysis-settings">Выбрать даты</ActionButton>
       </ReviewNudge>
     </details>
   </SurfaceCard>

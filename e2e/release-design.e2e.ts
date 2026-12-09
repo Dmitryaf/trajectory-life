@@ -86,6 +86,7 @@ test('lets keyboard users reach and scroll the full week map', async ({ page }) 
 test('wraps a long custom activity without clipping the mobile form', async ({ page }) => {
   const label = 'Ш'.repeat(40);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Настроить: Физическая активность' }).click();
   await page.locator('#new-activity-option').fill(label);
   await page.locator('#movement-options').getByRole('button', { name: 'Добавить', exact: true }).click();
   await expect(page.getByText('Варианты активности сохранены', { exact: true })).toBeVisible();
@@ -112,7 +113,7 @@ for (const route of ['/today', '/settings']) {
     });
     await expectPageFitsViewport(page, `${route} enlarged root font`);
     if (route === '/settings') {
-      await page.getByRole('button', { name: 'Аккаунт и безопасность', exact: true }).click();
+      await page.getByRole('button', { name: 'Аккаунт', exact: true }).click();
       await expect(page.locator('#account-settings')).toBeVisible();
     }
   });

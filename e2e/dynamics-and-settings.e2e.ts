@@ -1,20 +1,71 @@
 import { expect, test } from './fixtures';
+import { readFile } from 'node:fs/promises';
 import { readDemoPayload, visualDemoFilePath } from './demo-data';
 import { expectPageFitsViewport } from './layout-assertions';
 
-test('saves only the settings card named on the button and keeps the other edit available', async ({ page }) => {
-  await page.goto('/settings');
+test('persists area selection independently of an unsaved nutrition criterion', async ({ page }) => {
+  await page.goto('/settings#nutrition-settings');
   const criterion = page.locator('#nutrition-criterion');
   await criterion.fill('Синтетический критерий');
+  await page.getByRole('button', { name: 'Настроить области' }).click();
   const lifeArea = page.locator('#life-areas').getByRole('button', { name: /Семья/ });
   const original = await lifeArea.getAttribute('aria-pressed');
   await lifeArea.click();
-  await page.getByRole('button', { name: 'Сохранить области' }).click();
   await expect(page.getByText('Области сохранены', { exact: true })).toBeVisible();
   await expect(criterion).toHaveValue('Синтетический критерий');
   await page.reload();
+  await page.getByRole('button', { name: 'Настроить области' }).click();
   await expect(lifeArea).toHaveAttribute('aria-pressed', original === 'true' ? 'false' : 'true');
   await expect(criterion).toHaveValue('');
+});
+
+test('configures an activity from Today and preserves its recorded history after hiding it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/today');
+  const start = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+  await expect(start).toBeVisible();
+  await start.click();
+  const disclosure = page.locator('.daily-additional-blocks');
+  const openBlocks = async () => {
+    await expect(disclosure).toBeVisible();
+    if (!(await disclosure.evaluate((node: HTMLDetailsElement) => node.open))) {
+      await disclosure.locator('summary').click();
+    }
+  };
+  await openBlocks();
+  const activity = page.locator('#movement');
+  await activity.getByRole('link', { name: 'Настроить' }).click();
+  await expect(page).toHaveURL(/\/settings#movement-options$/);
+  const options = page.locator('#movement-options-panel');
+  await expect(options).toBeVisible();
+  const visibility = page.getByRole('switch', { name: /Физическая активность/ });
+  await expect(visibility).toHaveAttribute('aria-checked', 'true');
+  await options.getByLabel('Добавить свой вариант').fill('Плавание');
+  await options.getByRole('button', { name: 'Добавить', exact: true }).click();
+  await expect(page.getByText('Варианты активности сохранены', { exact: true })).toBeVisible();
+  await page.goBack();
+  const activityChoice = activity.getByRole('button', { name: 'Плавание' });
+  await openBlocks();
+  await activityChoice.click();
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+
+  await activity.getByRole('link', { name: 'Настроить' }).click();
+  await options.getByRole('button', { name: 'Убрать Плавание из ежедневной записи' }).click();
+  await expect(options.getByRole('button', { name: 'Вернуть Плавание в ежедневную запись' })).toBeVisible();
+  await visibility.click();
+  await expect(visibility).toHaveAttribute('aria-checked', 'false');
+  await expectPageFitsViewport(page);
+  await page.reload();
+  await expect(visibility).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Данные', exact: true }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  const download = await downloading;
+  const payload = JSON.parse(await readFile((await download.path())!, 'utf8'));
+  const swimming = payload.settings.customActivityOptions.find((option: { label: string }) => option.label === 'Плавание');
+  expect(swimming.archived).toBe(true);
+  expect(payload.dailyEntries).toEqual(expect.arrayContaining([expect.objectContaining({ activities: [swimming.id] })]));
 });
 
 test('links observations to their original month and keeps export inside a populated period', async ({ page }) => {

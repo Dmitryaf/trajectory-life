@@ -8,6 +8,8 @@ import { notifyError, notifySaved, notifyUnknownError } from '@/services/notific
 import { useAuthStore } from '@/stores/auth';
 import { emptyDailyEntry } from '@/types';
 import SettingsView from '@/views/SettingsView.vue';
+import ExperimentView from '@/views/ExperimentView.vue';
+import ExternalAnalysisRange from '@/features/analysis/ui/ExternalAnalysisRange.vue';
 import { createStore, routerLinkStub } from '../helpers/viewScenario';
 
 vi.mock('@/services/notifications', () => ({
@@ -27,6 +29,14 @@ function mountSettings(pinia: ReturnType<typeof createStore>['pinia']) {
   return mount(SettingsView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
 }
 
+function mountExperiment(pinia: ReturnType<typeof createStore>['pinia']) {
+  return mount(ExperimentView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+}
+
+function mountExternalAnalysis(pinia: ReturnType<typeof createStore>['pinia']) {
+  return mount(ExternalAnalysisRange, { props: { open: true }, global: { plugins: [pinia] } });
+}
+
 function trackSettingsSave(store: ReturnType<typeof createStore>['store']) {
   vi.spyOn(db.settings, 'put').mockResolvedValue('main');
   vi.spyOn(store, 'requestLocalStoragePersistence').mockResolvedValue('unsupported');
@@ -34,7 +44,10 @@ function trackSettingsSave(store: ReturnType<typeof createStore>['store']) {
   return vi.spyOn(store, 'saveSettings');
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.history.replaceState(null, '', '/');
+});
 
 describe('settings scenarios', () => {
   it('validates a backup before confirmation and leaves existing records intact when replacement is canceled', async () => {
@@ -110,7 +123,7 @@ describe('settings scenarios', () => {
     expect(notifyError).not.toHaveBeenCalled();
   });
 
-  it('separates daily, experiment, data and account settings without duplicating controls', async () => {
+  it('separates diary, data and account settings without duplicating controls', async () => {
     const { pinia } = createStore();
     const auth = useAuthStore();
     auth.configured = true;
@@ -118,24 +131,22 @@ describe('settings scenarios', () => {
     const wrapper = mountSettings(pinia);
     const tabs = wrapper.findAll('[aria-label="Разделы настроек"] button');
 
-    expect(tabs.map((tab) => tab.text())).toEqual(['Ежедневная запись', 'Эксперимент', 'Данные и синхронизация', 'Аккаунт и безопасность']);
-    expect(wrapper.findAll('.settings-group')).toHaveLength(4);
-    expect(wrapper.get('#daily-settings').attributes('style')).toContain('animation: page-in 0.25s ease-out');
-    expect(wrapper.get('#daily-settings').attributes('style')).not.toContain('display: none');
+    expect(tabs.map((tab) => tab.text())).toEqual(['Дневник', 'Данные', 'Аккаунт']);
+    expect(tabs[0]!.attributes('aria-current')).toBe('page');
+    expect(wrapper.get('#daily-settings').isVisible()).toBe(true);
+    expect(wrapper.find('#experiment-settings').exists()).toBe(false);
     expect(wrapper.get('#data-settings').attributes('style')).toContain('display: none');
     expect(wrapper.find('#goal-settings').exists()).toBe(false);
     expect(wrapper.get('#daily-settings').text()).not.toContain('Текущая цель');
 
-    await tabs[2]!.trigger('click');
+    await tabs[1]!.trigger('click');
     expect(wrapper.get('#daily-settings').attributes('style')).toContain('display: none');
-    expect(wrapper.get('#data-settings').attributes('style')).toContain('animation: page-in 0.25s ease-out');
-    expect(wrapper.get('#data-settings').attributes('style')).not.toContain('display: none');
+    expect(wrapper.get('#data-settings').isVisible()).toBe(true);
     expect(wrapper.get('#data-settings').text()).toContain('Автоматическая облачная копия');
     expect(wrapper.get('#data-settings').text()).not.toContain('Удалить аккаунт');
 
-    await tabs[3]!.trigger('click');
-    expect(wrapper.get('#account-settings').attributes('style')).toContain('animation: page-in 0.25s ease-out');
-    expect(wrapper.get('#account-settings').attributes('style')).not.toContain('display: none');
+    await tabs[2]!.trigger('click');
+    expect(wrapper.get('#account-settings').isVisible()).toBe(true);
     expect(wrapper.get('#account-settings').text()).toContain('friend@example.com');
     expect(wrapper.get('#account-settings').findAll('button[aria-label="Показать пароль"]')).toHaveLength(2);
     expect(wrapper.get('#new-password').attributes('autocomplete')).toBe('new-password');
@@ -341,7 +352,7 @@ describe('settings scenarios', () => {
     });
     const saveSettings = vi.spyOn(store, 'saveSettings').mockReturnValueOnce(firstSave).mockResolvedValueOnce(undefined);
     const wrapper = mountSettings(pinia);
-    const saveButton = wrapper.get('.settings-card--daily-blocks .primary-button');
+    const saveButton = wrapper.get('#daily-blocks [role="switch"][aria-checked="false"]');
 
     await saveButton.trigger('click');
     await saveButton.trigger('click');
@@ -352,11 +363,12 @@ describe('settings scenarios', () => {
     await flushPromises();
     expect(notifyUnknownError).toHaveBeenCalledWith(expect.any(Error), 'Не удалось сохранить настройки');
     expect(saveButton.attributes('disabled')).toBeUndefined();
+    expect(saveButton.attributes('aria-checked')).toBe('false');
 
     await saveButton.trigger('click');
     await flushPromises();
     expect(saveSettings).toHaveBeenCalledTimes(2);
-    expect(notifySaved).toHaveBeenCalledWith('Разделы ежедневной записи сохранены');
+    expect(notifySaved).toHaveBeenCalledWith('Блок показан');
   });
 
   it('blocks repeated data clearing and allows retrying after an error', async () => {
@@ -470,13 +482,12 @@ describe('settings scenarios', () => {
     const { pinia, store } = createStore();
     const saveSettings = trackSettingsSave(store);
     const wrapper = mountSettings(pinia);
-    const blockCard = wrapper.get('.settings-card--daily-blocks');
-    const careerChip = blockCard.findAll('.chip').find((chip) => chip.text().includes('Работа'));
+    const career = wrapper.get('#daily-blocks [role="switch"][aria-label$="Работа"]');
 
-    expect(careerChip?.attributes('aria-pressed')).toBe('false');
-    await careerChip!.trigger('click');
-    await blockCard.get('.primary-button').trigger('click');
+    expect(career.attributes('aria-checked')).toBe('false');
+    await career.trigger('click');
     await flushPromises();
+    expect(career.attributes('aria-checked')).toBe('true');
 
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -580,7 +591,7 @@ describe('settings scenarios', () => {
 
   it('validates an exact period before preparing external analysis', async () => {
     const { pinia } = createStore();
-    const wrapper = mountSettings(pinia);
+    const wrapper = mountExternalAnalysis(pinia);
     await wrapper.get('#analysis-period').setValue('custom');
     const start = wrapper.get('[aria-label="Начало периода анализа"]');
     const end = wrapper.get('[aria-label="Конец периода анализа"]');
@@ -609,7 +620,7 @@ describe('settings scenarios', () => {
           finishCopy = resolve;
         }),
     );
-    const wrapper = mountSettings(pinia);
+    const wrapper = mountExternalAnalysis(pinia);
     const copyButton = wrapper
       .get('#analysis-settings')
       .findAll('button')
@@ -633,7 +644,7 @@ describe('settings scenarios', () => {
     const clipboardError = new Error('clipboard denied');
     vi.mocked(copyText).mockRejectedValueOnce(clipboardError);
     vi.mocked(notifyUnknownError).mockClear();
-    const wrapper = mountSettings(pinia);
+    const wrapper = mountExternalAnalysis(pinia);
     const copyButton = wrapper
       .get('#analysis-settings')
       .findAll('button')
@@ -649,12 +660,12 @@ describe('settings scenarios', () => {
   it('saves a free-form experiment and completes it into history', async () => {
     const { pinia, store } = createStore();
     const saveSettings = trackSettingsSave(store);
-    const wrapper = mountSettings(pinia);
+    const wrapper = mountExperiment(pinia);
     const card = wrapper.get('.settings-card--experiment');
     const experimentTitle =
       'В течение недели после 22:00 оставлять телефон заряжаться в другой комнате и вместо новостей читать бумажную книгу не меньше десяти минут.';
 
-    expect(wrapper.text()).toContain('Для обычной работы скачивать файл не требуется');
+    expect(wrapper.get('h1').text()).toBe('Личный эксперимент');
 
     await card.get('input[type="checkbox"]').setValue(true);
     expect(card.get('#experiment-title').attributes('maxlength')).toBe('800');
@@ -724,7 +735,7 @@ describe('settings scenarios', () => {
       };
       store.dailyEntries = [entry];
       const saveSettings = trackSettingsSave(store);
-      const wrapper = mountSettings(pinia);
+      const wrapper = mountExperiment(pinia);
       const card = wrapper.get('.settings-card--experiment');
       const completeButton = card.findAll('button').find((button) => button.text().includes('Завершить эксперимент'));
 
@@ -762,7 +773,7 @@ describe('settings scenarios', () => {
       startDate: '2026-07-22',
       endDate: '2026-08-15',
     };
-    const wrapper = mountSettings(pinia);
+    const wrapper = mountExperiment(pinia);
     const card = wrapper.get('.settings-card--experiment');
 
     expect(card.text()).not.toContain('Завершить эксперимент');
@@ -790,7 +801,7 @@ describe('settings scenarios', () => {
       },
     ];
     const saveSettings = trackSettingsSave(store);
-    const wrapper = mountSettings(pinia);
+    const wrapper = mountExperiment(pinia);
     const card = wrapper.get('.settings-card--experiment');
     const dates = card.findAll('input[type="date"]');
 

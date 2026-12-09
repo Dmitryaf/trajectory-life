@@ -1,43 +1,39 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
+import { computed, toRef } from 'vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DataNote from '@/shared/ui/content/DataNote.vue';
 import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import ChipGroup from '@/shared/ui/forms/ChipGroup.vue';
 import SettingsCard from '@/features/settings/ui/SettingsCard.vue';
-import FormCardHeading from '@/shared/ui/forms/FormCardHeading.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import FormHint from '@/shared/ui/forms/FormHint.vue';
 import FormRow from '@/shared/ui/forms/FormRow.vue';
-import type { AppSettings } from '@/types';
+import { useAppStore } from '@/stores/app';
+import { useSettingsCards } from '@/features/settings/useSettingsCards';
+import { useExperimentSettings } from '../useExperimentSettings';
 import { experimentDecisionOptions, experimentTextLimits } from '../model';
 
-defineProps<{
-  canConclude: boolean;
-  historyCount: number;
-  identityLocked: boolean;
-  savedEndDate: string;
-  saveLabel: string;
-  saving: boolean;
-}>();
-
-const experiment = defineModel<AppSettings['experiment']>('experiment', { required: true });
-
-defineEmits<{
-  complete: [];
-  save: [];
-}>();
+const store = useAppStore();
+const { settings, isSaving, save, cardDirty } = useSettingsCards(store);
+const experiment = toRef(settings, 'experiment');
+const saving = computed(() => isSaving('experiment'));
+const {
+  completeExperiment,
+  experimentCanConclude: canConclude,
+  experimentIdentityLocked: identityLocked,
+  experimentSaveLabel: saveLabel,
+  saveExperiment,
+} = useExperimentSettings(settings, isSaving, save);
 </script>
 
 <template>
-  <SettingsCard id="experiment-settings" class="settings-card--experiment" tone="orange">
-    <FormCardHeading icon="context" tone="orange">
-      <div>
-        <h2>Личный эксперимент</h2>
-        <p>Попробуйте одно изменение несколько дней или недель, а потом запишите, что вы заметили.</p>
-      </div>
-    </FormCardHeading>
+  <SettingsCard id="experiment-settings" class="settings-card--experiment" :unsaved="cardDirty('experiment')">
+    <header class="settings-card__heading">
+      <h1>Личный эксперимент</h1>
+      <p>Попробуйте одно изменение несколько дней или недель, а потом запишите, что вы заметили.</p>
+    </header>
     <label class="toggle-row"
       ><span><strong>Включить эксперимент</strong><small>В ежедневной записи появится один дополнительный вопрос.</small></span
       ><input v-model="experiment.active" type="checkbox"
@@ -68,7 +64,7 @@ defineEmits<{
       /></label>
       <label class="form-control"
         ><FormFieldLabel tag="span">До какого дня</FormFieldLabel
-        ><DateInput v-model="experiment.endDate" :min="identityLocked ? savedEndDate : undefined"
+        ><DateInput v-model="experiment.endDate" :min="identityLocked ? store.settings.experiment.endDate : undefined"
       /></label>
     </FormRow>
     <FormHint v-if="canConclude">
@@ -94,15 +90,17 @@ defineEmits<{
       После начала здесь можно записать, что вы заметили, и завершить эксперимент. Он появится в разделе «Динамика».
     </FormHint>
     <div class="experiment-actions">
-      <ActionButton variant="primary" type="button" :disabled="saving" :busy="saving" busy-label="Сохраняю…" @click="$emit('save')">
+      <ActionButton variant="primary" type="button" :disabled="saving" :busy="saving" busy-label="Сохраняю…" @click="saveExperiment">
         {{ saveLabel }}
       </ActionButton>
-      <ActionButton v-if="canConclude" variant="secondary" type="button" :disabled="saving" @click="$emit('complete')">
+      <ActionButton v-if="canConclude" variant="secondary" type="button" :disabled="saving" @click="completeExperiment">
         Завершить эксперимент
       </ActionButton>
     </div>
-    <DataNote v-if="historyCount"
-      ><RouterLink to="/trends#experiments">Завершённые эксперименты в Динамике ({{ historyCount }})</RouterLink></DataNote
+    <DataNote v-if="settings.experimentHistory.length"
+      ><RouterLink to="/trends#experiments"
+        >Завершённые эксперименты в Динамике ({{ settings.experimentHistory.length }})</RouterLink
+      ></DataNote
     >
   </SettingsCard>
 </template>
@@ -113,6 +111,10 @@ defineEmits<{
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 18px;
+}
+h1 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
 }
 .toggle-row {
   display: flex;

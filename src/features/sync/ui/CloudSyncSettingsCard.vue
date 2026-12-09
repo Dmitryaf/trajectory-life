@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
-import FormCardHeading from '@/shared/ui/forms/FormCardHeading.vue';
 import SettingsCard from '@/features/settings/ui/SettingsCard.vue';
 import CloudConflictActions from './CloudConflictActions.vue';
 
@@ -28,15 +27,10 @@ const cloudStatusText = computed(() => store.cloudSyncMessage || 'Синхрон
 </script>
 
 <template>
-  <SettingsCard id="cloud-settings" class="settings-card--cloud" tone="success">
-    <FormCardHeading icon="sync" tone="green">
-      <div>
-        <h2>Автоматическая облачная копия</h2>
-        <p>
-          После каждого изменения приложение сохраняет данные на устройстве и обновляет облачную копию. Экспортировать их вручную не нужно.
-        </p>
-      </div>
-    </FormCardHeading>
+  <SettingsCard id="cloud-settings" class="settings-card--cloud">
+    <header class="settings-card__heading">
+      <h2>Автоматическая облачная копия</h2>
+    </header>
     <div v-if="!auth.configured" class="cloud-sync-note">
       <strong>Облачная копия недоступна</strong>
       <p>В этой сборке синхронизация не настроена.</p>
@@ -52,7 +46,7 @@ const cloudStatusText = computed(() => store.cloudSyncMessage || 'Синхрон
         <strong>Сессия не найдена</strong>
         <p>Обнови страницу и войди снова. До входа приложение не загружает записи.</p>
       </div>
-      <p v-if="auth.session" class="muted">Изменения с других устройств появляются автоматически, когда приложение открыто.</p>
+      <p v-if="auth.session" class="muted">Изменения с других устройств появляются, когда приложение открыто.</p>
     </template>
   </SettingsCard>
 </template>

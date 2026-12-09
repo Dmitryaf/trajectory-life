@@ -13,7 +13,6 @@
   --accent-dark: #19795c;
   --mint: #8ce1bf;
   --purple: #7467e8;
-  --blue: #3f82d5;
   --amber: #e7a43b;
   --orange: #df6d53;
   --brand-deep: #0c2425;
@@ -300,15 +299,10 @@
   --pwa-nudge-icon-surface: #d9f3e8;
   --pwa-nudge-text: #66766f;
   --pwa-nudge-action: #6d7d76;
-  --settings-card-border: #dce6e1;
-  --settings-card-surface: rgba(255, 255, 255, 0.94);
-  --settings-card-shadow: rgba(16, 45, 44, 0.065);
 
   /* Secondary screens */
   --more-view-journal-text: #176d53;
   --more-view-event-text: #8b5b13;
-  --settings-view-heading-border: #d6e6df;
-  --settings-view-heading-gradient: #e3f4ed;
   --settings-view-text: #4d586e;
   --settings-view-control-border: #bdcec6;
   --settings-view-control-surface: #f8fbf9;

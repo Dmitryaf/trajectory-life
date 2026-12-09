@@ -259,8 +259,8 @@ describe('period review navigation', () => {
       await disclosure.trigger('toggle');
       const customPeriodLink = wrapper.get('.range-custom-action a');
       expect(wrapper.get('.range-custom-action strong').text()).toBe('Данные для анализа за другие даты');
-      expect(customPeriodLink.text()).toBe('Перейти к экспорту');
-      expect(customPeriodLink.attributes('href')).toBe('/settings#analysis-settings');
+      expect(customPeriodLink.text()).toBe('Выбрать даты');
+      expect(customPeriodLink.attributes('href')).toBe('/trends#analysis-settings');
     }
     const weekButton = week.findAll('button').find((button) => button.text() === 'Скопировать инструкцию')!;
     const monthButton = month.findAll('button').find((button) => button.text() === 'Скопировать инструкцию')!;

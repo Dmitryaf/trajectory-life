@@ -83,8 +83,8 @@ test('includes daily reflections from an exact cross-month period', async ({ pag
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
   await expect(page.locator('input[type="file"]')).toHaveValue('');
 
-  await page.getByRole('button', { name: 'Данные и синхронизация' }).click();
-  await page.getByLabel('Период анализа').selectOption('custom');
+  await page.goto('/settings#analysis-settings');
+  await expect(page).toHaveURL(/\/trends#analysis-settings$/);
   const range = completedCrossMonthRange();
   await page.getByLabel('Начало периода анализа').fill(range.start);
   const end = page.getByLabel('Конец периода анализа');

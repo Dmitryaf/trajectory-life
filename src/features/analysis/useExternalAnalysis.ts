@@ -6,7 +6,7 @@ import { buildAiReportCustomRangePayload, buildAiReportPayload } from '../export
 export function useExternalAnalysis() {
   const store = useAppStore();
   const maxDate = todayKey();
-  const period = ref<'week' | 'month' | 'custom'>('week');
+  const period = ref<'week' | 'month' | 'custom'>('custom');
   const start = ref(addDays(maxDate, -30));
   const end = ref(maxDate);
   const rangeError = computed(() => {

@@ -63,7 +63,7 @@ function signOut() {
       <RouterLink to="/settings" class="account-menu__action" @click="close">
         <span><UiIcon name="settings" /></span><strong>Настройки</strong>
       </RouterLink>
-      <RouterLink v-if="pwaPlatform !== 'other'" to="/settings#install-settings" class="account-menu__action" @click="close">
+      <RouterLink v-if="pwaPlatform !== 'other'" to="/install" class="account-menu__action" @click="close">
         <span><UiIcon name="install" /></span><strong>Установить приложение</strong>
       </RouterLink>
       <button class="account-menu__action account-menu__logout" type="button" :disabled="loading" @click="signOut">

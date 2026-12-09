@@ -11,7 +11,6 @@ const targetGlobalStyles = new Set(targetGlobalStyleOrder);
 const allowedUtilityClasses = new Set(['visually-hidden']);
 const legacyViewStyleBudgets = new Map([
   ['src/views/MonthView.css', 3942],
-  ['src/views/SettingsView.css', 2344],
   ['src/views/TodayView.css', 8109],
   ['src/views/WeekView.css', 4935],
 ]);
