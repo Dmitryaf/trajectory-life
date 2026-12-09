@@ -1,11 +1,23 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { saveCloudSyncMeta } from '../cloudSync';
+import { clearCloudSyncMeta, getCloudSyncMeta, saveCloudSyncMeta } from '../cloudSync';
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('cloud sync metadata', () => {
+  it('inherits the legacy revision without publishing a new revision to older tabs', () => {
+    const key = 'trajectory:cloud-sync:owner-with-old-tab';
+    const user = 'owner-with-old-tab';
+    localStorage.setItem(key, JSON.stringify({ lastCloudRevision: 4, pending: true }));
+    expect(getCloudSyncMeta(user)).toMatchObject({ lastCloudRevision: 4, pending: true });
+    saveCloudSyncMeta(user, { lastCloudRevision: 5, pending: false });
+    expect(getCloudSyncMeta(user)).toMatchObject({ lastCloudRevision: 5, pending: false });
+    expect(JSON.parse(localStorage.getItem(key)!)).toEqual({ lastCloudRevision: 4, pending: true });
+    clearCloudSyncMeta(user);
+    expect(getCloudSyncMeta(user).lastCloudRevision).toBe(0);
+  });
+
   it('does not turn an unavailable localStorage marker into a failed cloud write', () => {
     const storage = {
       setItem: vi.fn(() => {

@@ -30,6 +30,7 @@ const entries = computed(() => journalFeed(store));
 const { filterText, filterCategory, currentPage, pageCount, filteredItems, visibleItems } = useArchiveList(entries, {
   getSearchText: (item) => `${item.title} ${item.text}`,
   getCategory: (item) => item.type,
+  include: (item, filtering) => filtering || !item.archived,
 });
 const filtered = computed(() => Boolean(filterText.value.trim() || filterCategory.value !== 'all'));
 const saved = takePreviousSearch();
@@ -82,6 +83,7 @@ function excerpt(text: string) {
             <div>
               <small
                 >{{ item.label }} ·
+                <template v-if="item.archived">В архиве · </template>
                 <time :datetime="item.date">{{ formatDate(item.date, { day: 'numeric', month: 'long', year: 'numeric' }) }}</time></small
               >
               <strong>{{ excerpt(item.title) }}</strong>

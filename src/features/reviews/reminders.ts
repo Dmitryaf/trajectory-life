@@ -1,7 +1,7 @@
 import { dataCoverageLevel } from '@/features/analytics/coverage';
 import { addDays, endOfMonth, endOfWeek, formatDate, startOfMonth, startOfWeek, toDateKey } from '@/services/dates';
 import type { DailyEntry, LifeEventRecord, MonthlyReview, ResultRecord, WeeklyReview } from '@/types';
-import type { SelfReminder } from '@/model/selfReminder';
+import { isActiveReminder, type SelfReminder } from '@/model/selfReminder';
 import { monthWeekReviews } from './monthWeeks';
 import { reviewOpensOn, reviewPath, type ReviewPeriod } from './periods';
 export type { ReviewPeriod } from './periods';
@@ -52,7 +52,7 @@ export function reviewReminders(data: ReviewData, today: string, dismissed: Dism
     const inPeriod = (date: string) => date >= start && date <= coveredEnd;
     const hasData =
       (period === 'month' &&
-        (data.selfReminders?.some((row) => toDateKey(new Date(row.createdAt)) <= coveredEnd) ||
+        (data.selfReminders?.some((row) => isActiveReminder(row) && toDateKey(new Date(row.createdAt)) <= coveredEnd) ||
           monthWeekReviews(data.weeklyReviews, start, coveredEnd).length > 0)) ||
       data.dailyEntries.some((entry) => inPeriod(entry.date) && dataCoverageLevel(entry) > 0) ||
       data.results.some((record) => inPeriod(record.date) && Boolean(record.title.trim() || record.note.trim())) ||

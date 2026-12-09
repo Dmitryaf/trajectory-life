@@ -82,6 +82,7 @@ test('keeps all principles on wide Today and shows the same optional topics acro
       title: `Принцип ${index + 1}`,
       text: `Подробности принципа ${index + 1}`,
       createdAt: new Date(Date.parse(createdAt) - index * 1000).toISOString(),
+      ...(index === 4 || index === 11 ? { pinned: true, order: 26 - index } : {}),
     })),
     { id: 'sample-topic', category: 'question', title: 'Тема месяца', text: 'Первый вопрос\nВторой вопрос', createdAt },
   ];
@@ -102,6 +103,8 @@ test('keeps all principles on wide Today and shows the same optional topics acro
   await expect(panel).toBeVisible();
   await expect(panel).toHaveCSS('position', 'sticky');
   await expect(list.getByRole('listitem')).toHaveCount(26);
+  await expect(list.locator('summary').nth(0)).toHaveText('Принцип 12');
+  await expect(list.locator('summary').nth(1)).toHaveText('Принцип 5');
   expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expectPageFitsViewport(page, 'Today with all principles');
   await page.screenshot({ path: info.outputPath('today-principles.png'), animations: 'disabled' });
@@ -137,6 +140,90 @@ test('keeps all principles on wide Today and shows the same optional topics acro
     await expect(page.getByText('Подробности принципа 26', { exact: true })).toBeHidden();
     await expectPageFitsViewport(page, 'month with expanded questions');
   }
+});
+
+test('previews a reminders file, imports once and finds archived entries through Journal', async ({ page }, info) => {
+  const createdAt = '2026-10-19T13:00:00.000Z';
+  const file = (items: unknown[]) => ({
+    name: 'sample-self-reminders.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ format: 'trajectory-self-reminders', version: 1, items })),
+  });
+  const foundation = {
+    id: 'group-one',
+    category: 'principle',
+    principleGroup: 'foundation',
+    title: 'Гулять после обеда',
+    text: 'Прогуляться вокруг дома.\n\nЕсли идёт дождь, пройтись позже.',
+    createdAt,
+    order: 1,
+  };
+  const practice = {
+    ...foundation,
+    id: 'group-two',
+    principleGroup: 'practice',
+    title: 'Проверять прогноз',
+    text: 'Посмотреть погоду утром.',
+    order: 2,
+  };
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/self-reminders');
+  await page.getByText('Импортировать JSON', { exact: true }).click();
+  const input = page.getByLabel('Файл напоминаний');
+  await input.setInputFiles(file([foundation, { ...practice, order: -1 }]));
+  await expect(page.getByRole('alert')).toContainText('Запись 2');
+  await expect(page.getByRole('button', { name: 'Добавить напоминания' })).toHaveCount(0);
+  await input.setInputFiles(file([foundation, practice]));
+  await expect(page.getByText('Будет добавлено: 2')).toBeVisible();
+  await page.getByText('Посмотреть записи', { exact: true }).click();
+  await page.getByText(foundation.title, { exact: true }).click();
+  await expect(page.getByText(foundation.text, { exact: true })).toBeVisible();
+  await expectPageFitsViewport(page, 'reminders import preview');
+  await page.screenshot({ path: info.outputPath('reminders-import.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Отменить импорт' }).click();
+  await expect(page.getByText(foundation.title, { exact: true })).toHaveCount(0);
+  await input.setInputFiles(file([foundation, practice]));
+  await page.getByRole('button', { name: 'Добавить напоминания' }).click();
+  await expect(page.getByText('Добавлено: 2. Уже было: 0.')).toBeVisible();
+
+  const record = page.locator('#reminder-entry-group-one');
+  await record.locator('summary').click();
+  await record.getByRole('button', { name: 'Редактировать' }).click();
+  await page.getByLabel('Группа принципа').selectOption('foresight');
+  await page.getByLabel('Текст записи').fill(foundation.text + '\nЧерновик');
+  await expect(input).toBeDisabled();
+  await page.locator('.journal-section-header__back').click();
+  await page.getByRole('link', { name: 'Напоминания себе' }).click();
+  await expect(page.getByLabel('Группа принципа')).toHaveValue('foresight');
+  await expect(page.getByLabel('Текст записи')).toHaveValue(foundation.text + '\nЧерновик');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await record.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await record.getByRole('button', { name: 'Закрепить', exact: true }).click();
+  await expect(record.getByRole('button', { name: 'Открепить', exact: true })).toBeVisible();
+  await record.getByRole('button', { name: 'В архив', exact: true }).click();
+  await expect(record).toHaveCount(0);
+  await page.getByText('Импортировать JSON', { exact: true }).click();
+  await input.setInputFiles(file([foundation, practice]));
+  await expect(page.getByText('Уже есть: 2')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Добавить напоминания' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Отменить импорт' }).click();
+  await page.locator('.journal-section-header__back').click();
+  await page.getByRole('searchbox').fill(foundation.title);
+  await page.getByRole('link', { name: /В архиве.*Гулять после обеда/ }).click();
+  await expect(page.getByRole('button', { name: 'Архив', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(record.locator('summary')).toBeFocused();
+  await expect(record.getByText(foundation.text, { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expectPageFitsViewport(page, 'archived reminder reached from Journal');
+  await page.screenshot({ path: info.outputPath('reminders-archived.png'), animations: 'disabled' });
+  await record.getByRole('button', { name: 'Вернуть из архива' }).click();
+  await expect(record.getByRole('button', { name: 'Открепить', exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expectPageFitsViewport(page, 'grouped active reminders');
+  await page.screenshot({ path: info.outputPath('reminders-grouped.png'), animations: 'disabled' });
 });
 
 test('returns to a weekly decision, a due goal and an ended experiment from the current day', async ({ page }) => {
