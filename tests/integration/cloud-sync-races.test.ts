@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
-import { saveCloudSyncBase } from '@/features/sync/base';
+import { loadCloudSyncBase, saveCloudSyncBase } from '@/features/sync/base';
 import { applyCloudSnapshot } from '@/features/sync/snapshot';
 import { CloudRevisionConflictError, loadCloudSnapshot, saveCloudSnapshot, type CloudSnapshot } from '@/services/cloudSync';
 import { plainCopy } from '@/services/plain';
@@ -164,7 +164,7 @@ describe('cloud synchronization races', () => {
     remote.resolve({ payload: base, revision: 2, userId: 'owner-A', updatedAt: '2026-09-25T00:00:00.000Z' });
     await expect(pending).resolves.toEqual({ status: 'cancelled' });
     expect(saveCloudSnapshot).toHaveBeenCalledOnce();
-    expect((await db.cloudSyncBases.get('owner-A'))?.revision).toBe(1);
+    expect(await loadCloudSyncBase('owner-A')).toMatchObject({ revision: 1 });
   });
 
   it('rejects a review whose source version changed before its queued save', async () => {

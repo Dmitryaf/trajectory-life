@@ -10,12 +10,10 @@ function shortText(text: string) {
 }
 
 const rows = computed(() =>
-  [...props.reminders]
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
-    .map((reminder) => {
-      const label = reminder.title || shortText(reminder.text);
-      return { reminder, label, expandable: props.editable || (label !== reminder.text && (props.compact || Boolean(reminder.title))) };
-    }),
+  props.reminders.map((reminder) => {
+    const label = reminder.title || shortText(reminder.text);
+    return { reminder, label, expandable: props.editable || (label !== reminder.text && (props.compact || Boolean(reminder.title))) };
+  }),
 );
 watch(
   () => (props.selectedId && rows.value.some(({ reminder }) => reminder.id === props.selectedId) ? props.selectedId : undefined),

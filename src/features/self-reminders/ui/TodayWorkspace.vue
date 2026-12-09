@@ -4,9 +4,10 @@ import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import ReminderReadingList from './ReminderReadingList.vue';
+import { activeReminders } from '../collection';
 
 const store = useAppStore();
-const principles = computed(() => store.selfReminders.filter((reminder) => reminder.category === 'principle'));
+const principles = computed(() => activeReminders(store.selfReminders, 'principle'));
 </script>
 
 <template>

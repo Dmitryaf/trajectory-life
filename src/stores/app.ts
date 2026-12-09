@@ -238,7 +238,7 @@ export const useAppStore = defineStore('app', {
         this.editorDrafts = editorDrafts;
         this.results = results.map((result) => normalizeResult(result)).sort((a, b) => b.date.localeCompare(a.date));
         this.lifeEvents = lifeEvents.map((event) => normalizeLifeEvent(event)).sort((a, b) => b.date.localeCompare(a.date));
-        this.selfReminders = selfReminders;
+        this.selfReminders = selfReminders.map(normalizeSelfReminder);
         this.weeklyReviews = weeklyReviews.map((review) => normalizeWeeklyReview(review));
         this.monthlyReviews = monthlyReviews.map((review) => normalizeMonthlyReview(review));
         this.settings = activeSettings;
@@ -494,15 +494,17 @@ export const useAppStore = defineStore('app', {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
         const reminder = normalizeSelfReminder({
+          ...expected,
+          ...input,
           id: expected?.id ?? crypto.randomUUID(),
           createdAt: expected?.createdAt ?? new Date().toISOString(),
-          ...input,
         });
         await writeWithDraft(
           scope,
           db.selfReminders,
           async () => {
-            assertJournalVersion(await db.selfReminders.get(reminder.id), expected);
+            const current = await db.selfReminders.get(reminder.id);
+            assertJournalVersion(current && normalizeSelfReminder(current), expected && normalizeSelfReminder(expected));
             await db.selfReminders.put(reminder);
           },
           draftKey,
@@ -515,11 +517,38 @@ export const useAppStore = defineStore('app', {
         return reminder;
       });
     },
+    async importSelfReminders(items: readonly SelfReminder[], previewScope?: CloudOperationScope) {
+      const scope = previewScope ?? this.createCloudOperationScope();
+      const prepared = items.map(normalizeSelfReminder);
+      return serializeLocalData(this, scope.assertCurrent, async () => {
+        const { added, reminders } = await runStorageWrite(() =>
+          db.transaction('rw', db.selfReminders, async () => {
+            const existing = new Set(await db.selfReminders.toCollection().primaryKeys());
+            const additions = prepared.filter((item) => !existing.has(item.id));
+            scope.assertCurrent();
+            if (additions.length) {
+              await db.selfReminders.bulkAdd(additions);
+            }
+            const reminders = (await db.selfReminders.toArray()).map(normalizeSelfReminder);
+            scope.assertCurrent();
+            return { added: additions.length, reminders };
+          }),
+        );
+        scope.assertCurrent();
+        this.selfReminders = reminders;
+        if (added) {
+          void this.requestLocalStoragePersistence();
+          void this.syncCloudSnapshot();
+        }
+        return { added, existing: prepared.length - added };
+      });
+    },
     async removeSelfReminder(expected: SelfReminder): Promise<void> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
         await writeWithDraft(scope, db.selfReminders, async () => {
-          assertJournalVersion(await db.selfReminders.get(expected.id), expected);
+          const current = await db.selfReminders.get(expected.id);
+          assertJournalVersion(current && normalizeSelfReminder(current), normalizeSelfReminder(expected));
           await db.selfReminders.delete(expected.id);
         });
         scope.assertCurrent();
