@@ -58,7 +58,7 @@ async function install() {
       <ActionButton v-if="canPrompt" variant="secondary" type="button" :disabled="installing" @click="install">
         {{ installing ? 'Открываю…' : 'Установить' }}
       </ActionButton>
-      <ActionButton v-else :as="RouterLink" variant="secondary" to="/settings#install-settings">{{ guideLabel }}</ActionButton>
+      <ActionButton v-else :as="RouterLink" variant="secondary" to="/install">{{ guideLabel }}</ActionButton>
       <button class="pwa-install-nudge__later" type="button" @click="postpone">Позже</button>
     </div>
   </aside>

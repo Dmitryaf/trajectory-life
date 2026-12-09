@@ -2,7 +2,6 @@
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import PasswordField from '@/shared/ui/forms/PasswordField.vue';
 import SettingsCard from '@/features/settings/ui/SettingsCard.vue';
-import FormCardHeading from '@/shared/ui/forms/FormCardHeading.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import { useAccountSettings } from '../useAccountSettings';
 import TelemetryConsent from '@/features/telemetry/ui/TelemetryConsent.vue';
@@ -20,13 +19,11 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
 </script>
 
 <template>
-  <SettingsCard class="settings-card--account settings-card--career" tone="career">
-    <FormCardHeading icon="account" tone="blue">
-      <div>
-        <h2>Аккаунт и безопасность</h2>
-        <p>Управляйте входом, паролем и удалением аккаунта отдельно от копий данных.</p>
-      </div>
-    </FormCardHeading>
+  <SettingsCard class="settings-card--account settings-card--career">
+    <header class="settings-card__heading">
+      <h2>Аккаунт и безопасность</h2>
+      <p>Управляйте входом, паролем и удалением аккаунта отдельно от копий данных.</p>
+    </header>
     <div v-if="!auth.configured" class="cloud-sync-note">
       <strong>Аккаунт недоступен</strong>
       <p>В этой сборке облачный вход не настроен.</p>

@@ -3,6 +3,7 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import EventComparisonDetails from '@/features/analytics/ui/EventComparisonDetails.vue';
+import ExternalAnalysisRange from '@/features/analysis/ui/ExternalAnalysisRange.vue';
 import HistoryOverviewCard from '@/features/analytics/ui/HistoryOverviewCard.vue';
 import HistoryRangeTabs from '@/features/analytics/ui/HistoryRangeTabs.vue';
 import HistoryTimeline from '@/features/analytics/ui/HistoryTimeline.vue';
@@ -118,6 +119,7 @@ const {
         :load-export="loadExport"
       />
     </template>
+    <ExternalAnalysisRange v-if="!allExperiments" :open="initialHash === '#analysis-settings'" />
     <RouterLink v-if="!allExperiments && hasArchivedExperiments" to="/trends#experiments">Все завершённые эксперименты</RouterLink>
   </PageShell>
 </template>

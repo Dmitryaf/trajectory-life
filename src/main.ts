@@ -59,6 +59,7 @@ const router = createRouter({
     },
     { path: '/access', component: () => import('./views/AccessView.vue'), meta: { title: 'Вход' } },
     { path: '/today', component: () => import('./views/TodayView.vue'), meta: { title: 'Сегодня' } },
+    { path: '/today/experiment', component: () => import('./views/ExperimentView.vue'), meta: { title: 'Личный эксперимент' } },
     { path: '/results', component: () => import('./views/ResultsView.vue'), meta: { title: 'Итоги' } },
     { path: '/events', component: () => import('./views/EventsView.vue'), meta: { title: 'События' } },
     {
@@ -81,10 +82,31 @@ const router = createRouter({
     },
     { path: '/more', component: () => import('./views/MoreView.vue'), meta: { title: 'Журнал' } },
     { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Напоминания себе' } },
-    { path: '/settings', component: () => import('./views/SettingsView.vue'), meta: { title: 'Настройки' } },
+    {
+      path: '/settings',
+      component: () => import('./views/SettingsView.vue'),
+      props: (route) => ({ initialHash: route.hash }),
+      meta: { title: 'Настройки' },
+    },
+    { path: '/install', component: () => import('./views/InstallView.vue'), meta: { title: 'Установка на телефон' } },
     { path: '/password-reset', component: () => import('./views/PasswordResetView.vue'), meta: { title: 'Новый пароль' } },
     { path: '/:pathMatch(.*)*', component: () => import('./views/NotFoundView.vue'), meta: { title: 'Страница не найдена' } },
   ],
+});
+
+router.beforeEach((to) => {
+  if (to.path !== '/settings' || to.query['password-recovery'] === '1') {
+    return;
+  }
+  switch (to.hash) {
+    case '#experiment-settings':
+    case '#experiment-settings-group':
+      return '/today/experiment';
+    case '#analysis-settings':
+      return '/trends#analysis-settings';
+    case '#install-settings':
+      return '/install';
+  }
 });
 
 installAuthenticatedLandingRedirect(router);

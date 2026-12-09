@@ -629,7 +629,7 @@ function openEntryDatePicker() {
                 <h2>Эксперимент</h2>
                 <p>{{ store.settings.experiment.title }}</p>
               </div>
-              <RouterLink class="card-settings-link" to="/settings#experiment-settings">Настроить</RouterLink>
+              <RouterLink class="card-settings-link" to="/today/experiment">Открыть эксперимент</RouterLink>
             </FormCardHeading>
             <p class="form-context experiment-period">Период: {{ experimentPeriodLabel }}</p>
             <p v-if="store.settings.experiment.hypothesis" class="form-context">

@@ -22,7 +22,7 @@ test('preserves existing records on cancel and replaces them only after explicit
   });
   await fileInput.setInputFiles(demoFilePath);
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Данные и синхронизация', exact: true }).click();
+  await page.getByRole('button', { name: 'Данные', exact: true }).click();
   const baseline = await downloadBackup(page);
   const replacement = {
     ...baseline,

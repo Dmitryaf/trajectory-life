@@ -1,11 +1,9 @@
 import { confirmDataReset } from './confirmDataReset';
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
-import { useExperimentSettings } from '../experiments/useExperimentSettings';
 import { notifyInfo, notifySaved, notifyUnknownError } from '@/services/notifications';
-import { plainCopy } from '@/services/plain';
-import { useSettingsCards, type SettingsCardId } from './useSettingsCards';
+import { useSettingsCards } from './useSettingsCards';
 import { confirmBackupImport, downloadBackup } from '../backup/browser';
 import {
   activityOptions,
@@ -18,22 +16,21 @@ import {
   legacyCareerOptions,
   lifeAreaOptions,
   type ActivityId,
-  type AppSettings,
   type CareerState,
   type ContextFactorId,
+  type DailyBlockId,
   type LifeAreaId,
   type Option,
 } from '@/types';
 
 export function useSettingsForm() {
   const store = useAppStore();
-  const { settings, saveCard, cardDirty, replaceSettingsFromStore } = useSettingsCards(store);
+  const { settings, save, runAction, isSaving, cardDirty, replaceSettingsFromStore } = useSettingsCards(store);
   const importInput = ref<HTMLInputElement>();
   const newCareerLabel = ref('');
   const newActivityLabel = ref('');
   const newLifeAreaLabel = ref('');
   const newContextFactorLabel = ref('');
-  const savingActions = reactive(new Set<string>());
   const auth = useAuthStore();
   const allCareerOptions = computed(() => {
     const usedIds = new Set(
@@ -91,34 +88,17 @@ export function useSettingsForm() {
     }
     return 'Записи сохраняются на устройстве, но браузер может очистить их при нехватке места. Используйте облачную копию и периодически скачивайте JSON.';
   });
-  function isSaving(action: string) {
-    return savingActions.has(action);
+  async function toggleDailyBlock(id: DailyBlockId) {
+    const active = settings.activeDailyBlocks.includes(id);
+    const activeDailyBlocks = active ? settings.activeDailyBlocks.filter((block) => block !== id) : [...settings.activeDailyBlocks, id];
+    await save(active ? 'Блок скрыт' : 'Блок показан', 'daily-blocks', { ...settings, activeDailyBlocks });
   }
 
-  async function runAction(action: string, fallback: string, operation: () => Promise<void>) {
-    if (isSaving(action)) {
-      return false;
-    }
-    savingActions.add(action);
-    try {
-      await operation();
-      return true;
-    } catch (error) {
-      notifyUnknownError(error, fallback);
-      return false;
-    } finally {
-      savingActions.delete(action);
+  async function selectLifeAreas(value: LifeAreaId | LifeAreaId[] | null) {
+    if (Array.isArray(value)) {
+      await save('Области сохранены', 'life-areas', { ...settings, activeLifeAreas: value });
     }
   }
-
-  async function save(message: string, action: SettingsCardId, nextSettings: AppSettings = plainCopy(settings)) {
-    return runAction(action, 'Не удалось сохранить настройки', async () => {
-      await saveCard(action, nextSettings);
-      notifySaved(message);
-    });
-  }
-  const { completeExperiment, experimentCanConclude, experimentIdentityLocked, experimentSaveLabel, saveExperiment } =
-    useExperimentSettings(settings, isSaving, save);
 
   async function addCareerOption() {
     if (isSaving('career')) {
@@ -377,13 +357,10 @@ export function useSettingsForm() {
     hiddenContextFactorOptions,
     storageProtectionTitle,
     storageProtectionText,
-    experimentCanConclude,
-    experimentIdentityLocked,
-    experimentSaveLabel,
     isSaving,
     save,
-    saveExperiment,
-    completeExperiment,
+    toggleDailyBlock,
+    selectLifeAreas,
     addCareerOption,
     addActivityOption,
     removeActivityOption,
