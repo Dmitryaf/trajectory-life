@@ -176,12 +176,14 @@ test('previews a reminders file, imports once and finds archived entries through
   await expect(page.getByRole('button', { name: 'Добавить напоминания' })).toHaveCount(0);
   await input.setInputFiles(file([foundation, practice]));
   await expect(page.getByText('Будет добавлено: 2')).toBeVisible();
+  await expect(input).toHaveValue(/sample-self-reminders\.json$/);
   await page.getByText('Посмотреть записи', { exact: true }).click();
   await page.getByText(foundation.title, { exact: true }).click();
   await expect(page.getByText(foundation.text, { exact: true })).toBeVisible();
   await expectPageFitsViewport(page, 'reminders import preview');
   await page.screenshot({ path: info.outputPath('reminders-import.png'), animations: 'disabled' });
   await page.getByRole('button', { name: 'Отменить импорт' }).click();
+  await expect(input).toHaveValue('');
   await expect(page.getByText(foundation.title, { exact: true })).toHaveCount(0);
   await input.setInputFiles(file([foundation, practice]));
   await page.getByRole('button', { name: 'Добавить напоминания' }).click();

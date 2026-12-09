@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import type { SelfReminder } from '@/model/selfReminder';
 import type { CloudOperationScope } from '@/services/cloudOperation';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -12,6 +12,7 @@ const props = defineProps<{ blocked: boolean }>();
 const store = useAppStore();
 const auth = useAuthStore();
 const selection = shallowRef<{ items: SelfReminder[]; scope: CloudOperationScope }>();
+const fileInput = useTemplateRef<HTMLInputElement>('reminderFile');
 const busy = ref(false);
 const error = ref('');
 const message = ref('');
@@ -28,23 +29,29 @@ const preview = computed(() => {
   };
 });
 
-function reset() {
+function reset(clearFile = true) {
   selectionVersion += 1;
   selection.value = undefined;
   error.value = '';
   message.value = '';
+  if (clearFile && fileInput.value) {
+    fileInput.value.value = '';
+  }
 }
 
-watch(() => [auth.session?.user.id, store.localDataGeneration], reset, { flush: 'sync' });
+watch(
+  () => [auth.session?.user.id, store.localDataGeneration],
+  () => reset(),
+  { flush: 'sync' },
+);
 
 async function selectFile(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
-  input.value = '';
   if (!file || busy.value || props.blocked) {
     return;
   }
-  reset();
+  reset(false);
   const version = selectionVersion;
   const scope = store.createCloudOperationScope();
   try {
@@ -55,6 +62,7 @@ async function selectFile(event: Event) {
     }
   } catch (cause) {
     if (version === selectionVersion) {
+      input.value = '';
       error.value = cause instanceof Error ? cause.message : 'Не удалось прочитать файл напоминаний.';
     }
   }
@@ -90,7 +98,7 @@ async function addReminders() {
     <div class="reminder-import__body">
       <label>
         Файл напоминаний
-        <input type="file" accept=".json,application/json" :disabled="busy || blocked" @change="selectFile" />
+        <input ref="reminderFile" type="file" accept=".json,application/json" :disabled="busy || blocked" @change="selectFile" />
       </label>
       <p v-if="blocked" role="status">Сохраните или отмените правки в редакторе, чтобы продолжить импорт.</p>
       <p v-if="error" role="alert">{{ error }}</p>
@@ -101,16 +109,16 @@ async function addReminders() {
           <span>Уже есть: {{ preview.existing }}</span>
         </div>
         <p>Записи с теми же идентификаторами сохранятся со всеми правками.</p>
-        <details v-if="selection.items.length">
-          <summary>Посмотреть записи</summary>
-          <ReminderReadingList :reminders="selection.items" compact />
-        </details>
         <div class="reminder-import__actions">
           <ActionButton :disabled="blocked || !preview.additions.length" :busy="busy" busy-label="Добавляю…" @click="addReminders">
             Добавить напоминания
           </ActionButton>
-          <ActionButton variant="secondary" :disabled="busy" @click="reset">Отменить импорт</ActionButton>
+          <ActionButton variant="secondary" :disabled="busy" @click="reset()">Отменить импорт</ActionButton>
         </div>
+        <details v-if="selection.items.length">
+          <summary>Посмотреть записи</summary>
+          <ReminderReadingList :reminders="selection.items" compact />
+        </details>
       </div>
     </div>
   </details>
@@ -151,7 +159,7 @@ async function addReminders() {
   gap: 8px 16px;
 }
 .reminder-import__actions {
-  margin-top: 12px;
+  margin-block: 12px 4px;
 }
 .reminder-import p {
   margin-block: 8px;
