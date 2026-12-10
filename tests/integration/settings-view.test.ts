@@ -34,7 +34,7 @@ function mountExperiment(pinia: ReturnType<typeof createStore>['pinia']) {
 }
 
 function mountExternalAnalysis(pinia: ReturnType<typeof createStore>['pinia']) {
-  return mount(ExternalAnalysisRange, { props: { open: true }, global: { plugins: [pinia] } });
+  return mount(ExternalAnalysisRange, { props: { rangeMonths: 3, open: true }, global: { plugins: [pinia] } });
 }
 
 function trackSettingsSave(store: ReturnType<typeof createStore>['store']) {

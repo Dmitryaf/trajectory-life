@@ -1,12 +1,12 @@
 import { computed, ref } from 'vue';
 import { addDays, todayKey } from '@/services/dates';
 import { useAppStore } from '@/stores/app';
-import { buildAiReportCustomRangePayload, buildAiReportPayload } from '../export/report';
+import { buildAiReportCustomRangePayload, buildAiReportPayload, buildAiReportRangePayload } from '../export/report';
 
-export function useExternalAnalysis() {
+export function useExternalAnalysis(currentRangeMonths: () => number) {
   const store = useAppStore();
   const maxDate = todayKey();
-  const period = ref<'week' | 'month' | 'custom'>('custom');
+  const period = ref<'current' | 'week' | 'month' | 'custom'>('current');
   const start = ref(addDays(maxDate, -30));
   const end = ref(maxDate);
   const rangeError = computed(() => {
@@ -36,9 +36,13 @@ export function useExternalAnalysis() {
       monthlyReviews: store.monthlyReviews,
       settings: store.settings,
     };
-    return period.value === 'custom'
-      ? buildAiReportCustomRangePayload(start.value, end.value, source)
-      : buildAiReportPayload(period.value, maxDate, source);
+    if (period.value === 'current') {
+      return buildAiReportRangePayload(currentRangeMonths(), maxDate, source);
+    }
+    if (period.value === 'custom') {
+      return buildAiReportCustomRangePayload(start.value, end.value, source);
+    }
+    return buildAiReportPayload(period.value, maxDate, source);
   });
 
   return { end, maxDate, payload, period, rangeError, start };

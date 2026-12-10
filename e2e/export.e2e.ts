@@ -85,6 +85,7 @@ test('includes daily reflections from an exact cross-month period', async ({ pag
 
   await page.goto('/settings#analysis-settings');
   await expect(page).toHaveURL(/\/trends#analysis-settings$/);
+  await expect(page.locator('#analysis-period')).toHaveValue('custom');
   const range = completedCrossMonthRange();
   await page.getByLabel('Начало периода анализа').fill(range.start);
   const end = page.getByLabel('Конец периода анализа');
@@ -132,9 +133,13 @@ test('uses the same JSON preview and prompt on the monthly and trends pages', as
     ['/trends', 'range'],
   ]) {
     await page.goto(route);
-    const disclosure = page.locator('.period-analysis-card__external > summary');
+    const disclosure =
+      route === '/trends'
+        ? page.getByRole('button', { name: 'Подготовить разбор' })
+        : page.locator('.period-analysis-card__external > summary');
     await disclosure.click();
     const exportPanel = page.locator('.analysis-export');
+    await expect(exportPanel).toHaveCount(1);
     await expect(exportPanel.getByRole('button', { name: 'Скачать JSON' })).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
     await exportPanel.getByRole('button', { name: 'Скачать JSON' }).click();
@@ -149,6 +154,11 @@ test('uses the same JSON preview and prompt on the monthly and trends pages', as
       await page.setViewportSize({ width, height: 900 });
       expect(await exportPanel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
       await exportPanel.screenshot({ path: testInfo.outputPath(`analysis-${period}-${width}.png`), animations: 'disabled' });
+    }
+    if (route === '/month') {
+      await page.getByRole('link', { name: 'Выбрать даты' }).click();
+      await expect(page).toHaveURL(/\/trends#analysis-settings$/);
+      await expect(page.locator('#analysis-period')).toHaveValue('custom');
     }
   }
 });

@@ -438,13 +438,14 @@ test('separates analysis guidance from insights and centers period arrows', asyn
     await page.setViewportSize(viewport);
     await page.goto('/trends');
 
-    await expect(page.locator('.period-analysis-card__external')).not.toHaveAttribute('open', '');
-    await page.locator('.period-analysis-card__external > summary').click();
-    const exportPanel = page.locator('.period-analysis-card__external > .analysis-export');
+    const toggle = page.getByRole('button', { name: 'Подготовить разбор' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    const exportPanel = page.locator('#analysis-settings');
     await expect(exportPanel).toBeVisible();
     const guidanceBox = await readLayoutBox(exportPanel, `analysis guidance at ${viewport.width}px`);
     const insightsBox = await readLayoutBox(page.locator('.history-overview-card > .review-cue-grid'), `insights at ${viewport.width}px`);
-    expectVerticalSeparation(insightsBox, guidanceBox, 16, `analysis guidance and insights at ${viewport.width}px`);
+    expectVerticalSeparation(guidanceBox, insightsBox, 16, `analysis guidance before insights at ${viewport.width}px`);
 
     for (const route of ['/week', '/month']) {
       await page.goto(route);
@@ -464,7 +465,7 @@ test('separates analysis guidance from insights and centers period arrows', asyn
 test('separates the custom-period action from adjacent review content', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 
-  for (const route of ['/week', '/month', '/trends']) {
+  for (const route of ['/week', '/month']) {
     await page.goto(route);
     await page.locator('.period-analysis-card__external > summary').click();
     await expect(page.locator('.analysis-export')).toBeVisible();
