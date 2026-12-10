@@ -5,6 +5,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import AccountSettingsCard from '@/features/auth/ui/AccountSettingsCard.vue';
 import { pwaPlatform } from '@/features/pwa/installation';
+import ReminderSettings from '@/features/scheduled-reminders/ui/ReminderSettings.vue';
 import CloudSyncSettingsCard from '@/features/sync/ui/CloudSyncSettingsCard.vue';
 import ChipGroup from '@/shared/ui/forms/ChipGroup.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
@@ -410,6 +411,9 @@ function toggleDailyNote() {
               </div>
             </fieldset>
           </div>
+        </section>
+        <section v-if="activeSettingsGroup === 'reminders'" id="reminder-settings" aria-label="Уведомления и расписание">
+          <ReminderSettings />
         </section>
         <section v-show="activeSettingsGroup === 'data'" id="data-settings" class="settings-group" aria-label="Данные и синхронизация">
           <CloudSyncSettingsCard @resolved="replaceSettingsFromStore" />

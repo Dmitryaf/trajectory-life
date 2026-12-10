@@ -355,7 +355,7 @@ function openEntryDatePicker() {
           placeholder="Например: после прогулки стало легче собраться с мыслями"
         ></textarea>
       </SurfaceCard>
-      <TodayWeeklyPlan v-if="isToday && (currentWeeklyPlan.decision || currentWeeklyPlan.plan)" v-bind="currentWeeklyPlan" />
+      <TodayWeeklyPlan v-if="isToday" v-bind="currentWeeklyPlan" :hash="initialHash" />
       <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
       <TodayFollowUps v-if="isToday" :today="localToday" @review-goal="openCurrentGoalDialog" />
       <div v-if="blockIsActive('sleep') || blockIsActive('context')" class="checkin-group-heading">

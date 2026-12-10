@@ -76,6 +76,13 @@ async function moveReminder(reminder: SelfReminder) {
         <ActionButton v-if="!open" :disabled="busy" @click="start(null)"><span aria-hidden="true">+</span>Добавить запись</ActionButton>
       </template>
     </JournalSectionHeader>
+    <RouterLink
+      v-if="!entryId && activeCategory === 'principle' && categoryEntries.length"
+      class="self-reminders__schedule"
+      to="/settings#reminder-settings"
+    >
+      Настроить напоминание о принципе
+    </RouterLink>
 
     <p v-if="entryId && !requestedEntry" role="status">Эта запись больше недоступна.</p>
     <SurfaceCard v-if="open" kind="form" class="self-reminders__editor">
@@ -167,6 +174,15 @@ async function moveReminder(reminder: SelfReminder) {
     <p v-else-if="!open" class="self-reminders__empty">Здесь будут ваши напоминания.</p>
   </PageShell>
 </template>
+
+<style scoped>
+.self-reminders__schedule {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--brand-strong);
+}
+</style>
 
 <style scoped>
 .self-reminders__views {
