@@ -105,6 +105,11 @@ const {
   clearAll,
   replaceSettingsFromStore,
 } = useSettingsForm();
+
+function toggleDailyNote() {
+  const showDailyNote = !settings.showDailyNote;
+  return save(showDailyNote ? 'Заметка дня показана' : 'Заметка дня скрыта', 'daily-note', { ...settings, showDailyNote });
+}
 </script>
 
 <template>
@@ -128,6 +133,14 @@ const {
             <div class="settings-panel__heading">
               <h2>Ежедневная запись</h2>
               <p>Выберите, что показывать в «Сегодня». Отметки из скрытых блоков остаются в истории.</p>
+            </div>
+            <div class="settings-block">
+              <SettingsBlockRow
+                label="Заметка дня"
+                :active="settings.showDailyNote"
+                :saving="isSaving('daily-note')"
+                @toggle="toggleDailyNote"
+              />
             </div>
             <div v-for="block in dailyBlockOptions" :id="optionPanelIds[block.id]" :key="block.id" class="settings-block">
               <SettingsBlockRow

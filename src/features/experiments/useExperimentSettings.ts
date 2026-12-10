@@ -30,6 +30,9 @@ export function useExperimentSettings(settings: AppSettings, isSaving: (action: 
   });
   const experimentSaveLabel = computed(() => {
     const saved = store.settings.experiment;
+    if (startsExperiment(settings.experiment, saved)) {
+      return settings.experiment.startDate > todayKey() ? 'Запланировать эксперимент' : 'Начать эксперимент';
+    }
     return experimentIdentityLocked.value && settings.experiment.endDate > saved.endDate ? 'Продлить эксперимент' : 'Сохранить настройки';
   });
 

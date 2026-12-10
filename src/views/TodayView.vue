@@ -10,7 +10,7 @@ import { computed, ref } from 'vue';
 import AiAnalysisNudge from '../features/analysis/ui/AiAnalysisNudge.vue';
 import CurrentGoalDialog from '../features/daily-entry/ui/CurrentGoalDialog.vue';
 import { resolveTodayContextCue } from '../features/daily-entry/contextCue';
-import DailyLayoutSettings from '../features/daily-entry/ui/DailyLayoutSettings.vue';
+import TodayHeaderTools from '../features/daily-entry/ui/TodayHeaderTools.vue';
 import WeightField from '../features/daily-entry/ui/WeightField.vue';
 import { useDailyBlocksDisclosure } from '../features/daily-entry/useDailyBlocksDisclosure';
 import { useCurrentGoalDialog } from '../features/daily-entry/useCurrentGoalDialog';
@@ -19,7 +19,6 @@ import FirstUseRecovery from '../features/first-use/ui/FirstUseRecovery.vue';
 import { isFirstUsePrimary } from '../features/first-use/priority';
 import PwaInstallNudge from '../features/pwa/ui/PwaInstallNudge.vue';
 import JournalQuickCapture from '../features/journal/ui/JournalQuickCapture.vue';
-import AutoGrowTextarea from '../shared/ui/forms/AutoGrowTextarea.vue';
 import FormCardHeading from '../shared/ui/forms/FormCardHeading.vue';
 import UiIcon from '../shared/ui/icons/UiIcon.vue';
 import FormFieldLabel from '../shared/ui/forms/FormFieldLabel.vue';
@@ -29,13 +28,13 @@ import FormRow from '../shared/ui/forms/FormRow.vue';
 import DateInput from '../shared/ui/forms/DateInput.vue';
 import PageHeading from '../shared/ui/layout/PageHeading.vue';
 import TodayWorkspace from '@/features/self-reminders/ui/TodayWorkspace.vue';
+import TodayPrinciplesDisclosure from '@/features/self-reminders/ui/TodayPrinciplesDisclosure.vue';
 import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
 import ChipGroup from '../shared/ui/forms/ChipGroup.vue';
 import DurationInput from '../shared/ui/forms/DurationInput.vue';
 import ScalePicker from '../shared/ui/forms/ScalePicker.vue';
-import ExperimentCompletionPicker from '@/features/experiments/ui/ExperimentCompletionPicker.vue';
+import TodayExperimentEntry from '@/features/experiments/ui/TodayExperimentEntry.vue';
 import EmptyChoiceButton from '@/features/daily-entry/ui/EmptyChoiceButton.vue';
-import { experimentTextLimits } from '../features/experiments/model';
 import { useDailyEntryForm } from '../features/daily-entry/useDailyEntryForm';
 import { useAppStore } from '../stores/app';
 import { notifyUnknownError } from '../services/notifications';
@@ -63,6 +62,7 @@ import {
   type NutritionState,
 } from '../types';
 
+const props = defineProps<{ initialHash?: string }>();
 const store = useAppStore();
 const entryDateInput = ref<InstanceType<typeof DateInput>>();
 const firstUsePromptHidden = ref(false);
@@ -149,7 +149,11 @@ const dailyLifeAreaItems = computed(() => [
 ]);
 const isFirstEntry = computed(() => store.loaded && store.dailyEntries.length === 0);
 const firstUseEditRequested = new URL(window.location.href).searchParams.get('first-use') === 'edit';
-const firstUseTakesPriority = computed(() => isToday.value && isFirstUsePrimary(store.settings.firstUse, firstUseEditRequested));
+const opensDayNote = computed(() => props.initialHash === '#day-note');
+const showDailyNote = computed(() => store.settings.showDailyNote || opensDayNote.value);
+const firstUseTakesPriority = computed(
+  () => isToday.value && !opensDayNote.value && isFirstUsePrimary(store.settings.firstUse, firstUseEditRequested),
+);
 const displayedFocusTitle = computed(() => (hasSavedEntry.value ? form.focusTitle : form.focusTitle || store.settings.activeFocusTitle));
 const displayedFocusOutcomeCriterion = computed(() =>
   hasSavedEntry.value ? form.focusOutcomeCriterion : form.focusOutcomeCriterion || store.settings.focusOutcomeCriterion,
@@ -171,20 +175,8 @@ const { currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayMissing } = 
 const experimentAppliesToSelectedDate = computed(() => {
   return experimentAppliesToDate(store.settings.experiment, selectedDate.value);
 });
-const experimentPeriodLabel = computed(
-  () =>
-    `${formatDate(store.settings.experiment.startDate, { day: 'numeric', month: 'long' })} — ${formatDate(
-      store.settings.experiment.endDate,
-      { day: 'numeric', month: 'long', year: 'numeric' },
-    )}`,
-);
 const hasAdditionalDayBlocks = computed(
-  () =>
-    blockIsActive('career') ||
-    blockIsActive('movement') ||
-    blockIsActive('nutrition') ||
-    showLifeAreas.value ||
-    experimentAppliesToSelectedDate.value,
+  () => blockIsActive('career') || blockIsActive('movement') || blockIsActive('nutrition') || showLifeAreas.value,
 );
 const activeContextCue = computed(() =>
   resolveTodayContextCue({
@@ -281,7 +273,7 @@ function openEntryDatePicker() {
 </script>
 
 <template>
-  <TodayWorkspace v-slot="{ hasPrinciples }">
+  <TodayWorkspace v-slot="{ principles }">
     <PageHeading :class="{ 'page-heading--historical': !isToday }">
       <div>
         <EyebrowText>Ежедневная запись</EyebrowText>
@@ -306,7 +298,7 @@ function openEntryDatePicker() {
             @change="selectDate"
           />
         </span>
-        <DailyLayoutSettings v-if="!firstUseTakesPriority && !isFirstEntry" />
+        <TodayHeaderTools v-if="!firstUseTakesPriority" :show-settings="!isFirstEntry" :show-experiments="isToday" />
         <button
           v-if="!firstUseTakesPriority && activeContextCue === 'recovery'"
           class="yesterday-recovery"
@@ -326,8 +318,7 @@ function openEntryDatePicker() {
       @available-hidden="firstUsePromptHidden = true"
     />
 
-    <JournalQuickCapture v-if="!firstUseTakesPriority && !isFirstEntry" :selected-date="selectedDate" />
-    <RouterLink v-if="hasPrinciples" class="mobile-principles" to="/self-reminders#principle">Мои принципы</RouterLink>
+    <JournalQuickCapture v-if="!firstUseTakesPriority && (!isFirstEntry || !showDailyNote)" :selected-date="selectedDate" />
 
     <section v-if="!firstUseTakesPriority && draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
       <div>
@@ -348,7 +339,7 @@ function openEntryDatePicker() {
     </section>
 
     <form v-if="!firstUseTakesPriority" class="checkin-grid" :class="{ 'checkin-grid--dirty': isDirty }" @submit.prevent="save">
-      <SurfaceCard kind="form" class="form-card--daily-summary form-card--wide">
+      <SurfaceCard v-if="showDailyNote" id="day-note" kind="form" class="form-card--daily-summary form-card--wide">
         <FormCardHeading icon="note">
           <div>
             <h2>Заметка дня</h2>
@@ -365,6 +356,7 @@ function openEntryDatePicker() {
         ></textarea>
       </SurfaceCard>
       <TodayWeeklyPlan v-if="isToday && (currentWeeklyPlan.decision || currentWeeklyPlan.plan)" v-bind="currentWeeklyPlan" />
+      <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
       <TodayFollowUps v-if="isToday" :today="localToday" @review-goal="openCurrentGoalDialog" />
       <div v-if="blockIsActive('sleep') || blockIsActive('context')" class="checkin-group-heading">
         <span>Состояние и условия</span>
@@ -529,6 +521,13 @@ function openEntryDatePicker() {
         <span>Если хотите отмечать шаги к ней</span>
       </div>
 
+      <TodayExperimentEntry
+        v-if="experimentAppliesToSelectedDate"
+        v-model:completed="form.experimentCompleted"
+        v-model:note="form.experimentNote"
+        :experiment="store.settings.experiment"
+      />
+
       <details
         v-if="hasAdditionalDayBlocks"
         class="daily-additional-blocks"
@@ -622,29 +621,6 @@ function openEntryDatePicker() {
               Ничего не отмечаю
             </EmptyChoiceButton>
           </SurfaceCard>
-
-          <SurfaceCard v-if="experimentAppliesToSelectedDate" id="experiment" kind="form" class="form-card--experiment">
-            <FormCardHeading icon="context" tone="orange">
-              <div>
-                <h2>Эксперимент</h2>
-                <p>{{ store.settings.experiment.title }}</p>
-              </div>
-              <RouterLink class="card-settings-link" to="/today/experiment">Открыть эксперимент</RouterLink>
-            </FormCardHeading>
-            <p class="form-context experiment-period">Период: {{ experimentPeriodLabel }}</p>
-            <p v-if="store.settings.experiment.hypothesis" class="form-context">
-              Что хотите узнать: {{ store.settings.experiment.hypothesis }}
-            </p>
-            <ExperimentCompletionPicker v-model="form.experimentCompleted" />
-            <FormFieldLabel for="experiment-note" optional>Что помогло или помешало?</FormFieldLabel>
-            <AutoGrowTextarea
-              id="experiment-note"
-              v-model="form.experimentNote"
-              :rows="2"
-              :max-length="experimentTextLimits.dailyNote"
-              placeholder="Например: заранее убрал телефон; поздний звонок сбил план"
-            />
-          </SurfaceCard>
         </div>
       </details>
     </form>
@@ -693,3 +669,21 @@ function openEntryDatePicker() {
 </template>
 
 <style scoped src="./TodayView.css"></style>
+
+<style scoped>
+@media (max-width: 360px) {
+  .page-heading:not(.page-heading--historical) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .page-heading:not(.page-heading--historical) .entry-date-picker {
+    display: contents;
+  }
+  .page-heading:not(.page-heading--historical) .yesterday-recovery {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+</style>

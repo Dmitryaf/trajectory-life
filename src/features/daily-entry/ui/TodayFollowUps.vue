@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import { experimentAppliesToDate } from '@/types';
+import { formatDate } from '@/services/dates';
 
 const props = defineProps<{ today: string }>();
 defineEmits<{ reviewGoal: [] }>();
@@ -16,7 +16,10 @@ const experimentDue = computed(() => {
   const { active, endDate } = store.settings.experiment;
   return Boolean(active && endDate && endDate < props.today);
 });
-const experimentInEntry = computed(() => experimentAppliesToDate(store.settings.experiment, props.today));
+const experimentScheduled = computed(() => {
+  const { active, startDate, endDate } = store.settings.experiment;
+  return active && startDate > props.today && endDate >= startDate;
+});
 </script>
 
 <template>
@@ -30,9 +33,18 @@ const experimentInEntry = computed(() => experimentAppliesToDate(store.settings.
       <ActionButton :as="RouterLink" variant="secondary" to="/today/experiment">Подвести итог эксперимента</ActionButton>
     </div>
   </section>
-  <RouterLink v-if="!experimentInEntry && !experimentDue" class="follow-up-experiment" to="/today/experiment">
-    {{ store.settings.experiment.active ? 'Открыть эксперимент' : 'Начать эксперимент' }}
-  </RouterLink>
+  <section v-if="experimentScheduled" class="follow-ups" aria-label="Запланированный эксперимент">
+    <div>
+      <span class="follow-up-experiment">
+        <strong>{{ store.settings.experiment.title }}</strong>
+        <span>
+          С {{ formatDate(store.settings.experiment.startDate, { day: 'numeric', month: 'long' }) }} по
+          {{ formatDate(store.settings.experiment.endDate, { day: 'numeric', month: 'long', year: 'numeric' }) }}
+        </span>
+      </span>
+      <ActionButton :as="RouterLink" variant="secondary" to="/today/experiment">Открыть эксперимент</ActionButton>
+    </div>
+  </section>
 </template>
 
 <style scoped>
@@ -55,12 +67,12 @@ const experimentInEntry = computed(() => experimentAppliesToDate(store.settings.
   overflow-wrap: anywhere;
 }
 .follow-up-experiment {
-  grid-column: 1 / -1;
-  justify-self: start;
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--accent-dark);
-  font-weight: 650;
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.follow-up-experiment > span {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 </style>

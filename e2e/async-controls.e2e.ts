@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('keeps action buttons and their neighbours still during slow saves, success and errors', async ({ page }) => {
-  // Sixteen saves across four widths exceed the default budget on hosted WebKit.
+  // Repeated asynchronous saves across four widths exceed the default budget on hosted WebKit.
   test.slow();
   await page.route('**/api/client-error', (route) => route.fulfill({ status: 200, body: '{}' }));
   await page.evaluate(() => {
@@ -35,10 +35,11 @@ test('keeps action buttons and their neighbours still during slow saves, success
       await lifeAreaSettings.click();
     }
     for (const [button, element, state] of [
+      [page.getByRole('switch', { name: /Заметка дня/ }), page.locator('#daily-blocks'), 'aria-checked'],
       [page.getByRole('switch', { name: /Работа/ }), page.locator('#daily-blocks'), 'aria-checked'],
       [lifeAreaPanel.getByRole('button', { name: /Семья/ }), lifeAreaPanel, 'aria-pressed'],
     ] as const) {
-      await button.scrollIntoViewIfNeeded();
+      await button.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
       for (const fail of [false, true]) {
         const checkedBefore = await button.getAttribute(state);
         const before = await readLayoutBox(button);
@@ -46,14 +47,14 @@ test('keeps action buttons and their neighbours still during slow saves, success
         await button.click();
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute(state, checkedBefore!);
-        expect(await readLayoutBox(button)).toEqual(before);
+        await expect.poll(() => readLayoutBox(button, 'Saving control')).toEqual(before);
         expect(await readLayoutBox(element)).toEqual(container);
         await page.evaluate((shouldFail) => {
           (window as unknown as { finishTestSave: (fail: boolean) => void }).finishTestSave(shouldFail);
         }, fail);
         await expect(button).toBeEnabled();
         await expect(button).toHaveAttribute(state, String(fail ? checkedBefore === 'true' : checkedBefore !== 'true'));
-        expect(await readLayoutBox(button)).toEqual(before);
+        await expect.poll(() => readLayoutBox(button, 'Saved control')).toEqual(before);
         expect(await readLayoutBox(element)).toEqual(container);
       }
     }

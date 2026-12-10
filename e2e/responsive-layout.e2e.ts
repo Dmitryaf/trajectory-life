@@ -1026,9 +1026,14 @@ test('keeps general help removed and gives journal sections a consistent header 
     await page.goto('/today');
     await expect(page.getByRole('button', { name: /Как пользоваться|Зачем это заполнять/ })).toHaveCount(0);
     await expect(page.locator('.header-actions > *')).toHaveCount(2);
-    const settings = page.locator('.daily-layout-settings');
+    const settings = page.getByRole('link', { name: 'Настроить главную' });
     await expect(settings).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(settings).toHaveCSS('border-top-width', '0px');
+    if (width === 320) {
+      const titleBox = await readLayoutBox(page.getByRole('heading', { name: 'Сегодня', exact: true }), 'Today title');
+      const experimentBox = await readLayoutBox(page.getByRole('link', { name: 'Эксперименты', exact: true }), 'Experiment shortcut');
+      expectVerticalSeparation(titleBox, experimentBox, 0, 'Today title and experiment shortcut at 320px');
+    }
     await page.locator('.page-heading').screenshot({ path: testInfo.outputPath(`home-settings-original-${width}.png`) });
 
     await page.goto('/self-reminders');
