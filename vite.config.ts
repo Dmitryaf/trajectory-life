@@ -1,8 +1,12 @@
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const reminderWorker = readFileSync(new URL('./public/reminder-push.js', import.meta.url));
+const reminderWorkerVersion = createHash('sha256').update(reminderWorker).digest('hex').slice(0, 12);
 
 export default defineConfig({
   define: {
@@ -54,6 +58,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: [`/reminder-push.js?v=${reminderWorkerVersion}`],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/],

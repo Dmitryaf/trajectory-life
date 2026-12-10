@@ -13,11 +13,11 @@ const reportThresholds = new Map([
 ]);
 const hotspotContentBudgets = new Map([
   // The Today route delegates its layout, review invitations and dated follow-ups to feature components.
-  ['src/views/TodayView.vue', 23427],
+  ['src/views/TodayView.vue', 23392],
   ['src/views/WeekView.vue', 15332],
   ['src/views/MonthView.vue', 18070],
   // Separate entry defaults from historical catalogs; the settings responsibilities remain unchanged.
-  ['src/features/settings/useSettingsForm.ts', 10617],
+  ['src/features/settings/useSettingsForm.ts', 10615],
 ]);
 const allowedDbOwners = new Set(['src/stores/app.ts', 'src/features/sync/base.ts']);
 const allowedServiceFeatureEdges = new Set();

@@ -1,5 +1,6 @@
 import { productTelemetry } from '@/features/telemetry/productTelemetry';
 import { clearDismissedReviews } from '@/features/reviews/reminders';
+import { removeReminderPreferences } from '@/features/scheduled-reminders/preferences';
 import { defineStore } from 'pinia';
 import type { Session } from '@supabase/supabase-js';
 import type { TermsAcceptance } from '@/model/legalDocuments';
@@ -353,6 +354,7 @@ export const useAuthStore = defineStore('auth', {
         this.error = 'Аккаунт удалён. Локальный выход завершится после обновления страницы.';
       } finally {
         this.session = null;
+        removeReminderPreferences(userId);
         this.operation = null;
       }
     },
