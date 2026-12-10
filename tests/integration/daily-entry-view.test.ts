@@ -116,9 +116,8 @@ describe('daily entry scenario', () => {
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
 
-    expect(wrapper.get('.page-heading .daily-layout-settings').attributes('href')).toBe('/settings#daily-blocks');
-    expect(wrapper.findAll('.daily-layout-settings')).toHaveLength(1);
-    expect(wrapper.get('.daily-layout-settings').attributes('aria-label')).toBe('Настроить главную');
+    expect(wrapper.get('.page-heading [aria-label="Настроить главную"]').attributes('href')).toBe('/settings#daily-blocks');
+    expect(wrapper.findAll('[aria-label="Настроить главную"]')).toHaveLength(1);
     expect(wrapper.text()).not.toContain('С чего начать');
     expect(wrapper.text()).toContain('Состояние и условия');
     expect(wrapper.get('.optional-goal button').text()).toBe('Выбрать цель');

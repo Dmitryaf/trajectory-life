@@ -5,7 +5,6 @@ import { buildEventComparison, type EventComparisonMetric } from './eventCompari
 import { entriesForPeriod, resultsForPeriod, summarize } from './periodSummary';
 import { buildRangeReviewCues, selectPrimaryReviewCues } from './reviewCues';
 import { addMonths, endOfMonth, startOfWeek, formatDate, formatMinutes, monthsBetween, startOfMonth, todayKey } from '@/services/dates';
-import { buildAiReportRangePayload } from '../export/report';
 import { buildExperimentSummary } from './experimentComparison';
 import { experimentDecisionLabel } from '../experiments/model';
 import { pageCount, pageItems } from '@/services/pagination';
@@ -358,16 +357,6 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
   function selectEvent(event: (typeof store.lifeEvents)[number]) {
     selectedEventKey.value = eventKey(event);
   }
-  function loadExport() {
-    return buildAiReportRangePayload(range.value, todayKey(), {
-      entries: store.dailyEntries,
-      results: store.results,
-      lifeEvents: store.lifeEvents,
-      reviews: store.weeklyReviews,
-      monthlyReviews: store.monthlyReviews,
-      settings: store.settings,
-    });
-  }
   function minutesToHours(value: number | null): number | null {
     return value === null ? null : Math.round((value / 60) * 10) / 10;
   }
@@ -440,7 +429,6 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     formatComparisonValue,
     observationLabel,
     selectEvent,
-    loadExport,
     formatDate,
   };
 }

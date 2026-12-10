@@ -541,14 +541,15 @@ for (const width of [390, 1440]) {
     await openDailyEntry(page);
     const today = (await page.getByLabel('Дата записи').getAttribute('max'))!;
 
-    await page.getByRole('link', { name: 'Начать эксперимент', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'Начать эксперимент', exact: true })).toHaveCount(0);
+    await page.locator('.page-heading').getByRole('link', { name: 'Эксперименты', exact: true }).click();
     await expect(page).toHaveURL(/\/today\/experiment$/);
     const card = page.locator('.settings-card--experiment');
     await card.getByRole('checkbox', { name: 'Включить эксперимент' }).check();
     await card.getByLabel('Что хотите попробовать').fill('Не читать новости вечером');
     await card.locator('input[type="date"]').nth(0).fill(today);
     await card.locator('input[type="date"]').nth(1).fill(addDays(today, 14));
-    await card.getByRole('button', { name: 'Сохранить настройки' }).click();
+    await card.getByRole('button', { name: 'Начать эксперимент' }).click();
     await expect(page.getByText('Эксперимент сохранён', { exact: true })).toBeVisible();
 
     await page.goto('/today');
@@ -557,7 +558,8 @@ for (const width of [390, 1440]) {
     if (await startToday.isVisible()) {
       await startToday.click();
     }
-    await openAdditionalBlocks(page);
+    await expect(page.locator('.daily-additional-blocks')).not.toHaveAttribute('open', '');
+    await expect(page.locator('#experiment')).toBeVisible();
     await page.locator('#experiment').getByRole('button', { name: 'Да', exact: true }).click();
     await page.getByLabel('Что помогло или помешало?').fill('Стало проще засыпать');
     await page.locator('.floating-save-button').click();
@@ -618,6 +620,27 @@ for (const width of [390, 1440]) {
   });
 }
 
+test('shows a scheduled experiment with its dates but without a daily observation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openDailyEntry(page);
+  const today = (await page.getByLabel('Дата записи').getAttribute('max'))!;
+  await page.getByRole('link', { name: 'Эксперименты', exact: true }).click();
+  const card = page.locator('.settings-card--experiment');
+  await card.getByRole('checkbox', { name: 'Включить эксперимент' }).check();
+  await card.getByLabel('Что хотите попробовать').fill('Читать перед сном');
+  await card.locator('input[type="date"]').nth(0).fill(addDays(today, 1));
+  await card.locator('input[type="date"]').nth(1).fill(addDays(today, 7));
+  await card.getByRole('button', { name: 'Запланировать эксперимент' }).click();
+  await expect(page.getByText('Эксперимент сохранён', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Вернуться к ежедневной записи' }).click();
+  const scheduled = page.getByRole('region', { name: 'Запланированный эксперимент' });
+  await expect(scheduled).toContainText('Читать перед сном');
+  await expect(scheduled).toContainText(/С .+ по .+/);
+  await expect(scheduled.getByRole('link', { name: 'Открыть эксперимент' })).toBeVisible();
+  await expect(page.getByLabel('Что помогло или помешало?')).toBeHidden();
+  await expectPageFitsViewport(page, 'scheduled experiment at 320px');
+});
+
 test('keeps one experiment identity while extending it across weekly slices', async ({ page }) => {
   test.slow();
   await openDailyEntry(page);
@@ -635,7 +658,7 @@ test('keeps one experiment identity while extending it across weekly slices', as
   const dates = settingsCard.locator('input[type="date"]');
   await dates.nth(0).fill(previousEntryDate);
   await dates.nth(1).fill(today!);
-  await settingsCard.getByRole('button', { name: 'Сохранить настройки' }).click();
+  await settingsCard.getByRole('button', { name: 'Начать эксперимент' }).click();
   await expect(page.getByText('Эксперимент сохранён', { exact: true })).toBeVisible();
 
   const saveExperimentDay = async (date: string, answer: 'Да' | 'Нет', note: string) => {
@@ -647,7 +670,6 @@ test('keeps one experiment identity while extending it across weekly slices', as
     if (await startToday.isVisible()) {
       await startToday.click();
     }
-    await openAdditionalBlocks(page);
     const experimentCard = page.locator('#experiment');
     await expect(experimentCard).toBeVisible();
     await experimentCard.getByRole('button', { name: answer, exact: true }).click();

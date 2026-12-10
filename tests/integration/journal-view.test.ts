@@ -32,7 +32,7 @@ describe('journal scenarios', () => {
         .findAll('.journal-entry-link')
         .map((link) => link.attributes('href'))
         .sort(),
-    ).toEqual(['/events?entry=8', '/results?entry=5', '/self-reminders?entry=note%2F1', '/today?date=2026-07-19']);
+    ).toEqual(['/events?entry=8', '/results?entry=5', '/self-reminders?entry=note%2F1', '/today?date=2026-07-19#day-note']);
     await wrapper.get('select').setValue('reminder');
     expect(wrapper.get('[role="status"]').text()).toContain('1');
     expect(wrapper.get('.journal-entry-link').text()).toContain('Подготовка к созвону');

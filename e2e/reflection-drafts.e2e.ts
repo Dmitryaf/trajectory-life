@@ -328,5 +328,7 @@ test('shows text-only monthly memories, opens their source dates and restores da
   for (const date of ['2026-02-30', '2099-01-01', 'bad']) {
     await page.goto(`/today?date=${date}`);
     await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-11-14');
+    // Let the lazy header finish loading before the next navigation cancels its requests in WebKit.
+    await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   }
 });

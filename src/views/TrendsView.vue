@@ -11,7 +11,6 @@ import TrendMetricDetails from '@/features/analytics/ui/TrendMetricDetails.vue';
 import { useChangeHistoryView } from '@/features/analytics/useChangeHistoryView';
 import ReviewHeading from '@/features/reviews/ui/ReviewPageHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
-import PeriodAnalysisCard from '@/features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodEmptyGuide from '@/shared/ui/content/PeriodEmptyGuide.vue';
 
 const props = withDefaults(defineProps<{ initialHash?: string }>(), { initialHash: '' });
@@ -46,7 +45,6 @@ const {
   formatComparisonValue,
   observationLabel,
   selectEvent,
-  loadExport,
 } = useChangeHistoryView(computed(() => props.initialHash));
 </script>
 
@@ -58,7 +56,9 @@ const {
     />
 
     <ActionButton v-if="allExperiments" :as="RouterLink" variant="secondary" to="/trends">Вернуться к периоду</ActionButton>
-    <HistoryRangeTabs v-else v-model="range" :options="rangeOptions" />
+    <ExternalAnalysisRange v-else :range-months="range" :open="initialHash === '#analysis-settings'">
+      <HistoryRangeTabs v-model="range" :options="rangeOptions" />
+    </ExternalAnalysisRange>
 
     <PeriodEmptyGuide v-if="allExperiments && !decisionTimeline.length">
       <strong>Завершённых экспериментов пока нет</strong>
@@ -66,7 +66,12 @@ const {
     <PeriodEmptyGuide v-else-if="summary.coveredEntriesCount === 0 && decisionTimeline.length === 0">
       <strong>За этот период пока нет записей</strong>
       <p>Здесь появятся важные события, итоги и сохранённые решения.</p>
-      <ActionButton :as="RouterLink" variant="secondary" to="/today">Перейти к записи за день</ActionButton>
+      <div class="trends-empty-actions">
+        <ActionButton :as="RouterLink" variant="secondary" to="/today">Перейти к записи за день</ActionButton>
+        <ActionButton v-if="hasArchivedExperiments" :as="RouterLink" variant="secondary" to="/trends#experiments">
+          Завершённые эксперименты
+        </ActionButton>
+      </div>
     </PeriodEmptyGuide>
 
     <template v-else>
@@ -76,7 +81,7 @@ const {
         :covered-entries="summary.coveredEntriesCount"
       />
       <HistoryTimeline
-        v-if="decisionTimeline.length"
+        v-if="decisionTimeline.length || (!allExperiments && hasArchivedExperiments)"
         :id="allExperiments ? 'experiments' : undefined"
         :key="range"
         v-model:page="timelinePage"
@@ -84,12 +89,17 @@ const {
         v-model:date-from="timelineDateFrom"
         v-model:date-to="timelineDateTo"
         :all-experiments="allExperiments"
+        :has-period-items="decisionTimeline.length > 0"
         :invalid-range="invalidTimelineRange"
         :items="displayedDecisionTimeline"
         :summary="timelineSummary"
         :total="timelineTotal"
         :page-count="timelinePageCount"
-      />
+      >
+        <template v-if="!allExperiments && hasArchivedExperiments" #actions>
+          <ActionButton :as="RouterLink" variant="secondary" to="/trends#experiments">Завершённые эксперименты</ActionButton>
+        </template>
+      </HistoryTimeline>
       <TrendMetricDetails
         v-if="!allExperiments && summary.coveredEntriesCount"
         v-model="selectedTrendMetric"
@@ -111,15 +121,14 @@ const {
         :observation-label="observationLabel"
         @select="selectEvent"
       />
-      <PeriodAnalysisCard
-        v-if="!allExperiments"
-        content="external"
-        :title="`Экспорт за ${range} мес.`"
-        :cues="[]"
-        :load-export="loadExport"
-      />
     </template>
-    <ExternalAnalysisRange v-if="!allExperiments" :open="initialHash === '#analysis-settings'" />
-    <RouterLink v-if="!allExperiments && hasArchivedExperiments" to="/trends#experiments">Все завершённые эксперименты</RouterLink>
   </PageShell>
 </template>
+
+<style scoped>
+.trends-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+</style>

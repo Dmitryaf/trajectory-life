@@ -68,12 +68,13 @@ test('configures an activity from Today and preserves its recorded history after
   expect(payload.dailyEntries).toEqual(expect.arrayContaining([expect.objectContaining({ activities: [swimming.id] })]));
 });
 
-test('links observations to their original month and keeps export inside a populated period', async ({ page }) => {
+test('links observations to their original month and keeps export collapsed across periods', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
   await page.goto('/trends');
   await expect(page.getByRole('heading', { name: 'Динамика', exact: true })).toBeVisible();
   await expect(page.getByText('За этот период пока нет записей')).toBeVisible();
-  await expect(page.locator('.period-analysis-card')).toHaveCount(0);
+  const exportToggle = page.getByRole('button', { name: 'Подготовить разбор' });
+  await expect(exportToggle).toHaveAttribute('aria-expanded', 'false');
   const demo = readDemoPayload();
   const updatedAt = '2026-11-13T12:00:00Z';
   const month = {
@@ -110,7 +111,9 @@ test('links observations to their original month and keeps export inside a popul
   await expect(row).toContainText('Наблюдение месяца');
   await expect(row).toContainText('Обновлено');
   await expect(page.locator('.history-timeline__item--decision')).toHaveCount(0);
-  await expect(page.locator('.period-analysis-card__external')).not.toHaveAttribute('open', '');
+  await expect(exportToggle).toHaveAttribute('aria-expanded', 'false');
+  await exportToggle.click();
+  await expect(page.locator('#analysis-period option:checked')).toHaveText('Период «Динамики» (12 мес.)');
   await row.getByRole('link', { name: month.mainPattern }).click();
   await expect(page).toHaveURL(/\/month\?month=2026-04-01#month-review$/);
 });
@@ -123,7 +126,9 @@ test('opens the archived experiment and its week even outside the longest compar
   await page.locator('input[type="file"]').setInputFiles(visualDemoFilePath);
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
   await page.goto('/trends');
-  await page.getByRole('link', { name: 'Все завершённые эксперименты' }).click();
+  const archiveEntry = page.locator('.period-empty-guide').getByRole('link', { name: 'Завершённые эксперименты' });
+  await expect(archiveEntry).toHaveClass(/\bsecondary-button\b/);
+  await archiveEntry.click();
   await expect(page).toHaveURL(/\/trends#experiments$/);
   await expect(page.getByRole('heading', { name: 'Завершённые эксперименты' })).toBeVisible();
   const link = page.getByRole('link', { name: experiment.title, exact: true });
@@ -196,6 +201,8 @@ test('combines timeline filters and returns to the first page when they change',
   await expect(rows).toHaveCount(10);
   await expect(pager).toContainText('1 из 2');
   await expect(timeline).not.toContainText('Событие до выбранного периода');
-  await expect(page.locator('.period-analysis-card')).toContainText('Экспорт за 3 мес.');
+  await page.getByRole('button', { name: 'Подготовить разбор' }).click();
+  await expect(page.locator('#analysis-period')).toHaveValue('current');
+  await expect(page.locator('#analysis-period option:checked')).toHaveText('Период «Динамики» (3 мес.)');
   await expectPageFitsViewport(page);
 });

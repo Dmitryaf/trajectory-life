@@ -4,6 +4,11 @@ import { contextFactorOptions, normalizeDailyEntry, normalizeSettings, normalize
 import { SETTINGS_VERSION } from '@/model/dataVersions';
 
 describe('settings migrations', () => {
+  it('keeps the day note visible when older settings have no visibility preference', () => {
+    expect(normalizeSettings({}).showDailyNote).toBe(true);
+    expect(normalizeSettings({ showDailyNote: false }).showDailyNote).toBe(false);
+  });
+
   it('removes obsolete demo options while preserving old response entries', () => {
     const settings = normalizeSettings({
       settingsVersion: 3,

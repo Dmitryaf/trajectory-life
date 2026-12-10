@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
-import ReminderReadingList from './ReminderReadingList.vue';
+import PrincipleGroups from './PrincipleGroups.vue';
 import { activeReminders } from '../collection';
 
 const store = useAppStore();
@@ -12,10 +12,10 @@ const principles = computed(() => activeReminders(store.selfReminders, 'principl
 
 <template>
   <div class="today-workspace">
-    <PageShell class="page--today"><slot :has-principles="principles.length > 0" /></PageShell>
+    <PageShell class="page--today"><slot :principles="principles" /></PageShell>
     <aside v-if="principles.length" class="today-principles" aria-labelledby="today-principles-heading">
       <h2 id="today-principles-heading">Мои принципы</h2>
-      <ReminderReadingList :reminders="principles" class="today-principles__list" compact />
+      <div class="today-principles__list"><PrincipleGroups :reminders="principles" compact /></div>
       <RouterLink to="/self-reminders#principle">Все принципы</RouterLink>
     </aside>
   </div>

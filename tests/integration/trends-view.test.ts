@@ -67,9 +67,13 @@ describe('trends scenarios', () => {
     ];
     const wrapper = mount(TrendsView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
 
-    expect(wrapper.get('.range-custom-action strong').text()).toBe('Данные для анализа за другие даты');
-    expect(wrapper.get('.range-custom-action a').text()).toBe('Выбрать даты');
-    expect(wrapper.get('.range-custom-action a').attributes('href')).toBe('/trends#analysis-settings');
+    const exportToggle = wrapper.get('.analysis-tools__bar button[aria-controls="analysis-settings"]');
+    expect(exportToggle.text()).toContain('Подготовить разбор');
+    expect(exportToggle.attributes('aria-expanded')).toBe('false');
+    await exportToggle.trigger('click');
+    const exportPeriod = wrapper.get<HTMLSelectElement>('#analysis-period');
+    expect(exportPeriod.element.value).toBe('current');
+    expect(wrapper.findAll('.analysis-export')).toHaveLength(1);
     expect(wrapper.get('h1').text()).toBe('Динамика');
     expect(wrapper.get('.review-cue__details summary').text()).toBe('Как посчитано');
     expect(wrapper.get('.review-cue__details').attributes('open')).toBeUndefined();
@@ -100,6 +104,7 @@ describe('trends scenarios', () => {
     expect(chartOption.series[0]!.tooltip.valueFormatter(undefined, 0)).toBe('— (измерений: 8)');
     expect(chartOption.series[0]!.tooltip.valueFormatter(7.5, 0)).toBe('7,5 ч (измерений: 8)');
 
+    const initialPreview = wrapper.get('.analysis-export__file span').text();
     for (const label of ['3 месяца', '6 месяцев', '12 месяцев'] as const) {
       const button = wrapper.findAll('.range-tabs button').find((item) => item.text() === label);
       await button!.trigger('click');
@@ -107,6 +112,8 @@ describe('trends scenarios', () => {
       expect(wrapper.findAll('e-chart-panel-stub')).toHaveLength(1);
       expect(wrapper.find('.trends-chart-guide').exists()).toBe(false);
     }
+    expect(exportPeriod.element.value).toBe('current');
+    expect(wrapper.get('.analysis-export__file span').text()).not.toBe(initialPreview);
   });
 
   it('does not render visually significant charts for a scarce sample', () => {
@@ -176,6 +183,7 @@ describe('trends scenarios', () => {
     const wrapper = mount(TrendsView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
 
     expect(wrapper.text()).toContain('Спокойный вечер');
+    expect(wrapper.get('.history-timeline .section-heading a').attributes('href')).toBe('/trends#experiments');
     expect(wrapper.text()).not.toContain('Показать сравнение показателей');
   });
 });

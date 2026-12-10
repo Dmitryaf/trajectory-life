@@ -168,7 +168,7 @@ export function useDailyEntryForm(store: AppStore) {
     }
     if (router) {
       const route = router.currentRoute.value;
-      await router.replace({ path: route.path, query: { ...route.query, date }, hash: route.hash });
+      await router.replace({ path: route.path, query: { ...route.query, date }, hash: route.hash === '#day-note' ? '' : route.hash });
     } else if (confirmDiscardChanges()) {
       selectedDate.value = date;
     }

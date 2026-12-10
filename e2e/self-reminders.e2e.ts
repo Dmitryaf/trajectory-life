@@ -75,6 +75,11 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
 
 test('keeps all principles on wide Today and shows the same optional topics across monthly reviews', async ({ page }, info) => {
   const createdAt = '2026-08-01T12:00:00Z';
+  const groupedExamples = [
+    { count: 20, group: 'foundation' },
+    { count: 22, group: 'practice' },
+    { count: 24, group: 'foresight' },
+  ];
   const selfReminders = [
     ...Array.from({ length: 26 }, (_, index) => ({
       id: `sample-principle-${index}`,
@@ -82,6 +87,7 @@ test('keeps all principles on wide Today and shows the same optional topics acro
       title: `Принцип ${index + 1}`,
       text: `Подробности принципа ${index + 1}`,
       createdAt: new Date(Date.parse(createdAt) - index * 1000).toISOString(),
+      principleGroup: groupedExamples.find(({ count }) => index < count)?.group,
       ...(index === 4 || index === 11 ? { pinned: true, order: 26 - index } : {}),
     })),
     { id: 'sample-topic', category: 'question', title: 'Тема месяца', text: 'Первый вопрос\nВторой вопрос', createdAt },
@@ -99,24 +105,47 @@ test('keeps all principles on wide Today and shows the same optional topics acro
   await expect(page.locator('input[type=file]')).toHaveValue('');
   await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Мои принципы' });
-  const list = panel.getByRole('list');
+  const foundation = panel.locator('.principle-group').filter({ hasText: 'Основополагающие принципы' });
+  const list = foundation.getByRole('list');
   await expect(panel).toBeVisible();
   await expect(panel).toHaveCSS('position', 'sticky');
-  await expect(list.getByRole('listitem')).toHaveCount(26);
-  await expect(list.locator('summary').nth(0)).toHaveText('Принцип 12');
-  await expect(list.locator('summary').nth(1)).toHaveText('Принцип 5');
-  expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(panel.locator('.principle-group > summary')).toHaveText([
+    'Основополагающие принципы',
+    'Принципы повседневной жизни',
+    'Принципы предусмотрительности',
+    'Без группы',
+  ]);
+  await expect(panel.locator('.principle-group li')).toHaveCount(26);
+  await expect(foundation).not.toHaveAttribute('open', '');
   await expectPageFitsViewport(page, 'Today with all principles');
   await page.screenshot({ path: info.outputPath('today-principles.png'), animations: 'disabled' });
+  await foundation.locator(':scope > summary').click();
+  await expect(list.locator('summary').nth(0)).toHaveText('Принцип 12');
+  await expect(list.locator('summary').nth(1)).toHaveText('Принцип 5');
+  expect(await panel.locator('.today-principles__list').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await page.evaluate(() => window.scrollTo(0, 240));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   await expect.poll(async () => (await panel.boundingBox())?.y).toBeGreaterThanOrEqual(64);
+  await panel.getByText('Без группы', { exact: true }).click();
   await panel.getByText('Принцип 26', { exact: true }).click();
   await expect(panel.getByText('Подробности принципа 26', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel).toBeHidden();
+  const mobile = page.locator('.mobile-principles');
+  const mobileTrigger = mobile.locator(':scope > summary');
+  const practice = mobile.getByText('Принципы повседневной жизни', { exact: true });
+  await expect(mobileTrigger).toBeVisible();
+  await expect(mobile).not.toHaveAttribute('open', '');
+  await mobileTrigger.focus();
+  await mobileTrigger.press('Enter');
+  await expect(practice).toBeVisible();
+  await practice.click();
+  await mobile.getByText('Принцип 21', { exact: true }).click();
+  await expect(mobile.getByText('Подробности принципа 21', { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('today-principles-mobile.png'), animations: 'disabled' });
+  await page.setViewportSize({ width: 320, height: 780 });
   await expectPageFitsViewport(page, 'mobile Today with existing principles');
-  await page.getByRole('link', { name: 'Мои принципы', exact: true }).click();
+  await mobile.getByRole('link', { name: 'Все принципы', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Редактировать' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Вопросы к себе', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Вопросы к себе' })).toBeVisible();
@@ -169,7 +198,9 @@ test('previews a reminders file, imports once and finds archived entries through
 
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto('/self-reminders');
-  await page.getByText('Импортировать JSON', { exact: true }).click();
+  const importPanel = page.locator('.reminder-import');
+  const importTrigger = importPanel.locator(':scope > summary');
+  await importTrigger.click();
   const input = page.getByLabel('Файл напоминаний');
   await input.setInputFiles(file([foundation, { ...practice, order: -1 }]));
   await expect(page.getByRole('alert')).toContainText('Запись 2');
@@ -201,13 +232,23 @@ test('previews a reminders file, imports once and finds archived entries through
   await expect(page.getByLabel('Текст записи')).toHaveValue(foundation.text + '\nЧерновик');
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Отмена', exact: true }).click();
-  await record.locator('summary').focus();
-  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Редактировать запись', exact: true })).toHaveCount(0);
+  const disclosure = record.locator('details');
+  const summary = disclosure.locator('summary');
+  if ((await disclosure.getAttribute('open')) !== null) {
+    await summary.press('Enter');
+    await expect(disclosure).not.toHaveAttribute('open', '');
+  }
+  await summary.press('Enter');
+  await expect(disclosure).toHaveAttribute('open', '');
   await record.getByRole('button', { name: 'Закрепить', exact: true }).click();
   await expect(record.getByRole('button', { name: 'Открепить', exact: true })).toBeVisible();
   await record.getByRole('button', { name: 'В архив', exact: true }).click();
   await expect(record).toHaveCount(0);
-  await page.getByText('Импортировать JSON', { exact: true }).click();
+  if ((await importPanel.getAttribute('open')) === null) {
+    await importTrigger.click();
+  }
+  await expect(input).toBeVisible();
   await input.setInputFiles(file([foundation, practice]));
   await expect(page.getByText('Уже есть: 2')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Добавить напоминания' })).toBeDisabled();

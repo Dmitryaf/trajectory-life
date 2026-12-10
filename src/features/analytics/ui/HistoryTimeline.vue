@@ -17,6 +17,7 @@ defineProps<{
   total: number;
   pageCount: number;
   allExperiments: boolean;
+  hasPeriodItems: boolean;
   invalidRange: boolean;
 }>();
 const page = defineModel<number>('page', { required: true });
@@ -37,9 +38,12 @@ function resetFilters() {
       <div>
         <h2>{{ allExperiments ? 'Завершённые эксперименты' : 'События и выводы' }}</h2>
       </div>
-      <CountBadge aria-live="polite">{{ total }}</CountBadge>
+      <div class="history-timeline__header-actions">
+        <CountBadge aria-live="polite">{{ total }}</CountBadge>
+        <slot name="actions" />
+      </div>
     </SectionHeading>
-    <div v-if="!allExperiments" class="history-timeline__filters" role="group" aria-label="Фильтры ленты">
+    <div v-if="!allExperiments && hasPeriodItems" class="history-timeline__filters" role="group" aria-label="Фильтры ленты">
       <label class="history-timeline__type-filter">
         <span>Тип записи</span>
         <select v-model="filterType">
@@ -60,7 +64,9 @@ function resetFilters() {
       </ActionButton>
     </div>
     <p v-if="invalidRange && !allExperiments" class="history-timeline__empty" role="status">Дата «По» раньше даты «С»</p>
-    <p v-else-if="!total" class="history-timeline__empty" role="status">По этим фильтрам записей нет</p>
+    <p v-else-if="!total" class="history-timeline__empty" role="status">
+      {{ hasPeriodItems ? 'По этим фильтрам записей нет' : 'За этот период в ленте пока нет записей' }}
+    </p>
     <div v-if="summary.length" class="history-timeline__summary" aria-label="Типы найденных записей">
       <span v-for="item in summary" :key="item.tone" :class="`history-timeline__summary-item--${item.tone}`">
         <i></i>{{ item.label }} <strong>{{ item.count }}</strong>
@@ -115,8 +121,17 @@ function resetFilters() {
   background: var(--section-accent);
 }
 .history-timeline > .section-heading {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   padding-bottom: 15px;
   border-bottom: 1px solid var(--review-section-divider);
+}
+.history-timeline__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .history-timeline__filters {
   display: grid;

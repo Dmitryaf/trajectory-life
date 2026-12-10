@@ -58,7 +58,12 @@ const router = createRouter({
       meta: { title: 'Условия использования', publicPage: true },
     },
     { path: '/access', component: () => import('./views/AccessView.vue'), meta: { title: 'Вход' } },
-    { path: '/today', component: () => import('./views/TodayView.vue'), meta: { title: 'Сегодня' } },
+    {
+      path: '/today',
+      component: () => import('./views/TodayView.vue'),
+      props: (route) => ({ initialHash: route.hash }),
+      meta: { title: 'Сегодня' },
+    },
     { path: '/today/experiment', component: () => import('./views/ExperimentView.vue'), meta: { title: 'Личный эксперимент' } },
     { path: '/results', component: () => import('./views/ResultsView.vue'), meta: { title: 'Итоги' } },
     { path: '/events', component: () => import('./views/EventsView.vue'), meta: { title: 'События' } },
