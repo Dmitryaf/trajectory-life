@@ -64,6 +64,7 @@ test('configures all reminder schedules and opens the selected principle on a sm
   await principle.getByRole('button', { name: 'Скрыть на сегодня' }).click();
   await expect(principle).toHaveCount(0);
   await page.reload();
+  await expect(page.getByRole('region', { name: 'Текущий план недели' })).toBeVisible();
   await expect(principle).toHaveCount(0);
   await page.goto('/today?reminder=principle#selected-principle');
   await expect(principle).toBeVisible();
