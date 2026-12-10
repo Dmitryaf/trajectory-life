@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRaw, watch } from 'vue';
+import { computed, onMounted, ref, toRaw, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { pwaPlatform } from '@/features/pwa/installation';
@@ -26,6 +26,8 @@ const scheduleLabels: Record<ReminderKind, string> = {
   month: 'Месячный обзор',
 };
 const days = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+
+onMounted(() => void reminders?.refreshPushAvailability());
 
 watch(
   () => reminders?.preferences.value,

@@ -14,7 +14,15 @@ import {
   writeReminderPreferences,
   type ReminderPreferences,
 } from './preferences';
-import { disableDevicePush, enableDevicePush, pushSupport, saveDevicePush, unsubscribeBrowserPush, updatePushDismissals } from './push';
+import {
+  disableDevicePush,
+  enableDevicePush,
+  fetchPushPublicKey,
+  pushSupport,
+  saveDevicePush,
+  unsubscribeBrowserPush,
+  updatePushDismissals,
+} from './push';
 import { playReminderSound, reminderSoundReady, unlockReminderSound } from './sound';
 
 const reminderKey: InjectionKey<ReturnType<typeof provideScheduledReminders>> = Symbol('scheduled-reminders');
@@ -30,7 +38,8 @@ export function provideScheduledReminders(
   const now = ref(new Date());
   const hiddenPrinciple = ref('');
   const playedDay = ref('');
-  const supported = computed(() => Boolean(owner.value && owner.value !== 'local' && pushSupport()));
+  const pushPublicKey = ref('');
+  const supported = computed(() => Boolean(pushPublicKey.value));
   const principles = computed(() => (ready.value ? activeReminders(store.selfReminders, 'principle') : []));
   const principle = computed(() => principles.value.find((row) => row.id === preferences.value.principleId));
   const unavailableDismissal = ref(false);
@@ -53,6 +62,7 @@ export function provideScheduledReminders(
         void unsubscribeBrowserPush().catch(() => undefined);
       }
       unavailableDismissal.value = false;
+      pushPublicKey.value = '';
       load();
     },
     { immediate: true, flush: 'sync' },
@@ -61,6 +71,17 @@ export function provideScheduledReminders(
   function onStorage(event: StorageEvent) {
     if (isReminderPreferenceChange(event, owner.value)) {
       load();
+    }
+  }
+
+  async function refreshPushAvailability() {
+    const currentOwner = owner.value;
+    if (!currentOwner || currentOwner === 'local' || !pushSupport()) {
+      return;
+    }
+    const key = await fetchPushPublicKey().catch(() => '');
+    if (owner.value === currentOwner) {
+      pushPublicKey.value = key;
     }
   }
 
@@ -77,7 +98,7 @@ export function provideScheduledReminders(
     const saved = structuredClone(next);
     try {
       if (background && !saved.deviceId) {
-        const subscription = await enableDevicePush();
+        const subscription = await enableDevicePush(pushPublicKey.value);
         saved.deviceId = crypto.randomUUID();
         try {
           if (currentOwner !== owner.value) {
@@ -220,7 +241,7 @@ export function provideScheduledReminders(
     document.removeEventListener('click', onGesture, { capture: true });
     document.removeEventListener('keydown', onGesture, { capture: true });
   });
-  const context = { preferences, principles, principle, showSelectedPrinciple, hidePrinciple, supported, save };
+  const context = { preferences, principles, principle, showSelectedPrinciple, hidePrinciple, supported, refreshPushAvailability, save };
   provide(reminderKey, context);
   return context;
 }

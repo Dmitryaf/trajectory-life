@@ -2,13 +2,16 @@ import { getSupabaseClient } from '@/services/cloudSync';
 import type { DismissedReviews } from '@/features/reviews/reminders';
 import { readReminderPreferences, removeReminderPreferences, type ReminderPreferences } from './preferences';
 
-const vapidKey = import.meta.env.VITE_REMINDER_PUSH_PUBLIC_KEY as string | undefined;
-
 export function pushSupport() {
-  return Boolean(vapidKey && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
-export async function enableDevicePush() {
+export async function fetchPushPublicKey() {
+  const { data, error } = await getSupabaseClient().from('reminder_push_configuration').select('public_key').maybeSingle();
+  return !error && typeof data?.public_key === 'string' ? data.public_key : '';
+}
+
+export async function enableDevicePush(vapidKey: string) {
   if (!pushSupport() || !vapidKey) {
     throw new Error('Фоновые уведомления недоступны на этом устройстве.');
   }

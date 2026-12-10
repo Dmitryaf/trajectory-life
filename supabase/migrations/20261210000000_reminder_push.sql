@@ -1,3 +1,13 @@
+create table public.reminder_push_configuration (
+  singleton boolean primary key default true check (singleton),
+  public_key text not null check (public_key ~ '^B[A-Za-z0-9_-]{86}$')
+);
+alter table public.reminder_push_configuration enable row level security;
+revoke all on public.reminder_push_configuration from public, anon, authenticated;
+grant select (public_key) on public.reminder_push_configuration to authenticated;
+create policy "Signed-in devices can read the public push key" on public.reminder_push_configuration
+for select to authenticated using (true);
+
 create function public.reminder_push_valid_schedule(schedules jsonb, zone text)
 returns boolean language sql stable set search_path = '' as $$
   select coalesce(

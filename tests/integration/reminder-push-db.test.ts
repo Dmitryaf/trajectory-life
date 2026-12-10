@@ -122,4 +122,18 @@ describe('reminder dispatcher schedule and access on PostgreSQL', () => {
     await db.query('delete from auth.users where id = $1', [owner]);
     expect((await db.query('select id from public.reminder_push_devices')).rows).toHaveLength(0);
   });
+
+  it('lets signed-in devices read the public key and reserves configuration changes for operators', async () => {
+    const key = 'B' + 'a'.repeat(86);
+    await db.query('insert into public.reminder_push_configuration (public_key) values ($1)', [key]);
+    try {
+      await db.exec('set role anon');
+      await expect(db.query('select public_key from public.reminder_push_configuration')).rejects.toThrow('permission denied');
+      await db.exec('set role authenticated');
+      expect((await db.query('select public_key from public.reminder_push_configuration')).rows).toEqual([{ public_key: key }]);
+      await expect(db.query('update public.reminder_push_configuration set public_key = $1', [key])).rejects.toThrow('permission denied');
+    } finally {
+      await db.exec('reset role; delete from public.reminder_push_configuration');
+    }
+  });
 });
