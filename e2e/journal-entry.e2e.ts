@@ -1,4 +1,6 @@
 import { expect, test, type Page } from './fixtures';
+import { readFile } from 'node:fs/promises';
+import type { ExportPayload } from '../src/features/backup/snapshot';
 import { demoFilePath } from './demo-data';
 import { expectPageFitsViewport, expectVerticalSeparation, readLayoutBox } from './layout-assertions';
 
@@ -18,6 +20,51 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/settings');
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
   await expect(page.locator('input[type="file"]')).toHaveValue('');
+});
+
+test('hides the day note while keeping a saved note editable from the journal', async ({ page }) => {
+  const date = '2026-01-12';
+  const entryUrl = `/today?date=${date}`;
+  const text = 'Синтетическая заметка за выбранную дату';
+  const editedText = 'Уточнённая заметка за выбранную дату';
+  const note = page.getByRole('textbox', { name: 'Заметка дня', exact: true });
+  await page.goto(entryUrl);
+  await note.fill(text);
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+
+  await page.goto('/settings#daily-blocks');
+  const visibility = page.getByRole('switch', { name: /Заметка дня/ });
+  await expect(visibility).toBeChecked();
+  await visibility.click();
+  await expect(visibility).not.toBeChecked();
+  await page.goto(entryUrl);
+  await expect(note).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Записать итог', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Записать мысль или событие', exact: true })).toBeVisible();
+
+  await page.goto('/more');
+  await page.getByRole('searchbox').fill(text);
+  await page.locator('.journal-entry-link').filter({ hasText: text }).click();
+  await expect(page).toHaveURL(`${entryUrl}#day-note`);
+  await expect(note).toHaveValue(text);
+  await note.fill(editedText);
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText(/Запись за .* обновлена на устройстве/)).toBeVisible();
+
+  await page.goto('/settings#data-settings');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  const backup = JSON.parse(await readFile((await (await download).path())!, 'utf8')) as ExportPayload;
+  expect(backup.settings.showDailyNote).toBe(false);
+  expect(backup.dailyEntries.find((entry) => entry.date === date)?.importantFact).toBe(editedText);
+
+  await page.goto('/settings#daily-blocks');
+  await expect(visibility).not.toBeChecked();
+  await visibility.click();
+  await expect(visibility).toBeChecked();
+  await page.goto(entryUrl);
+  await expect(note).toHaveValue(editedText);
 });
 
 test('keeps the selected historical day for quick capture and finds the saved source through the journal', async ({ page }) => {

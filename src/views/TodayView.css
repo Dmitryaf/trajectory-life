@@ -483,21 +483,3 @@
   font-size: 13px;
   line-height: 1.2;
 }
-.experiment-period {
-  margin-bottom: 7px;
-  font-weight: 750;
-}
-
-.mobile-principles {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--brand-strong);
-  font-weight: 650;
-  text-underline-offset: 0.15em;
-}
-@media (min-width: 1280px) {
-  .mobile-principles {
-    display: none;
-  }
-}

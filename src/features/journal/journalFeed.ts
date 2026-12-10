@@ -38,7 +38,7 @@ export function journalFeed(data: {
         timestamp: entry.updatedAt,
         title: entry.importantFact,
         text: '',
-        to: `/today?date=${entry.date}`,
+        to: `/today?date=${entry.date}#day-note`,
       });
     }
   }

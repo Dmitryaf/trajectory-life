@@ -29,7 +29,7 @@ defineEmits<{ 'update:modelValue': [value: RangeMonths] }>();
   width: fit-content;
   display: flex;
   gap: 4px;
-  margin: 0 0 22px;
+  margin: 0;
   padding: 6px;
   border-radius: 18px;
   background: var(--navy);
@@ -60,7 +60,6 @@ defineEmits<{ 'update:modelValue': [value: RangeMonths] }>();
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-bottom: 14px;
   }
   .history-range-tabs button {
     min-width: 0;

@@ -178,6 +178,7 @@ export type AppSettings = {
   aiAnalysisNudgeDismissed: boolean;
   firstUse: FirstUseState;
   activeDailyBlocks: DailyBlockId[];
+  showDailyNote: boolean;
   activeLifeAreas: LifeAreaId[];
   customActivityOptions: Option<ActivityId>[];
   hiddenActivityIds: ActivityId[];

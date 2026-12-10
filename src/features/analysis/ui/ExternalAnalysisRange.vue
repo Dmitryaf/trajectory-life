@@ -1,72 +1,94 @@
 <script setup lang="ts">
 import AnalysisExport from './AnalysisExport.vue';
+import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import FormRow from '@/shared/ui/forms/FormRow.vue';
+import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import { ref, watch } from 'vue';
 import { useExternalAnalysis } from '../useExternalAnalysis';
 
-const props = defineProps<{ open?: boolean }>();
-const expanded = ref(Boolean(props.open));
+const props = defineProps<{ rangeMonths: number; open?: boolean }>();
+const expanded = ref(false);
+const { end, maxDate, payload, period, rangeError, start } = useExternalAnalysis(() => props.rangeMonths);
 watch(
   () => props.open,
   (open) => {
     if (open) {
+      period.value = 'custom';
       expanded.value = true;
     }
   },
+  { immediate: true },
 );
-const { end, maxDate, payload, period, rangeError, start } = useExternalAnalysis();
 </script>
 
 <template>
-  <details
-    id="analysis-settings"
-    class="analysis-range"
-    :open="expanded"
-    @toggle="expanded = ($event.currentTarget as HTMLDetailsElement).open"
-  >
-    <summary>Экспорт для разбора за другие даты</summary>
-    <div v-if="expanded" class="analysis-range__content">
-      <div class="analysis-period">
-        <FormFieldLabel for="analysis-period">Период анализа</FormFieldLabel>
-        <select id="analysis-period" v-model="period">
-          <option value="custom">Выбрать даты</option>
-          <option value="week">Текущая неделя</option>
-          <option value="month">Текущий месяц</option>
-        </select>
-      </div>
-      <FormRow v-if="period === 'custom'" class="analysis-dates">
-        <div>
-          <FormFieldLabel for="analysis-start">Начало периода</FormFieldLabel>
-          <DateInput id="analysis-start" v-model="start" :max="end || maxDate" aria-label="Начало периода анализа" />
-        </div>
-        <div>
-          <FormFieldLabel for="analysis-end">Конец периода</FormFieldLabel>
-          <DateInput id="analysis-end" v-model="end" :min="start || undefined" :max="maxDate" aria-label="Конец периода анализа" />
-        </div>
-      </FormRow>
-      <p v-if="rangeError" role="status">{{ rangeError }}</p>
-      <AnalysisExport class="analysis-settings-export" :payload="payload" />
+  <div class="analysis-tools">
+    <div class="analysis-tools__bar">
+      <slot />
+      <ActionButton
+        id="analysis-toggle"
+        class="analysis-tools__toggle"
+        variant="secondary"
+        aria-controls="analysis-settings"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        <UiIcon name="download" /> Подготовить разбор
+      </ActionButton>
     </div>
-  </details>
+    <section v-show="expanded" id="analysis-settings" class="analysis-range" aria-labelledby="analysis-toggle">
+      <template v-if="expanded">
+        <div class="analysis-period">
+          <FormFieldLabel for="analysis-period">Период анализа</FormFieldLabel>
+          <select id="analysis-period" v-model="period">
+            <option value="current">Период «Динамики» ({{ rangeMonths }} мес.)</option>
+            <option value="week">Текущая неделя</option>
+            <option value="month">Текущий месяц</option>
+            <option value="custom">Свои даты</option>
+          </select>
+        </div>
+        <FormRow v-if="period === 'custom'" class="analysis-dates">
+          <div>
+            <FormFieldLabel for="analysis-start">Начало периода</FormFieldLabel>
+            <DateInput id="analysis-start" v-model="start" :max="end || maxDate" aria-label="Начало периода анализа" />
+          </div>
+          <div>
+            <FormFieldLabel for="analysis-end">Конец периода</FormFieldLabel>
+            <DateInput id="analysis-end" v-model="end" :min="start || undefined" :max="maxDate" aria-label="Конец периода анализа" />
+          </div>
+        </FormRow>
+        <p v-if="rangeError" role="status">{{ rangeError }}</p>
+        <AnalysisExport class="analysis-settings-export" :payload="payload" />
+      </template>
+    </section>
+  </div>
 </template>
 
 <style scoped>
+.analysis-tools {
+  margin-bottom: 22px;
+}
+.analysis-tools__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.analysis-tools__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .analysis-range {
-  margin-bottom: 14px;
+  margin-top: 12px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
-}
-.analysis-range summary {
-  padding: 14px 16px;
-  color: var(--navy);
-  cursor: pointer;
-  font-weight: 720;
-}
-.analysis-range__content {
-  padding: 0 16px 16px;
 }
 .analysis-period {
   display: grid;
@@ -84,5 +106,13 @@ const { end, maxDate, payload, period, rangeError, start } = useExternalAnalysis
 .analysis-dates,
 .analysis-settings-export {
   margin-top: 16px;
+}
+@media (max-width: 720px) {
+  .analysis-tools {
+    margin-bottom: 16px;
+  }
+  .analysis-tools__toggle {
+    width: 100%;
+  }
 }
 </style>
