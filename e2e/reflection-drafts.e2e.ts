@@ -176,6 +176,9 @@ for (const [route, other, table, saved] of [
     const note = page.locator('.archive-composer textarea');
     await note.fill('Текст без отдельного названия. '.repeat(12));
     await page.locator(`.archive-navigation a[href="/${other}"]`).click();
+    await expect(
+      page.getByRole('heading', { name: other === 'events' ? 'События и мысли' : 'Итоги', level: 1, exact: true }),
+    ).toBeVisible();
     await page.locator(`.archive-navigation a[href="/${route}"]`).click();
     await expect(note).toHaveValue('Текст без отдельного названия. '.repeat(12));
     await expect(page.getByText(/Восстановлен черновик/)).toBeVisible();

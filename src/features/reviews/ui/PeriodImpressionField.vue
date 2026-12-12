@@ -10,14 +10,15 @@ const impression = defineModel<string>({ required: true });
 <template>
   <div class="period-impression">
     <div class="period-impression__heading">
-      <FormFieldLabel :for="`${period}-impression`" class="period-impression__label" optional>
+      <FormFieldLabel :for="`${period}-impression`" class="period-impression__label">
         {{ period === 'week' ? 'Какой для вас была эта неделя?' : 'Каким для вас был этот месяц?' }}
       </FormFieldLabel>
       <a v-if="hasJournal" :href="`#${period}-journal`" class="period-impression__link">
         {{ period === 'week' ? 'Посмотреть записи недели' : 'Посмотреть записи месяца' }}
       </a>
     </div>
-    <AutoGrowTextarea :id="`${period}-impression`" v-model="impression" :rows="2" />
+    <AutoGrowTextarea :id="`${period}-impression`" v-model="impression" :aria-describedby="`${period}-impression-hint`" :rows="2" />
+    <p :id="`${period}-impression-hint`">Можно сохранить только впечатление.</p>
   </div>
 </template>
 
@@ -32,13 +33,20 @@ const impression = defineModel<string>({ required: true });
 }
 .period-impression__label {
   margin: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+.period-impression p {
+  margin: 6px 0 18px;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 .period-impression__link {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: 40px;
   color: var(--brand-strong);
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 700;
   text-underline-offset: 3px;
 }

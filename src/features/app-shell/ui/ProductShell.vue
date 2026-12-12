@@ -23,6 +23,7 @@ import { useAppStore } from '@/stores/app';
 import { initializeEditorDraftTab } from '@/model/editorDraft';
 import { useAuthStore } from '@/stores/auth';
 import { provideReviewReminders } from '@/features/reviews/useReviewReminders';
+import { provideScheduledReminders } from '@/features/scheduled-reminders/useScheduledReminders';
 
 const store = useAppStore();
 const auth = useAuthStore();
@@ -38,19 +39,18 @@ const loadedOwner = ref('');
 const appDataLoadError = ref('');
 const appDataLoadingText = ref('Загружаю записи…');
 const effectiveLoadError = computed(() => store.loadError || appDataLoadError.value);
-provideReviewReminders(
-  store,
-  computed(() => auth.session?.user.id ?? (auth.requiresAuth ? '' : 'local')),
-  computed(
-    () =>
-      canOpenApp.value &&
-      appDataReady.value &&
-      loadedOwner.value === (auth.session?.user.id ?? '') &&
-      store.loaded &&
-      !effectiveLoadError.value &&
-      !auth.recoveryRequired,
-  ),
+const reminderOwner = computed(() => auth.session?.user.id ?? (auth.requiresAuth ? '' : 'local'));
+const reminderDataReady = computed(
+  () =>
+    canOpenApp.value &&
+    appDataReady.value &&
+    loadedOwner.value === (auth.session?.user.id ?? '') &&
+    store.loaded &&
+    !effectiveLoadError.value &&
+    !auth.recoveryRequired,
 );
+const reviewReminders = provideReviewReminders(store, reminderOwner, reminderDataReady);
+provideScheduledReminders(store, reminderOwner, reminderDataReady, reviewReminders.reminders, reviewReminders.dismissed);
 const flushProductTelemetry = useProductTelemetry(
   () =>
     canOpenApp.value &&

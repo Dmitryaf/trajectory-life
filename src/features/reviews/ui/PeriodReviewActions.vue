@@ -19,9 +19,9 @@ defineProps<{
 </script>
 
 <template>
-  <EditorDraftNotice :notice="actions.notice" :error="actions.draftError" @retry="actions.retryDraft" />
   <ReviewConflictNotice v-if="actions.conflict" :saving="actions.saving" @reload="actions.reload" @replace="actions.replace" />
   <ActionButton class="period-review-save" :disabled="actions.conflict" :busy="actions.saving" busy-label="Сохраняю…" @click="actions.save">
     {{ label }}
   </ActionButton>
+  <EditorDraftNotice :notice="actions.notice" :error="actions.draftError" @retry="actions.retryDraft" />
 </template>

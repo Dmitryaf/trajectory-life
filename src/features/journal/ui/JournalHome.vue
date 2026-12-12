@@ -1,7 +1,7 @@
 <script lang="ts">
 // Restore the search only when Back returns to the original journal navigation entry.
 // Private search text stays in memory and never goes into URLs or browser storage.
-let previousSearch: { position: number; owner: string; text: string; category: string; page: number } | undefined;
+let previousSearch: { position: number; owner: string; text: string; category: string; page: number; key: string } | undefined;
 function takePreviousSearch() {
   const search = previousSearch;
   previousSearch = undefined;
@@ -10,15 +10,14 @@ function takePreviousSearch() {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
-import { formatDate } from '@/services/dates';
 import PageHeading from '@/shared/ui/layout/PageHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
-import { journalFeed, journalTypes } from '../journalFeed';
+import { journalFeed, journalItemDate, journalPreview, journalTypes } from '../journalFeed';
 import { useArchiveList } from '../useArchiveList';
 import ArchivePagination from './ArchivePagination.vue';
 
@@ -28,21 +27,30 @@ const owner = auth.session?.user.id ?? 'local';
 const position = window.history.state?.position;
 const entries = computed(() => journalFeed(store));
 const { filterText, filterCategory, currentPage, pageCount, filteredItems, visibleItems } = useArchiveList(entries, {
-  getSearchText: (item) => `${item.title} ${item.text}`,
+  getSearchText: (item) => `${item.title}\n${item.text}`,
   getCategory: (item) => item.type,
   include: (item, filtering) => filtering || !item.archived,
 });
 const filtered = computed(() => Boolean(filterText.value.trim() || filterCategory.value !== 'all'));
+const previews = computed(() => visibleItems.value.map((item) => journalPreview(item, filterText.value)));
+const results = ref<HTMLUListElement>();
 const saved = takePreviousSearch();
 if (saved?.owner === owner && saved.position === position) {
   filterText.value = saved.text;
   filterCategory.value = saved.category;
   void nextTick(() => (currentPage.value = Math.min(saved.page, pageCount.value)));
+  onMounted(() =>
+    requestAnimationFrame(() => {
+      const source = Array.from(results.value?.querySelectorAll('a') ?? []).find((link) => link.dataset.key === saved.key);
+      source?.focus({ preventScroll: true });
+      source?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }),
+  );
 }
 
-function rememberSearch() {
+function rememberSearch(key: string) {
   if (typeof position === 'number') {
-    previousSearch = { owner, position, text: filterText.value, category: filterCategory.value, page: currentPage.value };
+    previousSearch = { owner, position, text: filterText.value, category: filterCategory.value, page: currentPage.value, key };
   }
 }
 
@@ -77,14 +85,14 @@ function excerpt(text: string) {
         >
       </div>
       <p v-if="filtered" role="status" class="journal-meta">Найдено записей: {{ filteredItems.length }}</p>
-      <ul v-if="visibleItems.length">
-        <li v-for="item in visibleItems" :key="item.key">
-          <RouterLink class="journal-entry-link" :to="item.to" @click="rememberSearch">
+      <ul v-if="previews.length" ref="results">
+        <li v-for="item in previews" :key="item.key">
+          <RouterLink class="journal-entry-link" :data-key="item.key" :to="item.to" @click="rememberSearch(item.key)">
             <div>
               <small
                 >{{ item.label }} ·
                 <template v-if="item.archived">В архиве · </template>
-                <time :datetime="item.date">{{ formatDate(item.date, { day: 'numeric', month: 'long', year: 'numeric' }) }}</time></small
+                <time :datetime="item.date">{{ journalItemDate(item) }}</time></small
               >
               <strong>{{ excerpt(item.title) }}</strong>
               <p v-if="item.text && item.text !== item.title">{{ excerpt(item.text) }}</p>
@@ -95,7 +103,9 @@ function excerpt(text: string) {
       </ul>
       <p v-else>
         {{
-          filtered ? 'Попробуйте другую фразу или выберите другой тип записи.' : 'Здесь появятся заметки дня, итоги, события и напоминания.'
+          filtered
+            ? 'Попробуйте другую фразу или выберите другой тип записи.'
+            : 'Здесь появятся заметки дня, итоги, события, напоминания, обзоры и завершённые эксперименты.'
         }}
       </p>
       <ArchivePagination v-model:page="currentPage" :page-count="pageCount" context-label="журнала" />

@@ -73,10 +73,13 @@ describe('daily entry model', () => {
 
     expect(first).toBe(second);
     expect(JSON.parse(first)).toMatchObject({ sleepMinutes: 480, timeInBedMinutes: 470, weightKg: 82.5, updatedAt: '' });
-    expect(validateDailyEntryMetrics(metrics, true)).toBe('Время сна не может быть больше времени в кровати.');
-    expect(validateDailyEntryMetrics(metrics, false)).toBe('');
-    expect(validateDailyEntryMetrics({ ...metrics, sleepMinutes: 420 }, true)).toBe('');
-    expect(validateDailyEntryText({ ...entry, experimentNote: 'x'.repeat(501) })).toContain('длиннее 500 символов');
-    expect(validateDailyEntryText({ ...entry, experimentNote: 'x'.repeat(500) })).toBe('');
+    expect(validateDailyEntryMetrics(metrics, true)).toEqual({
+      field: 'sleep-hours',
+      message: 'Время сна не может быть больше времени в кровати.',
+    });
+    expect(validateDailyEntryMetrics(metrics, false)).toBeNull();
+    expect(validateDailyEntryMetrics({ ...metrics, sleepMinutes: 420 }, true)).toBeNull();
+    expect(validateDailyEntryText({ ...entry, experimentNote: 'x'.repeat(501) })?.message).toContain('длиннее 500 символов');
+    expect(validateDailyEntryText({ ...entry, experimentNote: 'x'.repeat(500) })).toBeNull();
   });
 });

@@ -402,34 +402,36 @@ async function completeRecovery() {
   </section>
 
   <section v-else-if="availablePromptVisible" class="first-use-card first-use-card--available" aria-label="Первый обзор недели">
-    <div>
-      <strong>Вспомнить недавнюю неделю?</strong>
-      <p>Выберите неделю и ответьте на несколько вопросов о её событиях и делах.</p>
-      <div class="first-use-periods first-use-periods--compact" role="radiogroup" aria-label="Период первого обзора">
-        <button
-          v-for="option in periodOptions"
-          :key="option.id"
-          type="button"
-          role="radio"
-          :aria-checked="selectedWeekStart === option.weekStart"
-          @click="selectedWeekStart = option.weekStart"
-        >
-          <span>
-            <strong>{{ periodTitle(option) }}</strong>
-            <small>{{ periodRange(option) }}</small>
-          </span>
-          <em>{{ option.recommended ? `Советуем · ${periodStatus(option)}` : periodStatus(option) }}</em>
-        </button>
+    <details>
+      <summary>Вспомнить недавнюю неделю?</summary>
+      <div>
+        <p>Выберите неделю и ответьте на несколько вопросов о её событиях и делах.</p>
+        <div class="first-use-periods first-use-periods--compact" role="radiogroup" aria-label="Период первого обзора">
+          <button
+            v-for="option in periodOptions"
+            :key="option.id"
+            type="button"
+            role="radio"
+            :aria-checked="selectedWeekStart === option.weekStart"
+            @click="selectedWeekStart = option.weekStart"
+          >
+            <span>
+              <strong>{{ periodTitle(option) }}</strong>
+              <small>{{ periodRange(option) }}</small>
+            </span>
+            <em>{{ option.recommended ? `Советуем · ${periodStatus(option)}` : periodStatus(option) }}</em>
+          </button>
+        </div>
       </div>
-    </div>
-    <div class="first-use-card__actions">
-      <ActionButton variant="secondary" class="context-action" type="button" :disabled="saving" @click="beginRecovery"
-        >Открыть обзор</ActionButton
-      >
-      <button class="first-use-card__text-button" type="button" @click="hideAvailablePrompt">Не сейчас</button>
-      <button class="first-use-card__text-button" type="button" :disabled="saving" @click="dismiss">Больше не показывать</button>
-    </div>
-    <p v-if="saveError" class="first-use-card__error" role="alert">{{ saveError }}</p>
+      <div class="first-use-card__actions">
+        <ActionButton variant="secondary" class="context-action" type="button" :disabled="saving" @click="beginRecovery"
+          >Открыть обзор</ActionButton
+        >
+        <button class="first-use-card__text-button" type="button" @click="hideAvailablePrompt">Не сейчас</button>
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="dismiss">Больше не показывать</button>
+      </div>
+      <p v-if="saveError" class="first-use-card__error" role="alert">{{ saveError }}</p>
+    </details>
   </section>
 
   <section v-else-if="isRecovery" class="first-use-card first-use-recovery" aria-labelledby="first-use-step-title">

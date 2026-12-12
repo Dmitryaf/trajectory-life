@@ -47,6 +47,7 @@ test('keeps the optional first review actions below the period choices', async (
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
   const prompt = page.getByRole('region', { name: 'Первый обзор недели' });
   await expect(prompt).toBeVisible();
+  await prompt.locator('summary').click();
   for (const width of [390, 720, 768, 980, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const periods = await readLayoutBox(prompt.getByRole('radiogroup'), 'period choices');
@@ -67,6 +68,7 @@ test('shows yesterday recovery and journal shortcuts before the daily note', asy
   await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
   await page.getByRole('textbox', { name: 'Заметка дня' }).fill('Сохранил первую заметку.');
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
+  await page.getByRole('region', { name: 'Первый обзор недели' }).locator('summary').click();
   await page.getByRole('region', { name: 'Первый обзор недели' }).getByRole('button', { name: 'Больше не показывать' }).click();
   const recovery = page.getByRole('button', { name: 'Добавить запись за вчера' });
   const shortcuts = page.getByRole('navigation', { name: 'Быстрые записи' });

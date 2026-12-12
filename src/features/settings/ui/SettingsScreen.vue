@@ -5,6 +5,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import AccountSettingsCard from '@/features/auth/ui/AccountSettingsCard.vue';
 import { pwaPlatform } from '@/features/pwa/installation';
+import ReminderSettings from '@/features/scheduled-reminders/ui/ReminderSettings.vue';
 import CloudSyncSettingsCard from '@/features/sync/ui/CloudSyncSettingsCard.vue';
 import ChipGroup from '@/shared/ui/forms/ChipGroup.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
@@ -14,6 +15,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { DailyBlockId } from '@/types';
 import { settingsGroupForHash, settingsGroups, type SettingsGroup } from '../navigation';
 import { useSettingsForm } from '../useSettingsForm';
+import DailyLayoutSettings from './DailyLayoutSettings.vue';
 import SettingsBlockRow from './SettingsBlockRow.vue';
 import SettingsCard from './SettingsCard.vue';
 import SettingsOptionAction from './SettingsOptionAction.vue';
@@ -343,6 +345,7 @@ function toggleDailyNote() {
                 <p v-if="cardDirty('nutrition')" class="settings-card-status" role="status">Есть несохранённые изменения</p>
               </div>
             </div>
+            <DailyLayoutSettings v-if="activeSettingsGroup === 'daily'" :active="settings.activeDailyBlocks" />
           </div>
 
           <div id="life-areas" class="settings-panel settings-card--areas">
@@ -410,6 +413,9 @@ function toggleDailyNote() {
               </div>
             </fieldset>
           </div>
+        </section>
+        <section v-if="activeSettingsGroup === 'reminders'" id="reminder-settings" aria-label="Уведомления и расписание">
+          <ReminderSettings />
         </section>
         <section v-show="activeSettingsGroup === 'data'" id="data-settings" class="settings-group" aria-label="Данные и синхронизация">
           <CloudSyncSettingsCard @resolved="replaceSettingsFromStore" />

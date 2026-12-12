@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
 import DataNote from '@/shared/ui/content/DataNote.vue';
-import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import type { EChartsCoreOption } from 'echarts/core';
 import PeriodDetails from '@/features/reviews/ui/PeriodDetails.vue';
 import MetricSwitcher from '@/features/reviews/ui/MetricSwitcher.vue';
@@ -18,17 +16,25 @@ defineProps<{
   description: string;
 }>();
 defineEmits<{ 'update:modelValue': [value: string] }>();
+const open = defineModel<boolean>('open');
+
+function syncOpen(event: Event) {
+  open.value = (event.currentTarget as HTMLDetailsElement).open;
+}
 </script>
 
 <template>
-  <PeriodDetails v-slot="{ expanded }" class="trends-metric-details" title="Показать один показатель по месяцам">
-    <SurfaceCard v-if="options.length" kind="dashboard" class="trend-metric-card">
+  <PeriodDetails
+    v-slot="{ expanded }"
+    class="trends-metric-details"
+    :title="options.length ? 'График · ' + options.map((option) => option.label).join(', ') : 'Когда появится график по месяцам?'"
+    :open="open"
+    @toggle="syncOpen"
+  >
+    <section v-if="options.length" class="trend-metric-card">
       <SectionHeading>
-        <div>
-          <EyebrowText>Изменения по месяцам</EyebrowText>
-          <h2>{{ selectedLabel }}</h2>
-        </div>
-        <small>Записей: {{ selectedSamples }} · минимум два месяца</small>
+        <h2>{{ selectedLabel }} по месяцам</h2>
+        <small>Измерений за период: {{ selectedSamples }}</small>
       </SectionHeading>
       <MetricSwitcher
         :model-value="modelValue"
@@ -48,7 +54,7 @@ defineEmits<{ 'update:modelValue': [value: string] }>();
         Показаны средние значения за каждый месяц и важные события. Изменения на графике не обязательно связаны с этими событиями. Текущий
         месяц ещё может быть неполным.
       </DataNote>
-    </SurfaceCard>
+    </section>
     <ReviewNotice v-else class="trends-chart-guide">
       <strong>Для графика пока мало записей</strong>
       <p>Нужны записи хотя бы за два месяца: всего 6 со сном, 6 с энергией или 3 измерения веса.</p>
@@ -58,32 +64,23 @@ defineEmits<{ 'update:modelValue': [value: string] }>();
 
 <style scoped>
 .trend-metric-card {
-  --section-accent: var(--purple);
-  position: relative;
-  margin-bottom: 16px;
-  border-color: var(--line-success);
-}
-.trend-metric-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 24px;
-  right: 24px;
-  height: 3px;
-  border-radius: 0 0 4px 4px;
-  background: var(--section-accent);
+  padding-bottom: 16px;
 }
 .trend-metric-card > .section-heading {
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--review-section-divider);
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .trend-metric-switcher {
   margin-bottom: 14px;
 }
+.trend-metric-switcher :deep(button) {
+  min-height: 44px;
+  font-size: 14px;
+}
 .data-note {
   margin: 10px 0 0;
   color: var(--data-note-text);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 </style>

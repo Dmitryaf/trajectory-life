@@ -180,14 +180,10 @@
   --history-range-shadow: rgba(16, 45, 44, 0.16);
   --history-range-control-surface: rgba(255, 255, 255, 0.08);
   --history-range-control-shadow: rgba(0, 0, 0, 0.15);
-  --history-timeline-border: #e0e8e4;
-  --history-timeline-surface: #f8fbf9;
   --history-timeline-marker: #7f8ba1;
   --history-timeline-item-border: #e6ece9;
-  --history-timeline-line: #dce7e2;
   --history-timeline-marker-ring: #dfe4ed;
   --history-timeline-meta: #7b8598;
-  --history-timeline-text: #697489;
   --event-comparison-border: #e6d9d4;
   --event-comparison-surface: #fff9f6;
   --event-comparison-control-border: #c7d0df;
@@ -407,7 +403,6 @@
   /* Today */
   --quick-capture-border: rgba(209, 222, 215, 0.9);
   --quick-capture-surface: rgba(255, 255, 255, 0.96);
-  --today-summary-surface: rgba(255, 255, 255, 0.82);
   --entry-change-border: #f0dec4;
   --entry-change-surface: #fff8ef;
   --entry-change-title: #70502b;

@@ -1,5 +1,16 @@
+<script lang="ts">
+let lastRecord: { owner: string; position: number; to: string } | undefined;
+function takeLastRecord() {
+  const record = lastRecord;
+  lastRecord = undefined;
+  return record;
+}
+</script>
+
 <script setup lang="ts">
 import { computed } from 'vue';
+import { journalRecordPath } from '@/features/journal/journalFeed';
+import { useAuthStore } from '@/stores/auth';
 import { formatDate } from '@/services/dates';
 import { lifeEventTypeOptions, resultAreaOptions, type AppSettings, type LifeEventRecord, type ResultRecord } from '@/types';
 import type { ReviewPeriod } from '../periods';
@@ -11,6 +22,17 @@ const props = defineProps<{
   events: LifeEventRecord[];
   customAreas: AppSettings['customLifeAreaOptions'];
 }>();
+const auth = useAuthStore();
+const owner = auth.session?.user.id ?? 'local';
+const saved = takeLastRecord();
+const restore = saved?.owner === owner && saved.position === window.history.state?.position ? saved.to : '';
+
+function remember(to: string) {
+  const position = window.history.state?.position;
+  if (typeof position === 'number') {
+    lastRecord = { owner, position, to };
+  }
+}
 const periodName = computed(() => (props.period === 'week' ? 'недели' : 'месяца'));
 const resultAreaItems = computed(() => [...resultAreaOptions, ...props.customAreas]);
 const resultAreaSummary = computed(() => {
@@ -37,7 +59,9 @@ const resultItems = computed(() =>
   props.results.map((result) => ({
     id: result.id ?? result.createdAt,
     icon: resultAreaItems.value.find((option) => option.id === result.area)?.icon ?? '·',
-    title: result.title,
+    title: result.title || result.note,
+    note: result.note,
+    to: journalRecordPath('/results', result),
     dateLabel: dateLabel(result.date),
   })),
 );
@@ -45,7 +69,9 @@ const eventItems = computed(() =>
   props.events.map((event) => ({
     id: event.id ?? event.createdAt,
     icon: lifeEventTypeOptions.find((option) => option.id === event.type)?.icon ?? '·',
-    title: event.title,
+    title: event.title || event.note,
+    note: event.note,
+    to: journalRecordPath('/events', event),
     dateLabel: dateLabel(event.date),
   })),
 );
@@ -61,21 +87,23 @@ const eventItems = computed(() =>
   >
     <PeriodRecordCard
       v-if="results.length"
-      eyebrow="Сделанные дела"
       :title="`Итоги ${periodName}`"
       :items="resultItems"
       :breakdown="resultAreaSummary"
       breakdown-label="Итоги по областям"
       :pagination-label="`итогов ${periodName}`"
+      :restore="restore"
+      @open="remember"
     />
     <PeriodRecordCard
       v-if="events.length"
-      eyebrow="Из журнала"
       :title="`События ${periodName}`"
       :items="eventItems"
       :breakdown="eventTypeSummary"
       breakdown-label="События по типам"
       :pagination-label="`событий ${periodName}`"
+      :restore="restore"
+      @open="remember"
     />
   </section>
 </template>

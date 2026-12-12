@@ -132,6 +132,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
     await selectEntryDate(page, today);
     await expect(page.getByLabel('Первый обзор недели', { exact: true })).toBeVisible();
+    await page.getByLabel('Первый обзор недели', { exact: true }).locator('summary').click();
     await page.getByRole('button', { name: 'Больше не показывать', exact: true }).click();
 
     const settings = page.getByRole('link', { name: 'Настроить главную' });

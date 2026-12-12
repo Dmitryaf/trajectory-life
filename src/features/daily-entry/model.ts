@@ -103,13 +103,18 @@ export function prepareDailyEntryForSave(
   return prepared;
 }
 
-export function validateDailyEntryMetrics(metrics: DailyEntryMetrics, sleepBlockActive: boolean): string {
+export interface DailyEntryError {
+  field: 'weight-kg' | 'sleep-hours' | 'experiment-note';
+  message: string;
+}
+
+export function validateDailyEntryMetrics(metrics: DailyEntryMetrics, sleepBlockActive: boolean): DailyEntryError | null {
   const normalizedWeight = normalizeWeight(metrics.weightKg);
   if (typeof metrics.weightKg === 'string' && metrics.weightKg.trim() && normalizedWeight === null) {
-    return 'Введите вес числом, например 88,2.';
+    return { field: 'weight-kg', message: 'Введите вес числом, например 88,2.' };
   }
   if (normalizedWeight !== null && (normalizedWeight < 30 || normalizedWeight > 250)) {
-    return 'Укажите вес от 30 до 250 кг.';
+    return { field: 'weight-kg', message: 'Укажите вес от 30 до 250 кг.' };
   }
   if (
     sleepBlockActive &&
@@ -117,14 +122,17 @@ export function validateDailyEntryMetrics(metrics: DailyEntryMetrics, sleepBlock
     metrics.timeInBedMinutes !== null &&
     metrics.sleepMinutes > metrics.timeInBedMinutes
   ) {
-    return 'Время сна не может быть больше времени в кровати.';
+    return { field: 'sleep-hours', message: 'Время сна не может быть больше времени в кровати.' };
   }
-  return '';
+  return null;
 }
 
-export function validateDailyEntryText(entry: DailyEntry): string {
+export function validateDailyEntryText(entry: DailyEntry): DailyEntryError | null {
   if (entry.experimentNote.length > experimentTextLimits.dailyNote) {
-    return `Заметка к эксперименту длиннее ${experimentTextLimits.dailyNote} символов. Сократите текст, чтобы сохранить день.`;
+    return {
+      field: 'experiment-note',
+      message: `Заметка к эксперименту длиннее ${experimentTextLimits.dailyNote} символов. Сократите текст, чтобы сохранить день.`,
+    };
   }
-  return '';
+  return null;
 }

@@ -1,4 +1,4 @@
-import { confirmDataReset } from './confirmDataReset';
+import { confirmDataReset, resetJournal } from './confirmDataReset';
 import { computed, ref } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
@@ -333,7 +333,7 @@ export function useSettingsForm() {
       return;
     }
     await runAction('clear-data', 'Не удалось удалить данные', async () => {
-      await store.clearAll({ syncCloud: Boolean(cloudSession.value) });
+      await resetJournal(store, cloudSession.value);
       replaceSettingsFromStore();
       notifyInfo('Записи и настройки на этом устройстве удалены');
     });
