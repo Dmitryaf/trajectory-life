@@ -1,13 +1,18 @@
-import type { DailyEntry, LifeEventRecord, ResultRecord } from '@/types';
+import type { AppSettings, DailyEntry, LifeEventRecord, MonthlyReview, ResultRecord, WeeklyReview } from '@/types';
 import { selfReminderCategories, type SelfReminder } from '@/model/selfReminder';
-import { toDateKey } from '@/services/dates';
+import { endOfWeek, formatDate, startOfWeek, toDateKey } from '@/services/dates';
 
 export const journalTypes = [
   { id: 'day', label: 'Заметки дня' },
   { id: 'result', label: 'Итоги' },
   { id: 'event', label: 'События и мысли' },
   { id: 'reminder', label: 'Напоминания себе' },
+  { id: 'week', label: 'Обзоры недели' },
+  { id: 'month', label: 'Обзоры месяца' },
+  { id: 'experiment', label: 'Завершённые эксперименты' },
 ] as const;
+
+type ReviewField = [anchor: string, value: string];
 
 type JournalItem = {
   key: string;
@@ -18,14 +23,40 @@ type JournalItem = {
   title: string;
   text: string;
   to: string;
+  reviewFields?: ReviewField[];
+  coveredThrough?: string;
   archived?: boolean;
 };
+
+export function journalRecordPath(path: '/results' | '/events', record: ResultRecord | LifeEventRecord) {
+  return record.id === undefined ? `${path}?from=${record.date}&to=${record.date}` : `${path}?entry=${record.id}`;
+}
+
+export function journalItemDate(item: JournalItem) {
+  if (item.type === 'month') {
+    return formatDate(item.date, { month: 'long', year: 'numeric' });
+  }
+  if (!item.coveredThrough || item.coveredThrough === item.date) {
+    return formatDate(item.date, { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  const end = formatDate(item.coveredThrough, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${formatDate(item.date, { day: 'numeric', month: 'short' })} — ${end}`;
+}
+
+export function journalPreview(item: JournalItem, query: string) {
+  const search = query.trim().toLocaleLowerCase('ru-RU');
+  const match = item.reviewFields?.find(([, value]) => value.toLocaleLowerCase('ru-RU').includes(search));
+  return match ? { ...item, title: match[1], text: '', to: `${item.to}#${item.type}-${match[0]}` } : item;
+}
 
 export function journalFeed(data: {
   dailyEntries: readonly DailyEntry[];
   results: readonly ResultRecord[];
   lifeEvents: readonly LifeEventRecord[];
   selfReminders: readonly SelfReminder[];
+  weeklyReviews: readonly WeeklyReview[];
+  monthlyReviews: readonly MonthlyReview[];
+  settings: Pick<AppSettings, 'experimentHistory'>;
 }): JournalItem[] {
   const items: JournalItem[] = [];
   for (const entry of data.dailyEntries) {
@@ -55,9 +86,69 @@ export function journalFeed(data: {
         timestamp: record.createdAt,
         title: record.title || record.note,
         text: record.note,
-        to: record.id === undefined ? `${path}?from=${record.date}&to=${record.date}` : `${path}?entry=${record.id}`,
+        to: journalRecordPath(path, record),
       });
     }
+  }
+  function addReview(type: 'week' | 'month', date: string, timestamp: string, fields: ReviewField[], coveredThrough?: string) {
+    const reviewFields = fields.filter(([, value]) => value.trim());
+    if (!reviewFields.length) {
+      return;
+    }
+    items.push({
+      key: `${type}:${date}`,
+      type,
+      date,
+      coveredThrough,
+      timestamp,
+      label: type === 'week' ? 'Обзор недели' : 'Обзор месяца',
+      title: '',
+      text: reviewFields.map(([, value]) => value).join('\n'),
+      to: `/${type}?${type}=${date}`,
+      reviewFields,
+    });
+  }
+  for (const review of data.weeklyReviews) {
+    addReview(
+      'week',
+      review.weekStart,
+      review.updatedAt,
+      [
+        ['impression', review.impression],
+        ['decision', review.nextLever],
+        ['plan', review.ifThenPlan],
+        ['outcome', review.previousPlanOutcome],
+        ['context', review.stateContext],
+        ['support', review.support],
+        ['obstacle', review.obstacle],
+        ...review.results.map<ReviewField>((value, index) => [`result-${index}`, value]),
+        ...review.highlights.map<ReviewField>((value, index) => [`highlight-${index}`, value]),
+      ],
+      review.coveredThrough || endOfWeek(review.weekStart),
+    );
+  }
+  for (const review of data.monthlyReviews) {
+    addReview('month', review.monthStart, review.updatedAt, [
+      ['impression', review.impression],
+      ['focus', review.nextFocus],
+      ['mainPattern', review.mainPattern],
+      ['support', review.support],
+      ['obstacle', review.obstacle],
+      ['courseChange', review.courseChange],
+      ['plan', review.ifThenPlan],
+    ]);
+  }
+  for (const experiment of data.settings.experimentHistory) {
+    items.push({
+      key: `experiment:${experiment.id}`,
+      type: 'experiment',
+      date: experiment.endDate,
+      timestamp: experiment.completedAt,
+      label: 'Завершённый эксперимент',
+      title: experiment.title,
+      text: experiment.conclusion,
+      to: `/week?week=${startOfWeek(experiment.endDate)}#experiment-${encodeURIComponent(experiment.id)}`,
+    });
   }
   for (const reminder of data.selfReminders) {
     items.push({

@@ -221,7 +221,7 @@ describe('period review navigation', () => {
     expect(notifyUnknownError).toHaveBeenCalledWith(expect.any(Error), 'Не удалось сохранить обзор недели');
     expect(notifyUnknownError).toHaveBeenCalledWith(expect.any(Error), 'Не удалось сохранить итог месяца');
     expect((week.get('#week-review input').element as HTMLInputElement).value).toBe('Черновик недели');
-    expect((month.get('#month-review textarea').element as HTMLTextAreaElement).value).toBe('Черновик месяца');
+    expect((month.get('#month-mainPattern').element as HTMLTextAreaElement).value).toBe('Черновик месяца');
     expect(weekButton.attributes('disabled')).toBeUndefined();
     expect(monthButton.attributes('disabled')).toBeUndefined();
 
@@ -414,6 +414,21 @@ describe('period review navigation', () => {
     expect(previousCard.get('[aria-label="Отметки эксперимента за эту неделю"]').text()).toContain('Не получилось · 1');
     expect(previousCard.get('[aria-label="Отметки эксперимента за эту неделю"]').text()).toContain('Без отметки · 2 из 4');
     expect(previousCard.text()).toContain('Заметки этой недели · 1');
+  });
+
+  it('opens the full result and event inline and offers a direct route to their originals', () => {
+    const { pinia, store } = createStore();
+    const record = { id: 10, date: '2026-07-21', title: 'Встреча', note: 'Договорились о поездке', createdAt: '' };
+    store.results = [{ ...record, area: 'career' }];
+    store.lifeEvents = [{ ...record, type: 'event' }];
+    for (const component of [WeekView, MonthView]) {
+      const wrapper = mount(component, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
+      const rows = wrapper.findAll('.period-record-preview details');
+      expect(rows).toHaveLength(2);
+      expect(rows[0]!.get('summary').text()).toContain('Встреча');
+      expect(rows[0]!.get('p').text()).toBe(record.note);
+      expect(rows.map((row) => row.get('a').attributes('href'))).toEqual(['/results?entry=10', '/events?entry=10']);
+    }
   });
 
   it('keeps weekly and monthly results and events in matching bounded pages', async () => {
@@ -788,7 +803,11 @@ describe('period review navigation', () => {
     expect((week.get('details.review-context-details').element as HTMLDetailsElement).open).toBe(true);
     expect((month.get('details.month-review-context').element as HTMLDetailsElement).open).toBe(true);
     expect(month.get('details.month-review-context summary').text()).toBe('Разбор месяца');
-    expect((month.get('.review-card textarea').element as HTMLTextAreaElement).value).toBe('Важный вывод месяца');
+    expect((month.get('#month-mainPattern').element as HTMLTextAreaElement).value).toBe('Важный вывод месяца');
+    for (const wrapper of [week, month]) {
+      expect(wrapper.get('.review-card textarea').attributes('id')).toMatch(/-impression$/);
+      expect(wrapper.get('.review-card').text()).toContain('Можно сохранить только впечатление');
+    }
   });
 
   it('opens the recovered week on its exact dates and keeps all answers editable', () => {
@@ -824,7 +843,7 @@ describe('period review navigation', () => {
     expect(reviewContext.get('summary').text()).toBe('Дела и события');
     expect(reviewForm.findAll('input')).toHaveLength(6);
     expect(reviewForm.text()).toContain('До трёх событий, решений или мыслей');
-    expect((reviewForm.findAll('textarea')[0]!.element as HTMLTextAreaElement).value).toBe('К середине недели было мало сил');
+    expect((reviewForm.get('#week-context').element as HTMLTextAreaElement).value).toBe('К середине недели было мало сил');
   });
 
   it('shows the real boundary of an incomplete recovered week', () => {

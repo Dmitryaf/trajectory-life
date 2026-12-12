@@ -6,7 +6,7 @@ import { notifyError, notifyInfo, notifyUnknownError } from '@/services/notifica
 import EventsView from '@/views/EventsView.vue';
 import ResultsView from '@/views/ResultsView.vue';
 import MoreView from '@/views/MoreView.vue';
-import { emptyDailyEntry } from '@/types';
+import { emptyDailyEntry, emptyMonthlyReview, emptyWeeklyReview } from '@/types';
 import { createStore, routerLinkStub } from '../helpers/viewScenario';
 
 vi.mock('@/services/notifications', () => ({
@@ -17,6 +17,55 @@ vi.mock('@/services/notifications', () => ({
 }));
 
 describe('journal scenarios', () => {
+  it('finds a review once and links to the matching field, including partial weeks and historical plans', async () => {
+    const { pinia, store } = createStore();
+    store.weeklyReviews = [
+      {
+        ...emptyWeeklyReview('2026-07-13'),
+        coveredThrough: '2026-07-15',
+        impression: 'Северное сияние',
+        highlights: ['', 'Долго обсуждали сияние'],
+        results: ['', 'Вечерняя поездка'],
+        previousPlanOutcome: 'Успел на встречу',
+      },
+      emptyWeeklyReview('2026-07-20'),
+    ];
+    store.monthlyReviews = [
+      {
+        ...emptyMonthlyReview('2026-07-01'),
+        impression: 'Особенный июль',
+        obstacle: 'Дождь. '.repeat(60) + 'После дождя увидели сияние.',
+        ifThenPlan: 'Если ясно, поеду за город',
+      },
+    ];
+    const wrapper = mount(MoreView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    const search = wrapper.get('input[type="search"]');
+    const links = () => wrapper.findAll('.journal-entry-link');
+    expect(links()).toHaveLength(2);
+    await search.setValue('СИЯНИЕ');
+    expect(links()).toHaveLength(2);
+    expect(
+      links()
+        .map((link) => link.attributes('href'))
+        .sort(),
+    ).toEqual(['/month?month=2026-07-01#month-obstacle', '/week?week=2026-07-13#week-impression']);
+    expect(wrapper.text()).toContain('После дождя увидели сияние');
+    expect(wrapper.text()).toContain('15 июл.');
+    await wrapper.get('select').setValue('week');
+    expect(links()).toHaveLength(1);
+    for (const [query, field] of [
+      ['поездка', 'result-1'],
+      ['обсуждали', 'highlight-1'],
+      ['встречу', 'outcome'],
+    ] as const) {
+      await search.setValue(query);
+      expect(wrapper.get('.journal-entry-link').attributes('href')).toBe('/week?week=2026-07-13#week-' + field);
+    }
+    await wrapper.get('select').setValue('month');
+    await search.setValue('за город');
+    expect(wrapper.get('.journal-entry-link').attributes('href')).toBe('/month?month=2026-07-01#month-plan');
+  });
+
   it('finds all four entry types by their text and links to the original records', async () => {
     const { pinia, store } = createStore();
     const date = '2026-07-19';

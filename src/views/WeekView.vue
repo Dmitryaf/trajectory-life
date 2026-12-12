@@ -257,7 +257,6 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         <SurfaceCard v-if="hasDailyData && actionNotes.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Действия по цели</EyebrowText>
               <h2>Конкретные действия и подготовка</h2>
             </div>
             <Badge>{{ actionNotes.length }}</Badge>
@@ -293,7 +292,6 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         <SurfaceCard v-if="hasDailyData && contextNotes.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Условия дня</EyebrowText>
               <h2>Повторяющиеся условия и заметки</h2>
             </div>
             <Badge>{{ contextNotes.length }}</Badge>
@@ -344,14 +342,12 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
 
       <SurfaceCard v-if="reviewAvailable" id="week-review" kind="review">
         <SectionHeading>
-          <div>
-            <EyebrowText>Обзор недели</EyebrowText>
-            <h2>Короткий обзор</h2>
-          </div>
+          <h2>Короткий обзор</h2>
           <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
         </SectionHeading>
-        <template v-if="previousDecision || previousReview?.ifThenPlan">
-          <div class="previous-plan">
+        <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
+        <template v-if="previousDecision || previousReview?.ifThenPlan || savedReview?.previousPlanOutcome">
+          <div v-if="previousDecision || previousReview?.ifThenPlan" class="previous-plan">
             <EyebrowText>Решение из прошлого обзора</EyebrowText>
             <p v-if="previousDecision"><strong>Вы решили:</strong> {{ previousDecision }}</p>
             <p v-if="previousReview?.ifThenPlan"><strong>План:</strong> {{ previousReview.ifThenPlan }}</p>
@@ -379,7 +375,6 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <p>{{ monthlyFocus }}</p>
           <Link :to="`/month?month=${focusSource}#month-review`">Из обзора за {{ formatDate(focusSource, { month: 'long' }) }}</Link>
         </div>
-        <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
         <FormFieldLabel for="week-decision">Что продолжить или изменить на следующей неделе?</FormFieldLabel
         ><AutoGrowTextarea
           id="week-decision"
