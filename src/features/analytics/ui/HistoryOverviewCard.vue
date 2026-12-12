@@ -30,13 +30,12 @@ defineProps<{ cues: ReviewCue[]; coveredEntries: number }>();
   background: var(--surface);
 }
 .history-overview-card > .section-heading {
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--review-section-divider);
+  margin-bottom: 12px;
 }
 .data-note {
   margin: 10px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 @media (max-width: 720px) {

@@ -2,11 +2,12 @@ import { endOfMonth, endOfWeek, formatDate, toDateKey } from '@/services/dates';
 import type { MonthlyReview, WeeklyReview } from '@/types';
 import { weeklyDecisionText } from '@/features/reviews/decisionText';
 
-export type TimelineTone = 'event' | 'result' | 'decision' | 'observation' | 'outcome' | 'experiment';
+export type TimelineTone = 'event' | 'result' | 'impression' | 'decision' | 'observation' | 'outcome' | 'experiment';
 export type TimelineFilterType = TimelineTone | 'all';
 export const timelineTypeOptions: Array<{ tone: TimelineTone; label: string }> = [
   { tone: 'event', label: 'События' },
   { tone: 'result', label: 'Итоги' },
+  { tone: 'impression', label: 'Впечатления' },
   { tone: 'decision', label: 'Решения' },
   { tone: 'observation', label: 'Наблюдения' },
   { tone: 'outcome', label: 'Проверки решений' },
@@ -45,6 +46,17 @@ export function weeklyTimeline(review: WeeklyReview, today: string): TimelineIte
   const period = reviewPeriod(start, review.coveredThrough || endOfWeek(start), review.updatedAt, today);
   const to = `/week?week=${start}#week-review`;
   const items: TimelineItem[] = [];
+  if (review.impression.trim()) {
+    items.push({
+      ...period,
+      to: `/week?week=${start}#week-impression`,
+      key: `week:${start}:impression`,
+      tone: 'impression',
+      type: 'Впечатление недели',
+      title: review.impression,
+      detail: '',
+    });
+  }
   const observation = [review.stateContext, review.support, review.obstacle, ...review.highlights, ...review.results].find(Boolean);
   if (observation) {
     items.push({
@@ -91,6 +103,17 @@ export function monthlyTimeline(review: MonthlyReview, today: string): TimelineI
   const period = reviewPeriod(start, endOfMonth(start), review.updatedAt, today);
   const to = `/month?month=${start}#month-review`;
   const items: TimelineItem[] = [];
+  if (review.impression.trim()) {
+    items.push({
+      ...period,
+      to: `/month?month=${start}#month-impression`,
+      key: `month:${start}:impression`,
+      tone: 'impression',
+      type: 'Впечатление месяца',
+      title: review.impression,
+      detail: '',
+    });
+  }
   const observation = [review.mainPattern, review.courseChange, review.support, review.obstacle].find(Boolean);
   if (observation) {
     items.push({

@@ -3,6 +3,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { emptyDailyEntry, type DailyEntry } from '@/types';
+import { useAuthStore } from '@/stores/auth';
 import TrendsView from '@/views/TrendsView.vue';
 import { createStore, routerLinkStub } from '../helpers/viewScenario';
 
@@ -42,7 +43,7 @@ describe('trends scenarios', () => {
     );
   }
 
-  it('shows conclusions and the change history before one optional metric', async () => {
+  it('offers monthly metrics after observations and before the change history', async () => {
     const { pinia, store } = createStore();
     store.dailyEntries = buildCoveredTrendEntries();
     store.results = [
@@ -78,8 +79,9 @@ describe('trends scenarios', () => {
     expect(wrapper.get('.review-cue__details summary').text()).toBe('Как посчитано');
     expect(wrapper.get('.review-cue__details').attributes('open')).toBeUndefined();
     expect(wrapper.get('.review-cue__details p').text()).toContain('измерений');
-    expect(wrapper.html().indexOf('dashboard-card--insights')).toBeLessThan(wrapper.html().indexOf('history-timeline--featured'));
-    expect(wrapper.html().indexOf('history-timeline--featured')).toBeLessThan(wrapper.html().indexOf('trends-metric-details'));
+    expect(wrapper.html().indexOf('dashboard-card--insights')).toBeLessThan(wrapper.html().indexOf('trends-metric-details'));
+    expect(wrapper.html().indexOf('trends-metric-details')).toBeLessThan(wrapper.html().indexOf('history-timeline--featured'));
+    expect(wrapper.get('.trends-metric-details summary').text()).toContain('Сон');
     expect(wrapper.findAll('.review-cue-grid--primary .review-cue strong').map((item) => item.text())).toEqual([
       'Повторяющееся условие',
       'Вы отмечали шаги к цели',
@@ -160,6 +162,23 @@ describe('trends scenarios', () => {
     expect(wrapper.get('.archive-pagination span').text()).toBe('3 из 3');
     expect(wrapper.get('.decision-timeline__item .history-source').text()).toBe('Итог 21');
     expect(wrapper.get('.decision-timeline__item .history-source').attributes('href')).toBe('/results?entry=21');
+  });
+
+  it('does not restore a previous owner’s filters at the same history position', async () => {
+    const { pinia, store } = createStore();
+    const auth = useAuthStore();
+    auth.session = { user: { id: 'owner-1' } } as typeof auth.session;
+    window.history.replaceState({ position: 4 }, '', '/trends');
+    store.results = [{ id: 1, date: '2026-07-14', area: 'career', title: 'Итог', note: '', createdAt: '2026-07-14T12:00:00Z' }];
+    const global = { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } };
+    const first = mount(TrendsView, { global });
+    await first.get('.history-timeline select').setValue('result');
+    await first.get('.history-source').trigger('click');
+    first.unmount();
+
+    auth.session = { user: { id: 'owner-2' } } as typeof auth.session;
+    const next = mount(TrendsView, { global });
+    expect(next.get<HTMLSelectElement>('.history-timeline select').element.value).toBe('all');
   });
 
   it('does not show metric comparisons inside experiment history records', () => {

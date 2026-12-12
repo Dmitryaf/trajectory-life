@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { monthlyTimeline, timelineTypeOptions, weeklyTimeline, type TimelineFilterType, type TimelineItem } from './reviewTimeline';
+import { monthlyTimeline, timelineTypeOptions, weeklyTimeline, type TimelineItem } from './reviewTimeline';
 import type { EChartsCoreOption } from 'echarts/core';
 import { buildEventComparison, type EventComparisonMetric } from './eventComparison';
 import { entriesForPeriod, resultsForPeriod, summarize } from './periodSummary';
@@ -9,24 +9,29 @@ import { buildExperimentSummary } from './experimentComparison';
 import { experimentDecisionLabel } from '../experiments/model';
 import { pageCount, pageItems } from '@/services/pagination';
 import { useAppStore } from '@/stores/app';
+import { useTimelineNavigation, type RangeMonths, type TrendMetricId } from './useTimelineNavigation';
 import { contextFactorOptions, externalCareerIdsForOptions, lifeEventTypeOptions, type ExperimentRecord } from '@/types';
 import { chartColors, chartStyles } from '@/shared/theme/colors';
 
-export type RangeMonths = 3 | 6 | 12;
-type TrendMetricId = 'sleep' | 'energy' | 'weight';
+export type { RangeMonths } from './useTimelineNavigation';
 const timelinePageSize = 10;
 
 export function useChangeHistoryView(archiveHash: Ref<string>) {
   const store = useAppStore();
-  const range = ref<RangeMonths>(3);
-  const timelinePage = ref(1);
-  const timelineType = ref<TimelineFilterType>('all');
-  const timelineDateFrom = ref('');
-  const timelineDateTo = ref('');
+  const {
+    range,
+    timelinePage,
+    timelineType,
+    timelineDateFrom,
+    timelineDateTo,
+    selectedTrendMetric,
+    chartOpen,
+    restoredSource,
+    rememberTimeline,
+  } = useTimelineNavigation(archiveHash);
   const allExperiments = computed(() => archiveHash.value === '#experiments' || archiveHash.value.startsWith('#experiment-'));
   const hasArchivedExperiments = computed(() => store.settings.experimentHistory.length > 0);
   const selectedEventKey = ref('');
-  const selectedTrendMetric = ref<TrendMetricId>('sleep');
   const rangeOptions: Array<{ value: RangeMonths; label: string }> = [
     { value: 3, label: '3 месяца' },
     { value: 6, label: '6 месяцев' },
@@ -289,6 +294,10 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     );
   });
   const timelinePageCount = computed(() => pageCount(filteredTimeline.value.length, timelinePageSize));
+  if (restoredSource) {
+    const index = filteredTimeline.value.findIndex((item) => item.key === restoredSource.key);
+    timelinePage.value = index < 0 ? Math.min(timelinePage.value, timelinePageCount.value) : Math.floor(index / timelinePageSize) + 1;
+  }
   const displayedDecisionTimeline = computed(() => pageItems(filteredTimeline.value, timelinePage.value, timelinePageSize));
   watch(
     [archiveHash, decisionTimeline],
@@ -301,7 +310,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
         timelinePage.value = Math.floor(position / timelinePageSize) + 1;
       }
     },
-    { immediate: true },
+    { immediate: !restoredSource },
   );
   watch(allExperiments, () => {
     if (!archiveHash.value.startsWith('#experiment-')) {
@@ -400,6 +409,9 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
 
   return {
     range,
+    chartOpen,
+    rememberTimeline,
+    restoredSource,
     allExperiments,
     hasArchivedExperiments,
     timelinePage,

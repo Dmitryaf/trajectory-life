@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import ClampedText from '@/shared/ui/content/ClampedText.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
 import { RouterLink } from 'vue-router';
@@ -11,7 +13,7 @@ import { timelineTypeOptions, type TimelineTone, type TimelineItem, type Timelin
 
 type TimelineSummary = { tone: TimelineTone; label: string; count: number };
 
-defineProps<{
+const props = defineProps<{
   items: TimelineItem[];
   summary: TimelineSummary[];
   total: number;
@@ -19,7 +21,28 @@ defineProps<{
   allExperiments: boolean;
   hasPeriodItems: boolean;
   invalidRange: boolean;
+  restoredSource?: { key: string; top: number };
 }>();
+defineEmits<{ openSource: [key: string, event: MouseEvent] }>();
+const list = ref<HTMLElement>();
+
+onMounted(() => {
+  const source = props.restoredSource;
+  if (!source) {
+    return;
+  }
+  // Wait for router scrolling and for any clamped excerpts above the source to settle.
+  requestAnimationFrame(() => {
+    const index = props.items.findIndex((item) => item.key === source.key);
+    const link = list.value?.children[index]?.querySelector('a');
+    if (link) {
+      link.focus({ preventScroll: true });
+      window.scrollBy({ top: link.getBoundingClientRect().top - source.top, behavior: 'instant' });
+    } else {
+      list.value?.scrollIntoView({ block: 'center' });
+    }
+  });
+});
 const page = defineModel<number>('page', { required: true });
 const filterType = defineModel<TimelineFilterType>('filterType', { required: true });
 const dateFrom = defineModel<string>('dateFrom', { required: true });
@@ -79,9 +102,9 @@ function resetFilters() {
       context-label="ленты изменений"
       preserve-control-position
     />
-    <div v-if="items.length" class="history-timeline__list">
+    <div v-if="items.length" ref="list" class="history-timeline__list">
       <article
-        v-for="item in items"
+        v-for="(item, index) in items"
         :id="item.tone === 'experiment' ? `experiment-${item.key.slice('experiment:'.length)}` : undefined"
         :key="item.key"
         class="decision-timeline__item"
@@ -91,8 +114,8 @@ function resetFilters() {
         <time v-else :datetime="item.date">{{ formatDate(item.date, { day: 'numeric', month: 'short', year: 'numeric' }) }}</time>
         <span>{{ item.type }}</span>
         <div>
-          <RouterLink :to="item.to" class="history-source">{{ item.title }}</RouterLink>
-          <p v-if="item.detail">{{ item.detail }}</p>
+          <RouterLink :to="item.to" class="history-source" @click="$emit('openSource', item.key, $event)">{{ item.title }}</RouterLink>
+          <ClampedText v-if="item.detail" :text="item.detail" :content-id="`timeline-detail-${index}`" />
           <small v-if="item.updatedDate" class="history-updated"
             >Обновлено {{ formatDate(item.updatedDate, { day: 'numeric', month: 'short', year: 'numeric' }) }}</small
           >
@@ -104,21 +127,10 @@ function resetFilters() {
 
 <style scoped>
 .history-timeline {
-  --section-accent: var(--amber);
   --history-timeline-tone: var(--history-timeline-marker);
   position: relative;
   margin-bottom: 16px;
   border-color: var(--line-success);
-}
-.history-timeline::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 24px;
-  right: 24px;
-  height: 3px;
-  border-radius: 0 0 4px 4px;
-  background: var(--section-accent);
 }
 .history-timeline > .section-heading {
   flex-wrap: wrap;
@@ -174,7 +186,6 @@ function resetFilters() {
   position: relative;
   display: grid;
   align-content: start;
-  gap: 7px;
 }
 .history-timeline__summary {
   display: flex;
@@ -186,12 +197,9 @@ function resetFilters() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px;
-  border: 1px solid var(--history-timeline-border);
-  border-radius: 999px;
-  background: var(--history-timeline-surface);
+  padding: 3px 4px;
   color: var(--empty-guide-text);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 750;
 }
 .history-timeline__summary i {
@@ -215,6 +223,10 @@ function resetFilters() {
 .history-timeline__item--decision {
   --history-timeline-tone: var(--brand-strong);
 }
+.history-timeline__summary-item--impression,
+.history-timeline__item--impression {
+  --history-timeline-tone: var(--accent-dark);
+}
 .history-timeline__summary-item--outcome,
 .history-timeline__item--outcome {
   --history-timeline-tone: var(--amber);
@@ -224,6 +236,12 @@ function resetFilters() {
   --history-timeline-tone: var(--purple);
 }
 .history-source {
+  display: -webkit-box;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
   color: var(--review-cue-title);
   font-weight: 700;
   text-underline-offset: 0.16em;
@@ -243,15 +261,13 @@ function resetFilters() {
 .history-timeline__list > article {
   position: relative;
   display: grid;
-  grid-template-columns: 105px 120px minmax(0, 1fr);
+  grid-template-columns: 114px 135px minmax(0, 1fr);
   gap: 14px;
   align-items: start;
-  margin-left: 5px;
-  padding: 14px 16px 14px 20px;
-  border: 1px solid var(--history-timeline-item-border);
-  border-left: 2px solid var(--history-timeline-line);
-  border-radius: 0 14px 14px 0;
-  background: var(--surface);
+  padding: 14px 0 14px 20px;
+}
+.history-timeline__list > article + article {
+  border-top: 1px solid var(--history-timeline-item-border);
 }
 .history-timeline__list article > div {
   overflow-wrap: anywhere;
@@ -259,7 +275,7 @@ function resetFilters() {
 .history-timeline__list > article::before {
   content: '';
   position: absolute;
-  left: -6px;
+  left: 1px;
   top: 18px;
   width: 10px;
   height: 10px;
@@ -270,26 +286,25 @@ function resetFilters() {
 }
 .history-timeline__list time,
 .history-period {
-  color: var(--history-timeline-meta);
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 750;
 }
 .history-timeline__list article > span:not(.history-period) {
-  color: var(--history-timeline-text);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-.history-timeline__list strong {
-  display: block;
-  color: var(--review-cue-title);
+  color: var(--muted);
   font-size: 13px;
+  font-weight: 650;
 }
-.history-timeline__list p {
+.history-timeline__list :deep(.clamped-text) {
   margin: 4px 0 0;
-  color: var(--history-timeline-text);
-  font-size: 12px;
-  line-height: 1.45;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.history-timeline__list :deep(.clamped-text__toggle) {
+  min-height: 36px;
+  font-size: 14px;
 }
 @media (max-width: 720px) {
   .history-timeline__filters {
@@ -303,7 +318,8 @@ function resetFilters() {
     justify-self: start;
   }
   .history-timeline__list > article {
-    grid-template-columns: 86px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 5px 12px;
   }
   .history-timeline__list article > div {
     grid-column: 1 / -1;
