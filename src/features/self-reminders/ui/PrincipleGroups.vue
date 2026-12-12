@@ -6,10 +6,15 @@ import ReminderReadingList from './ReminderReadingList.vue';
 
 const props = defineProps<{ reminders: readonly SelfReminder[]; compact?: boolean; editable?: boolean; selectedId?: string }>();
 const groups = computed(() => groupPrinciples(props.reminders));
+const pinned = computed(() => (props.compact && groups.value.length > 1 ? props.reminders.filter((item) => item.pinned) : []));
 </script>
 
 <template>
   <div class="principle-groups" :class="{ 'principle-groups--compact': compact }">
+    <section v-if="pinned.length" class="principle-pins" aria-label="Закреплённые принципы">
+      <h3>Закреплённые</h3>
+      <ReminderReadingList :reminders="pinned" compact />
+    </section>
     <details
       v-for="group in groups"
       :key="group.value ?? 'ungrouped'"
@@ -92,6 +97,16 @@ const groups = computed(() => groupPrinciples(props.reminders));
 }
 .principle-groups--compact {
   gap: 8px;
+}
+.principle-pins h3 {
+  margin: 4px 6px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.principle-pins :deep(p) {
+  font-size: 1rem;
+  line-height: 1.55;
 }
 .principle-groups--compact .principle-group > summary {
   min-height: 44px;

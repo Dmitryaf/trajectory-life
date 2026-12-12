@@ -468,6 +468,8 @@
       textarea:focus,
       select:focus,
       .archive-composer:focus-within,
+      .self-reminders__editor:focus-within,
+      .self-reminders__editor button:active,
       .period-review-save:active,
       .analysis-export__actions button:active
     )

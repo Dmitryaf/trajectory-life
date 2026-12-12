@@ -1,3 +1,4 @@
+import { clearDailyLayout } from '@/features/daily-entry/dailyLayout';
 import { clearDeviceReminders } from '@/features/scheduled-reminders/push';
 import type { useAppStore } from '@/stores/app';
 import type { Session } from '@supabase/supabase-js';
@@ -13,5 +14,6 @@ export function confirmDataReset(hasCloudSession: boolean): boolean {
 
 export async function resetJournal(store: ReturnType<typeof useAppStore>, session: Session | null) {
   await store.clearAll({ syncCloud: Boolean(session) });
+  clearDailyLayout(session?.user.id ?? 'local');
   await clearDeviceReminders(session?.user.id ?? 'local');
 }

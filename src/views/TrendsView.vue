@@ -16,6 +16,9 @@ import PeriodEmptyGuide from '@/shared/ui/content/PeriodEmptyGuide.vue';
 const props = withDefaults(defineProps<{ initialHash?: string }>(), { initialHash: '' });
 const {
   range,
+  chartOpen,
+  rememberTimeline,
+  restoredSource,
   allExperiments,
   hasArchivedExperiments,
   timelinePage,
@@ -50,10 +53,7 @@ const {
 
 <template>
   <PageShell class="page--review page--trends">
-    <ReviewHeading
-      title="Динамика"
-      :summary="allExperiments ? 'Личные эксперименты за всё время.' : 'События, наблюдения и изменения за несколько месяцев.'"
-    />
+    <ReviewHeading title="Динамика" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
 
     <ActionButton v-if="allExperiments" :as="RouterLink" variant="secondary" to="/trends">Вернуться к периоду</ActionButton>
     <ExternalAnalysisRange v-else :range-months="range" :open="initialHash === '#analysis-settings'">
@@ -65,7 +65,7 @@ const {
     </PeriodEmptyGuide>
     <PeriodEmptyGuide v-else-if="summary.coveredEntriesCount === 0 && decisionTimeline.length === 0">
       <strong>За этот период пока нет записей</strong>
-      <p>Здесь появятся важные события, итоги и сохранённые решения.</p>
+      <p>Здесь появятся события, итоги, впечатления и решения из обзоров.</p>
       <div class="trends-empty-actions">
         <ActionButton :as="RouterLink" variant="secondary" to="/today">Перейти к записи за день</ActionButton>
         <ActionButton v-if="hasArchivedExperiments" :as="RouterLink" variant="secondary" to="/trends#experiments">
@@ -80,10 +80,19 @@ const {
         :cues="primaryCues"
         :covered-entries="summary.coveredEntriesCount"
       />
+      <TrendMetricDetails
+        v-if="!allExperiments && summary.coveredEntriesCount"
+        v-model="selectedTrendMetric"
+        v-model:open="chartOpen"
+        :options="trendMetricOptions"
+        :selected-label="selectedTrendMetricInfo?.label"
+        :selected-samples="selectedTrendMetricInfo?.samples"
+        :chart-option="trendMetricOption"
+        :description="trendMetricDescription"
+      />
       <HistoryTimeline
         v-if="decisionTimeline.length || (!allExperiments && hasArchivedExperiments)"
         :id="allExperiments ? 'experiments' : undefined"
-        :key="range"
         v-model:page="timelinePage"
         v-model:filter-type="timelineType"
         v-model:date-from="timelineDateFrom"
@@ -95,20 +104,13 @@ const {
         :summary="timelineSummary"
         :total="timelineTotal"
         :page-count="timelinePageCount"
+        :restored-source="restoredSource"
+        @open-source="rememberTimeline"
       >
         <template v-if="!allExperiments && hasArchivedExperiments" #actions>
           <ActionButton :as="RouterLink" variant="secondary" to="/trends#experiments">Завершённые эксперименты</ActionButton>
         </template>
       </HistoryTimeline>
-      <TrendMetricDetails
-        v-if="!allExperiments && summary.coveredEntriesCount"
-        v-model="selectedTrendMetric"
-        :options="trendMetricOptions"
-        :selected-label="selectedTrendMetricInfo?.label"
-        :selected-samples="selectedTrendMetricInfo?.samples"
-        :chart-option="trendMetricOption"
-        :description="trendMetricDescription"
-      />
       <EventComparisonDetails
         v-if="!allExperiments && lifeEvents.length"
         :events="lifeEvents"

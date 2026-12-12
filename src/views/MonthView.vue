@@ -348,12 +348,10 @@ function minutesToHours(value: number | null): number | null {
 
       <SurfaceCard v-if="reviewAvailable" id="month-review" kind="review">
         <SectionHeading>
-          <div>
-            <EyebrowText>Сохранить вывод</EyebrowText>
-            <h2>Обзор месяца</h2>
-          </div>
+          <h2>Обзор месяца</h2>
           <small>{{ formatDate(end, { day: 'numeric', month: 'long' }) }}</small>
         </SectionHeading>
+        <PeriodImpressionField v-model="review.impression" period="month" :has-journal="hasJournal" />
         <MonthReviewContext
           v-model:main-pattern="review.mainPattern"
           v-model:support="review.support"
@@ -364,7 +362,7 @@ function minutesToHours(value: number | null): number | null {
           @toggle="updateReviewContextOpen"
         />
         <SelfReminderReview :key="start" />
-        <PeriodImpressionField v-model="review.impression" period="month" :has-journal="hasJournal" />
+        <p v-if="review.ifThenPlan" id="month-plan"><strong>План на похожую ситуацию</strong> {{ review.ifThenPlan }}</p>
         <FormFieldLabel for="month-focus">Чему хотите уделить внимание в следующем месяце?</FormFieldLabel
         ><AutoGrowTextarea
           id="month-focus"
@@ -385,7 +383,6 @@ function minutesToHours(value: number | null): number | null {
         <SurfaceCard v-if="additionalObservations.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Сравнение дней</EyebrowText>
               <h2>Что ещё видно по данным</h2>
             </div>
           </SectionHeading>
@@ -400,7 +397,6 @@ function minutesToHours(value: number | null): number | null {
         <SurfaceCard v-if="monthMetricOptions.length" kind="dashboard" class="month-metric-card">
           <SectionHeading>
             <div>
-              <EyebrowText>Один показатель за раз</EyebrowText>
               <h2>{{ selectedMonthMetricInfo?.label }}</h2>
             </div>
             <small>{{ selectedMonthMetricInfo?.samples }} изм. · особые дни исключены</small>

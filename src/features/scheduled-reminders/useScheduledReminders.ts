@@ -24,6 +24,7 @@ import {
   updatePushDismissals,
 } from './push';
 import { playReminderSound, reminderSoundReady, unlockReminderSound } from './sound';
+import { useReminderSettingsDraft } from './useReminderSettingsDraft';
 
 const reminderKey: InjectionKey<ReturnType<typeof provideScheduledReminders>> = Symbol('scheduled-reminders');
 
@@ -43,9 +44,11 @@ export function provideScheduledReminders(
   const principles = computed(() => (ready.value ? activeReminders(store.selfReminders, 'principle') : []));
   const principle = computed(() => principles.value.find((row) => row.id === preferences.value.principleId));
   const unavailableDismissal = ref(false);
+  const settings = useReminderSettingsDraft(preferences, save);
 
   function load() {
     preferences.value = readReminderPreferences(owner.value);
+    settings.reset();
     hiddenPrinciple.value = readReminderDay(owner.value, 'hidden-principle');
     playedDay.value = readReminderDay(owner.value, 'last-sound');
   }
@@ -70,6 +73,14 @@ export function provideScheduledReminders(
 
   function onStorage(event: StorageEvent) {
     if (isReminderPreferenceChange(event, owner.value)) {
+      if (event.newValue && settings.dirty.value) {
+        const latest = readReminderPreferences(owner.value);
+        if (JSON.stringify(latest) !== JSON.stringify(preferences.value)) {
+          preferences.value = latest;
+          settings.conflict.value = settings.dirty.value;
+        }
+        return;
+      }
       load();
     }
   }
@@ -115,10 +126,10 @@ export function provideScheduledReminders(
         await disableDevicePush(currentOwner, saved.deviceId);
         saved.deviceId = '';
       }
+      writeReminderPreferences(currentOwner, saved);
       if (currentOwner === owner.value) {
         preferences.value = saved;
       }
-      writeReminderPreferences(currentOwner, saved);
       unavailableDismissal.value = false;
     } finally {
       if (currentOwner !== owner.value && saved.deviceId) {
@@ -241,7 +252,7 @@ export function provideScheduledReminders(
     document.removeEventListener('click', onGesture, { capture: true });
     document.removeEventListener('keydown', onGesture, { capture: true });
   });
-  const context = { preferences, principles, principle, showSelectedPrinciple, hidePrinciple, supported, refreshPushAvailability, save };
+  const context = { owner, settings, principles, principle, showSelectedPrinciple, hidePrinciple, supported, refreshPushAvailability };
   provide(reminderKey, context);
   return context;
 }

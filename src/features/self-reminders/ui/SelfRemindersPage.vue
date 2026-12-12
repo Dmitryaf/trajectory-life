@@ -73,17 +73,19 @@ async function moveReminder(reminder: SelfReminder) {
   <PageShell class="self-reminders">
     <JournalSectionHeader section="self-reminders" description="Принципы, вопросы и уроки, к которым хочется возвращаться.">
       <template #action>
-        <ActionButton v-if="!open" :disabled="busy" @click="start(null)"><span aria-hidden="true">+</span>Добавить запись</ActionButton>
+        <div v-if="!open" class="self-reminders__actions">
+          <ActionButton :disabled="busy" @click="start(null)"><span aria-hidden="true">+</span>Добавить запись</ActionButton>
+          <RouterLink
+            v-if="!archived && !entryId && activeCategory === 'principle' && categoryEntries.length"
+            class="self-reminders__schedule"
+            aria-label="Настроить напоминание о принципе"
+            to="/settings#reminder-settings"
+          >
+            Напоминание
+          </RouterLink>
+        </div>
       </template>
     </JournalSectionHeader>
-    <RouterLink
-      v-if="!entryId && activeCategory === 'principle' && categoryEntries.length"
-      class="self-reminders__schedule"
-      to="/settings#reminder-settings"
-    >
-      Настроить напоминание о принципе
-    </RouterLink>
-
     <p v-if="entryId && !requestedEntry" role="status">Эта запись больше недоступна.</p>
     <SurfaceCard v-if="open" kind="form" class="self-reminders__editor">
       <h2>{{ source ? 'Редактировать запись' : 'Новая запись' }}</h2>
@@ -125,8 +127,6 @@ async function moveReminder(reminder: SelfReminder) {
         </div>
       </form>
     </SurfaceCard>
-
-    <SelfReminderImport :blocked="dirty" />
 
     <SurfaceCard v-if="store.selfReminders.length" class="self-reminders__collection">
       <div ref="viewButtons" class="self-reminders__views" role="group" aria-label="Состояние напоминаний">
@@ -172,6 +172,7 @@ async function moveReminder(reminder: SelfReminder) {
       </p>
     </SurfaceCard>
     <p v-else-if="!open" class="self-reminders__empty">Здесь будут ваши напоминания.</p>
+    <SelfReminderImport :blocked="dirty" />
   </PageShell>
 </template>
 
@@ -181,15 +182,14 @@ async function moveReminder(reminder: SelfReminder) {
   min-height: 44px;
   align-items: center;
   color: var(--brand-strong);
+  font-size: 0.875rem;
+  text-underline-offset: 0.15em;
 }
-</style>
-
-<style scoped>
 .self-reminders__views {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
 }
 .self-reminders__views button[aria-pressed='true'] {
   border-color: var(--brand-strong);
@@ -199,15 +199,16 @@ async function moveReminder(reminder: SelfReminder) {
 .self-reminders__categories {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 12px;
+  gap: 0 8px;
+  margin-bottom: 8px;
 }
 .self-reminders__categories a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding-inline: 8px;
+  padding-inline: 6px;
   color: var(--brand-strong);
+  font-size: 0.9375rem;
   text-underline-offset: 0.2em;
 }
 .self-reminders__categories a[aria-current] {

@@ -1,24 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRaw, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import { pwaPlatform } from '@/features/pwa/installation';
+import { detectStandaloneMode, pwaPlatform } from '@/features/pwa/installation';
 import { defaultReminderPreferences, reminderKinds, type ReminderKind } from '../preferences';
 import { playReminderSound } from '../sound';
+import { pushSupport } from '../push';
 import { useScheduledReminders } from '../useScheduledReminders';
 
 const reminders = useScheduledReminders();
-const draft = ref(defaultReminderPreferences());
-const background = ref(false);
-const busy = ref(false);
-const status = ref('');
-const error = ref('');
-const browserAllowsPush = typeof Notification !== 'undefined' && Notification.permission !== 'denied';
+const settings = reminders?.settings;
+const draft = settings?.draft ?? ref(defaultReminderPreferences());
+const background = settings?.background ?? ref(false);
+const busy = settings?.busy;
+const permission = ref<typeof Notification.permission>();
+const previewFailed = ref(false);
+const checking = ref(false);
+const needsInstallation = pwaPlatform.value === 'ios' && !detectStandaloneMode();
+const signedIn = computed(() => Boolean(reminders?.owner.value && reminders.owner.value !== 'local'));
 const principleRequired = computed(
   () => draft.value.schedules.principle.enabled && !reminders?.principles.value.some((row) => row.id === draft.value.principleId),
 );
 const currentPrinciples = computed(() => reminders?.principles.value ?? []);
-const canEnablePush = computed(() => Boolean(reminders?.supported.value && browserAllowsPush));
+const canEnablePush = computed(() => Boolean(reminders?.supported.value && permission.value !== 'denied' && !needsInstallation));
 const scheduleLabels: Record<ReminderKind, string> = {
   decision: 'Решение недели',
   principle: 'Выбранный принцип',
@@ -27,47 +31,33 @@ const scheduleLabels: Record<ReminderKind, string> = {
 };
 const days = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 
-onMounted(() => void reminders?.refreshPushAvailability());
+function readPermission() {
+  permission.value = typeof Notification === 'undefined' ? undefined : Notification.permission;
+}
 
-watch(
-  () => reminders?.preferences.value,
-  (value) => {
-    if (value) {
-      draft.value = structuredClone(toRaw(value));
-      background.value = Boolean(value.deviceId);
-    }
-  },
-  { immediate: true },
-);
+onMounted(async () => {
+  readPermission();
+  window.addEventListener('focus', readPermission);
+  checking.value = true;
+  await reminders?.refreshPushAvailability();
+  checking.value = false;
+});
+onBeforeUnmount(() => window.removeEventListener('focus', readPermission));
 
 async function save() {
-  if (!reminders || busy.value || principleRequired.value) {
-    return;
-  }
-  busy.value = true;
-  error.value = '';
-  status.value = '';
-  try {
-    await reminders.save(structuredClone(toRaw(draft.value)), background.value);
-    status.value = 'Настройки сохранены.';
-  } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : 'Не удалось сохранить настройки.';
-  } finally {
-    busy.value = false;
+  if (!principleRequired.value) {
+    await settings?.save();
+    readPermission();
   }
 }
 
 async function preview() {
-  status.value = '';
-  error.value = '';
-  if (!(await playReminderSound())) {
-    error.value = 'Браузер не смог воспроизвести сигнал.';
-  }
+  previewFailed.value = !(await playReminderSound());
 }
 </script>
 
 <template>
-  <form v-if="reminders" class="reminder-settings" @submit.prevent="save">
+  <form v-if="settings" class="reminder-settings" @submit.prevent="save">
     <header>
       <h2>Напоминания на этом устройстве</h2>
       <p>Выберите, о чём и когда хотите вспоминать. Сроки рассчитываются по местному времени устройства.</p>
@@ -109,6 +99,7 @@ async function preview() {
         <p v-if="kind === 'principle' && draft.schedules.principle.enabled && !currentPrinciples.length">
           <RouterLink to="/self-reminders#principle">Добавьте принцип в «Напоминания себе»</RouterLink>
         </p>
+        <p v-else-if="kind === 'principle' && principleRequired">Выберите действующий принцип, чтобы сохранить расписание.</p>
         <p v-else-if="kind === 'principle' && draft.schedules.principle.enabled">Выбранная мысль появится утром в «Сегодня».</p>
       </div>
     </fieldset>
@@ -119,11 +110,19 @@ async function preview() {
           <input v-model="background" :disabled="!canEnablePush && !background" type="checkbox" />
           <span>Фоновые уведомления</span>
         </label>
-        <p v-if="canEnablePush">Приходят на это устройство, даже когда «Траектория» закрыта. Тексты записей остаются внутри приложения.</p>
-        <p v-else-if="pwaPlatform === 'ios'">
+        <p v-if="needsInstallation">
           <RouterLink to="/install">Добавьте «Траекторию» на экран «Домой»</RouterLink> и разрешите уведомления в системных настройках.
         </p>
-        <p v-else>Проверьте разрешение на уведомления в браузере. Для фоновой доставки нужен вход в аккаунт и поддержка Web Push.</p>
+        <p v-else-if="!signedIn">Для уведомлений при закрытом приложении войдите в аккаунт.</p>
+        <p v-else-if="!pushSupport()">Браузер не поддерживает фоновые уведомления.</p>
+        <p v-else-if="permission === 'denied'">Браузер блокирует уведомления. Разрешите их в настройках сайта.</p>
+        <p v-else-if="checking">Проверяем доступность уведомлений…</p>
+        <p v-else-if="!canEnablePush">Не удалось подключиться к сервису уведомлений. Проверьте соединение и откройте настройки заново.</p>
+        <p v-else-if="permission !== 'granted'">При первом подключении разрешите уведомления в браузере.</p>
+        <p v-else-if="draft.deviceId && !background">После сохранения фоновая доставка на этом устройстве отключится.</p>
+        <p v-else-if="draft.deviceId">Фоновая доставка настроена на этом устройстве. Тексты записей остаются в приложении.</p>
+        <p v-else-if="background">Сохраните настройки для подключения. Тексты записей останутся в приложении.</p>
+        <p v-else>Браузер разрешает уведомления. Включите фоновую доставку и сохраните настройки.</p>
         <label v-if="background" class="reminder-settings__check reminder-settings__check--nested">
           <input v-model="draft.pushSound" type="checkbox" />
           <span>Системный звук фоновых уведомлений</span>
@@ -138,12 +137,22 @@ async function preview() {
           При включённом системном звуке фонового уведомления используется один сигнал.
         </p>
         <ActionButton type="button" variant="secondary" @click="preview">Послушать сигнал</ActionButton>
+        <p v-if="previewFailed" role="alert">Браузер не смог воспроизвести сигнал.</p>
       </div>
     </fieldset>
-    <div class="reminder-settings__save">
-      <ActionButton :busy="busy" busy-label="Сохраняю…" :disabled="principleRequired" type="submit">Сохранить</ActionButton>
-      <p v-if="error" class="reminder-settings__error" role="alert">{{ error }}</p>
-      <p v-else-if="status" role="status">{{ status }}</p>
+    <div class="reminder-settings__save" :class="{ 'reminder-settings__save--active': settings.dirty.value || settings.status.value }">
+      <template v-if="settings.conflict.value">
+        <p role="alert">Настройки изменились в другой вкладке. Ваши правки ещё не сохранены.</p>
+        <ActionButton type="button" variant="secondary" @click="settings.reset">Загрузить сохранённую версию</ActionButton>
+      </template>
+      <template v-else>
+        <ActionButton :busy="busy" busy-label="Сохраняю…" :disabled="principleRequired || !settings.dirty.value" type="submit">
+          Сохранить
+        </ActionButton>
+        <p v-if="settings.error.value" class="reminder-settings__error" role="alert">{{ settings.error.value }}</p>
+        <p v-else-if="settings.dirty.value && !busy" role="status">Изменения не сохранены</p>
+        <p v-else-if="settings.status.value" role="status">{{ settings.status.value }}</p>
+      </template>
     </div>
   </form>
 </template>
@@ -227,14 +236,45 @@ async function preview() {
 }
 .reminder-settings__fields :is(select, input) {
   width: 100%;
+  min-width: 0;
   height: 48px;
+  padding: 4px 8px;
   background-color: var(--surface);
+  font-size: 1rem;
 }
 .reminder-settings__save {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
+}
+.reminder-settings__save p {
+  flex: 1 1 6rem;
+  margin: 0;
+}
+@media (min-height: 580px) {
+  .reminder-settings__save--active {
+    position: sticky;
+    bottom: calc(12px + var(--safe-bottom));
+    padding: 10px;
+    margin-inline: -10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 6px 16px var(--utility-action-shadow);
+  }
+  .reminder-settings__save--active button {
+    font-size: 0.9375rem;
+    padding-inline: 14px;
+  }
+  .reminder-settings__group :is(button, input, select, a) {
+    scroll-margin-block-end: calc(190px + var(--safe-bottom));
+  }
+}
+@media (max-width: 979px) and (min-height: 580px) {
+  .reminder-settings__save--active {
+    bottom: calc(84px + var(--safe-bottom));
+  }
 }
 p.reminder-settings__error {
   color: var(--text);

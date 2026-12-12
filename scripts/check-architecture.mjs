@@ -13,9 +13,9 @@ const reportThresholds = new Map([
 ]);
 const hotspotContentBudgets = new Map([
   // The Today route delegates its layout, review invitations and dated follow-ups to feature components.
-  ['src/views/TodayView.vue', 23392],
-  ['src/views/WeekView.vue', 15332],
-  ['src/views/MonthView.vue', 18070],
+  ['src/views/TodayView.vue', 23356],
+  ['src/views/WeekView.vue', 15290],
+  ['src/views/MonthView.vue', 18033],
   // Separate entry defaults from historical catalogs; the settings responsibilities remain unchanged.
   ['src/features/settings/useSettingsForm.ts', 10615],
 ]);

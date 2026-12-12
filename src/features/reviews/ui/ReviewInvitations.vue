@@ -32,7 +32,7 @@ const reminders = context?.reminders;
 
 <style scoped>
 .review-invitations {
-  margin-block: 0 14px;
+  grid-column: 1 / -1;
   overflow: hidden;
   border: 1px solid var(--review-nudge-border);
   border-radius: 14px;

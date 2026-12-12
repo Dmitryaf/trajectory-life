@@ -1,3 +1,4 @@
+import { clearDailyLayout } from '@/features/daily-entry/dailyLayout';
 import { productTelemetry } from '@/features/telemetry/productTelemetry';
 import { clearDismissedReviews } from '@/features/reviews/reminders';
 import { removeReminderPreferences } from '@/features/scheduled-reminders/preferences';
@@ -355,6 +356,7 @@ export const useAuthStore = defineStore('auth', {
       } finally {
         this.session = null;
         removeReminderPreferences(userId);
+        clearDailyLayout(userId);
         this.operation = null;
       }
     },

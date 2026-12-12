@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { DailyBlockId } from '@/types';
 import { settingsGroupForHash, settingsGroups, type SettingsGroup } from '../navigation';
 import { useSettingsForm } from '../useSettingsForm';
+import DailyLayoutSettings from './DailyLayoutSettings.vue';
 import SettingsBlockRow from './SettingsBlockRow.vue';
 import SettingsCard from './SettingsCard.vue';
 import SettingsOptionAction from './SettingsOptionAction.vue';
@@ -344,6 +345,7 @@ function toggleDailyNote() {
                 <p v-if="cardDirty('nutrition')" class="settings-card-status" role="status">Есть несохранённые изменения</p>
               </div>
             </div>
+            <DailyLayoutSettings v-if="activeSettingsGroup === 'daily'" :active="settings.activeDailyBlocks" />
           </div>
 
           <div id="life-areas" class="settings-panel settings-card--areas">

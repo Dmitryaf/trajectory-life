@@ -15,6 +15,7 @@ import {
   validateDailyEntryMetrics,
   validateDailyEntryText,
   type DailyEntryMetrics,
+  type DailyEntryError,
 } from './model';
 import { setSyncEditorDirty } from '../sync/editing';
 import { captureDailySave } from './telemetry';
@@ -37,7 +38,7 @@ export function useDailyEntryForm(store: AppStore) {
   const draftStatus = ref<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const restoredDraft = ref(false);
   const draftConflict = ref(false);
-  const validationMessage = ref('');
+  const validationError = ref<DailyEntryError | null>(null);
   const originalEntrySnapshot = ref('');
   const persistedDraftSnapshot = ref('');
   const conflictingSavedEntry = ref<DailyEntry | null>(null);
@@ -63,15 +64,13 @@ export function useDailyEntryForm(store: AppStore) {
       return 'Не удалось защитить черновик. Сохраните день, прежде чем закрывать страницу.';
     }
     if (isDirty.value && draftStatus.value === 'saving') {
-      return 'Сохраняю черновик на этом устройстве…';
+      return 'Сохраняю черновик…';
     }
     if (isDirty.value && draftStatus.value === 'saved') {
-      return restoredDraft.value
-        ? 'Восстановлены несохранённые изменения. Черновик хранится только на этом устройстве.'
-        : 'Черновик сохранён на этом устройстве. Чтобы добавить день в историю, нажмите «Сохранить день».';
+      return restoredDraft.value ? 'Восстановлены несохранённые изменения' : 'Черновик сохранён на этом устройстве';
     }
     if (isDirty.value && hasSavedEntry.value) {
-      return `Есть изменения за ${formatDate(selectedDate.value, { day: 'numeric', month: 'long' })}. Сохрани, чтобы обновить запись.`;
+      return `Есть изменения за ${formatDate(selectedDate.value, { day: 'numeric', month: 'long' })}. Сохраните, чтобы обновить запись.`;
     }
     if (isDirty.value) {
       return `Есть несохранённая запись за ${formatDate(selectedDate.value, { day: 'numeric', month: 'long' })}.`;
@@ -120,7 +119,7 @@ export function useDailyEntryForm(store: AppStore) {
   }
 
   function loadEntry(date: string) {
-    validationMessage.value = '';
+    validationError.value = null;
     restoredDraft.value = false;
     draftConflict.value = false;
     conflictingSavedEntry.value = null;
@@ -275,9 +274,9 @@ export function useDailyEntryForm(store: AppStore) {
       notifyError('Сначала выберите, какую версию записи оставить.');
       return;
     }
-    validationMessage.value = validateDailyEntryMetrics(currentMetrics(), blockIsActive('sleep')) || validateDailyEntryText(form);
-    if (validationMessage.value) {
-      notifyError(validationMessage.value);
+    validationError.value = validateDailyEntryMetrics(currentMetrics(), blockIsActive('sleep')) || validateDailyEntryText(form);
+    if (validationError.value) {
+      notifyError(validationError.value.message);
       return;
     }
     const entry = prepareDailyEntryForSave(
@@ -388,6 +387,7 @@ export function useDailyEntryForm(store: AppStore) {
       if (syncingEntry) {
         return;
       }
+      validationError.value = null;
       saved.value = false;
       if (snapshot === originalEntrySnapshot.value) {
         if (draftTimer !== undefined) {
@@ -487,7 +487,7 @@ export function useDailyEntryForm(store: AppStore) {
     draftStatus,
     restoredDraft,
     draftConflict,
-    validationMessage,
+    validationError,
     form,
     hasSavedEntry,
     isDirty,
