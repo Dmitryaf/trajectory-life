@@ -93,7 +93,7 @@ test('saves and resumes the first week recovery on a small screen', async ({ pag
   await page.locator('.bottom-nav a[href="/week"]').press('Enter');
   await expect(page.locator('.period-nav__label')).toContainText('Текущая неделя');
   await expect(page.locator('#first-use-overview')).toHaveCount(0);
-  await expect(page.locator('#week-review textarea').first()).toHaveValue('К середине недели было мало сил');
+  await expect(page.locator('#week-context')).toHaveValue('К середине недели было мало сил');
 
   await page.getByRole('button', { name: 'Следующий период' }).press('Enter');
   const savedOverviewNotice = page.locator('.recovered-week-link');

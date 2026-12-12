@@ -10,7 +10,7 @@ import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
 import { experimentTextLimits } from '../model';
 import ExperimentCompletionPicker from './ExperimentCompletionPicker.vue';
 
-const props = defineProps<{ experiment: Experiment }>();
+const props = defineProps<{ experiment: Experiment; error?: string }>();
 const completed = defineModel<boolean | null>('completed', { required: true });
 const note = defineModel<string>('note', { required: true });
 const experimentPeriodLabel = computed(
@@ -30,7 +30,7 @@ const experimentPeriodLabel = computed(
         <h2>Эксперимент</h2>
         <p>{{ experiment.title }}</p>
       </div>
-      <RouterLink class="card-settings-link" to="/today/experiment">Открыть эксперимент</RouterLink>
+      <RouterLink class="experiment-link" to="/today/experiment">Открыть эксперимент</RouterLink>
     </FormCardHeading>
     <p class="form-context experiment-period">Период: {{ experimentPeriodLabel }}</p>
     <p v-if="experiment.hypothesis" class="form-context">Что хотите узнать: {{ experiment.hypothesis }}</p>
@@ -43,10 +43,33 @@ const experimentPeriodLabel = computed(
       :max-length="experimentTextLimits.dailyNote"
       placeholder="Например: заранее убрал телефон; поздний звонок сбил план"
     />
+    <p v-if="error" role="alert">{{ error }}</p>
   </SurfaceCard>
 </template>
 
 <style scoped>
+.experiment-link {
+  margin-left: auto;
+  color: var(--brand-strong);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.5;
+  text-underline-offset: 3px;
+}
+@media (max-width: 430px) {
+  .form-card--experiment :deep(.form-card__heading) {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+  .experiment-link {
+    grid-column: 2;
+    margin-left: 0;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
 .experiment-period {
   margin-bottom: 7px;
   font-weight: 750;

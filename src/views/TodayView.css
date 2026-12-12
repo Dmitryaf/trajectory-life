@@ -131,10 +131,10 @@
 }
 
 .checkin-grid--dirty {
-  padding-bottom: 72px;
+  padding-bottom: 104px;
 }
 
-.checkin-group-heading {
+.checkin-grid :deep(.checkin-group-heading) {
   display: flex;
   grid-column: 1 / -1;
   align-items: center;
@@ -147,45 +147,12 @@
   text-transform: uppercase;
 }
 
-.checkin-group-heading::after {
+.checkin-grid :deep(.checkin-group-heading)::after {
   content: '';
   min-width: 24px;
   height: 1px;
   flex: 1;
   background: var(--checkin-group-divider);
-}
-
-.daily-additional-blocks {
-  grid-column: 1 / -1;
-  padding: 0 18px 18px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--today-summary-surface);
-}
-
-.daily-additional-blocks > summary {
-  display: flex;
-  min-height: 54px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
-  color: var(--navy);
-  cursor: pointer;
-  font-weight: 850;
-}
-
-.daily-additional-blocks > summary small {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 650;
-  text-align: right;
-}
-
-.daily-additional-blocks__grid {
-  display: grid;
-  gap: 16px;
-  padding-top: 4px;
 }
 
 .form-card--sleep {
@@ -311,35 +278,6 @@
   font-weight: 700;
 }
 
-.floating-save-button {
-  position: fixed;
-  right: calc(24px + var(--safe-right));
-  bottom: calc(24px + var(--safe-bottom));
-  z-index: 70;
-  width: 270px;
-  min-height: 52px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  border: 1px solid var(--floating-save-border);
-  box-shadow: 0 14px 34px var(--floating-save-shadow);
-  font-size: 15px;
-}
-
-.floating-save-enter-active,
-.floating-save-leave-active {
-  transition:
-    opacity var(--motion-fast) var(--motion-ease),
-    transform var(--motion-fast) var(--motion-ease);
-}
-
-.floating-save-enter-from,
-.floating-save-leave-to {
-  opacity: 0;
-  transform: translateY(6px);
-}
-
 @media (max-width: 720px) {
   .form-card input[type='time'] {
     width: 100% !important;
@@ -373,45 +311,7 @@
   }
 
   .checkin-grid--dirty {
-    padding-bottom: 64px;
-  }
-
-  .daily-additional-blocks {
-    padding: 0 12px 12px;
-    border-radius: 18px;
-  }
-
-  .daily-additional-blocks > summary {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .daily-additional-blocks > summary small {
-    text-align: left;
-  }
-
-  .floating-save-button {
-    right: calc(14px + var(--safe-right));
-    left: calc(14px + var(--safe-left));
-    bottom: calc(76px + var(--safe-bottom));
-    z-index: 19;
-    width: auto;
-    max-width: 680px;
-    min-height: 50px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-inline: auto;
-    border: 1px solid var(--floating-save-border);
-    box-shadow: 0 14px 34px var(--floating-save-shadow);
-    transform: none;
-  }
-
-  .floating-save-enter-from,
-  .floating-save-leave-to {
-    opacity: 0;
-    transform: translateY(6px);
+    padding-bottom: 104px;
   }
 
   .sleep-field-grid > div {
@@ -426,10 +326,6 @@
 }
 
 @media (min-width: 721px) and (max-width: 979px) {
-  .floating-save-button {
-    bottom: calc(112px + var(--safe-bottom));
-  }
-
   .checkin-grid--dirty {
     padding-bottom: 152px;
   }
@@ -445,10 +341,6 @@
 
   .checkin-grid > .form-card--wide {
     grid-column: 1 / -1;
-  }
-
-  .daily-additional-blocks__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

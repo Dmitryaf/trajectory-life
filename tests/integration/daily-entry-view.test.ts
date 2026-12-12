@@ -189,7 +189,7 @@ describe('daily entry scenario', () => {
     expect(goalCard.find('#goal-action-note').exists()).toBe(true);
   });
 
-  it('offers recovery to an existing user without blocking the daily form', () => {
+  it('offers recovery without blocking the daily form until the suggested week is reviewed', async () => {
     const { pinia, store } = createStore();
     store.settings.firstUse = {
       status: 'available',
@@ -207,9 +207,14 @@ describe('daily entry scenario', () => {
     expect(wrapper.text()).toContain('Вспомнить недавнюю неделю?');
     expect(wrapper.text()).toContain('Не сейчас');
     expect(wrapper.find('.checkin-grid').exists()).toBe(true);
+    store.weeklyReviews = [{ ...emptyWeeklyReview('2026-07-13'), impression: 'Хорошая неделя' }];
+    await flushPromises();
+    expect(wrapper.find('.first-use-card--available').exists()).toBe(false);
   });
 
   it('keeps a personal plan visible while the optional first-use cue can be postponed', async () => {
+    // On Thursday the suggested week differs from the one that supplies the plan.
+    vi.setSystemTime(new Date(2026, 6, 23, 12));
     const { pinia, store } = createStore();
     store.settings.firstUse = {
       status: 'available',
@@ -403,7 +408,7 @@ describe('daily entry scenario', () => {
     await flushPromises();
     expect(saveEntry).not.toHaveBeenCalled();
     expect(wrapper.get('[role="alert"]').text()).toContain('Заметка к эксперименту длиннее 500 символов');
-    expect(additionalBlocks.attributes('open')).toBe('');
+    expect(additionalBlocks.attributes('open')).toBeUndefined();
     expect(document.activeElement).toBe(note.element);
 
     await note.setValue('Заранее убрал телефон, но поздний звонок сбил план');
@@ -729,7 +734,7 @@ describe('daily entry scenario', () => {
 
     expect(store.saveDailyEntryDraft).toHaveBeenCalledWith(expect.objectContaining({ importantFact: 'Черновик важной мысли' }));
     expect(store.dailyEntries).toEqual([]);
-    expect(firstWrapper.text()).toContain('Черновик сохранён на этом устройстве');
+    expect(document.body.querySelector('.floating-save-button')?.textContent).toContain('Черновик сохранён на этом устройстве');
     firstWrapper.unmount();
 
     const restoredWrapper = mount(TodayView, {
@@ -737,7 +742,7 @@ describe('daily entry scenario', () => {
     });
     const restoredFact = restoredWrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
     expect(restoredFact!.get('textarea').element).toHaveProperty('value', 'Черновик важной мысли');
-    expect(restoredWrapper.text()).toContain('Восстановлены несохранённые изменения');
+    expect(document.body.querySelector('.floating-save-button')?.textContent).toContain('Восстановлены несохранённые изменения');
   });
 
   it('requires an explicit choice when a draft belongs to another saved entry version', async () => {
