@@ -18,6 +18,7 @@ const pinned = computed(() => (props.compact && groups.value.length > 1 ? props.
     <details
       v-for="group in groups"
       :key="group.value ?? 'ungrouped'"
+      :data-disclosure="compact ? undefined : ''"
       class="principle-group"
       :open="
         group.reminders.some((item) => item.id === selectedId) ||
@@ -61,6 +62,9 @@ const pinned = computed(() => (props.compact && groups.value.length > 1 ? props.
   list-style: none;
   cursor: pointer;
   overflow-wrap: anywhere;
+  transition:
+    var(--control-transition),
+    border-radius var(--motion-base) var(--motion-ease);
 }
 .principle-group > summary::-webkit-details-marker {
   display: none;
@@ -73,6 +77,7 @@ const pinned = computed(() => (props.compact && groups.value.length > 1 ? props.
   border-width: 0 2px 2px 0;
   content: '';
   transform: rotate(-45deg);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .principle-group > summary:hover {
   background: var(--brand-surface);
@@ -97,6 +102,9 @@ const pinned = computed(() => (props.compact && groups.value.length > 1 ? props.
 }
 .principle-groups--compact {
   gap: 8px;
+}
+.principle-groups--compact .principle-group[open] > .principle-group__entries {
+  animation: content-in var(--motion-content) var(--motion-ease);
 }
 .principle-pins h3 {
   margin: 4px 6px 0;

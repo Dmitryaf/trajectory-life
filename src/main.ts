@@ -39,9 +39,13 @@ function startProductPwaRuntime(): Promise<void> {
 
 const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior(to) {
+  scrollBehavior(to, from, savedPosition) {
+    if (to.path === '/self-reminders' && from.path === to.path && !to.query.entry) {
+      return savedPosition ?? false;
+    }
     if (to.hash) {
-      return { el: to.hash, top: 88, behavior: 'smooth' };
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return { el: to.hash, top: 88, behavior: reduced ? 'instant' : 'smooth' };
     }
     return { top: 0 };
   },

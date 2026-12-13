@@ -76,8 +76,10 @@ async function moveReminder(reminder: SelfReminder) {
         <div v-if="!open" class="self-reminders__actions">
           <ActionButton :disabled="busy" @click="start(null)"><span aria-hidden="true">+</span>Добавить запись</ActionButton>
           <RouterLink
-            v-if="!archived && !entryId && activeCategory === 'principle' && categoryEntries.length"
             class="self-reminders__schedule"
+            :class="{
+              'self-reminders__schedule--hidden': archived || entryId || activeCategory !== 'principle' || !categoryEntries.length,
+            }"
             aria-label="Настроить напоминание о принципе"
             to="/settings#reminder-settings"
           >
@@ -129,13 +131,15 @@ async function moveReminder(reminder: SelfReminder) {
     </SurfaceCard>
 
     <SurfaceCard v-if="store.selfReminders.length" class="self-reminders__collection">
-      <div ref="viewButtons" class="self-reminders__views" role="group" aria-label="Состояние напоминаний">
-        <ActionButton variant="secondary" :aria-pressed="!archived" @click="router.push(collectionRoute(activeCategory, false))">
-          Актуальные
-        </ActionButton>
-        <ActionButton variant="secondary" :aria-pressed="archived" @click="router.push(collectionRoute(activeCategory, true))">
-          Архив
-        </ActionButton>
+      <div
+        ref="viewButtons"
+        class="self-reminders__views"
+        :class="{ 'is-archived': archived }"
+        role="group"
+        aria-label="Состояние напоминаний"
+      >
+        <button type="button" :aria-pressed="!archived" @click="router.push(collectionRoute(activeCategory, false))">Актуальные</button>
+        <button type="button" :aria-pressed="archived" @click="router.push(collectionRoute(activeCategory, true))">Архив</button>
       </div>
       <nav class="self-reminders__categories" aria-label="Категории напоминаний">
         <RouterLink
@@ -146,30 +150,34 @@ async function moveReminder(reminder: SelfReminder) {
           >{{ category.label }}</RouterLink
         >
       </nav>
-      <SelfReminderList v-if="categoryEntries.length" :reminders="categoryEntries" editable :selected-id="entryId">
-        <template #actions="{ reminder }">
-          <div v-if="!open" class="self-reminders__record-actions">
-            <ActionButton variant="secondary" :disabled="busy" @click="start(reminder)">Редактировать</ActionButton>
-            <ActionButton
-              v-if="reminder.category === 'principle'"
-              variant="secondary"
-              :disabled="busy"
-              @click="
-                editor.updateState(reminder, { pinned: !reminder.pinned }, reminder.pinned ? 'Принцип откреплён' : 'Принцип закреплён')
-              "
-            >
-              {{ reminder.pinned ? 'Открепить' : 'Закрепить' }}
-            </ActionButton>
-            <ActionButton variant="secondary" :disabled="busy" @click="moveReminder(reminder)">
-              {{ reminder.archived ? 'Вернуть из архива' : 'В архив' }}
-            </ActionButton>
-            <ActionButton variant="danger" class="reminder-remove" :disabled="busy" @click="editor.remove(reminder)">Удалить</ActionButton>
-          </div>
-        </template>
-      </SelfReminderList>
-      <p v-else :id="activeCategory">
-        {{ archived ? 'В архиве этой категории пока пусто.' : 'В этой категории пока нет актуальных записей.' }}
-      </p>
+      <div :key="`${activeCategory}-${archived}`" class="self-reminders__results">
+        <SelfReminderList v-if="categoryEntries.length" :reminders="categoryEntries" editable :selected-id="entryId">
+          <template #actions="{ reminder }">
+            <div v-if="!open" class="self-reminders__record-actions">
+              <ActionButton variant="secondary" :disabled="busy" @click="start(reminder)">Редактировать</ActionButton>
+              <ActionButton
+                v-if="reminder.category === 'principle'"
+                variant="secondary"
+                :disabled="busy"
+                @click="
+                  editor.updateState(reminder, { pinned: !reminder.pinned }, reminder.pinned ? 'Принцип откреплён' : 'Принцип закреплён')
+                "
+              >
+                {{ reminder.pinned ? 'Открепить' : 'Закрепить' }}
+              </ActionButton>
+              <ActionButton variant="secondary" :disabled="busy" @click="moveReminder(reminder)">
+                {{ reminder.archived ? 'Вернуть из архива' : 'В архив' }}
+              </ActionButton>
+              <ActionButton variant="danger" class="reminder-remove" :disabled="busy" @click="editor.remove(reminder)"
+                >Удалить</ActionButton
+              >
+            </div>
+          </template>
+        </SelfReminderList>
+        <p v-else :id="activeCategory">
+          {{ archived ? 'В архиве этой категории пока пусто.' : 'В этой категории пока нет актуальных записей.' }}
+        </p>
+      </div>
     </SurfaceCard>
     <p v-else-if="!open" class="self-reminders__empty">Здесь будут ваши напоминания.</p>
     <SelfReminderImport :blocked="dirty" />
@@ -181,40 +189,112 @@ async function moveReminder(reminder: SelfReminder) {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--brand-strong);
   font-size: 0.875rem;
-  text-underline-offset: 0.15em;
+  font-weight: 650;
+  text-decoration: none;
+}
+.self-reminders__schedule:hover {
+  background: var(--surface-success);
+}
+.self-reminders__schedule--hidden {
+  visibility: hidden;
 }
 .self-reminders__views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 4px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 300px);
+  padding: 4px;
+  margin-bottom: var(--space-group);
+  background: var(--action-secondary-surface);
+  border-radius: 16px;
+}
+.self-reminders__views::before {
+  content: '';
+  position: absolute;
+  inset: 4px 50% 4px 4px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.self-reminders__views.is-archived::before {
+  transform: translateX(100%);
+}
+.self-reminders__views button {
+  position: relative;
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.self-reminders__views button:hover {
+  color: var(--accent-dark);
 }
 .self-reminders__views button[aria-pressed='true'] {
-  border-color: var(--brand-strong);
-  background: var(--surface-success);
   color: var(--brand-strong);
 }
 .self-reminders__categories {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 8px;
-  margin-bottom: 8px;
+  gap: var(--space-control);
+  margin-bottom: var(--space-section);
 }
 .self-reminders__categories a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
-  padding-inline: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   color: var(--brand-strong);
-  font-size: 0.9375rem;
-  text-underline-offset: 0.2em;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.self-reminders__categories a:hover {
+  background: var(--surface-soft);
+  border-color: var(--line-success);
 }
 .self-reminders__categories a[aria-current] {
-  background: var(--surface-success);
-  border-radius: 8px;
-  font-weight: 700;
+  background: var(--chip-selected-surface);
+  border-color: var(--chip-selected-border);
+  color: var(--chip-selected-text);
+}
+.self-reminders__results {
+  animation: content-in var(--motion-content) var(--motion-ease);
+}
+@media (max-width: 520px) {
+  .self-reminders__views {
+    width: 100%;
+  }
+  .self-reminders__categories {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .self-reminders__categories a {
+    font-size: 0.8125rem;
+    padding-inline: 3px;
+  }
+  .self-reminders__schedule {
+    font-size: 0.8125rem;
+  }
 }
 .self-reminders__record-actions {
   padding: 4px 6px 10px;
@@ -259,7 +339,7 @@ async function moveReminder(reminder: SelfReminder) {
 .self-reminders__record-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-action);
 }
 .self-reminders__record-actions button {
   min-height: 44px;
@@ -268,7 +348,7 @@ async function moveReminder(reminder: SelfReminder) {
   font-size: 0.875rem;
 }
 .self-reminders__record-actions button:active:not(:disabled) {
-  opacity: 0.72;
+  opacity: 0.88;
 }
 .self-reminders__record-actions .reminder-remove {
   border: 1px solid var(--action-danger-text);

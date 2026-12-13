@@ -87,6 +87,7 @@ defineEmits<{ toggle: []; disclose: [] }>();
   border: 1px solid var(--muted);
   border-radius: 999px;
   background: var(--surface-soft);
+  transition: var(--control-transition);
 }
 .settings-block-row__switch span::after {
   width: 16px;
@@ -94,14 +95,17 @@ defineEmits<{ toggle: []; disclose: [] }>();
   border-radius: 50%;
   background: var(--muted);
   content: '';
+  transition:
+    transform var(--motion-base) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease);
 }
 .settings-block-row__switch[aria-checked='true'] span {
-  justify-content: flex-end;
   border-color: var(--accent-dark);
   background: var(--accent-dark);
 }
 .settings-block-row__switch[aria-checked='true'] span::after {
   background: var(--surface);
+  transform: translateX(100%);
 }
 .settings-block-row__switch:disabled {
   cursor: wait;
