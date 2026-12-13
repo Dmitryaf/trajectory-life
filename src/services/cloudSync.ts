@@ -224,6 +224,10 @@ export async function getStartupCloudSession(options: StartupCloudSessionOptions
     return session;
   }
 
+  // An expired access token needs an SDK refresh before verification can start.
+  const stored = getCachedCloudSession();
+  const refreshing = stored?.expires_at !== undefined && stored.expires_at * 1000 <= Date.now();
+  const timeoutMs = refreshing ? cloudRequestTimeoutMs : startupRequestTimeoutMs;
   let settled = false;
   let candidate: Session | null = null;
   return new Promise<Session | null>((resolve, reject) => {
@@ -234,9 +238,9 @@ export async function getStartupCloudSession(options: StartupCloudSessionOptions
         options.onSessionLoaded?.(cached);
         resolve(cached);
       } else {
-        reject(new Error('Не удалось проверить вход. Подключитесь к интернету и попробуйте снова.'));
+        reject(new AuthRetryableFetchError('Не удалось проверить вход. Подключитесь к интернету и попробуйте снова.', 0));
       }
-    }, startupRequestTimeoutMs);
+    }, timeoutMs);
 
     const request = (async () => {
       candidate = await getCloudSession();
@@ -366,9 +370,11 @@ export async function signOutFromCloud(): Promise<void> {
   }
 }
 
+export class CloudReadUnavailableError extends Error {}
+
 export async function loadCloudSnapshot(scope?: CloudOperationScope): Promise<CloudSnapshot | null> {
   const session = await requireSession(scope);
-  const { data, error } = await getSupabaseClient()
+  const { data, error, status } = await getSupabaseClient()
     .from('trajectory_snapshots')
     .select('payload, updated_at, revision')
     .eq('user_id', session.user.id)
@@ -377,6 +383,9 @@ export async function loadCloudSnapshot(scope?: CloudOperationScope): Promise<Cl
   scope?.assertCurrent();
 
   if (error) {
+    if (status === 0 || status >= 500) {
+      throw new CloudReadUnavailableError(error.message);
+    }
     throw error;
   }
   if (!data) {

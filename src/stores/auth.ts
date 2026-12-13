@@ -3,7 +3,7 @@ import { productTelemetry } from '@/features/telemetry/productTelemetry';
 import { clearDismissedReviews } from '@/features/reviews/reminders';
 import { removeReminderPreferences } from '@/features/scheduled-reminders/preferences';
 import { defineStore } from 'pinia';
-import type { Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import type { TermsAcceptance } from '@/model/legalDocuments';
 import {
   clearCloudSyncMeta,
@@ -147,7 +147,7 @@ export const useAuthStore = defineStore('auth', {
       if (this.initialized || this.loading) {
         return;
       }
-      const revision = this.sessionRevision;
+      const revision = ++this.sessionRevision;
       this.operation = 'initializing';
       this.error = '';
       try {
@@ -214,6 +214,9 @@ export const useAuthStore = defineStore('auth', {
         if (this.sessionRevision === revision) {
           this.session = null;
           this.error = error instanceof Error ? error.message : 'Не удалось проверить вход';
+          if (isAuthRetryableFetchError(error) && getCachedCloudSession()) {
+            return;
+          }
         }
         this.initialized = true;
       } finally {
