@@ -10,7 +10,12 @@ defineEmits<{ 'update:modelValue': [value: RangeMonths] }>();
 </script>
 
 <template>
-  <RangeTabs class="history-range-tabs" role="group" aria-label="Период динамики">
+  <RangeTabs
+    class="history-range-tabs"
+    role="group"
+    aria-label="Период динамики"
+    :style="{ '--periods': options.length, '--selected': options.findIndex((option) => option.value === modelValue) }"
+  >
     <button
       v-for="option in options"
       :key="option.value"
@@ -26,16 +31,30 @@ defineEmits<{ 'update:modelValue': [value: RangeMonths] }>();
 
 <style scoped>
 .history-range-tabs {
+  position: relative;
   width: fit-content;
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(var(--periods), 1fr);
+  gap: 0;
   margin: 0;
   padding: 6px;
   border-radius: 18px;
   background: var(--navy);
-  box-shadow: 0 12px 28px var(--history-range-shadow);
+  box-shadow: 0 6px 16px var(--history-range-shadow);
+}
+.history-range-tabs::before {
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  width: calc((100% - 12px) / var(--periods));
+  content: '';
+  border-radius: 13px;
+  background: var(--mint);
+  box-shadow: 0 5px 14px var(--history-range-control-shadow);
+  transform: translateX(calc(100% * var(--selected)));
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .history-range-tabs button {
+  position: relative;
   min-width: 112px;
   min-height: 48px;
   padding: 10px 14px;
@@ -51,15 +70,13 @@ defineEmits<{ 'update:modelValue': [value: RangeMonths] }>();
   color: var(--text-inverse);
 }
 .history-range-tabs button.active {
-  background: var(--mint);
+  background: transparent;
   color: var(--navy);
-  box-shadow: 0 5px 14px var(--history-range-control-shadow);
 }
 @media (max-width: 720px) {
   .history-range-tabs {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--periods), minmax(0, 1fr));
   }
   .history-range-tabs button {
     min-width: 0;

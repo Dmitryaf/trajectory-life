@@ -8,7 +8,7 @@ defineProps<{ principles: readonly SelfReminder[] }>();
 </script>
 
 <template>
-  <details class="mobile-principles">
+  <details data-disclosure class="mobile-principles">
     <summary><UiIcon name="journal" /> Мои принципы</summary>
     <div class="mobile-principles__content">
       <PrincipleGroups :reminders="principles" compact />
@@ -47,6 +47,7 @@ defineProps<{ principles: readonly SelfReminder[] }>();
   border-width: 0 2px 2px 0;
   content: '';
   transform: rotate(-45deg);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .mobile-principles[open] > summary::after {
   transform: rotate(45deg);

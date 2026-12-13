@@ -61,7 +61,6 @@ function handleHashChange() {
 function selectSettingsGroup(group: (typeof settingsGroups)[number]) {
   activeSettingsGroup.value = group.id;
   window.history.replaceState(window.history.state, '', `#${group.hash}`);
-  window.scrollTo({ top: 0 });
 }
 
 watch(() => props.initialHash, syncSettingsGroupWithLocation);

@@ -26,10 +26,10 @@ defineEmits<{ 'update:modelValue': [value: string] }>();
 .metric-switcher {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-control);
 }
 .metric-switcher button {
-  min-height: 38px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--metric-switcher-border);
   border-radius: 12px;
@@ -38,6 +38,11 @@ defineEmits<{ 'update:modelValue': [value: string] }>();
   cursor: pointer;
   font-size: 12px;
   font-weight: 800;
+  transition-duration: var(--motion-base);
+}
+.metric-switcher button:not(.active):hover {
+  border-color: var(--chip-selected-border);
+  background: var(--surface-soft);
 }
 .metric-switcher button.active {
   border-color: var(--accent);

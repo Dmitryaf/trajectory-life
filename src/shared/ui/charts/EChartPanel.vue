@@ -25,7 +25,11 @@ function render() {
   if (!chart) {
     return;
   }
-  chart.setOption(props.option, true);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  chart.setOption(
+    { ...props.option, animation: !reduced && props.option.animation !== false, animationDuration: 240, animationDurationUpdate: 200 },
+    true,
+  );
 }
 
 function resize() {

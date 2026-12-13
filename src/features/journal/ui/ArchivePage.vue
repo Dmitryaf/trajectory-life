@@ -161,7 +161,17 @@ watch(
   align-items: center;
   min-height: 44px;
   color: var(--brand-strong);
-  text-underline-offset: 3px;
+  font-weight: 650;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--action-secondary-surface);
+  text-decoration: none;
+}
+.archive-show-all:hover {
+  background: var(--action-secondary-hover-surface);
+}
+.archive-add {
+  animation: content-in var(--motion-content) var(--motion-ease);
 }
 .archive-composer {
   position: relative;
@@ -289,7 +299,7 @@ watch(
 :deep(.archive-list-enter-from),
 :deep(.archive-list-leave-to) {
   opacity: 0;
-  transform: translateY(-6px) scale(0.99);
+  transform: translateY(-3px);
 }
 :deep(.archive-list-leave-active) {
   position: absolute;
@@ -326,6 +336,7 @@ watch(
   }
   .archive-extra-filters--open {
     display: grid;
+    animation: content-in var(--motion-content) var(--motion-ease);
   }
   .archive-extra-filters > :deep(*) {
     grid-column: 1;

@@ -97,7 +97,7 @@ const refreshCloudAfterResume = createResumeCloudRefresh(async () => {
 
 function currentCloudRefreshState() {
   return {
-    authenticated: canOpenApp.value,
+    authenticated: canOpenApp.value && appDataReady.value,
     loaded: store.loaded,
     status: store.cloudSyncStatus,
   };
@@ -245,6 +245,7 @@ async function loadAppData() {
   appDataLoadingText.value = 'Загружаю записи…';
   const owner = auth.session?.user.id ?? '';
   appDataLoadPromise = (async () => {
+    let retryCloudRead = false;
     try {
       const userId = auth.requiresAuth ? auth.session?.user.id : null;
       await prepareLocalCacheOwner(store, userId);
@@ -253,7 +254,7 @@ async function loadAppData() {
       if (userId) {
         appDataLoadingText.value = 'Сверяю записи с облаком…';
       }
-      await reconcileCloudSnapshotOnStartup(store, userId);
+      retryCloudRead = (await reconcileCloudSnapshotOnStartup(store, userId)) === 'retry';
       clearFirstUseFunnel();
     } catch (error) {
       console.error('Не удалось подготовить записи');
@@ -263,6 +264,9 @@ async function loadAppData() {
       loadedOwner.value = owner;
       appDataReady.value = owner === (auth.session?.user.id ?? '');
       appDataLoadPromise = null;
+    }
+    if (retryCloudRead && appDataReady.value) {
+      requestAutomaticCloudRefresh(true);
     }
   })();
 
@@ -331,7 +335,15 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         'app-main--first-use': firstUseOwnsToday,
       }"
     >
-      <div v-if="!auth.initialized" class="loading-card" role="status" aria-live="polite">
+      <section v-if="!auth.initialized && auth.error" class="storage-error" role="alert">
+        <span class="storage-error__mark"><UiIcon name="warning" /></span>
+        <div>
+          <h1>Не удалось проверить вход</h1>
+          <p>Проверьте подключение к интернету и попробуйте ещё раз.</p>
+          <ActionButton variant="primary" type="button" @click="auth.init()">Повторить проверку</ActionButton>
+        </div>
+      </section>
+      <div v-else-if="!auth.initialized" class="loading-card" role="status" aria-live="polite">
         <span class="loading-card__mark" aria-hidden="true"><i></i></span>
         <strong>Проверяю доступ…</strong>
       </div>

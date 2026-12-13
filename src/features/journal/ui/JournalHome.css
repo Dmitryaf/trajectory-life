@@ -7,8 +7,8 @@
 .journal-collections {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 22px;
+  gap: var(--space-action);
+  margin-bottom: var(--space-section);
 }
 .journal-collections a,
 .journal-settings-card {
@@ -17,8 +17,6 @@
   gap: 8px;
   min-height: 44px;
   color: var(--brand-strong);
-}
-.journal-collections a {
   padding: 8px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -27,12 +25,12 @@
   text-decoration: none;
 }
 .journal-collections a:hover,
+.journal-settings-card:hover,
 .journal-entry-link:hover {
   background: var(--surface-soft);
 }
 .journal-settings-card {
-  margin-top: 14px;
-  text-underline-offset: 3px;
+  margin-top: var(--space-group);
 }
 .journal-feed {
   padding: clamp(16px, 3vw, 24px);

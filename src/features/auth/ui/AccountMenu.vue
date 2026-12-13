@@ -129,7 +129,7 @@ function signOut() {
   height: 16px;
   flex: 0 0 auto;
   color: var(--account-menu-meta);
-  transition: transform var(--motion-fast);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .account-menu[open] .account-menu__chevron {
   transform: rotate(180deg);
@@ -140,17 +140,26 @@ function signOut() {
   right: 0;
   display: grid;
   width: 220px;
-  gap: 4px;
+  gap: var(--space-control);
   padding: 7px;
   border: 1px solid var(--account-menu-border);
   border-radius: 16px;
   background: var(--account-menu-popover-surface);
   box-shadow: 0 18px 44px var(--history-range-shadow);
 }
+.account-menu[open] .account-menu__panel {
+  animation: menu-in var(--motion-base) var(--motion-ease);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 .account-menu__action {
   display: flex;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 10px;
   padding: 9px 11px;

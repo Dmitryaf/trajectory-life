@@ -19,7 +19,7 @@ defineProps<{ showSettings: boolean; showExperiments: boolean }>();
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  column-gap: 12px;
+  gap: var(--space-control) var(--space-action);
 }
 .today-header-tools__link {
   flex: 0 0 auto;
@@ -33,10 +33,9 @@ defineProps<{ showSettings: boolean; showExperiments: boolean }>();
   text-decoration: none;
   font-size: 12px;
   line-height: 1.2;
-  text-underline-offset: 0.2em;
 }
 .today-header-tools__link:hover {
-  text-decoration: underline;
+  color: var(--mint);
 }
 .today-header-tools__link:focus-visible {
   outline-color: var(--mint);

@@ -12,7 +12,7 @@ function toggle(event: Event) {
 </script>
 
 <template>
-  <details class="period-details" :open="open" @toggle="toggle">
+  <details data-disclosure class="period-details" :open="open" @toggle="toggle">
     <summary>{{ title }}</summary>
     <div class="period-details__content"><slot :expanded="expanded"></slot></div>
   </details>

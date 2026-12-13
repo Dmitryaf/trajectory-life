@@ -93,7 +93,7 @@ async function addReminders() {
 </script>
 
 <template>
-  <details class="reminder-import">
+  <details data-disclosure class="reminder-import">
     <summary>Импортировать JSON</summary>
     <div class="reminder-import__body">
       <label>
@@ -115,7 +115,7 @@ async function addReminders() {
           </ActionButton>
           <ActionButton variant="secondary" :disabled="busy" @click="reset()">Отменить импорт</ActionButton>
         </div>
-        <details v-if="selection.items.length">
+        <details v-if="selection.items.length" data-disclosure>
           <summary>Посмотреть записи</summary>
           <ReminderReadingList :reminders="selection.items" compact />
         </details>
