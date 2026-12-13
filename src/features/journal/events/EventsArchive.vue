@@ -143,7 +143,12 @@ function eventKey(event: LifeEventRecord) {
         <DateInput v-model="date" class="journal-date" required aria-label="Дата события" :disabled="saving" />
       </div>
       <fieldset :disabled="saving" class="journal-fields">
-        <details :open="titleExpanded" class="journal-title" @toggle="titleExpanded = ($event.currentTarget as HTMLDetailsElement).open">
+        <details
+          data-disclosure
+          :open="titleExpanded"
+          class="journal-title"
+          @toggle="titleExpanded = ($event.currentTarget as HTMLDetailsElement).open"
+        >
           <summary>Название и тип записи</summary>
           <div class="event-composer__fields">
             <label for="event-title">Название (необязательно)</label>

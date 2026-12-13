@@ -19,7 +19,7 @@ const summary = computed(() => [...extra.value.map((block) => block.label), ...(
   </div>
   <slot v-for="block in main" :key="block.id" :name="block.id" />
   <slot name="goal" />
-  <details v-if="summary" class="daily-additional-blocks">
+  <details v-if="summary" data-disclosure class="daily-additional-blocks">
     <summary>
       <span>Дополнительные разделы</span><small>{{ summary }}</small>
     </summary>

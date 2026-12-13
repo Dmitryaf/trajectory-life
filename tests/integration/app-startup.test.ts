@@ -90,11 +90,11 @@ describe('application startup', () => {
   });
 
   it('does not mount working screens before the required cloud reconciliation finishes', async () => {
-    let finishCloudCheck!: () => void;
+    let finishCloudCheck!: (result?: 'retry') => void;
     sync.prepareLocalCacheOwner.mockResolvedValue(undefined);
     sync.reconcileCloudSnapshotOnStartup.mockImplementation(
       () =>
-        new Promise<void>((resolve) => {
+        new Promise<'retry' | undefined>((resolve) => {
           finishCloudCheck = resolve;
         }),
     );
@@ -175,9 +175,12 @@ describe('application startup', () => {
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(false);
     expect(sync.prepareLocalCacheOwner).toHaveBeenLastCalledWith(store, 'user-2');
     expect(sync.reconcileCloudSnapshotOnStartup).toHaveBeenLastCalledWith(store, 'user-2');
-    finishCloudCheck();
+    resume.request.mockClear();
+    finishCloudCheck('retry');
     await flushPromises();
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(true);
+    expect(wrapper.find('.sync-banner').exists()).toBe(false);
+    expect(resume.request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ authenticated: true, loaded: true }), true);
     expect(cloud.subscribe).toHaveBeenLastCalledWith('user-2', expect.any(Function));
     wrapper.unmount();
   });
@@ -270,9 +273,14 @@ describe('bounded startup cloud reconciliation', () => {
       await reconciliation;
 
       expect(finished).toHaveBeenCalledOnce();
-      expect(setCloudSyncState).toHaveBeenCalledWith('pending', expect.any(String), {
-        error: 'Не удалось проверить облако за 5 секунд',
-      });
+      if (reconcile === 'reconcileCloudSnapshotOnStartup') {
+        expect(finished).toHaveBeenCalledWith('retry');
+        expect(setCloudSyncState).toHaveBeenCalledWith('idle', 'Повторяю проверку облака…');
+      } else {
+        expect(setCloudSyncState).toHaveBeenCalledWith('pending', expect.any(String), {
+          error: 'Не удалось проверить облако за 5 секунд',
+        });
+      }
       expect(vi.getTimerCount()).toBe(0);
       finish({
         userId: 'user-1',

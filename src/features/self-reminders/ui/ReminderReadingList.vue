@@ -33,7 +33,7 @@ watch(
 <template>
   <ul class="reminder-reading-list">
     <li v-for="{ reminder, label, expandable } in rows" :id="editable ? `reminder-entry-${reminder.id}` : undefined" :key="reminder.id">
-      <details v-if="expandable" :open="selectedId === reminder.id">
+      <details v-if="expandable" data-disclosure :open="selectedId === reminder.id">
         <summary>{{ label }}</summary>
         <p v-if="label !== reminder.text">{{ reminder.text }}</p>
         <slot name="actions" :reminder="reminder" />

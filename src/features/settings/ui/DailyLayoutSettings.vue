@@ -11,7 +11,7 @@ const { primary, toggle } = useDailyLayout(() => auth.session?.user.id ?? 'local
 </script>
 
 <template>
-  <details v-if="options.length" class="layout-settings">
+  <details v-if="options.length" data-disclosure class="layout-settings">
     <summary>Показывать сразу</summary>
     <p>Выберите основные разделы на этом устройстве. Остальные будут в «Дополнительных разделах».</p>
     <label v-for="block in options" :key="block.id">

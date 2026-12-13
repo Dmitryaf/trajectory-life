@@ -13,7 +13,7 @@ defineProps<{ cues: ReviewCue[] }>();
     <article v-for="cue in cues" :key="cue.id" class="review-cue" :class="`review-cue--${cue.tone}`">
       <strong>{{ cue.title }}</strong>
       <p>{{ cue.shortText || cue.text }}</p>
-      <details v-if="cue.shortText" class="review-cue__details">
+      <details v-if="cue.shortText" data-disclosure class="review-cue__details">
         <summary>Как посчитано</summary>
         <p>{{ cue.text }}</p>
       </details>

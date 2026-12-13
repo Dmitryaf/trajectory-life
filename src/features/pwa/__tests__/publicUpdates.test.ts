@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 function workerFixture(controlled: boolean) {
   const worker = Object.assign(new EventTarget(), {
     controller: controlled ? {} : null,
-    getRegistration: vi.fn().mockResolvedValue({ update: vi.fn().mockResolvedValue(undefined) }),
+    getRegistration: vi.fn().mockResolvedValue(Object.assign(new EventTarget(), { update: vi.fn().mockResolvedValue(undefined) })),
   });
   vi.stubGlobal('navigator', { serviceWorker: worker });
   return worker;
@@ -47,6 +47,23 @@ describe('updates of an existing public page', () => {
     publicPage = true;
     observer.check();
     expect(reload).toHaveBeenCalledTimes(1);
+    observer.stop();
+  });
+
+  it('does not request activation if a public page became a diary during installation', async () => {
+    const worker = workerFixture(true);
+    const registration = await worker.getRegistration();
+    let publicPage = true;
+    const observer = observePublicPageUpdates(() => publicPage, vi.fn());
+    observer.check();
+    await vi.waitFor(() => expect(registration.update).toHaveBeenCalledOnce());
+    const installing = Object.assign(new EventTarget(), { state: 'installing', postMessage: vi.fn() });
+    registration.installing = installing;
+    registration.dispatchEvent(new Event('updatefound'));
+    publicPage = false;
+    installing.state = 'installed';
+    installing.dispatchEvent(new Event('statechange'));
+    expect(installing.postMessage).not.toHaveBeenCalled();
     observer.stop();
   });
 

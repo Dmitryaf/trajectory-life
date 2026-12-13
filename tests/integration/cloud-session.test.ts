@@ -166,6 +166,29 @@ describe('offline startup identity', () => {
 });
 
 describe('online startup verification', () => {
+  it('waits for a slow refresh of an expired token and verifies the replacement', async () => {
+    cacheSession({ ...sessionFor(), expires_at: Math.floor(Date.now() / 1000) - 60 });
+    const refreshed = sessionFor('user-1', 'new-token');
+    const sdk = deferred<{ data: { session: Session }; error: null }>();
+    auth.getSession.mockReturnValue(sdk.promise);
+    fetchMock.mockResolvedValue(userResponse());
+    const { getStartupCloudSession } = await import('@/services/cloudSync');
+    const result = getStartupCloudSession().catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(6500);
+    sdk.resolve({ data: { session: refreshed }, error: null });
+    expect(await result).toEqual(refreshed);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('bounds a stuck refresh without authorizing the expired session', async () => {
+    cacheSession({ ...sessionFor(), expires_at: Math.floor(Date.now() / 1000) - 60 });
+    auth.getSession.mockReturnValue(new Promise(() => {}));
+    const { getStartupCloudSession } = await import('@/services/cloudSync');
+    const result = expect(getStartupCloudSession()).rejects.toBeInstanceOf(AuthRetryableFetchError);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await result;
+  });
+
   it('verifies the captured JWT against the current backend without SDK auth side effects', async () => {
     const session = sessionFor();
     auth.getSession.mockResolvedValue({ data: { session }, error: null });

@@ -1,7 +1,9 @@
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import type { useAppStore } from '@/stores/app';
 import { defaultSettings } from '@/types';
 import { normalizeSnapshot, type ExportPayload } from '../backup/snapshot';
 import {
+  CloudReadUnavailableError,
   getCloudSyncMeta,
   loadCloudSnapshot,
   markCloudSyncConflict,
@@ -39,7 +41,7 @@ export async function reconcileCloudSnapshotOnStartup(
   userId: string | null | undefined,
   services: StartupSyncServices = defaultServices,
 ) {
-  await reconcileCloudSnapshot(store, userId, services);
+  return reconcileCloudSnapshot(store, userId, services, 'startup');
 }
 
 export async function reconcileCloudSnapshotAfterResume(
@@ -47,10 +49,15 @@ export async function reconcileCloudSnapshotAfterResume(
   userId: string | null | undefined,
   services: StartupSyncServices = defaultServices,
 ) {
-  await reconcileCloudSnapshot(store, userId, services);
+  await reconcileCloudSnapshot(store, userId, services, 'resume');
 }
 
-async function reconcileCloudSnapshot(store: AppStore, userId: string | null | undefined, services: StartupSyncServices) {
+async function reconcileCloudSnapshot(
+  store: AppStore,
+  userId: string | null | undefined,
+  services: StartupSyncServices,
+  phase: 'startup' | 'resume',
+) {
   if (!userId) {
     return;
   }
@@ -61,8 +68,18 @@ async function reconcileCloudSnapshot(store: AppStore, userId: string | null | u
     if (scope.userId !== userId) {
       return;
     }
-    meta = services.getMeta(userId);
-    const snapshot = await loadStartupSnapshot(services, scope);
+    let snapshot: CloudSnapshot | null;
+    try {
+      snapshot = await loadStartupSnapshot(services, scope);
+    } catch (error) {
+      scope.assertCurrent();
+      meta = services.getMeta(userId);
+      if (canRetryInitialRead(phase, store, meta, error)) {
+        store.setCloudSyncState('idle', 'Повторяю проверку облака…');
+        return 'retry' as const;
+      }
+      throw error;
+    }
     scope.assertCurrent();
     if (reconciliationDeferred(store)) {
       return;
@@ -70,11 +87,7 @@ async function reconcileCloudSnapshot(store: AppStore, userId: string | null | u
     meta = services.getMeta(userId);
 
     if (!snapshot) {
-      if (hasLocalUserData(store) || meta.pending) {
-        await store.syncCloudSnapshot({ force: true });
-      } else {
-        store.setCloudSyncState('synced', 'Облако пока пустое');
-      }
+      await reconcileEmptyCloud(store, meta);
       return;
     }
 
@@ -134,6 +147,27 @@ async function reconcileCloudSnapshot(store: AppStore, userId: string | null | u
   }
 }
 
+async function reconcileEmptyCloud(store: AppStore, meta: CloudSyncMeta) {
+  if (hasLocalUserData(store) || meta.pending) {
+    await store.syncCloudSnapshot({ force: true });
+  } else {
+    store.setCloudSyncState('synced', 'Облако пока пустое');
+  }
+}
+
+function canRetryInitialRead(phase: 'startup' | 'resume', store: AppStore, meta: CloudSyncMeta, error: unknown) {
+  return (
+    phase === 'startup' &&
+    !meta.pending &&
+    !meta.conflict &&
+    !store.cloudConflictSnapshot &&
+    store.cloudSyncStatus !== 'syncing' &&
+    store.cloudSyncStatus !== 'error' &&
+    (typeof navigator === 'undefined' || navigator.onLine !== false) &&
+    (error instanceof CloudReadUnavailableError || error instanceof TypeError || isAuthRetryableFetchError(error))
+  );
+}
+
 async function loadStartupSnapshot(services: StartupSyncServices, scope: CloudOperationScope) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('Нет соединения с сетью');
@@ -143,7 +177,7 @@ async function loadStartupSnapshot(services: StartupSyncServices, scope: CloudOp
     return await Promise.race([
       services.loadSnapshot(scope),
       new Promise<never>((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('Не удалось проверить облако за 5 секунд')), 5_000);
+        timeoutId = setTimeout(() => reject(new CloudReadUnavailableError('Не удалось проверить облако за 5 секунд')), 5_000);
       }),
     ]);
   } finally {

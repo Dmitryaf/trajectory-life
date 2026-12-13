@@ -47,7 +47,7 @@ const reminders = context?.reminders;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-control);
   padding: 3px 8px;
 }
 .review-invitations li + li {
@@ -83,7 +83,10 @@ const reminders = context?.reminders;
   background: transparent;
   color: var(--review-nudge-text);
   font-size: 0.8125rem;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  cursor: pointer;
+  font-weight: 650;
+}
+.review-invitations button:hover {
+  background: var(--surface);
 }
 </style>

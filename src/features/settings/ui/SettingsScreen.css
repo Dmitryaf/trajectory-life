@@ -8,11 +8,11 @@
   display: grid;
   grid-template-columns: 152px minmax(0, 1fr);
   align-items: start;
-  gap: 24px;
+  gap: var(--space-section);
 }
 .settings-nav {
   display: grid;
-  gap: 4px;
+  gap: var(--space-control);
 }
 .settings-nav button {
   min-height: 44px;
@@ -20,11 +20,17 @@
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: var(--muted);
+  color: var(--brand-strong);
   cursor: pointer;
   font-size: 0.9375rem;
   font-weight: 680;
   text-align: start;
+  transition-duration: var(--motion-base);
+}
+.settings-content > section,
+.settings-block__options,
+#life-area-options {
+  animation: content-in var(--motion-content) var(--motion-ease);
 }
 .settings-nav button:hover {
   background: var(--surface-soft);
@@ -42,9 +48,18 @@
   color: var(--accent-dark);
   font-size: 0.875rem;
   font-weight: 650;
+  text-decoration: none;
+  gap: var(--space-control);
+  padding-inline: var(--space-action);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.settings-install-link:hover {
+  background: var(--surface-success);
 }
 .settings-panel {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-group);
   padding: 18px 22px 4px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -164,8 +179,8 @@
 .data-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--space-action);
+  margin-top: var(--space-group);
 }
 .option-preview {
   display: flex;
@@ -193,7 +208,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  margin-top: 24px;
+  margin-top: var(--space-page);
   padding-top: 18px;
   border-top: 1px solid var(--account-settings-danger-divider);
 }
@@ -209,7 +224,7 @@
   }
   .settings-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: var(--space-group);
   }
   .settings-nav {
     grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));

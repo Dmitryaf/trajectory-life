@@ -5,8 +5,11 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const reminderWorker = readFileSync(new URL('./public/reminder-push.js', import.meta.url));
-const reminderWorkerVersion = createHash('sha256').update(reminderWorker).digest('hex').slice(0, 12);
+function workerScript(file: string) {
+  const contents = readFileSync(new URL(`./public/${file}`, import.meta.url));
+  const version = createHash('sha256').update(contents).digest('hex').slice(0, 12);
+  return `/${file}?v=${version}`;
+}
 
 export default defineConfig({
   define: {
@@ -38,7 +41,7 @@ export default defineConfig({
   plugins: [
     vue(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Траектория',
@@ -58,7 +61,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        importScripts: [`/reminder-push.js?v=${reminderWorkerVersion}`],
+        importScripts: [workerScript('reminder-push.js'), workerScript('public-update.js')],
+        clientsClaim: true,
+        skipWaiting: false,
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/],

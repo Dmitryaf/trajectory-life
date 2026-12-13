@@ -302,6 +302,26 @@ describe('startup cloud reconciliation', () => {
     expect(services.markSynced).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { pending: false, conflict: false, retry: true },
+    { pending: true, conflict: false, retry: false },
+    { pending: false, conflict: true, retry: false },
+  ])('retries a transient read only for a clean snapshot ($pending, $conflict)', async ({ pending, conflict, retry }) => {
+    const store = createStore();
+    const services = createServices(null, { pending, conflict });
+    services.loadSnapshot.mockRejectedValue(new TypeError('Failed to fetch'));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const result = await reconcileCloudSnapshotOnStartup(store, 'user-1', services);
+      expect(result).toBe(retry ? 'retry' : undefined);
+      const failureStatus = conflict ? 'conflict' : 'pending';
+      expect(vi.mocked(store.setCloudSyncState).mock.calls[0][0]).toBe(retry ? 'idle' : failureStatus);
+      expect(store.syncCloudSnapshot).not.toHaveBeenCalled();
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
   it('keeps local data available when the cloud check fails', async () => {
     const store = createStore();
     const services = createServices(null);

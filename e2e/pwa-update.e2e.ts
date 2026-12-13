@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -27,23 +27,22 @@ test.beforeAll(async () => {
   const outputs = path.resolve('test-results');
   await mkdir(outputs, { recursive: true });
   fixtureRoot = await mkdtemp(path.join(outputs, 'pwa-update-'));
-  await promisify(execFile)(
-    process.execPath,
-    [path.resolve('node_modules/vite/bin/vite.js'), 'build', '--outDir', path.join(fixtureRoot, 'A'), '--logLevel', 'error'],
-    {
-      env: {
-        ...process.env,
-        NODE_ENV: 'production',
-        VITE_REQUIRE_AUTH: 'false',
-        VITE_SUPABASE_URL: '',
-        VITE_SUPABASE_ANON_KEY: '',
-        VITE_ERROR_MONITORING_ENABLED: 'false',
-      },
-      timeout: 60_000,
-    },
-  );
-  await cp(path.join(fixtureRoot, 'A'), path.join(fixtureRoot, 'B'), { recursive: true });
   for (const version of ['A', 'B']) {
+    await promisify(execFile)(
+      process.execPath,
+      [path.resolve('node_modules/vite/bin/vite.js'), 'build', '--outDir', path.join(fixtureRoot, version), '--logLevel', 'error'],
+      {
+        env: {
+          ...process.env,
+          NODE_ENV: 'production',
+          VITE_REQUIRE_AUTH: 'false',
+          VITE_SUPABASE_URL: version === 'A' ? '' : 'https://unused.invalid',
+          VITE_SUPABASE_ANON_KEY: '',
+          VITE_ERROR_MONITORING_ENABLED: 'false',
+        },
+        timeout: 60_000,
+      },
+    );
     const directory = path.join(fixtureRoot, version);
     const html = (await readFile(path.join(directory, 'index.html'), 'utf8')).replace(
       '<head>',
@@ -104,17 +103,12 @@ async function openInstalledVersion(page: Page) {
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 }
 
-async function activateNextVersion(page: Page, waitForActivation = false) {
+async function installNextVersion(page: Page) {
   phase = 'B';
-  await page.evaluate(async (waitForActivation) => {
-    const activated = waitForActivation
-      ? new Promise<void>((resolve) => {
-          navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
-        })
-      : undefined;
+  await page.evaluate(async () => {
     await (await navigator.serviceWorker.getRegistration())?.update();
-    await activated;
-  }, waitForActivation);
+  });
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting))).toBe(true);
 }
 
 test('refreshes an existing public landing after a real worker update and keeps its gallery usable', async ({ page }) => {
@@ -124,12 +118,55 @@ test('refreshes an existing public landing after a real worker update and keeps 
   await page.goto(origin);
   await expect(page.locator('.landing-hero')).toBeVisible();
   await expect(page.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'A');
-  await activateNextVersion(page);
+  phase = 'B';
+  await page.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).update();
+  });
   await expect(page.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'B', { timeout: 15_000 });
   for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Динамика', 'Журнал', 'Настройки']) {
     await page.getByRole('tab', { name: title, exact: true }).click();
     await expect(page.getByRole('tabpanel').getByRole('img')).toHaveJSProperty('naturalWidth', 390);
   }
+});
+
+test('opens the first lazy journal route without reloading when the next build replaces its assets', async ({ page, context }) => {
+  const eventsChunk = async (version: string) =>
+    (await readdir(path.join(fixtureRoot, version, 'assets'))).find((file) => /^EventsView-.*\.js$/.test(file));
+  const previous = await eventsChunk('A');
+  expect(previous).toBeTruthy();
+  const next = await eventsChunk('B');
+  expect(next).toBeTruthy();
+  expect(next).not.toBe(previous);
+  await openInstalledVersion(page);
+  const closeIntro = page.getByRole('button', { name: 'Закрыть объяснение' });
+  if (await closeIntro.isVisible()) {
+    await closeIntro.click();
+  }
+  await page.getByRole('button', { name: 'Начать с сегодняшнего дня', exact: true }).click();
+  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка обновления');
+  await page.locator('.floating-save-button').click();
+  await expect(page.locator('.floating-save-button')).toBeHidden();
+  const link = page.getByRole('link', { name: 'Записать мысль или событие' });
+  const date = new URL((await link.getAttribute('href'))!, origin).searchParams.get('date')!;
+  const navigations: string[] = [];
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) {
+      navigations.push(request.url());
+    }
+  });
+  await installNextVersion(page);
+  const landing = await context.newPage();
+  await landing.goto(origin);
+  await expect(landing.locator('.landing-hero')).toBeVisible();
+  await link.click();
+  await expect(page.getByLabel('Дата события')).toHaveValue(date);
+  await expect(landing.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'A');
+  expect(navigations).toEqual([]);
+  await landing.close();
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto(origin + '/today');
+  await expect(reopened.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'B');
 });
 
 test('keeps unsaved input on the working screen while a new worker activates', async ({ page }) => {
@@ -143,7 +180,16 @@ test('keeps unsaved input on the working screen while a new worker activates', a
   const note = page.getByLabel('Заметка дня', { exact: true });
   await note.fill('Несохранённый текст во время обновления приложения');
   await expect(page.locator('.floating-save-button')).toBeVisible();
-  await activateNextVersion(page, true);
+  await installNextVersion(page);
+  // Even an explicitly forced activation must preserve dirty input.
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const activated = new Promise<void>((resolve) => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+    });
+    registration.waiting!.postMessage({ type: 'SKIP_WAITING' });
+    await activated;
+  });
   await expect
     .poll(() =>
       page.evaluate(async () => {

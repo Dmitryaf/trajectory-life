@@ -28,14 +28,10 @@ defineExpose({ element });
   border-radius: 999px;
   background: var(--utility-action-surface);
   color: var(--utility-action-text);
-  box-shadow: 0 12px 30px var(--utility-action-shadow);
+  box-shadow: 0 4px 12px var(--utility-action-shadow);
   font-size: 12px;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    transform var(--motion-fast),
-    border-color var(--motion-fast),
-    box-shadow var(--motion-fast);
 }
 .utility-trigger span {
   color: var(--accent-dark);
@@ -56,8 +52,7 @@ defineExpose({ element });
 }
 .utility-trigger:hover {
   border-color: var(--utility-action-hover-border);
-  box-shadow: 0 15px 34px var(--utility-action-hover-shadow);
-  transform: translateY(-2px);
+  box-shadow: 0 5px 14px var(--utility-action-hover-shadow);
 }
 @media (max-width: 720px) {
   .utility-trigger--feedback {

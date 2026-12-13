@@ -22,6 +22,11 @@
   cursor: pointer;
   font-weight: 750;
   text-decoration: none;
+  transition-duration: var(--motion-base);
+}
+
+.range-tabs :deep(:is(a, button):not(.active):hover) {
+  border-color: var(--range-tab-active-border);
 }
 
 .range-tabs :deep(button.active),

@@ -75,8 +75,8 @@ async function submit() {
 
   <Teleport to="body">
     <DialogSurface
-      v-if="isOpen"
       ref="dialogSurface"
+      :open="isOpen"
       backdrop-class="feedback-backdrop"
       panel-class="feedback-dialog"
       labelledby="feedback-title"

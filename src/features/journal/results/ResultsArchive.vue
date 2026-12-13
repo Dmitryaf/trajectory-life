@@ -145,7 +145,12 @@ function resultKey(result: ResultRecord) {
         <DateInput v-model="date" class="journal-date" required aria-label="Дата итога" :disabled="saving" />
       </div>
       <fieldset :disabled="saving" class="journal-fields">
-        <details :open="titleExpanded" class="journal-title" @toggle="titleExpanded = ($event.currentTarget as HTMLDetailsElement).open">
+        <details
+          data-disclosure
+          :open="titleExpanded"
+          class="journal-title"
+          @toggle="titleExpanded = ($event.currentTarget as HTMLDetailsElement).open"
+        >
           <summary>Название и область</summary>
           <div class="result-composer__fields">
             <label for="result-title">Название (необязательно)</label>
