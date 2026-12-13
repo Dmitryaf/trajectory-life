@@ -135,7 +135,7 @@ async function saveToJournal(item: JournalItem) {
 </script>
 
 <template>
-  <details v-if="items.length" class="weekly-review-journal">
+  <details v-if="items.length" data-disclosure class="weekly-review-journal">
     <summary>Добавить точные даты в Журнал</summary>
     <div class="weekly-review-journal__content">
       <p>

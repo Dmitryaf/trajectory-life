@@ -14,7 +14,7 @@ defineProps<{ dailyNotes: boolean; weekReviews: boolean }>();
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 20px;
+  gap: var(--space-control);
   margin: 0 0 16px;
 }
 .month-section-links > a {
@@ -23,6 +23,14 @@ defineProps<{ dailyNotes: boolean; weekReviews: boolean }>();
   min-height: 44px;
   color: var(--brand-strong);
   font-weight: 700;
-  text-underline-offset: 3px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.month-section-links > a:hover {
+  background: var(--surface-success);
 }
 </style>

@@ -40,7 +40,7 @@ watch([card, () => props.open], ([element, targeted]) => {
 .selected-principle {
   grid-column: 1 / -1;
   min-width: 0;
-  padding: 14px 16px 3px;
+  padding: 14px 16px;
   border: 1px solid var(--line-success);
   border-radius: 12px;
   background: var(--surface-success);
@@ -60,19 +60,25 @@ watch([card, () => props.open], ([element, targeted]) => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 18px;
+  margin-top: var(--space-action);
+  gap: var(--space-control);
 }
 .selected-principle :is(a, button) {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   color: var(--brand-strong);
-}
-.selected-principle button {
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding: 6px 12px;
+  border: 1px solid var(--line-success);
+  border-radius: 12px;
+  background: var(--surface);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 650;
   cursor: pointer;
-  text-decoration: underline;
+}
+.selected-principle :is(a, button):hover {
+  border-color: var(--chip-selected-border);
+  background: var(--chip-selected-surface);
 }
 </style>

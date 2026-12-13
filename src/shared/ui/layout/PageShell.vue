@@ -10,11 +10,11 @@ withDefaults(defineProps<{ tag?: 'section' | 'main' | 'div' }>(), { tag: 'sectio
 <style scoped>
 .page {
   min-width: 0;
-  animation: page-in 0.25s ease-out;
+  animation: page-in var(--motion-page) var(--motion-ease);
 }
 @keyframes page-in {
   from {
-    opacity: 0;
+    opacity: 0.72;
   }
 }
 </style>

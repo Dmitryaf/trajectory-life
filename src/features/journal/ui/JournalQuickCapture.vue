@@ -40,12 +40,9 @@ function createLocation(path: string) {
   color: var(--navy);
   text-decoration: none;
   box-shadow: none;
-  transition:
-    transform 0.16s ease,
-    box-shadow 0.16s ease;
 }
 .quick-capture a:hover {
-  transform: translateY(-2px);
+  background: var(--surface-success);
   box-shadow: none;
 }
 .quick-capture span {

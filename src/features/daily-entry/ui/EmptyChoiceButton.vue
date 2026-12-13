@@ -18,10 +18,6 @@ defineEmits<{ click: [] }>();
   font-size: 12px;
   font-weight: 750;
   cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s,
-    color 0.15s;
 }
 .none-option:hover {
   border-color: var(--chip-border);

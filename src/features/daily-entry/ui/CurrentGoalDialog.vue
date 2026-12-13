@@ -83,8 +83,8 @@ function remove() {
 <template>
   <Teleport to="body">
     <DialogSurface
-      v-if="open"
       ref="dialogSurface"
+      :open="open"
       backdrop-class="goal-dialog-backdrop"
       panel-class="goal-dialog"
       labelledby="current-goal-dialog-title"

@@ -65,10 +65,6 @@
   box-shadow: 0 6px 18px var(--account-menu-shadow);
   font-size: 12px;
   text-decoration: none;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    transform 0.15s;
 }
 
 .header-settings-link span {
@@ -82,7 +78,6 @@
 .header-settings-link:hover {
   border-color: var(--account-menu-hover-border);
   background: var(--surface);
-  transform: translateY(-1px);
 }
 
 .header-settings-link.router-link-active {
@@ -109,6 +104,15 @@
 
 :global([data-sonner-toaster][data-theme='light']) {
   --success-text: var(--toast-success-text);
+}
+
+:global([data-sonner-toast][data-swiping='false']) {
+  transition-duration: var(--motion-content);
+  transition-timing-function: var(--motion-ease);
+}
+
+:global([data-sonner-toast][data-y-position='top'][data-mounted='false']) {
+  --y: translateY(-8px);
 }
 
 :global([data-sonner-toaster][data-y-position='top']) {
@@ -328,6 +332,11 @@
   text-decoration: none;
 }
 
+.bottom-nav__item:not(.router-link-active):hover {
+  background: var(--history-range-control-surface);
+  color: var(--text-inverse);
+}
+
 .bottom-nav__item > span {
   position: relative;
   height: 18px;
@@ -459,8 +468,8 @@
     border-radius: 18px;
     transform: none;
     transition:
-      opacity var(--motion-fast) var(--motion-ease),
-      transform var(--motion-fast) var(--motion-ease);
+      opacity var(--motion-base) var(--motion-ease),
+      transform var(--motion-base) var(--motion-ease);
   }
 
   .app-shell:has(
@@ -476,7 +485,12 @@
     .bottom-nav {
     pointer-events: none;
     opacity: 0;
-    transform: translateY(calc(100% + 24px + var(--safe-bottom)));
+    transform: translateY(10px);
+  }
+
+  /* A field can blur before pointerup. Keep the returning bar out of that gesture. */
+  .app-shell:has(.app-main:active) .bottom-nav {
+    pointer-events: none;
   }
 
   .bottom-nav__item {

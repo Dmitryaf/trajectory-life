@@ -49,9 +49,6 @@ defineEmits<{ previous: []; next: []; current: [] }>();
   color: var(--period-navigator-control-text);
   cursor: pointer;
   font-size: 18px;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
 }
 .icon-button:hover {
   background: var(--period-navigator-control-hover);
@@ -71,9 +68,11 @@ defineEmits<{ previous: []; next: []; current: [] }>();
 button.period-nav__label {
   cursor: pointer;
 }
+button.period-nav__label:hover {
+  background: var(--period-navigator-control-hover);
+}
 button.period-nav__label span {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--mint);
 }
 .period-nav__label strong,
 .period-nav__label span {
