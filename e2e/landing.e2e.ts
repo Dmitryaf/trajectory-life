@@ -6,6 +6,32 @@ import { expectPageFitsViewport } from './layout-assertions';
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
+test.describe('public link previews', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('serves a generic diary cover and browser icons before the app starts', async ({ page }) => {
+    await page.goto('/today?date=2026-10-25');
+    const cover = page.locator('meta[property="og:image"]');
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://trajectory-life.ru/');
+    await expect(cover).toHaveAttribute('content', /^https:\/\/trajectory-life\.ru\/[a-z0-9-]+\.jpg$/);
+    const url = new URL((await cover.getAttribute('content'))!);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', url.href);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /Траектория/);
+    const image = await page.request.get(new URL(url.pathname, page.url()).href);
+    expect(image.headers()['content-type']).toContain('image/jpeg');
+    for (const [sizes, mime] of [
+      ['any', 'image/svg+xml'],
+      ['32x32', 'image/png'],
+      ['180x180', 'image/png'],
+    ] as const) {
+      const path = await page.locator(`link[sizes="${sizes}"]`).getAttribute('href');
+      const icon = await page.request.get(new URL(path!, page.url()).href);
+      expect(icon.headers()['content-type']).toContain(mime);
+    }
+  });
+});
+
 test('keeps the public landing independent from authentication and product storage', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
