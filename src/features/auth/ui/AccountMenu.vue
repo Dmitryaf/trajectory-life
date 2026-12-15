@@ -167,6 +167,8 @@ function signOut() {
   border-radius: 11px;
   background: transparent;
   color: var(--text);
+  /* Match the panel immediately when the page theme changes. */
+  transition-property: background-color, box-shadow;
   cursor: pointer;
   font-size: 13px;
   text-align: left;
