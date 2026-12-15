@@ -9,7 +9,7 @@ import type { UiIconName } from '@/shared/ui/icons/icons';
 import 'vue-sonner/style.css';
 import AccountMenu from '@/features/auth/ui/AccountMenu.vue';
 import AuthGate from '@/features/auth/ui/AuthGate.vue';
-import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
+import StartupScreen from './StartupScreen.vue';
 import { clearFirstUseFunnel } from '@/features/first-use/funnel';
 import { useProductTelemetry } from '@/features/telemetry/useProductTelemetry';
 import { isFirstUsePrimary } from '@/features/first-use/priority';
@@ -345,39 +345,33 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         'app-main--first-use': firstUseOwnsToday,
       }"
     >
-      <section v-if="!auth.initialized && auth.error" class="storage-error" role="alert">
-        <span class="storage-error__mark"><UiIcon name="warning" /></span>
-        <div>
-          <h1>Не удалось проверить вход</h1>
-          <p>Проверьте подключение к интернету и попробуйте ещё раз.</p>
+      <StartupScreen
+        v-if="!auth.initialized && auth.error"
+        failure="Не удалось проверить вход"
+        message="Проверьте подключение к интернету и попробуйте ещё раз."
+      >
+        <template #action>
           <ActionButton variant="primary" type="button" @click="auth.init()">Повторить проверку</ActionButton>
-        </div>
-      </section>
-      <div v-else-if="!auth.initialized" class="loading-card" role="status" aria-live="polite">
-        <span class="loading-card__mark" aria-hidden="true"><i></i></span>
-        <strong>Проверяю доступ…</strong>
-      </div>
-      <section v-else-if="auth.configurationMissing" class="auth-config-error" role="alert">
-        <span class="auth-config-error__mark"><UiIcon name="warning" /></span>
-        <div>
-          <h1>Эта сборка временно недоступна</h1>
-          <p>Не удалось подключить вход. Используй основную ссылку или попробуй позже.</p>
-        </div>
-      </section>
+        </template>
+      </StartupScreen>
+      <StartupScreen v-else-if="!auth.initialized" message="Проверяю доступ…" />
+      <StartupScreen
+        v-else-if="auth.configurationMissing"
+        failure="Эта сборка временно недоступна"
+        message="Не удалось подключить вход. Используй основную ссылку или попробуй позже."
+      />
       <AuthGate v-else-if="auth.requiresAuth && !auth.isAuthenticated" :initial-mode="requestedAuthMode" />
-      <div v-else-if="!appDataReady" class="loading-card" role="status" aria-live="polite">
-        <span class="loading-card__mark" aria-hidden="true"><i></i></span>
-        <strong>{{ appDataLoadingText }}</strong>
-      </div>
-      <section v-else-if="effectiveLoadError" class="storage-error" role="alert">
-        <span class="storage-error__mark"><UiIcon name="warning" /></span>
-        <div>
-          <EyebrowText tag="p">Локальное хранилище недоступно</EyebrowText>
-          <h1>Записи пока не открылись</h1>
-          <p>{{ effectiveLoadError }}</p>
+      <StartupScreen v-else-if="!appDataReady" :message="appDataLoadingText" />
+      <StartupScreen
+        v-else-if="effectiveLoadError"
+        label="Локальное хранилище недоступно"
+        failure="Записи пока не открылись"
+        :message="effectiveLoadError"
+      >
+        <template #action>
           <ActionButton variant="primary" type="button" @click="retryLoadAppData">Повторить</ActionButton>
-        </div>
-      </section>
+        </template>
+      </StartupScreen>
       <template v-else>
         <section v-if="orbitRequest" class="sync-banner" aria-label="Связь с Orbit">
           <div class="orbit-access">

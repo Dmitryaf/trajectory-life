@@ -1285,6 +1285,7 @@ test('keeps navigation clear of the header controls around its desktop breakpoin
   for (const width of uniqueWidths(breakpointProbeWidths(980), [1100, 1280, 1514])) {
     await page.setViewportSize({ width, height: 720 });
     await page.goto('/today');
+    await expect(page.locator('.bottom-nav')).toBeVisible();
     await expectPageFitsViewport(page, `application chrome at ${width}px`);
 
     const headerBox = await readLayoutBox(page.locator('.app-header'), `header at ${width}px`);

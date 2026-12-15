@@ -5,12 +5,15 @@ import App from './App.vue';
 import { installAuthenticatedLandingRedirect } from './features/auth/publicEntry';
 import { observePublicPageUpdates } from './features/pwa/publicUpdates';
 import { hasUnsavedSyncEditors } from './features/sync/editing';
-import './style.css';
 
 const preloadRecoveryKey = 'trajectory:preload-recovery';
+let startupComplete = false;
 
 window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault();
+  // Let the startup screen handle rejected imports, including missing shell styles.
+  if (startupComplete) {
+    event.preventDefault();
+  }
   if (!navigator.onLine || hasUnsavedSyncEditors()) {
     return;
   }
@@ -134,14 +137,18 @@ router.afterEach((to) => {
   }
 });
 
-const app = createApp(App).use(createPinia()).use(router);
-
-export async function mountApplication() {
-  await router.isReady();
+function finishStartup() {
+  startupComplete = true;
   try {
     window.sessionStorage.removeItem(preloadRecoveryKey);
   } catch {
     // Storage access is optional for rendering the application.
   }
+}
+
+const app = createApp(App, { onReady: finishStartup }).use(createPinia()).use(router);
+
+export async function mountApplication() {
+  await router.isReady();
   app.mount('#app');
 }
