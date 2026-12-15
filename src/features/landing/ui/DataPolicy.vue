@@ -5,7 +5,7 @@ import { LEGAL_DOCUMENT_DATE } from '@/model/legalDocuments';
 </script>
 
 <template>
-  <div class="data-policy-page">
+  <div class="data-policy-page" data-cabin-atmosphere>
     <header class="data-policy-header">
       <RouterLink class="data-policy-brand" to="/" aria-label="Траектория — главная страница"
         ><BrandMark /><strong>Траектория</strong></RouterLink

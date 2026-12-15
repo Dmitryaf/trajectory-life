@@ -1,7 +1,15 @@
 .data-policy-page {
   min-height: 100vh;
-  background: var(--page);
+  background: var(--desk-sheet);
   color: var(--text);
+}
+.data-policy-page :is(h1, h2),
+.data-policy-brand strong {
+  font-family: var(--desk-type);
+  font-weight: 400;
+}
+.data-policy-body a {
+  color: var(--desk-leaf);
 }
 .data-policy-header,
 .data-policy-content {

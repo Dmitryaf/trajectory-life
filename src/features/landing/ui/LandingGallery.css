@@ -17,8 +17,8 @@
 }
 .landing-screen-options button[aria-selected='true'] {
   border-color: var(--brand-strong);
-  background: var(--brand-strong);
-  color: var(--text-inverse);
+  background: var(--chip-selected-surface);
+  color: var(--chip-selected-text);
 }
 .landing-screen-options button:hover,
 .landing-gallery__controls button:hover {
