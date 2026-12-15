@@ -25,6 +25,7 @@ import { useAuthStore } from '@/stores/auth';
 import { provideReviewReminders } from '@/features/reviews/useReviewReminders';
 import { provideScheduledReminders } from '@/features/scheduled-reminders/useScheduledReminders';
 import { useOrbitWeeklyDecision } from '../useOrbitWeeklyDecision';
+import { usePageTurn } from '../usePageTurn';
 import { useOrbitSummary } from '../useOrbitSummary';
 
 const store = useAppStore();
@@ -314,6 +315,8 @@ const navItems: PrimaryNavigationItem[] = [
   { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events', '/self-reminders'] },
 ];
 
+usePageTurn(router, (path) => navItems.find((item) => isPrimaryNavigationItemActive(item, path))?.to);
+
 function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string): boolean {
   return item.activePaths.includes(path);
 }
@@ -418,6 +421,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
       >
         <span><UiIcon :name="item.icon" /></span>
         <small>{{ item.label }}</small>
+        <i :data-bookmark="item.to" aria-hidden="true"></i>
       </RouterLink>
     </nav>
 

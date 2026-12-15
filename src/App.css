@@ -450,14 +450,18 @@
     color: var(--desk-accent);
     box-shadow: none;
   }
-  .bottom-nav__item.router-link-active::after {
-    content: '';
+  .bottom-nav__item [data-bookmark] {
+    visibility: hidden;
+    transform-origin: left;
     position: absolute;
     inset: auto 13% 3px;
     height: 4px;
     border-top: 2px solid currentColor;
     border-radius: 50%;
-    transform: rotate(-1.5deg);
+    pointer-events: none;
+  }
+  .bottom-nav__item.router-link-active [data-bookmark] {
+    visibility: visible;
   }
   @media (min-width: 980px) {
     .bottom-nav {
@@ -495,17 +499,6 @@
     .bottom-nav__item:active > span {
       transform: scale(0.88);
     }
-    .bottom-nav__item.router-link-active::after {
-      animation: draw-underline 380ms var(--motion-ease);
-    }
-  }
-}
-@keyframes draw-underline {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
   }
 }
 

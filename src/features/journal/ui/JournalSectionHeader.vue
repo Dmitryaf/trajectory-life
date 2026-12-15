@@ -23,7 +23,7 @@ defineProps<{
     </div>
     <nav class="archive-navigation" aria-label="Разделы журнала">
       <RouterLink v-for="(label, id) in sections" :key="id" :to="'/' + id" :aria-current="id === section ? 'page' : undefined">
-        {{ label }}
+        {{ label }}<i :data-bookmark="'/' + id" aria-hidden="true"></i>
       </RouterLink>
     </nav>
     <div class="journal-section-header__action"><slot name="action" /></div>
@@ -83,6 +83,7 @@ defineProps<{
   border-bottom: 1px solid var(--desk-rule);
 }
 .archive-navigation a {
+  position: relative;
   display: grid;
   align-items: center;
   min-height: 44px;
@@ -102,7 +103,19 @@ defineProps<{
 .archive-navigation a[aria-current='page'] {
   background: var(--desk-wash);
   color: var(--desk-accent);
-  box-shadow: inset 0 -2px var(--desk-accent);
+}
+.archive-navigation [data-bookmark] {
+  position: absolute;
+  inset: auto 0 0;
+  visibility: hidden;
+  height: 3px;
+  pointer-events: none;
+  transform-origin: left;
+  background: var(--desk-accent);
+  border-radius: 65% 20% 60% 30%;
+}
+.archive-navigation a[aria-current='page'] [data-bookmark] {
+  visibility: visible;
 }
 @media (max-width: 720px) {
   .journal-section-header {
