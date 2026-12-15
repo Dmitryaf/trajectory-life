@@ -1,3 +1,4 @@
+import { landingBuild } from './scripts/landing-build';
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -47,6 +48,7 @@ export default defineConfig({
   },
   plugins: [
     vue(),
+    landingBuild(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg'],
@@ -72,8 +74,8 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: false,
         cleanupOutdatedCaches: true,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/],
+        navigateFallback: '/diary.html',
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/, /^\/guide\.html(?:\?|$)/],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         globIgnores: ['**/analytics-charts-*.js'],
         runtimeCaching: [

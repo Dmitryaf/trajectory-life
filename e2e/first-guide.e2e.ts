@@ -71,4 +71,11 @@ test('finishes the introduction without writing and can restart from settings', 
   await expect(tour.getByRole('heading')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(tour).toHaveCount(0);
+  await page.goto('/settings');
+  await page.getByRole('link', { name: 'Открыть главную страницу' }).click();
+  await expect(page.getByRole('link', { name: 'В дневник', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Посмотреть примеры' }).click();
+  await expect(page).toHaveURL(/#example$/);
+  await page.getByRole('link', { name: 'Вернуться в дневник' }).click();
+  await expect(page.locator('.page--today')).toBeVisible();
 });

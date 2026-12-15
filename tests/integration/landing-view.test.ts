@@ -13,7 +13,7 @@ function createLandingRouter() {
     routes: [
       { path: '/', component: LandingPage, meta: { publicLanding: true } },
       { path: '/data-policy', component: DataPolicy, meta: { publicPage: true } },
-      { path: '/access', component: { template: '<div>Вход</div>' } },
+      { path: '/login', component: { template: '<div>Вход</div>' } },
       { path: '/today', component: { template: '<div>Сегодня</div>' } },
     ],
   });
@@ -27,11 +27,11 @@ describe('public landing', () => {
     const wrapper = mount(App, { global: { plugins: [router] } });
     await flushPromises();
 
-    expect(wrapper.get('h1').text()).toBe('Из чего складываются ваши дни');
+    expect(wrapper.get('h1').text()).toBe('Из чего складывается ваша жизнь?');
     expect(wrapper.get('.landing-example').text()).toContain('Вымышленный пример записей');
-    expect(wrapper.findAll('.landing-example__steps > li')).toHaveLength(3);
+    expect(wrapper.findAll('.landing-example__steps > li')).toHaveLength(4);
     expect(wrapper.text()).toContain('В месяце видны выводы недель');
-    expect(wrapper.text()).toContain('Заполнять дневник каждый день, следить за показателями или ставить цель необязательно');
+    expect(wrapper.text()).toContain('Можно писать по одной строчке. Можно пропускать дни.');
     expect(wrapper.text()).not.toContain('Пропуски остаются пропусками');
     expect(wrapper.text()).toContain('Траектория сама не отправляет ваши записи в нейросети');
     expect(wrapper.findAll('[role="tab"]')).toHaveLength(6);
@@ -39,7 +39,7 @@ describe('public landing', () => {
     expect(wrapper.get('a[href="/data-policy"]').text()).toBe('Политика конфиденциальности');
     expect(wrapper.text()).not.toMatch(/Supabase|Vercel|Resend|Шифрование содержимого на стороне клиента/);
     expect(wrapper.find('.app-shell').exists()).toBe(false);
-    expect(wrapper.findAll('a[href="/access?mode=sign-in"]')).toHaveLength(2);
+    expect(wrapper.findAll('a[href="/login"]')).toHaveLength(2);
     expect(wrapper.get('.landing-actions a[href="#example"]').text()).toBe('Посмотреть примеры');
     expect(wrapper.find('#example').exists()).toBe(true);
     expect(wrapper.get('.landing-hero__preview img').attributes('alt')).toContain('Фрагмент обзора недели');

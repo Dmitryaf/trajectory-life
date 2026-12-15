@@ -44,24 +44,29 @@ test.beforeAll(async () => {
       },
     );
     const directory = path.join(fixtureRoot, version);
-    const html = (await readFile(path.join(directory, 'index.html'), 'utf8')).replace(
-      '<head>',
-      `<head><meta name="pwa-test-version" content="${version}">`,
-    );
-    const revision = createHash('md5').update(html).digest('hex');
-    const sw = await readFile(path.join(directory, 'sw.js'), 'utf8');
-    const indexRevision = /((?:"url"|url):\s*"index\.html",\s*(?:"revision"|revision):\s*")[^"]+(")/;
-    expect(sw).toMatch(indexRevision);
-    await writeFile(path.join(directory, 'index.html'), html);
-    await writeFile(
-      path.join(directory, 'sw.js'),
-      sw.replace(indexRevision, (_match, prefix: string, suffix: string) => `${prefix}${revision}${suffix}`),
-    );
+    for (const file of ['index.html', 'diary.html']) {
+      const html = (await readFile(path.join(directory, file), 'utf8')).replace(
+        '<head>',
+        `<head><meta name="pwa-test-version" content="${version}">`,
+      );
+      const revision = createHash('md5').update(html).digest('hex');
+      const sw = await readFile(path.join(directory, 'sw.js'), 'utf8');
+      const indexRevision = new RegExp(
+        String.raw`((?:"url"|url):\s*"${file.replace('.', '\\.')}",\s*(?:"revision"|revision):\s*")[^"]+(")`,
+      );
+      expect(sw).toMatch(indexRevision);
+      await writeFile(path.join(directory, file), html);
+      await writeFile(
+        path.join(directory, 'sw.js'),
+        sw.replace(indexRevision, (_match, prefix: string, suffix: string) => `${prefix}${revision}${suffix}`),
+      );
+    }
   }
   server = createServer(async (request, response) => {
     const root = path.join(fixtureRoot, phase);
     const pathname = new URL(request.url!, 'http://localhost').pathname;
-    const filename = path.resolve(root, '.' + (path.extname(pathname) ? pathname : '/index.html'));
+    const fallback = pathname === '/' ? '/index.html' : '/diary.html';
+    const filename = path.resolve(root, '.' + (path.extname(pathname) ? pathname : fallback));
     if (!filename.startsWith(root + path.sep)) {
       response.writeHead(400).end();
       return;
@@ -194,7 +199,7 @@ test('keeps unsaved input on the working screen while a new worker activates', a
     .poll(() =>
       page.evaluate(async () => {
         for (const name of await caches.keys()) {
-          const response = await (await caches.open(name)).match(new URL('/index.html', location.href), { ignoreSearch: true });
+          const response = await (await caches.open(name)).match(new URL('/diary.html', location.href), { ignoreSearch: true });
           if (response && (await response.text()).includes('name="pwa-test-version" content="B"')) {
             return true;
           }

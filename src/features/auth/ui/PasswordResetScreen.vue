@@ -33,16 +33,16 @@ async function savePassword() {
 
   try {
     await auth.completePasswordRecovery(password.value);
-    await router.replace({ path: '/access', query: { mode: 'sign-in' } });
+    await router.replace('/login');
   } catch {
     status.value = auth.error || 'Не удалось изменить пароль.';
   }
 }
 
-async function returnToSignIn() {
+async function returnToSignIn(destination = '/login') {
   try {
     await auth.cancelPasswordRecovery();
-    await router.replace({ path: '/access', query: { mode: 'sign-in' } });
+    await router.replace(destination);
   } catch {
     status.value = auth.error || 'Не удалось вернуться ко входу.';
   }
@@ -53,8 +53,7 @@ async function returnToSignIn() {
   <main class="password-reset-shell" data-cabin-atmosphere>
     <AuthPaper class="password-reset-card">
       <div class="password-reset-card__brand">
-        <BrandMark />
-        <div><strong>Траектория</strong></div>
+        <button type="button" class="auth-home" :disabled="auth.loading" @click="returnToSignIn('/')"><BrandMark /> На главную</button>
       </div>
 
       <template v-if="auth.session">
@@ -98,9 +97,9 @@ async function returnToSignIn() {
         <EyebrowText tag="p">Восстановление доступа</EyebrowText>
         <h1>Ссылка больше не действует</h1>
         <p class="password-reset-card__intro">Вернитесь ко входу и запросите новое письмо для восстановления.</p>
-        <ActionButton variant="primary" type="button" :disabled="auth.loading" @click="returnToSignIn">Вернуться ко входу</ActionButton>
+        <ActionButton variant="primary" type="button" :disabled="auth.loading" @click="returnToSignIn()">Вернуться ко входу</ActionButton>
       </template>
-      <ActionButton v-if="auth.session" variant="secondary" type="button" :disabled="auth.loading" @click="returnToSignIn"
+      <ActionButton v-if="auth.session" variant="secondary" type="button" :disabled="auth.loading" @click="returnToSignIn()"
         >Вернуться ко входу</ActionButton
       >
     </AuthPaper>

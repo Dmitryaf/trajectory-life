@@ -126,3 +126,28 @@ test('shows server rate limiting and allows returning to sign-in', async ({ page
   await page.getByRole('button', { name: 'Войти', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Войдите в «Траекторию»' })).toBeVisible();
 });
+
+test('keeps guest navigation, history, reload and old registration links consistent', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto(origin + '/access?mode=sign-up');
+  await expect(page).toHaveURL(origin + '/register');
+  const mode = page.locator('.auth-mode button');
+  await mode.click();
+  await expect(page).toHaveURL(origin + '/login');
+  await page.getByRole('button', { name: 'Не помню пароль' }).click();
+  await expect(page).toHaveURL(origin + '/forgot-password');
+  await expect(page.getByRole('heading', { name: 'Восстановить доступ' })).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#auth-password')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#auth-password-confirmation')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#auth-password-confirmation')).toBeVisible();
+  await expectPageFitsViewport(page);
+  await page.getByRole('link', { name: 'На главную', exact: true }).click();
+  await expect(page).toHaveURL(origin + '/');
+  await page.getByRole('link', { name: 'Войти', exact: true }).click();
+  await expect(page).toHaveURL(origin + '/login');
+  await page.locator('.app-header .brand').click();
+  await expect(page.locator('.landing-hero')).toBeVisible();
+});

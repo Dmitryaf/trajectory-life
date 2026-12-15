@@ -35,20 +35,20 @@ test.describe('public link previews', () => {
 test('keeps the public landing independent from authentication and product storage', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Из чего складываются ваши дни' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Из чего складывается ваша жизнь?' })).toBeVisible();
   await expect(page.locator('.app-shell')).toHaveCount(0);
-  await expect(page.locator('a[href="/access?mode=sign-in"]')).toHaveCount(2);
+  await expect(page.locator('a[href="/login"]')).toHaveCount(2);
   await page.getByRole('link', { name: 'Посмотреть примеры' }).click();
   await expect(page).toHaveURL(/#example$/);
-  await expect(page.getByRole('heading', { name: 'От записи дня к картине месяца' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Для дневника не нужно ждать особенного дня' })).toBeInViewport();
   await page.getByRole('link', { name: 'Все возможности', exact: false }).click();
   await expect(page.locator('#features')).toBeInViewport();
-  for (const name of ['Записи дня', 'Неделя и месяц', 'Динамика', 'Цель и личный эксперимент', 'Журнал', 'Копии и внешний анализ']) {
+  for (const name of ['Записи дня', 'Неделя и месяц', 'Динамика', 'Мой курс и эксперименты', 'Журнал', 'Копии и внешний анализ']) {
     await expect(page.locator('#features').getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Политика конфиденциальности', exact: true })).toHaveAttribute('href', '/data-policy');
   await expect(page.getByRole('link', { name: 'Условия использования', exact: true })).toHaveAttribute('href', '/terms');
-  await expect(page).toHaveTitle('Траектория — личная картина времени');
+  await expect(page).toHaveTitle('Траектория — личный дневник онлайн с обзорами недели и месяца');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /недели и месяцы целиком/);
 
   const databases = await page.evaluate(async () =>
@@ -138,13 +138,17 @@ test('keeps the landing readable and accessible across supported widths', async 
     await page.goto('/');
     await expectPageFitsViewport(page, `landing at ${width}px`);
     await expect(page.locator('.landing-header').getByRole('link', { name: 'Войти', exact: true })).toBeVisible();
-    await expect(page.locator('.landing-example__steps > li')).toHaveCount(3);
+    await expect(page.locator('.landing-example__steps > li')).toHaveCount(4);
     await expect(page.locator('.landing-example')).toContainText('Вымышленный пример записей');
     const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
+    await preview.scrollIntoViewIfNeeded();
     await expect(preview).toHaveJSProperty('naturalWidth', 316);
-    await expect(preview).toHaveJSProperty('naturalHeight', 185);
+    await expect(preview).toHaveJSProperty('naturalHeight', 215);
     if (width === 390 || width === 1440) {
-      await expect(preview).toBeInViewport({ ratio: 1 });
+      await page.getByRole('button', { name: 'Март', exact: true }).click();
+      await expect(page.locator('.story-book')).toContainText('Полгода спустя');
+      await page.getByRole('button', { name: 'Сентябрь', exact: true }).click();
+      await expect(page.locator('.story-book')).toContainText('Записей нет');
     }
     await expect(page.getByRole('tab')).toHaveCount(6);
     const productLayout = await page.locator('#product').evaluate((section) => {

@@ -65,6 +65,9 @@ const router = createRouter({
       component: () => import('./views/TermsOfUseView.vue'),
       meta: { title: 'Условия использования', publicPage: true },
     },
+    { path: '/login', component: AccessView, meta: { title: 'Вход' } },
+    { path: '/register', component: AccessView, meta: { title: 'Регистрация' } },
+    { path: '/forgot-password', component: AccessView, meta: { title: 'Восстановление доступа' } },
     { path: '/access', component: AccessView, meta: { title: 'Вход' } },
     {
       path: '/today',
@@ -131,7 +134,27 @@ const publicUpdates = observePublicPageUpdates(() => {
 });
 
 router.afterEach((to) => {
-  document.title = to.meta.publicLanding ? 'Траектория — личная картина времени' : `${String(to.meta.title)} · Траектория`;
+  document.title = to.meta.publicLanding
+    ? 'Траектория — личный дневник онлайн с обзорами недели и месяца'
+    : `${String(to.meta.title)} · Траектория`;
+  const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+  if (to.meta.publicLanding) {
+    robots?.remove();
+    if (!document.querySelector('link[rel="canonical"]')) {
+      const canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      canonical.href = 'https://trajectory-life.ru/';
+      document.head.append(canonical);
+    }
+  } else {
+    if (!robots) {
+      const tag = document.createElement('meta');
+      tag.name = 'robots';
+      tag.content = 'noindex';
+      document.head.append(tag);
+    }
+    document.querySelectorAll('link[rel="canonical"],script[type="application/ld+json"]').forEach((node) => node.remove());
+  }
   if (!to.meta.publicLanding && !to.meta.publicPage) {
     void startProductPwaRuntime();
   } else {
