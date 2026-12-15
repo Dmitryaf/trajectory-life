@@ -24,6 +24,8 @@ import { initializeEditorDraftTab } from '@/model/editorDraft';
 import { useAuthStore } from '@/stores/auth';
 import { provideReviewReminders } from '@/features/reviews/useReviewReminders';
 import { provideScheduledReminders } from '@/features/scheduled-reminders/useScheduledReminders';
+import { useOrbitWeeklyDecision } from '../useOrbitWeeklyDecision';
+import { useOrbitSummary } from '../useOrbitSummary';
 
 const store = useAppStore();
 const auth = useAuthStore();
@@ -50,6 +52,14 @@ const reminderDataReady = computed(
     !auth.recoveryRequired,
 );
 const reviewReminders = provideReviewReminders(store, reminderOwner, reminderDataReady);
+// The optional extension supplies a private port only after the user enables sharing in Orbit.
+useOrbitWeeklyDecision(store, reminderDataReady);
+const {
+  request: orbitRequest,
+  connected: orbitConnected,
+  allow: allowOrbit,
+  disconnect: disconnectOrbit,
+} = useOrbitSummary(store, reminderDataReady);
 provideScheduledReminders(store, reminderOwner, reminderDataReady, reviewReminders.reminders, reviewReminders.dismissed);
 const flushProductTelemetry = useProductTelemetry(
   () =>
@@ -369,6 +379,21 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         </div>
       </section>
       <template v-else>
+        <section v-if="orbitRequest" class="sync-banner" aria-label="Связь с Orbit">
+          <div class="orbit-access">
+            <strong>{{ orbitConnected ? 'Orbit подключён' : 'Подключить Orbit в этом окне?' }}</strong>
+            <p>
+              Окно {{ orbitRequest.origin }} {{ orbitConnected ? 'получает' : 'будет получать' }} статус записи за сегодня, название цели{{
+                orbitRequest.weekly ? ', решение недели' : ''
+              }}
+              и даты. Текст дневника останется здесь. Связь действует до закрытия или обновления окна.
+            </p>
+            <ActionButton v-if="!orbitConnected" @click="allowOrbit">Разрешить до закрытия</ActionButton>
+            <ActionButton variant="secondary" @click="disconnectOrbit">{{
+              orbitConnected ? 'Отключить Orbit' : 'Отказаться'
+            }}</ActionButton>
+          </div>
+        </section>
         <section v-if="syncBanner" class="sync-banner" :class="`sync-banner--${syncBanner.status}`">
           <span class="sync-banner__mark"><UiIcon name="sync" /></span>
           <div>
@@ -405,5 +430,15 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
     <Toaster position="top-right" rich-colors close-button />
   </div>
 </template>
+<style scoped>
+.orbit-access {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.orbit-access button {
+  margin: 8px 8px 0 0;
+}
+</style>
 
 <style scoped src="@/App.css"></style>
