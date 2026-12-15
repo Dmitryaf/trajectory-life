@@ -83,6 +83,10 @@ for (const [period, date, label] of [
     const after = (await save.boundingBox())!;
     await page.mouse.up();
     expect(after.y).toBeCloseTo(before.y, 0);
+    await expect(save).toHaveAttribute('data-state', 'saved');
+    const saved = (await save.boundingBox())!;
+    expect(saved.y).toBeCloseTo(before.y, 0);
+    expect([saved.x, saved.width, saved.height]).toEqual([before.x, before.width, before.height]);
     await expect(page.getByText(period === 'week' ? 'Обзор недели сохранён' : 'Итог месяца сохранён', { exact: true })).toBeVisible();
   });
 
