@@ -13,3 +13,8 @@ export function notifyJournalAdded(kind: keyof typeof added, date: string, id?: 
   const target = id === undefined ? undefined : `journal-${section}-${id}`;
   notifySaved(added[kind], () => h(JournalMark, { kind, target, date }));
 }
+
+export function notifyReminderAdded(id: string) {
+  const target = `reminder-entry-${id}`;
+  notifySaved('Запись сохранена', () => h(JournalMark, { kind: 'reminder', target }));
+}

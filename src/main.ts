@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
+import AccessView from './views/AccessView.vue';
 import { installAuthenticatedLandingRedirect } from './features/auth/publicEntry';
 import { observePublicPageUpdates } from './features/pwa/publicUpdates';
 import { hasUnsavedSyncEditors } from './features/sync/editing';
@@ -64,7 +65,7 @@ const router = createRouter({
       component: () => import('./views/TermsOfUseView.vue'),
       meta: { title: 'Условия использования', publicPage: true },
     },
-    { path: '/access', component: () => import('./views/AccessView.vue'), meta: { title: 'Вход' } },
+    { path: '/access', component: AccessView, meta: { title: 'Вход' } },
     {
       path: '/today',
       component: () => import('./views/TodayView.vue'),

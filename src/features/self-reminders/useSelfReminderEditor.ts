@@ -1,5 +1,5 @@
-import JournalMark from '@/shared/ui/overlays/JournalMark.vue';
-import { computed, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { notifyReminderAdded } from '@/features/journal/notifyJournalAdded';
 import { editorDraftKey } from '@/model/editorDraft';
 import {
   isPrincipleGroup,
@@ -114,8 +114,11 @@ export function useSelfReminderEditor() {
       const creating = !source.value;
       const saved = await store.saveSelfReminder(input, replace ? plainCopy(latest()) : source.value, key.value);
       load(null, false);
-      const target = 'reminder-entry-' + saved.id;
-      notifySaved('Запись сохранена', creating ? () => h(JournalMark, { kind: 'reminder', target }) : undefined);
+      if (creating) {
+        notifyReminderAdded(saved.id);
+      } else {
+        notifySaved('Запись сохранена');
+      }
       return saved;
     } catch (error) {
       if (error instanceof JournalChangedError) {
