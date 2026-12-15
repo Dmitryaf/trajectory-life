@@ -11,7 +11,7 @@ const principles = computed(() => activeReminders(store.selfReminders, 'principl
 </script>
 
 <template>
-  <div class="today-workspace">
+  <div class="today-workspace" data-desk>
     <PageShell class="page--today"><slot :principles="principles" /></PageShell>
     <aside v-if="principles.length" class="today-principles" aria-labelledby="today-principles-heading">
       <h2 id="today-principles-heading">Мои принципы</h2>
@@ -65,3 +65,5 @@ const principles = computed(() => activeReminders(store.selfReminders, 'principl
   }
 }
 </style>
+
+<style scoped src="./TodayDesk.css"></style>

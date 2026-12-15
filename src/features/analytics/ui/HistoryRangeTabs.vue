@@ -38,17 +38,17 @@ defineEmits<{ 'update:modelValue': [value: RangeMonths] }>();
   gap: 0;
   margin: 0;
   padding: 6px;
-  border-radius: 18px;
-  background: var(--navy);
-  box-shadow: 0 6px 16px var(--history-range-shadow);
+  border-radius: 10px;
+  background: var(--desk-wash);
+  box-shadow: inset 0 0 0 1px var(--desk-rule, var(--history-range-shadow));
 }
 .history-range-tabs::before {
   position: absolute;
   inset: 6px auto 6px 6px;
   width: calc((100% - 12px) / var(--periods));
   content: '';
-  border-radius: 13px;
-  background: var(--mint);
+  border-radius: 6px;
+  background: var(--surface);
   box-shadow: 0 5px 14px var(--history-range-control-shadow);
   transform: translateX(calc(100% * var(--selected)));
   transition: transform var(--motion-base) var(--motion-ease);
@@ -59,19 +59,19 @@ defineEmits<{ 'update:modelValue': [value: RangeMonths] }>();
   min-height: 48px;
   padding: 10px 14px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-inverse-muted);
+  color: var(--desk-ink);
   cursor: pointer;
   font-weight: 750;
 }
 .history-range-tabs button:hover {
   background: var(--history-range-control-surface);
-  color: var(--text-inverse);
+  color: var(--desk-accent);
 }
 .history-range-tabs button.active {
   background: transparent;
-  color: var(--navy);
+  color: var(--desk-accent);
 }
 @media (max-width: 720px) {
   .history-range-tabs {

@@ -931,7 +931,7 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
 
   const headingBox = await page.locator('.page--today > .page-heading').boundingBox();
   expect(headingBox).not.toBeNull();
-  expect(headingBox!.height).toBeLessThanOrEqual(150);
+  expect(headingBox!.height).toBeLessThanOrEqual(260);
   await expect(page.getByRole('button', { name: 'Выбрать дату записи', exact: true })).toBeVisible();
   await expect(page.getByText('Состояние и условия', { exact: true })).toBeVisible();
   await expect(page.locator('form').getByText('Текущая цель', { exact: true })).toBeVisible();
@@ -949,6 +949,7 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   expect(quickCaptureBox).not.toBeNull();
   expect(additionalBlocksBox).not.toBeNull();
   const summaryBox = await readLayoutBox(page.locator('.form-card--daily-summary'), 'daily note');
+  expect(summaryBox.y + summaryBox.height).toBeLessThan(650);
   expectVerticalSeparation(quickCaptureBox!, summaryBox, 12, 'quick capture before daily note');
   expect(goalBox!.y).toBeLessThan(additionalBlocksBox!.y);
   await expect(additionalBlocks).not.toHaveAttribute('open', '');

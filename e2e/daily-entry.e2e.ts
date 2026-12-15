@@ -146,8 +146,10 @@ for (const width of [390, 1440]) {
     expect(settingsBox.height).toBeGreaterThanOrEqual(44);
     expect(settingsBox.y).toBeGreaterThanOrEqual(headerBox.y);
     expect(settingsBox.y + settingsBox.height).toBeLessThanOrEqual(headerBox.y + headerBox.height);
-    expect(settingsBox.y).toBeGreaterThanOrEqual(dateBox.y + dateBox.height);
-    expect(headerBox.height).toBeLessThan(140);
+    const toolsBesideDate = settingsBox.x >= dateBox.x + dateBox.width + 8;
+    const toolsBelowDate = settingsBox.y >= dateBox.y + dateBox.height;
+    expect(toolsBesideDate || toolsBelowDate, 'settings never overlap the date picker').toBe(true);
+    expect(headerBox.height).toBeLessThan(width === 390 ? 350 : 260);
     expect(quickBox.y + quickBox.height).toBeLessThanOrEqual(noteBox.y);
     expect(noteBox.y + noteBox.height).toBeLessThan(650);
     const quickLinks = page.locator('.quick-capture a');

@@ -11,6 +11,7 @@ import AiAnalysisNudge from '../features/analysis/ui/AiAnalysisNudge.vue';
 import CurrentGoalDialog from '../features/daily-entry/ui/CurrentGoalDialog.vue';
 import { resolveTodayContextCue } from '../features/daily-entry/contextCue';
 import TodayHeaderTools from '../features/daily-entry/ui/TodayHeaderTools.vue';
+import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import WeightField from '../features/daily-entry/ui/WeightField.vue';
 import { useDailyBlocksDisclosure } from '../features/daily-entry/useDailyBlocksDisclosure';
 import { useCurrentGoalDialog } from '../features/daily-entry/useCurrentGoalDialog';
@@ -21,6 +22,7 @@ import PwaInstallNudge from '../features/pwa/ui/PwaInstallNudge.vue';
 import JournalQuickCapture from '../features/journal/ui/JournalQuickCapture.vue';
 import FormCardHeading from '../shared/ui/forms/FormCardHeading.vue';
 import TodaySaveAction from '@/features/daily-entry/ui/TodaySaveAction.vue';
+import TodayNote from '@/features/daily-entry/ui/TodayNote.vue';
 import DailyBlockLayout from '@/features/daily-entry/ui/DailyBlockLayout.vue';
 import { useReviewReminders } from '@/features/reviews/useReviewReminders';
 import { recommendedFirstUsePeriod } from '@/features/first-use/period';
@@ -29,10 +31,8 @@ import FormDisclosure from '../shared/ui/forms/FormDisclosure.vue';
 import FormHint from '../shared/ui/forms/FormHint.vue';
 import FormRow from '../shared/ui/forms/FormRow.vue';
 import DateInput from '../shared/ui/forms/DateInput.vue';
-import PageHeading from '../shared/ui/layout/PageHeading.vue';
 import TodayWorkspace from '@/features/self-reminders/ui/TodayWorkspace.vue';
 import TodayPrinciplesDisclosure from '@/features/self-reminders/ui/TodayPrinciplesDisclosure.vue';
-import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
 import ChipGroup from '../shared/ui/forms/ChipGroup.vue';
 import DurationInput from '../shared/ui/forms/DurationInput.vue';
 import ScalePicker from '../shared/ui/forms/ScalePicker.vue';
@@ -82,6 +82,7 @@ const {
   validationError,
   form,
   hasSavedEntry,
+  saved,
   isDirty,
   entryChangeNotice,
   draftConflict,
@@ -285,11 +286,11 @@ function openEntryDatePicker() {
 
 <template>
   <TodayWorkspace v-slot="{ principles }">
-    <PageHeading :class="{ 'page-heading--historical': !isToday }">
-      <div>
-        <EyebrowText>Ежедневная запись</EyebrowText>
-        <h1>{{ isToday ? 'Сегодня' : formatDate(selectedDate, { day: 'numeric', month: 'long', weekday: 'long' }) }}</h1>
-      </div>
+    <CabinHeading
+      :date="selectedDate"
+      :title="isToday ? 'Сегодня' : formatDate(selectedDate, { day: 'numeric', month: 'long', weekday: 'long' })"
+      :class="{ 'page-heading--historical': !isToday }"
+    >
       <div class="entry-date-picker">
         <span class="entry-date-control">
           <button class="entry-date-control__trigger" type="button" aria-label="Выбрать дату записи" @click="openEntryDatePicker">
@@ -320,7 +321,7 @@ function openEntryDatePicker() {
           Записать вчера
         </button>
       </div>
-    </PageHeading>
+    </CabinHeading>
 
     <FirstUseRecovery v-if="firstUseTakesPriority" />
     <ReviewInvitations v-if="firstUseTakesPriority" />
@@ -338,22 +339,9 @@ function openEntryDatePicker() {
     </section>
 
     <form v-if="!firstUseTakesPriority" class="checkin-grid" :class="{ 'checkin-grid--dirty': isDirty }" @submit.prevent="save">
-      <SurfaceCard v-if="showDailyNote" id="day-note" kind="form" class="form-card--daily-summary form-card--wide">
-        <FormCardHeading icon="note">
-          <div>
-            <h2>Заметка дня</h2>
-            <p v-if="isFirstEntry">Что сегодня произошло или что вы заметили — даже если день был обычным.</p>
-          </div>
-          <RouterLink v-if="isFirstEntry" class="card-settings-link" to="/settings#daily-blocks">Настроить блоки</RouterLink>
-        </FormCardHeading>
-        <textarea
-          v-model="form.importantFact"
-          aria-label="Заметка дня"
-          rows="2"
-          maxlength="240"
-          placeholder="Например: после прогулки стало легче собраться с мыслями"
-        ></textarea>
-      </SurfaceCard>
+      <TodayNote v-if="showDailyNote" v-model="form.importantFact" :first="isFirstEntry">
+        <RouterLink v-if="isFirstEntry" class="card-settings-link" to="/settings#daily-blocks">Настроить блоки</RouterLink>
+      </TodayNote>
       <TodayWeeklyPlan v-if="isToday" v-bind="currentWeeklyPlan" :hash="initialHash" />
       <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
       <TodayFollowUps v-if="isToday" :today="localToday" @review-goal="openCurrentGoalDialog" />
@@ -641,6 +629,7 @@ function openEntryDatePicker() {
 
     <TodaySaveAction
       :dirty="isDirty"
+      :saved="saved"
       :disabled="saveButtonDisabled"
       :label="saveButtonText"
       :notice="draftConflict ? '' : entryChangeNotice"
@@ -661,21 +650,5 @@ function openEntryDatePicker() {
 </template>
 
 <style scoped src="./TodayView.css"></style>
-
-<style scoped>
-@media (max-width: 360px) {
-  .page-heading:not(.page-heading--historical) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 4px 8px;
-  }
-  .page-heading:not(.page-heading--historical) .entry-date-picker {
-    display: contents;
-  }
-  .page-heading:not(.page-heading--historical) .yesterday-recovery {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-}
-</style>
+<style scoped src="../features/daily-entry/ui/TodayCabinControls.css"></style>
+<style scoped src="../features/daily-entry/ui/todayInteractions.css"></style>

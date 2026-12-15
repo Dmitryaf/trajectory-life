@@ -32,6 +32,11 @@ button {
   color: inherit;
 }
 
+:root:has([data-cabin-atmosphere]) :where(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 :where(button, a, summary) {
   transition: var(--control-transition);
 }
