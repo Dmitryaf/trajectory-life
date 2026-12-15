@@ -1,3 +1,4 @@
+import type { Component } from 'vue';
 import { toast } from 'vue-sonner';
 import { reportClientError } from './errorMonitoring';
 
@@ -5,8 +6,8 @@ const toastOptions = {
   duration: 2600,
 };
 
-export function notifySaved(message = 'Сохранено') {
-  toast.success(message, toastOptions);
+export function notifySaved(message = 'Сохранено', icon?: Component) {
+  toast.success(message, icon ? { ...toastOptions, icon } : toastOptions);
 }
 
 export function notifyInfo(message: string) {

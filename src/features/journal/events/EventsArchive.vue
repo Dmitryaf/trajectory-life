@@ -127,6 +127,8 @@ function eventKey(event: LifeEventRecord) {
           variant="primary"
           type="button"
           :disabled="(!title.trim() && !note.trim()) || !date || saving || conflict"
+          :busy="saving"
+          busy-label="Сохраняю…"
           @click="saveEvent()"
         >
           {{ editingId === null ? 'Добавить запись' : 'Сохранить запись' }}
@@ -202,6 +204,7 @@ function eventKey(event: LifeEventRecord) {
     >
       <ArchiveEntryCard
         v-for="event in visibleEvents"
+        :id="`journal-event-${event.id}`"
         :key="eventKey(event)"
         tone="events"
         :icon="eventMeta(event.type).icon"

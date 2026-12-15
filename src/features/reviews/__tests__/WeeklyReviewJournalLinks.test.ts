@@ -15,9 +15,11 @@ function setup(existingResults: ResultRecord[] = []) {
   store.results = existingResults;
   store.addResult = vi.fn(async (result: Omit<ResultRecord, 'id' | 'createdAt'>) => {
     store.results.unshift({ ...result, id: 1, createdAt: '2026-08-08T12:00:00.000Z' });
+    return 1;
   });
   store.addLifeEvent = vi.fn(async (event: Omit<LifeEventRecord, 'id' | 'createdAt'>) => {
     store.lifeEvents.unshift({ ...event, id: 1, createdAt: '2026-08-08T12:00:00.000Z' });
+    return 1;
   });
   const review = {
     ...emptyWeeklyReview('2026-07-27'),

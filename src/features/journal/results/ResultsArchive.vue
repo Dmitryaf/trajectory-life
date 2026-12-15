@@ -129,6 +129,8 @@ function resultKey(result: ResultRecord) {
           variant="primary"
           type="button"
           :disabled="(!title.trim() && !note.trim()) || !date || saving || conflict"
+          :busy="saving"
+          busy-label="Сохраняю…"
           @click="saveResult()"
         >
           {{ editingId === null ? 'Добавить итог' : 'Сохранить итог' }}
@@ -204,6 +206,7 @@ function resultKey(result: ResultRecord) {
     >
       <ArchiveEntryCard
         v-for="result in visibleResults"
+        :id="`journal-result-${result.id}`"
         :key="result.id ?? result.createdAt"
         tone="results"
         :icon="areaMeta(result.area).icon"

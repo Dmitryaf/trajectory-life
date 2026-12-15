@@ -1,4 +1,5 @@
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import JournalMark from '@/shared/ui/overlays/JournalMark.vue';
+import { computed, h, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { editorDraftKey } from '@/model/editorDraft';
 import {
   isPrincipleGroup,
@@ -110,9 +111,11 @@ export function useSelfReminderEditor() {
       }
       drafts.suspended.value = true;
       const input = { ...form.value, principleGroup: form.value.principleGroup || undefined };
+      const creating = !source.value;
       const saved = await store.saveSelfReminder(input, replace ? plainCopy(latest()) : source.value, key.value);
       load(null, false);
-      notifySaved('Запись сохранена');
+      const target = 'reminder-entry-' + saved.id;
+      notifySaved('Запись сохранена', creating ? () => h(JournalMark, { kind: 'reminder', target }) : undefined);
       return saved;
     } catch (error) {
       if (error instanceof JournalChangedError) {
