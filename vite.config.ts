@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -34,9 +35,15 @@ export default defineConfig({
     },
   },
   server: {
-    watch: {
-      ignored: ['**/qa/**'],
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**'],
     },
+    watch: {
+      ignored: ['**/qa/**', '**/.local/**'],
+    },
+  },
+  test: {
+    exclude: [...configDefaults.exclude, '**/.local/**'],
   },
   plugins: [
     vue(),
