@@ -380,10 +380,13 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           <div class="orbit-access">
             <strong>{{ orbitConnected ? 'Orbit подключён' : 'Подключить Orbit в этом окне?' }}</strong>
             <p>
-              Окно {{ orbitRequest.origin }} {{ orbitConnected ? 'получает' : 'будет получать' }} статус записи за сегодня, название цели{{
-                orbitRequest.weekly ? ', решение недели' : ''
-              }}
-              и даты. Текст дневника останется здесь. Связь действует до закрытия или обновления окна.
+              Окно {{ orbitRequest.origin }} {{ orbitConnected ? 'получает' : 'будет получать' }}
+              <template v-if="orbitRequest.daily && orbitRequest.weekly"
+                >статус записи за сегодня, название цели, решение недели и даты.</template
+              >
+              <template v-else-if="orbitRequest.daily">статус записи за сегодня, название цели и дату.</template>
+              <template v-else>только решение недели и даты обзора.</template>
+              Текст дневника останется здесь. Связь действует до закрытия или обновления окна.
             </p>
             <ActionButton v-if="!orbitConnected" @click="allowOrbit">Разрешить до закрытия</ActionButton>
             <ActionButton variant="secondary" @click="disconnectOrbit">{{

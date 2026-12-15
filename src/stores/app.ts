@@ -1,3 +1,4 @@
+import { compareCourse, normalizeCourse, type CourseVersion } from '../model/course';
 import { defineStore } from 'pinia';
 import type { Table } from 'dexie';
 import { editorDraftKey, logicalEditorDraftKey, type EditorDraft } from '../model/editorDraft';
@@ -151,6 +152,7 @@ export const useAppStore = defineStore('app', {
     editorDraftGeneration: 0,
     results: [] as ResultRecord[],
     lifeEvents: [] as LifeEventRecord[],
+    courses: [] as CourseVersion[],
     selfReminders: [] as SelfReminder[],
     weeklyReviews: [] as WeeklyReview[],
     monthlyReviews: [] as MonthlyReview[],
@@ -183,9 +185,10 @@ export const useAppStore = defineStore('app', {
     async loadLocalData(scope: CloudOperationScope) {
       this.loadError = '';
       try {
-        const [results, lifeEvents, selfReminders, weeklyReviews, monthlyReviews] = await Promise.all([
+        const [results, lifeEvents, courses, selfReminders, weeklyReviews, monthlyReviews] = await Promise.all([
           db.results.toArray(),
           db.lifeEvents.toArray(),
+          db.courses.toArray(),
           db.selfReminders.toArray(),
           db.weeklyReviews.toArray(),
           db.monthlyReviews.toArray(),
@@ -238,6 +241,7 @@ export const useAppStore = defineStore('app', {
         this.editorDrafts = editorDrafts;
         this.results = results.map((result) => normalizeResult(result)).sort((a, b) => b.date.localeCompare(a.date));
         this.lifeEvents = lifeEvents.map((event) => normalizeLifeEvent(event)).sort((a, b) => b.date.localeCompare(a.date));
+        this.courses = courses.map(normalizeCourse).sort(compareCourse);
         this.selfReminders = selfReminders.map(normalizeSelfReminder);
         this.weeklyReviews = weeklyReviews.map((review) => normalizeWeeklyReview(review));
         this.monthlyReviews = monthlyReviews.map((review) => normalizeMonthlyReview(review));
@@ -492,6 +496,36 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
+    async saveCourse(input: CourseVersion, expected: CourseVersion | null, draftKey: string) {
+      const scope = this.createCloudOperationScope();
+      const version = normalizeCourse(input);
+      return serializeLocalData(this, scope.assertCurrent, async () => {
+        const versions = await writeWithDraft(
+          scope,
+          db.courses,
+          async () => {
+            const rows = (await db.courses.toArray()).sort(compareCourse);
+            const correction = expected?.id === version.id;
+            const current = correction ? rows.find((row) => row.id === version.id) : rows.at(-1);
+            if (JSON.stringify(current ? normalizeCourse(current) : null) !== JSON.stringify(expected ? normalizeCourse(expected) : null)) {
+              throw new Error('Курс уже изменился. Ваш текст остался в черновике.');
+            }
+            if (correction) {
+              await db.courses.put(version);
+            } else {
+              await db.courses.add(version);
+            }
+            return (await db.courses.toArray()).sort(compareCourse);
+          },
+          draftKey,
+        );
+        scope.assertCurrent();
+        this.forgetEditorDraft(draftKey);
+        this.courses = versions;
+        void this.requestLocalStoragePersistence();
+        void this.syncCloudSnapshot();
+      });
+    },
     async saveSelfReminder(input: SelfReminderText, expected: SelfReminder | null, draftKey?: string): Promise<SelfReminder> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
@@ -651,6 +685,7 @@ export const useAppStore = defineStore('app', {
         dailyEntries: this.dailyEntries,
         results: this.results,
         lifeEvents: this.lifeEvents,
+        courses: this.courses,
         selfReminders: this.selfReminders,
         weeklyReviews: this.weeklyReviews,
         monthlyReviews: this.monthlyReviews,
@@ -692,6 +727,7 @@ export const useAppStore = defineStore('app', {
             db.editorDrafts,
             db.results,
             db.lifeEvents,
+            db.courses,
             db.selfReminders,
             db.weeklyReviews,
             db.monthlyReviews,
@@ -704,6 +740,7 @@ export const useAppStore = defineStore('app', {
               options.preserveDailyDrafts ? Promise.resolve() : db.editorDrafts.clear(),
               db.results.clear(),
               db.lifeEvents.clear(),
+              db.courses.clear(),
               db.selfReminders.clear(),
               db.weeklyReviews.clear(),
               db.monthlyReviews.clear(),
@@ -712,6 +749,7 @@ export const useAppStore = defineStore('app', {
             await db.dailyEntries.bulkPut(prepared.dailyEntries);
             await db.results.bulkPut(prepared.results);
             await db.lifeEvents.bulkPut(prepared.lifeEvents ?? []);
+            await db.courses.bulkPut(prepared.courses ?? []);
             await db.selfReminders.bulkPut(prepared.selfReminders ?? []);
             await db.weeklyReviews.bulkPut(prepared.weeklyReviews);
             await db.monthlyReviews.bulkPut(prepared.monthlyReviews ?? []);
@@ -742,6 +780,7 @@ export const useAppStore = defineStore('app', {
               db.editorDrafts,
               db.results,
               db.lifeEvents,
+              db.courses,
               db.selfReminders,
               db.weeklyReviews,
               db.monthlyReviews,
@@ -755,6 +794,7 @@ export const useAppStore = defineStore('app', {
                 db.editorDrafts.clear(),
                 db.results.clear(),
                 db.lifeEvents.clear(),
+                db.courses.clear(),
                 db.selfReminders.clear(),
                 db.weeklyReviews.clear(),
                 db.monthlyReviews.clear(),
@@ -774,6 +814,7 @@ export const useAppStore = defineStore('app', {
         this.results = [];
         scope.assertCurrent();
         this.lifeEvents = [];
+        this.courses = [];
         this.selfReminders = [];
         this.weeklyReviews = [];
         this.monthlyReviews = [];
@@ -952,6 +993,7 @@ export const useAppStore = defineStore('app', {
       this.editorDrafts = [];
       this.results = [];
       this.lifeEvents = [];
+      this.courses = [];
       this.selfReminders = [];
       this.weeklyReviews = [];
       this.monthlyReviews = [];

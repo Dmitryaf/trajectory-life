@@ -1,8 +1,8 @@
 {
-  "backup": 15,
+  "backup": 16,
   "dailyEntry": 4,
   "settings": 15,
-  "aiReport": 12,
+  "aiReport": 13,
   "firstUseFunnel": 1,
-  "indexedDb": 7
+  "indexedDb": 8
 }

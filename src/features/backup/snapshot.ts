@@ -1,3 +1,4 @@
+import { compareCourse, normalizeCourse, type CourseVersion } from '@/model/course';
 import {
   defaultSettings,
   normalizeDailyEntry,
@@ -24,6 +25,7 @@ export type ExportPayload = {
   dailyEntries: DailyEntry[];
   results: ResultRecord[];
   lifeEvents?: LifeEventRecord[];
+  courses?: CourseVersion[];
   selfReminders?: SelfReminder[];
   weeklyReviews: WeeklyReview[];
   monthlyReviews?: MonthlyReview[];
@@ -56,6 +58,8 @@ export function normalizeSnapshot(input: unknown): ExportPayload {
   );
   const results = requireArray(source.results, 'results').map((value, index) => normalizeSnapshotResult(value, index));
   const lifeEvents = optionalArray(source.lifeEvents, 'lifeEvents').map((value, index) => normalizeSnapshotLifeEvent(value, index));
+  const courses = optionalArray(source.courses, 'courses').map(normalizeCourse).sort(compareCourse);
+  requireUniqueKeys(courses, (v) => v.id, 'courses.id');
   const selfReminders = optionalArray(source.selfReminders, 'selfReminders')
     .map(normalizeSelfReminder)
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -101,6 +105,7 @@ export function normalizeSnapshot(input: unknown): ExportPayload {
     dailyEntries,
     results,
     lifeEvents,
+    courses,
     selfReminders,
     weeklyReviews,
     monthlyReviews,

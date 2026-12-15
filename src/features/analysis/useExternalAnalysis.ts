@@ -29,6 +29,7 @@ export function useExternalAnalysis(currentRangeMonths: () => number) {
       return null;
     }
     const source = {
+      courses: store.courses,
       entries: store.dailyEntries,
       results: store.results,
       lifeEvents: store.lifeEvents,

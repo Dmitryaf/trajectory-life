@@ -79,9 +79,6 @@ describe('analytics', () => {
     expect(summary.movementDays).toBe(2);
     expect(summary.nutritionSupportDays).toBe(0);
     expect(summary.nutritionBlockDays).toBe(0);
-    expect(summary.externalActionDays).toBe(0);
-    expect(summary.preparationDays).toBe(0);
-    expect(summary.driftDays).toBe(0);
     expect(summary.specialDays).toBe(0);
     expect(summary.areaCounts.reading).toBe(2);
     expect(summary.areaCounts.family).toBe(1);
@@ -143,18 +140,15 @@ describe('analytics', () => {
     expect(normalized.actionDirection).toBeNull();
   });
 
-  it('tracks action direction without turning it into a score', () => {
+  it('keeps legacy answers out of cross-goal totals', () => {
     const summary = summarize([
       entry('2026-07-13', { actionDirection: 'external' }),
       entry('2026-07-14', { actionDirection: 'preparation' }),
       entry('2026-07-15', { actionDirection: 'preparation' }),
       entry('2026-07-16', { actionDirection: 'drift' }),
     ]);
-
-    expect(summary.externalActionDays).toBe(1);
-    expect(summary.preparationDays).toBe(2);
-    expect(summary.driftDays).toBe(1);
-    expect(summary.actionDirectionCounts.maintenance).toBe(0);
+    expect(summary).not.toHaveProperty('actionDirectionCounts');
+    expect(summary).not.toHaveProperty('externalActionDays');
   });
 
   it('separates experiment adherence from its outcome', () => {
@@ -270,8 +264,8 @@ describe('analytics', () => {
     expect(payload.entries[0]!.experimentNote).toBe('Поздний звонок помешал выполнить условие');
     expect(payload.results[0]!.note).toBe('Показал сценарий двум пользователям и записал вопросы');
     expect(payload.settingsSnapshot).toMatchObject({
-      focusOutcomeCriterion: 'Показать работающий сценарий трём людям',
-      focusReviewDate: '2026-07-31',
+      focusOutcomeCriterion: '',
+      focusReviewDate: '',
     });
   });
 
@@ -535,7 +529,21 @@ describe('analytics', () => {
     expect(cues.find((cue) => cue.id === 'factor')?.text).toContain('Новости');
   });
 
-  it('flags preparation when it does not turn into external contact', () => {
+  it('reports the number of nutrition marks without suggesting a change', () => {
+    const entries = [
+      entry('2026-07-13', { nutritionState: 'blocks_goal' }),
+      entry('2026-07-14', { nutritionState: 'blocks_goal' }),
+      entry('2026-07-15', { nutritionState: 'supports_goal' }),
+      entry('2026-07-16', { nutritionState: null }),
+    ];
+    for (const period of ['week', 'month'] as const) {
+      expect(buildReviewCues(period, entries, [], []).find((cue) => cue.id === 'nutrition')?.text).toBe(
+        'В 2 из 3 отмеченных дней вы указали, что питание мешало цели.',
+      );
+    }
+  });
+
+  it('keeps legacy preparation out of period recommendations', () => {
     const cues = buildReviewCues(
       'week',
       [
@@ -548,8 +556,7 @@ describe('analytics', () => {
       [],
     );
 
-    expect(cues.map((cue) => cue.id)).toContain('direction-preparation');
-    expect(cues.find((cue) => cue.id === 'direction-preparation')?.tone).toBe('warning');
+    expect(cues.map((cue) => cue.id)).not.toContain('direction-preparation');
   });
 
   it('keeps completed results visible when review cues are crowded', () => {
@@ -639,7 +646,7 @@ describe('analytics', () => {
     expect(factors[0].energySamplesWithout).toBe(2);
   });
 
-  it('uses proportional rules for long-period review cues', () => {
+  it('never combines actions across goals in long-period review cues', () => {
     const entries = Array.from({ length: 12 }, (_, index) =>
       entry(`2026-${String(5 + Math.floor(index / 4)).padStart(2, '0')}-${String((index % 4) + 1).padStart(2, '0')}`, {
         actionDirection: index < 10 ? 'preparation' : 'external',
@@ -647,7 +654,7 @@ describe('analytics', () => {
     );
     const cues = buildRangeReviewCues(3, entries, [], []);
 
-    expect(cues.map((cue) => cue.id)).toContain('direction-preparation');
+    expect(cues.map((cue) => cue.id)).not.toContain('direction-preparation');
   });
 
   it('normalizes monthly reviews for older backups', () => {
@@ -690,8 +697,6 @@ describe('analytics', () => {
 
     expect(summary.careerDays).toBe(1);
     expect(summary.careerSamples).toBe(2);
-    expect(summary.externalActionDays).toBe(1);
-    expect(summary.actionDirectionSamples).toBe(2);
     expect(dataCoverageLevel(explicitNone)).toBe(1);
   });
 
@@ -730,7 +735,7 @@ describe('analytics', () => {
       beforeSamples: 1,
       afterSamples: 2,
     });
-    expect(comparison?.metrics.find((metric) => metric.id === 'external')).toMatchObject({ before: 0, after: 100 });
+    expect(comparison?.metrics.find((metric) => metric.id === 'external')).toBeUndefined();
     expect(comparison?.metrics.find((metric) => metric.id === 'results')).toMatchObject({ before: 0, after: 1 });
   });
 });

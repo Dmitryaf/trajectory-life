@@ -247,6 +247,7 @@ export function hasLocalUserData(store: AppStore): boolean {
     store.dailyEntries.length ||
     store.results.length ||
     store.lifeEvents.length ||
+    store.courses?.length ||
     store.selfReminders.length ||
     store.weeklyReviews.length ||
     store.monthlyReviews.length ||
