@@ -1022,8 +1022,8 @@ test('keeps result details editable when Backspace clears the field', async ({ p
   await expect(page.locator('.result-composer textarea')).toHaveAttribute('rows', '4');
 });
 
-test('keeps general help removed and gives journal sections a consistent header and editor action', async ({ page }, testInfo) => {
-  for (const width of [320, 390, 1440]) {
+for (const width of [320, 390, 1440]) {
+  test(`keeps general help removed and journal headers and editor actions consistent at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/today');
     await expect(page.getByRole('button', { name: /Как пользоваться|Зачем это заполнять/ })).toHaveCount(0);
@@ -1076,8 +1076,9 @@ test('keeps general help removed and gives journal sections a consistent header 
     await expect(page.getByLabel('Текст записи')).toBeFocused();
     await expectPageFitsViewport(page);
     await header.screenshot({ path: testInfo.outputPath(`journal-header-reminders-${width}.png`), animations: 'disabled' });
-  }
-});
+  });
+}
+
 test('opens the exact settings section from a daily card', async ({ page }) => {
   await page.goto('/today');
   await page.locator('.daily-additional-blocks > summary').click();
