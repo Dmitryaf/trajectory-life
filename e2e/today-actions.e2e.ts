@@ -18,6 +18,18 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     const entry = 'Прогулялся у озера';
     await note.fill(entry);
     await expect(note).toBeFocused();
+    const button = page.locator('.floating-save-button');
+    const status = page.locator('#daily-save-status');
+    await expect(status).toHaveText('Сохраняю черновик…');
+    const geometry = () => Promise.all([button.boundingBox(), button.locator('.save-arrow').boundingBox(), note.boundingBox()]);
+    const initial = await geometry();
+    await expect(status).toHaveText('Черновик сохранён на этом устройстве');
+    expect(await geometry()).toEqual(initial);
+    await note.press('End');
+    await note.press('Space');
+    await note.press('Backspace');
+    await expect(note).toBeFocused();
+    expect(await geometry()).toEqual(initial);
     const ink = page.locator('.note-ink');
     await expect(ink).toHaveCSS('stroke-dashoffset', '0px');
     const picker = page.getByRole('group', { name: 'Качество сна' });

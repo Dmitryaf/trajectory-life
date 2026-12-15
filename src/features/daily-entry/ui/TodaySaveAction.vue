@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
-defineProps<{ dirty: boolean; saved: boolean; disabled: boolean; label: string; notice: string }>();
+defineProps<{ dirty: boolean; saving: boolean; saved: boolean; disabled: boolean; label: string; notice: string }>();
 defineEmits<{ save: [] }>();
 </script>
 <template>
@@ -12,14 +12,18 @@ defineEmits<{ save: [] }>();
         variant="primary"
         class="floating-save-button"
         type="button"
-        :disabled="disabled"
+        :aria-busy="saving"
+        :aria-disabled="disabled"
+        :disabled="disabled && !saving"
         :aria-label="label"
         :aria-describedby="notice ? 'daily-save-status' : undefined"
-        @click="$emit('save')"
+        @click="!disabled && $emit('save')"
       >
-        <span
-          >{{ label }}<small v-if="notice" id="daily-save-status" class="entry-change-notice" aria-live="polite">{{ notice }}</small></span
-        ><span class="save-arrow"><UiIcon name="arrow-right" /></span>
+        <span>
+          {{ label }}
+          <small id="daily-save-status" class="entry-change-notice" role="status" aria-atomic="true">{{ notice }}</small>
+        </span>
+        <span class="save-arrow" aria-hidden="true"><UiIcon name="arrow-right" /></span>
       </ActionButton>
     </Transition>
     <!-- The existing live notification describes the local write. This seal is only visual. -->
@@ -64,15 +68,6 @@ defineEmits<{ save: [] }>();
   padding-right: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .floating-save-button {
-    transition:
-      var(--control-transition),
-      scale var(--motion-base) var(--motion-ease);
-  }
-  .floating-save-button:active:not(:disabled) {
-    scale: 0.975;
-    transition-duration: var(--motion-press);
-  }
   .save-arrow {
     transition: transform var(--motion-base) var(--motion-ease);
   }
@@ -113,15 +108,12 @@ defineEmits<{ save: [] }>();
 
 .floating-save-enter-active,
 .floating-save-leave-active {
-  transition:
-    opacity var(--motion-fast) var(--motion-ease),
-    transform var(--motion-fast) var(--motion-ease);
+  transition: opacity var(--motion-fast) var(--motion-ease);
 }
 
 .floating-save-enter-from,
 .floating-save-leave-to {
   opacity: 0;
-  transform: translateY(6px);
 }
 
 @media (max-width: 720px) {
@@ -135,21 +127,6 @@ defineEmits<{ save: [] }>();
     max-width: 680px;
     margin-inline: auto;
   }
-  .floating-save-button {
-    min-height: 50px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border: 1px solid var(--floating-save-border);
-    box-shadow: 0 14px 34px var(--floating-save-shadow);
-    transform: none;
-  }
-
-  .floating-save-enter-from,
-  .floating-save-leave-to {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 @media (min-width: 721px) and (max-width: 979px) {
   .floating-save-button,
@@ -160,10 +137,11 @@ defineEmits<{ save: [] }>();
 
 .entry-change-notice {
   display: block;
+  min-block-size: 2lh;
   margin-top: 3px;
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.35;
-  color: var(--text-inverse);
+  color: inherit;
 }
 </style>
