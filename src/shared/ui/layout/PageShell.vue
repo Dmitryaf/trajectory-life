@@ -1,10 +1,17 @@
 <script setup lang="ts">
+import CabinScene from '../atmosphere/CabinScene.vue';
+
 defineOptions({ inheritAttrs: false });
-withDefaults(defineProps<{ tag?: 'section' | 'main' | 'div' }>(), { tag: 'section' });
+withDefaults(defineProps<{ inner?: boolean; tag?: 'section' | 'main' | 'div' }>(), { tag: 'section' });
 </script>
 
 <template>
-  <component :is="tag" class="page" v-bind="$attrs"><slot /></component>
+  <component :is="tag" class="page" v-bind="$attrs" :class="{ 'page--inner': inner }">
+    <div v-if="inner" class="page-landscape" data-cabin-atmosphere aria-hidden="true">
+      <CabinScene still />
+    </div>
+    <slot />
+  </component>
 </template>
 
 <style scoped>
@@ -55,6 +62,43 @@ withDefaults(defineProps<{ tag?: 'section' | 'main' | 'div' }>(), { tag: 'sectio
 @media (max-width: 720px) {
   .page:has(> [data-cabin-atmosphere]):not(.page--today) {
     --margin: 8px;
+  }
+}
+.page--inner {
+  position: relative;
+  padding-top: 16px;
+  min-height: 260px;
+}
+.page-landscape {
+  position: absolute;
+  overflow: clip;
+  top: 0;
+  right: 0;
+  width: min(46%, 350px);
+  height: 82px;
+  border-top-right-radius: 8px;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 96% 98% at 92% 0, currentColor 44%, transparent 100%);
+}
+.page-landscape :deep(.cabin-scene) {
+  min-height: 100%;
+}
+.page--inner :deep(h1) {
+  font: 400 clamp(29px, 3.5vw, 42px) / 1.12 var(--desk-type);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.page--inner :deep(h2) {
+  font-weight: 400;
+  font-size: clamp(21px, 2vw, 26px);
+}
+@media (max-width: 720px) {
+  .page--inner {
+    padding-top: 10px;
+  }
+  .page-landscape {
+    width: 42%;
+    height: 58px;
   }
 }
 </style>

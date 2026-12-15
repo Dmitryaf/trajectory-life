@@ -26,7 +26,14 @@ it('keeps the marker aligned with the actual scale selection, including a cleare
 
 it('never stamps a draft, a discarded edit or an earlier save with newer unsaved edits', async () => {
   const wrapper = mount(TodaySaveAction, {
-    props: { dirty: true, saved: false, disabled: false, label: 'Сохранить день', notice: 'Черновик сохранён на этом устройстве' },
+    props: {
+      dirty: true,
+      saving: false,
+      saved: false,
+      disabled: false,
+      label: 'Сохранить день',
+      notice: 'Черновик сохранён на этом устройстве',
+    },
   });
   const seal = () => document.body.querySelector('.day-seal');
   expect(seal()).toBeNull();

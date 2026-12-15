@@ -7,6 +7,7 @@ import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import PwaInstallGuide from '@/features/pwa/ui/PwaInstallGuide.vue';
 import { useAuthStore } from '@/stores/auth';
+import AuthPaper from './AuthPaper.vue';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { currentTermsAcceptance } from '@/model/legalDocuments';
@@ -160,8 +161,8 @@ async function requestPasswordReset() {
 </script>
 
 <template>
-  <section class="auth-shell">
-    <article class="auth-card">
+  <section class="auth-shell" data-cabin-atmosphere>
+    <AuthPaper class="auth-card">
       <div class="auth-card__brand">
         <BrandMark />
         <div>
@@ -289,7 +290,7 @@ async function requestPasswordReset() {
         {{ status || auth.error || auth.notice }}
       </p>
       <PwaInstallGuide />
-    </article>
+    </AuthPaper>
   </section>
 </template>
 

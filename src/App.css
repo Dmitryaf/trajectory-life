@@ -104,6 +104,11 @@
 
 :global([data-sonner-toaster][data-theme='light']) {
   --success-text: var(--toast-success-text);
+  --success-bg: var(--chip-selected-surface);
+  --success-border: var(--chip-selected-border);
+  --error-bg: var(--action-danger-surface);
+  --error-text: var(--action-danger-text);
+  --error-border: var(--line);
 }
 
 :global([data-sonner-toast][data-swiping='false']) {

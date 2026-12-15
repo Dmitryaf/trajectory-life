@@ -49,6 +49,7 @@ describe('daily entry scenario', () => {
     await flushPromises();
 
     expect(note.element.value).toBe('Введено во время сохранения');
+    expect(notifySaved).not.toHaveBeenCalled();
     expect(document.body.querySelector('.day-seal')).toBeNull();
     expect(document.body.querySelector('.floating-save-button')).not.toBeNull();
     expect(saveDraft).toHaveBeenCalledWith(expect.objectContaining({ importantFact: 'Введено во время сохранения' }));

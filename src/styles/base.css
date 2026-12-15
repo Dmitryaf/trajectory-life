@@ -41,6 +41,15 @@ button {
   transition: var(--control-transition);
 }
 
+:root:has([data-cabin-atmosphere]) {
+  accent-color: var(--desk-leaf);
+  caret-color: var(--desk-leaf);
+
+  :where(button, summary):active:not(:disabled, [aria-disabled='true']) {
+    filter: brightness(0.9);
+  }
+}
+
 @keyframes content-in {
   from {
     opacity: 0.55;
@@ -146,4 +155,17 @@ select:focus-visible {
 textarea {
   resize: vertical;
   min-height: 64px;
+}
+
+:where(:root:has([data-cabin-atmosphere])) :is(a, summary) {
+  color: var(--desk-leaf);
+}
+
+:where(:root:has([data-cabin-atmosphere])) textarea {
+  --rule: color-mix(in srgb, var(--desk-leaf) 15%, transparent);
+  background-image: repeating-linear-gradient(transparent 0 calc(1.6em - 1px), var(--rule) calc(1.6em - 1px) 1.6em);
+  background-position: 0 13px;
+  background-attachment: local;
+  font: 400 1.125rem / 1.6 var(--desk-type);
+  border-radius: 5px;
 }

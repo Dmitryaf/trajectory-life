@@ -96,4 +96,26 @@ defineProps<{ first: boolean }>();
 .note-paper:focus-within .note-nib {
   transform: translateX(9px) rotate(-32deg);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .note-paper:focus-within .note-nib {
+    animation: dip-pen 420ms var(--motion-ease);
+  }
+  .note-paper:focus-within .note-ink {
+    transition-delay: 50ms;
+  }
+}
+@keyframes dip-pen {
+  0% {
+    transform: translate(-2px, -2px) rotate(4deg);
+  }
+  24% {
+    transform: translate(-3px, 1px) rotate(-8deg);
+  }
+  68% {
+    transform: translate(7px, 1px) rotate(-26deg);
+  }
+  100% {
+    transform: translateX(9px) rotate(-32deg);
+  }
+}
 </style>

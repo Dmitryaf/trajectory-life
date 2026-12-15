@@ -31,24 +31,23 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
   grid-template-columns: 42px minmax(0, 1fr);
   gap: 6px 13px;
   align-items: start;
-  padding: 15px 16px;
-  border: 1px solid var(--events-card-border);
-  border-radius: 17px;
-  background: linear-gradient(135deg, var(--events-card-gradient), var(--surface));
+  padding: 16px 4px;
+  border-top: 1px solid var(--desk-rule);
 }
-
-.archive-entry--results {
-  align-items: center;
-  border-color: var(--results-card-border);
-  background: linear-gradient(135deg, var(--results-card-gradient), var(--surface));
+.archive-entry__content > strong {
+  color: var(--desk-ink);
+  font: 400 1.25rem / 1.35 var(--desk-type);
 }
-
+.archive-entry__content :deep(p) {
+  line-height: 1.65;
+  color: var(--text);
+}
 .archive-entry__icon {
   width: 42px;
   height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 13px;
+  border-radius: 50%;
   background: var(--archive-event-surface-end);
   color: var(--more-view-event-text);
   font-weight: 850;
@@ -87,6 +86,15 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
 
 .archive-entry__actions :deep(button) {
   padding-inline: 10px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.archive-entry__actions :deep(button:not(:hover, :focus-visible, :active, :disabled)) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--desk-rule);
 }
 
 @media (max-width: 384px) {

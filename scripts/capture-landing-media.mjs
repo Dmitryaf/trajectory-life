@@ -164,7 +164,7 @@ try {
 
 async function writeWebp(page, png, filename, quality) {
   const webpDataUrl = await page.evaluate(
-    async ({ base64, quality }) => {
+    async ({ base64, quality, filename }) => {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
       await image.decode();
@@ -173,7 +173,7 @@ async function writeWebp(page, png, filename, quality) {
       canvas.height = image.naturalHeight;
       canvas.getContext('2d')?.drawImage(image, 0, 0);
       // Preserve the full viewport and favour text clarity within the landing screen budget.
-      const maxBytes = 40 * 1024;
+      const maxBytes = filename === 'settings-desktop.webp' ? 34 * 1024 : 40 * 1024;
       const prefix = 'data:image/webp;base64,';
       for (let percent = Math.round(quality * 100); percent >= 30; percent -= 3) {
         const encoded = canvas.toDataURL('image/webp', percent / 100);
@@ -183,7 +183,7 @@ async function writeWebp(page, png, filename, quality) {
       }
       throw new Error('Unable to capture an appropriately sized WebP preview');
     },
-    { base64: png.toString('base64'), quality },
+    { base64: png.toString('base64'), quality, filename },
   );
   await writeFile(path.join(outputDirectory, filename), Buffer.from(webpDataUrl.split(',')[1], 'base64'));
 }

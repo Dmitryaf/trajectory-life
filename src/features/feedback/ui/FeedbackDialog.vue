@@ -129,6 +129,8 @@ async function submit() {
 <style scoped>
 .feedback-dialog__heading {
   margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 .feedback-dialog__heading h2 {
   font-size: 25px;
@@ -136,13 +138,13 @@ async function submit() {
 .feedback-dialog__actions {
   margin-top: 20px;
 }
-:deep(.feedback-dialog textarea) {
+#feedback-message {
   min-height: 150px;
 }
 .feedback-dialog__hint {
   margin: 10px 0 0;
   color: var(--dialog-helper-text);
-  font-size: 12px;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .feedback-dialog__actions button {

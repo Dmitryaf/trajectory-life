@@ -33,9 +33,7 @@ export function useEditorDraft(options: Options) {
     if (protectedValue.value !== options.value()) {
       return 'Сохраняю черновик на этом устройстве…';
     }
-    return restored.value
-      ? 'Восстановлен черновик. Он хранится только на этом устройстве и ещё не добавлен в историю.'
-      : 'Черновик сохранён на этом устройстве. Добавьте запись в историю кнопкой сохранения.';
+    return restored.value ? 'Восстановлен черновик с этого устройства.' : 'Черновик сохранён только на этом устройстве.';
   });
   function cancelTimer() {
     clearTimeout(timer);

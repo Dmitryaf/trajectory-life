@@ -82,12 +82,9 @@ const {
   validationError,
   form,
   hasSavedEntry,
-  saved,
   isDirty,
-  entryChangeNotice,
+  saveAction,
   draftConflict,
-  saveButtonText,
-  saveButtonDisabled,
   changeSelectedDate,
   selectDate,
   resolveDraftConflict,
@@ -627,14 +624,7 @@ function openEntryDatePicker() {
       @availability-change="pwaNudgeAvailable = $event"
     />
 
-    <TodaySaveAction
-      :dirty="isDirty"
-      :saved="saved"
-      :disabled="saveButtonDisabled"
-      :label="saveButtonText"
-      :notice="draftConflict ? '' : entryChangeNotice"
-      @save="save"
-    />
+    <TodaySaveAction v-bind="saveAction" @save="save" />
     <CurrentGoalDialog
       :open="goalDialogOpen"
       :title="store.settings.activeFocusTitle"

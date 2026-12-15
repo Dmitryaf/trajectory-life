@@ -82,12 +82,13 @@ export function paintCabin(c: CanvasRenderingContext2D, phase: CabinPhase, seaso
 
 export function paintCabinMotion(c: CanvasRenderingContext2D, tick: number, phase: CabinPhase, season: CabinSeason, compact: boolean) {
   c.clearRect(0, 0, cabinWidth, cabinHeight);
-  const { path, oval, roll } = brush(c);
+  const { path, oval, roll, glow } = brush(c);
   const t = tick * 0.08;
   for (let i = 0; i < 24; i++) {
     const opacity = 0.38 + Math.sin(t * 1.5 + i * 7) * 0.29;
     c.globalAlpha = opacity;
-    oval(292 + roll() * 300 + Math.sin(i + t * 0.8) * 13, 200 + roll() * 55, roll() * 19, 0.92, '#ffefbd');
+    const x = 292 + roll() * 300 + Math.sin(i + t * 0.8) * 13;
+    oval(x, 200 + roll() * (compact ? 92 : 36), roll() * 19, 0.92, phase === 'night' ? '#bde7ff' : '#ffefbd');
   }
   if (season === 'winter') {
     for (let i = 0; i < 56; i++) {
@@ -96,16 +97,28 @@ export function paintCabinMotion(c: CanvasRenderingContext2D, tick: number, phas
       oval(roll() * 1000 + Math.sin(t * 0.6 + i) * 16, (roll() * 350 + t * r * 8) % 350, r, r, '#fff9ec');
     }
   }
+  // Light from the windows breaks up in the ripples below the jetty.
+  if (phase === 'night' || phase === 'evening') {
+    c.globalAlpha = 0.45 + Math.sin(t * 0.86) * 0.12;
+    glow(589, 156, 35, '#ffc06494');
+    for (let i = 0; i < 16; i++) {
+      const row = i % 8;
+      const wave = Math.sin(t * 1.75 - row * 0.58);
+      c.globalAlpha = (0.32 + wave * 0.19) * (1 - row / 10);
+      oval((i < 8 ? 589 : 627) + wave * 3, 202 + row * (compact ? 6 : 2), 8 + wave * 4, 1, '#ffcd79');
+    }
+  }
   const steam = (x: number, y: number, height: number) => {
     for (let i = 0; i < 3; i++) {
       const wave = Math.sin(t * 1.28 + i * 2.7) * 15;
       const start = x + i * 7;
-      c.globalAlpha = 0.16 + Math.cos(t + i) * 0.05;
+      const breath = (t / 4.8 + i / 3) % 1;
+      c.globalAlpha = Math.sin(breath * Math.PI) * (season === 'winter' ? 0.32 : 0.22);
       path(
-        `M${start} ${y}c${-wave * 1.1} -26 ${37 + wave} -41 ${-7 + wave} -${height}`,
+        `M${start} ${y}c${-wave} -18 ${22 + wave} -38 ${wave - 5} -${height * (0.7 + breath * 0.55)}`,
         '',
         phase === 'night' ? '#fff5d5' : '#ffffff',
-        3 + i * 1.8,
+        2 + breath * 5,
       );
     }
   };

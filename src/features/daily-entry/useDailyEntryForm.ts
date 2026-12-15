@@ -57,11 +57,11 @@ export function useDailyEntryForm(store: AppStore) {
   const currentEntrySnapshot = computed(() => snapshotDailyEntry(form, currentMetrics()));
   const isDirty = computed(() => currentEntrySnapshot.value !== originalEntrySnapshot.value);
   const entryChangeNotice = computed(() => {
-    if (saved.value) {
+    if (saved.value || draftConflict.value) {
       return '';
     }
     if (draftStatus.value === 'error') {
-      return 'Не удалось защитить черновик. Сохраните день, прежде чем закрывать страницу.';
+      return 'Черновик не сохранён. Сохраните день.';
     }
     if (isDirty.value && draftStatus.value === 'saving') {
       return 'Сохраняю черновик…';
@@ -69,13 +69,7 @@ export function useDailyEntryForm(store: AppStore) {
     if (isDirty.value && draftStatus.value === 'saved') {
       return restoredDraft.value ? 'Восстановлены несохранённые изменения' : 'Черновик сохранён на этом устройстве';
     }
-    if (isDirty.value && hasSavedEntry.value) {
-      return `Есть изменения за ${formatDate(selectedDate.value, { day: 'numeric', month: 'long' })}. Сохраните, чтобы обновить запись.`;
-    }
-    if (isDirty.value) {
-      return `Есть несохранённая запись за ${formatDate(selectedDate.value, { day: 'numeric', month: 'long' })}.`;
-    }
-    return '';
+    return isDirty.value ? 'Изменения ещё не сохранены' : '';
   });
   const saveButtonText = computed(() => {
     if (saving.value) {
@@ -331,6 +325,7 @@ export function useDailyEntryForm(store: AppStore) {
       saved.value = !isDirty.value;
       if (isDirty.value) {
         await persistDraft();
+        return;
       }
       const localSaveMessage = wasExistingEntry
         ? `Запись за ${formatDate(selectedDate.value, { day: 'numeric', month: 'long' })} обновлена на устройстве`
@@ -491,9 +486,14 @@ export function useDailyEntryForm(store: AppStore) {
     form,
     hasSavedEntry,
     isDirty,
-    entryChangeNotice,
-    saveButtonText,
-    saveButtonDisabled,
+    saveAction: computed(() => ({
+      dirty: isDirty.value,
+      saved: saved.value,
+      saving: saving.value,
+      label: saveButtonText.value,
+      disabled: saveButtonDisabled.value,
+      notice: entryChangeNotice.value,
+    })),
     blockIsActive,
     changeSelectedDate,
     selectDate,

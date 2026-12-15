@@ -114,7 +114,7 @@ function toggleDailyNote() {
 </script>
 
 <template>
-  <PageShell class="page--settings">
+  <PageShell inner class="page--settings">
     <h1 class="settings-title">Настройки</h1>
     <div class="settings-layout">
       <nav class="settings-nav" aria-label="Разделы настроек">

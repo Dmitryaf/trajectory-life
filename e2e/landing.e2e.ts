@@ -116,7 +116,7 @@ test('keeps the landing readable and accessible across supported widths', async 
     await expect(page.locator('.landing-example')).toContainText('Вымышленный пример записей');
     const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
     await expect(preview).toHaveJSProperty('naturalWidth', 316);
-    await expect(preview).toHaveJSProperty('naturalHeight', 169);
+    await expect(preview).toHaveJSProperty('naturalHeight', 185);
     if (width === 390 || width === 1440) {
       await expect(preview).toBeInViewport({ ratio: 1 });
     }
