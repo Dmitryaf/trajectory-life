@@ -236,7 +236,7 @@ describe('authentication', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/access', component: { template: '<div>Вход</div>' } },
+        { path: '/login', component: { template: '<div>Вход</div>' } },
         { path: '/password-reset', component: PasswordResetView },
       ],
     });
@@ -258,7 +258,7 @@ describe('authentication', () => {
     await flushPromises();
 
     expect(auth.completePasswordRecovery).toHaveBeenCalledWith('new-safe-password');
-    expect(router.currentRoute.value.fullPath).toBe('/access?mode=sign-in');
+    expect(router.currentRoute.value.fullPath).toBe('/login');
   });
 
   it('explains why an incomplete registration cannot be submitted', async () => {

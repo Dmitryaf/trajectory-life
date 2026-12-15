@@ -12,7 +12,7 @@ function openerOrigin() {
 }
 
 export function useOrbitSummary(store: Parameters<typeof orbitSummary>[0], ready: Readonly<Ref<boolean>>) {
-  const request = ref<{ origin: string; weekly: boolean }>();
+  const request = ref<{ origin: string; daily: boolean; weekly: boolean }>();
   const connected = ref(false);
   let port: MessagePort | undefined;
   let stopUpdates: (() => void) | undefined;
@@ -39,14 +39,14 @@ export function useOrbitSummary(store: Parameters<typeof orbitSummary>[0], ready
       return;
     }
     connected.value = true;
-    const { weekly } = request.value;
+    const { daily, weekly } = request.value;
     stopUpdates = watchEffect(() => {
       if (!port || !ready.value) {
         return;
       }
       void refreshAt.value;
       const now = new Date();
-      port.postMessage(orbitSummary(store, weekly, now));
+      port.postMessage(orbitSummary(store, { daily, weekly }, now));
       const tomorrow = new Date(now);
       tomorrow.setHours(24, 0, 0, 0);
       window.clearTimeout(midnight);
@@ -59,7 +59,8 @@ export function useOrbitSummary(store: Parameters<typeof orbitSummary>[0], ready
       !ready.value ||
       data?.type !== 'orbit.trajectory.summary.connect' ||
       data.version !== 1 ||
-      data.daily !== true ||
+      typeof data.daily !== 'boolean' ||
+      (!data.daily && !data.weekly) ||
       typeof data.weekly !== 'boolean' ||
       event.ports.length !== 1
     ) {
@@ -68,7 +69,7 @@ export function useOrbitSummary(store: Parameters<typeof orbitSummary>[0], ready
     const channel = event.ports[0]!;
     if (event.source === window && event.origin === location.origin && !data.weekly) {
       // The optional extension may request the existing day summary only, on demand.
-      channel.postMessage(orbitSummary(store, false, new Date()));
+      channel.postMessage(orbitSummary(store, { daily: true, weekly: false }, new Date()));
       channel.close();
       return;
     }
@@ -76,7 +77,7 @@ export function useOrbitSummary(store: Parameters<typeof orbitSummary>[0], ready
       return;
     }
     port = channel;
-    request.value = { origin: event.origin, weekly: data.weekly };
+    request.value = { origin: event.origin, daily: data.daily, weekly: data.weekly };
     channel.onmessage = ({ data }) => {
       if (port !== channel) {
         return;
@@ -98,7 +99,7 @@ export function useOrbitSummary(store: Parameters<typeof orbitSummary>[0], ready
     window.dispatchEvent(new Event('trajectory:summary-ready'));
     const origin = openerOrigin();
     if (window.opener && origin) {
-      window.opener.postMessage({ type: 'orbit.trajectory.summary.ready', version: 1 }, origin);
+      window.opener.postMessage({ type: 'orbit.trajectory.summary.ready', version: 1, weeklyOnly: true }, origin);
     }
   }
   onMounted(() => {

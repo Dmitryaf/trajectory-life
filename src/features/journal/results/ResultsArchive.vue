@@ -103,14 +103,14 @@ function resultKey(result: ResultRecord) {
     empty-icon="result"
     :empty-title="recentResults.length ? 'Ничего не найдено' : 'Итогов пока нет'"
     :empty-description="
-      recentResults.length ? 'Измените фильтры или диапазон дат.' : 'Добавьте первое сделанное дело или полученный результат.'
+      recentResults.length ? 'Измените фильтры или диапазон дат.' : 'Здесь можно вспомнить, что получилось и чем закончились ваши попытки.'
     "
   >
     <template #composer>
       <FormCardHeading icon="result" tone="green">
         <div>
           <h2>{{ editingId === null ? 'Добавить итог' : 'Редактировать итог' }}</h2>
-          <p>Запишите одним предложением, что вы сделали или какой результат получили.</p>
+          <p>Здесь есть место и небольшим делам, которые легко забыть.</p>
         </div>
       </FormCardHeading>
       <fieldset :disabled="saving" class="journal-fields">
@@ -120,7 +120,7 @@ function resultKey(result: ResultRecord) {
           v-model="note"
           :rows="4"
           :max-length="2000"
-          placeholder="Что произошло, почему это важно и какие подробности хочется запомнить"
+          placeholder="Разобрал коробку, которая стояла в коридоре с переезда."
           :disabled="saving"
         />
       </fieldset>

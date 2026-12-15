@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CourseReview from '@/features/course/ui/CourseReview.vue';
 import PeriodReviewActions from '@/features/reviews/ui/PeriodReviewActions.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
@@ -31,7 +32,7 @@ import PageShell from '../shared/ui/layout/PageShell.vue';
 import ReviewEmptyPeriod from '@/features/reviews/ui/ReviewEmptyPeriod.vue';
 import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
 import {
-  actionDirectionLabel,
+  historicalActionLabel,
   buildReviewCues,
   selectPrimaryReviewCues,
   contextFactorLabel,
@@ -42,7 +43,7 @@ import {
   summarize,
   weekSummaryText,
 } from '../features/analytics';
-import { addDays, addMonths, endOfWeek, formatDate, startOfWeek, todayKey } from '../services/dates';
+import { addDays, endOfWeek, formatDate, startOfWeek, todayKey } from '../services/dates';
 import { validDate } from '@/model/normalization';
 import { useAppStore } from '../stores/app';
 import { contextFactorOptions, emptyWeeklyReview, externalCareerIdsForOptions, lifeAreaOptions, type WeeklyReview } from '../types';
@@ -87,6 +88,7 @@ const {
   reviewAvailable,
   reviewHint,
   reviewContextOpen,
+  previousFields,
   reviewHasContext,
   actions,
   savedReview,
@@ -99,22 +101,12 @@ const {
   findReview: (weekStart) => store.reviewByWeek(weekStart),
   persistReview: (draft, expected, key) => store.saveReview(draft, expected, key),
   hasContext: (draft) =>
-    draft.results.some((value) => value.trim()) ||
-    draft.highlights.some((value) => value.trim()) ||
-    Boolean(draft.stateContext.trim() || draft.support.trim() || draft.obstacle.trim()),
-  prepareDraft: (draft) => {
-    while (draft.results.length < 3) {
-      draft.results.push('');
-    }
-    while (draft.highlights.length < 3) {
-      draft.highlights.push('');
-    }
-  },
+    [...draft.results, ...draft.highlights, draft.stateContext, draft.ifThenPlan, draft.support, draft.obstacle].some((value) =>
+      value.trim(),
+    ),
 });
 const previousReview = computed(() => store.reviewByWeek(addDays(start.value, -7)));
 const previousDecision = computed(() => weeklyDecisionText(previousReview.value));
-const focusSource = computed(() => addMonths(addDays(end.value, 1), -1));
-const monthlyFocus = computed(() => store.reviewByMonth(focusSource.value)?.nextFocus.trim());
 const decisionFollowUp = computed(() =>
   buildDecisionFollowUp(previousReview.value, savedReview.value, entries.value, results.value, lifeEvents.value),
 );
@@ -161,7 +153,9 @@ const contextNotes = computed(() =>
   entries.value.filter((entry) => entry.contextFactors.length || entry.contextNote.trim()).sort((a, b) => a.date.localeCompare(b.date)),
 );
 const actionNotes = computed(() =>
-  entries.value.filter((entry) => entry.actionDirection !== null).sort((a, b) => a.date.localeCompare(b.date)),
+  entries.value
+    .filter((entry) => entry.actionDirection !== null || entry.recordedFields.includes('actionDirection') || entry.actionNote.trim())
+    .sort((a, b) => a.date.localeCompare(b.date)),
 );
 const specialDays = computed(() => entries.value.filter((entry) => entry.specialDay !== null).sort((a, b) => a.date.localeCompare(b.date)));
 const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entriesByDate.value.get(day) })));
@@ -219,7 +213,6 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <div>
             <EyebrowText tag="p">По вашим воспоминаниям</EyebrowText>
             <h2>Ваш обзор недели</h2>
-            <p>Здесь ваши записи и ответы за неделю.</p>
             <p v-if="recoveredPeriodIsIncomplete" class="restored-week-overview__coverage">
               Ответы собраны по {{ formatDate(savedReview.coveredThrough, { day: 'numeric', month: 'long' }) }}. Остальные дни этой недели
               не считаются пропущенными.
@@ -257,7 +250,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         <SurfaceCard v-if="hasDailyData && actionNotes.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <h2>Конкретные действия и подготовка</h2>
+              <h2>Прежние отметки по целям</h2>
             </div>
             <Badge>{{ actionNotes.length }}</Badge>
           </SectionHeading>
@@ -265,7 +258,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
             <article v-for="entry in actionNotes" :key="entry.date" class="note-item">
               <time>{{ formatDate(entry.date, { weekday: 'short', day: 'numeric' }) }}</time>
               <p>
-                <strong>{{ actionDirectionLabel(entry.actionDirection) }}</strong
+                <strong>{{ historicalActionLabel(entry) }}</strong
                 ><span v-if="entry.focusTitle"><br />Цель: {{ entry.focusTitle }}</span
                 ><span v-if="entry.actionNote"><br />{{ entry.actionNote }}</span>
               </p>
@@ -345,6 +338,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <h2>Короткий обзор</h2>
           <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
         </SectionHeading>
+        <CourseReview :start="start" :end="end" />
         <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
         <template v-if="previousDecision || previousReview?.ifThenPlan || savedReview?.previousPlanOutcome">
           <div v-if="previousDecision || previousReview?.ifThenPlan" class="previous-plan">
@@ -352,43 +346,28 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
             <p v-if="previousDecision"><strong>Вы решили:</strong> {{ previousDecision }}</p>
             <p v-if="previousReview?.ifThenPlan"><strong>План:</strong> {{ previousReview.ifThenPlan }}</p>
           </div>
-          <FormFieldLabel for="week-outcome">Что получилось с этим решением?</FormFieldLabel
-          ><AutoGrowTextarea
-            id="week-outcome"
-            v-model="review.previousPlanOutcome"
-            :rows="2"
-            placeholder="Сработало, не сработало или данных пока недостаточно — и почему"
-          />
+          <FormFieldLabel for="week-outcome">Что получилось с этим решением?</FormFieldLabel>
+          <AutoGrowTextarea id="week-outcome" v-model="review.previousPlanOutcome" :rows="2" />
         </template>
         <WeeklyReviewContext
+          v-if="reviewHasContext"
           v-model:results="review.results"
           v-model:highlights="review.highlights"
           v-model:state-context="review.stateContext"
+          v-model:if-then-plan="review.ifThenPlan"
           v-model:support="review.support"
           v-model:obstacle="review.obstacle"
+          :previous-fields="previousFields"
           :open="reviewContextOpen"
-          :has-context="reviewHasContext"
           @toggle="updateReviewContextOpen"
         />
-        <div v-if="monthlyFocus" class="previous-plan">
-          <strong>Фокус месяца</strong>
-          <p>{{ monthlyFocus }}</p>
-          <Link :to="`/month?month=${focusSource}#month-review`">Из обзора за {{ formatDate(focusSource, { month: 'long' }) }}</Link>
-        </div>
+
         <FormFieldLabel for="week-decision">Что продолжить или изменить на следующей неделе?</FormFieldLabel
         ><AutoGrowTextarea
           id="week-decision"
           v-model="review.nextLever"
           :rows="2"
           placeholder="Можно продолжить как есть или пока ничего не решать"
-        />
-        <FormFieldLabel for="week-plan">План на похожую ситуацию</FormFieldLabel
-        ><AutoGrowTextarea
-          id="week-plan"
-          v-model="review.ifThenPlan"
-          class="review-plan-field"
-          :rows="2"
-          placeholder="Например: если не могу начать, то выделю 10 минут на черновик"
         />
         <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
       </SurfaceCard>

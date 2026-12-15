@@ -5,16 +5,14 @@ import ReviewInvitations from '@/features/reviews/ui/ReviewInvitations.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { RouterLink } from 'vue-router';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
-import DataNote from '@/shared/ui/content/DataNote.vue';
+import PastGoal from '@/features/daily-entry/ui/PastGoal.vue';
 import { computed, ref } from 'vue';
 import AiAnalysisNudge from '../features/analysis/ui/AiAnalysisNudge.vue';
-import CurrentGoalDialog from '../features/daily-entry/ui/CurrentGoalDialog.vue';
 import { resolveTodayContextCue } from '../features/daily-entry/contextCue';
 import TodayHeaderTools from '../features/daily-entry/ui/TodayHeaderTools.vue';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import WeightField from '../features/daily-entry/ui/WeightField.vue';
 import { useDailyBlocksDisclosure } from '../features/daily-entry/useDailyBlocksDisclosure';
-import { useCurrentGoalDialog } from '../features/daily-entry/useCurrentGoalDialog';
 import { useTodayContext } from '../features/daily-entry/useTodayContext';
 import FirstUseRecovery from '../features/first-use/ui/FirstUseRecovery.vue';
 import { isFirstUsePrimary } from '../features/first-use/priority';
@@ -27,7 +25,6 @@ import DailyBlockLayout from '@/features/daily-entry/ui/DailyBlockLayout.vue';
 import { useReviewReminders } from '@/features/reviews/useReviewReminders';
 import { recommendedFirstUsePeriod } from '@/features/first-use/period';
 import FormFieldLabel from '../shared/ui/forms/FormFieldLabel.vue';
-import FormDisclosure from '../shared/ui/forms/FormDisclosure.vue';
 import FormHint from '../shared/ui/forms/FormHint.vue';
 import FormRow from '../shared/ui/forms/FormRow.vue';
 import DateInput from '../shared/ui/forms/DateInput.vue';
@@ -43,7 +40,6 @@ import { useAppStore } from '../stores/app';
 import { notifyUnknownError } from '../services/notifications';
 import { formatDate } from '../services/dates';
 import {
-  actionDirectionEntryOptions,
   activityOptions,
   careerOptions,
   careerEntryOptions,
@@ -56,7 +52,6 @@ import {
   lifeAreaOptions,
   nutritionOptions,
   specialDayOptions,
-  type ActionDirectionId,
   type ActivityId,
   type CareerState,
   type DailyEntry,
@@ -70,8 +65,7 @@ const store = useAppStore();
 const entryDateInput = ref<InstanceType<typeof DateInput>>();
 const firstUsePromptHidden = ref(false);
 const pwaNudgeAvailable = ref(false);
-const { goalDialogOpen, goalSaving, openCurrentGoalDialog, closeCurrentGoalDialog, saveCurrentGoal, removeCurrentGoal } =
-  useCurrentGoalDialog(store);
+
 const {
   selectedDate,
   localToday,
@@ -135,11 +129,7 @@ const contextFactorItems = computed(() => {
   ).filter((option) => form.contextFactors.includes(option.id) && !configuredIds.has(option.id));
   return [...configured, ...historical];
 });
-const actionDirectionItems = computed(() =>
-  form.actionDirection === 'recovery'
-    ? [...actionDirectionEntryOptions, { id: 'recovery' as const, label: 'Восстановление (старая отметка)', icon: '◌' }]
-    : actionDirectionEntryOptions,
-);
+
 const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
 const activeLifeOptions = computed(() => lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)));
 const dailyLifeAreaItems = computed(() => [
@@ -155,22 +145,9 @@ const showDailyNote = computed(() => store.settings.showDailyNote || opensDayNot
 const firstUseTakesPriority = computed(
   () => isToday.value && !opensDayNote.value && isFirstUsePrimary(store.settings.firstUse, firstUseEditRequested),
 );
-const displayedFocusTitle = computed(() => (hasSavedEntry.value ? form.focusTitle : form.focusTitle || store.settings.activeFocusTitle));
-const displayedFocusOutcomeCriterion = computed(() =>
-  hasSavedEntry.value ? form.focusOutcomeCriterion : form.focusOutcomeCriterion || store.settings.focusOutcomeCriterion,
-);
-const displayedFocusReviewDate = computed(() =>
-  hasSavedEntry.value ? form.focusReviewDate : form.focusReviewDate || store.settings.focusReviewDate,
-);
-const displayedExternalEvidenceCriterion = computed(() =>
-  hasSavedEntry.value ? form.externalEvidenceCriterion : form.externalEvidenceCriterion || store.settings.externalEvidenceCriterion,
-);
 const displayedNutritionCriterion = computed(() =>
   hasSavedEntry.value ? form.nutritionCriterion : form.nutritionCriterion || store.settings.nutritionGoalCriterion,
 );
-const hasSelectedFocus = computed(() => Boolean(displayedFocusTitle.value.trim()));
-const hasRecordedGoalAction = computed(() => form.recordedFields.includes('actionDirection'));
-const showGoalActionChoices = computed(() => hasSelectedFocus.value || hasRecordedGoalAction.value);
 const showLifeAreas = computed(() => activeLifeOptions.value.length > 0 || form.lifeAreas.length > 0 || form.lifeAreasRecorded);
 const { currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayMissing } = useTodayContext(store, isToday);
 const experimentAppliesToSelectedDate = computed(() => {
@@ -232,21 +209,6 @@ function setCareerStates(value: string | string[] | null) {
   form.careerStates = Array.isArray(value) ? (value as CareerState[]) : [];
   form.careerState = form.careerStates[0] ?? null;
   markRecorded('careerStates');
-}
-
-function setActionDirection(value: string | string[] | null) {
-  form.actionDirection = typeof value === 'string' ? (value as ActionDirectionId) : null;
-  if (form.actionDirection) {
-    markRecorded('actionDirection');
-  } else {
-    unmarkRecorded('actionDirection');
-  }
-}
-
-function setNoActionDirection() {
-  form.actionDirection = null;
-  form.actionNote = '';
-  markRecorded('actionDirection');
 }
 
 function setNutritionState(value: string | string[] | null) {
@@ -322,7 +284,7 @@ function openEntryDatePicker() {
 
     <FirstUseRecovery v-if="firstUseTakesPriority" />
     <ReviewInvitations v-if="firstUseTakesPriority" />
-    <JournalQuickCapture v-if="!firstUseTakesPriority && (!isFirstEntry || !showDailyNote)" :selected-date="selectedDate" />
+    <JournalQuickCapture v-if="!firstUseTakesPriority" :selected-date="selectedDate" />
 
     <section v-if="!firstUseTakesPriority && draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
       <div>
@@ -341,7 +303,7 @@ function openEntryDatePicker() {
       </TodayNote>
       <TodayWeeklyPlan v-if="isToday" v-bind="currentWeeklyPlan" :hash="initialHash" />
       <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
-      <TodayFollowUps v-if="isToday" :today="localToday" @review-goal="openCurrentGoalDialog" />
+      <TodayFollowUps v-if="isToday" :today="localToday" />
       <ReviewInvitations v-if="isToday" />
       <FirstUseRecovery v-if="activeContextCue === 'first-use'" @available-hidden="firstUsePromptHidden = true" />
       <DailyBlockLayout :active="store.settings.activeDailyBlocks" :life-areas="showLifeAreas">
@@ -427,92 +389,7 @@ function openEntryDatePicker() {
           </SurfaceCard>
         </template>
         <template #goal>
-          <div v-if="showGoalActionChoices" class="checkin-group-heading">
-            <span>Текущая цель</span>
-          </div>
-          <SurfaceCard
-            v-if="showGoalActionChoices"
-            id="goal-actions"
-            kind="form"
-            class="form-card--direction form-card--wide"
-            aria-label="Текущая цель"
-          >
-            <FormCardHeading icon="goal" tone="blue">
-              <div>
-                <h2>Шаг по текущей цели</h2>
-                <p>
-                  {{
-                    hasSelectedFocus
-                      ? `${hasSavedEntry ? 'Цель на эту дату' : 'Текущая цель'}: ${displayedFocusTitle}`
-                      : hasRecordedGoalAction
-                        ? 'Для этой записи цель не была сохранена.'
-                        : hasSavedEntry
-                          ? 'Для этой даты цель не была сохранена. Текущие настройки не изменяют историю.'
-                          : 'Цель необязательна. Выберите её, если хотите записывать шаги к ней.'
-                  }}
-                </p>
-              </div>
-              <button
-                v-if="hasSelectedFocus && isToday"
-                class="card-settings-link"
-                type="button"
-                aria-haspopup="dialog"
-                @click="openCurrentGoalDialog"
-              >
-                {{ store.settings.activeFocusTitle.trim() ? 'Изменить' : 'Выбрать новую' }}
-              </button>
-            </FormCardHeading>
-            <template v-if="showGoalActionChoices">
-              <FormHint>Что лучше всего описывает этот день относительно выбранной цели?</FormHint>
-              <ChipGroup
-                :model-value="form.actionDirection"
-                :options="actionDirectionItems"
-                allow-clear
-                @update:model-value="setActionDirection"
-              />
-              <EmptyChoiceButton
-                :selected="form.recordedFields.includes('actionDirection') && form.actionDirection === null"
-                @click="setNoActionDirection"
-              >
-                Шага по цели не было
-              </EmptyChoiceButton>
-              <DataNote v-if="form.actionDirection === 'recovery'">
-                Это значение сохранено из старой записи. Для новых дней восстановление отмечается в активности или условиях дня.
-              </DataNote>
-              <template v-if="form.actionDirection">
-                <FormFieldLabel for="goal-action-note">Что именно произошло?</FormFieldLabel>
-                <textarea
-                  id="goal-action-note"
-                  v-model="form.actionNote"
-                  rows="2"
-                  maxlength="180"
-                  placeholder="Коротко опишите одно действие или полученный результат"
-                ></textarea>
-              </template>
-              <FormDisclosure
-                v-if="displayedFocusOutcomeCriterion || displayedFocusReviewDate || displayedExternalEvidenceCriterion"
-                class="analysis-range goal-context-details"
-              >
-                <template #summary>Показать критерии цели</template>
-                <p v-if="displayedFocusOutcomeCriterion" class="form-context">
-                  Как понять, что получилось: {{ displayedFocusOutcomeCriterion }}
-                </p>
-                <p v-if="displayedFocusReviewDate" class="form-context">
-                  Проверить цель:
-                  {{ formatDate(displayedFocusReviewDate, { day: 'numeric', month: 'long', year: 'numeric' }) }}
-                </p>
-                <p v-if="displayedExternalEvidenceCriterion" class="form-context">
-                  Что считать шагом: {{ displayedExternalEvidenceCriterion }}
-                </p>
-              </FormDisclosure>
-            </template>
-          </SurfaceCard>
-
-          <div v-if="!showGoalActionChoices && !hasSavedEntry" class="optional-goal">
-            <button class="card-settings-link" type="button" aria-haspopup="dialog" @click="openCurrentGoalDialog">Выбрать цель</button>
-            <span>Если хотите отмечать шаги к ней</span>
-          </div>
-
+          <PastGoal :entry="form" />
           <TodayExperimentEntry
             v-if="experimentAppliesToSelectedDate"
             v-model:completed="form.experimentCompleted"
@@ -526,7 +403,7 @@ function openEntryDatePicker() {
             <FormCardHeading icon="goal" tone="blue">
               <div>
                 <h2>Что было на работе</h2>
-                <p>Отметьте занятия за день. Шаги к цели записываются отдельно.</p>
+                <p>Отметьте занятия за день.</p>
               </div>
               <RouterLink class="card-settings-link" to="/settings#work-settings">Настроить</RouterLink>
             </FormCardHeading>
@@ -542,7 +419,6 @@ function openEntryDatePicker() {
             >
               Ничего из списка
             </EmptyChoiceButton>
-            <DataNote>Действие по выбранной цели запишите в разделе «Шаг по текущей цели».</DataNote>
           </SurfaceCard>
         </template>
         <template #movement>
@@ -625,17 +501,6 @@ function openEntryDatePicker() {
     />
 
     <TodaySaveAction v-bind="saveAction" @save="save" />
-    <CurrentGoalDialog
-      :open="goalDialogOpen"
-      :title="store.settings.activeFocusTitle"
-      :outcome-criterion="store.settings.focusOutcomeCriterion"
-      :review-date="store.settings.focusReviewDate"
-      :external-evidence-criterion="store.settings.externalEvidenceCriterion"
-      :saving="goalSaving"
-      @close="closeCurrentGoalDialog"
-      @remove="removeCurrentGoal"
-      @save="saveCurrentGoal"
-    />
   </TodayWorkspace>
 </template>
 

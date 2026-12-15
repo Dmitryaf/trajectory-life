@@ -61,7 +61,7 @@ describe('application startup', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/access', component: { template: '<div>Вход</div>' } },
+        { path: '/login', component: { template: '<div>Вход</div>' } },
         { path: '/today', component: { template: '<div>Сегодня</div>' } },
         { path: '/trends', component: { template: '<div>Тренды</div>' } },
         { path: '/password-reset', component: { template: '<div>Новый пароль</div>' } },
@@ -83,7 +83,7 @@ describe('application startup', () => {
 
     await flushPromises();
 
-    expect(router.currentRoute.value.fullPath).toBe('/access?mode=sign-in');
+    expect(router.currentRoute.value.fullPath).toBe('/login');
     expect(wrapper.find('.auth-shell').exists()).toBe(true);
     expect(wrapper.find('.app-main').classes()).toContain('app-main--auth');
     wrapper.unmount();

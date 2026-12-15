@@ -1,3 +1,4 @@
+import type { CourseVersion } from './model/course';
 import Dexie, { type EntityTable } from 'dexie';
 import type { AppSettings, DailyEntry, DailyEntryDraft, LifeEventRecord, MonthlyReview, ResultRecord, WeeklyReview } from './types';
 import { INDEXED_DB_VERSION } from './model/dataVersions';
@@ -16,6 +17,7 @@ class TrajectoryDatabase extends Dexie {
   editorDrafts!: EntityTable<EditorDraft, 'key'>;
   results!: EntityTable<ResultRecord, 'id'>;
   lifeEvents!: EntityTable<LifeEventRecord, 'id'>;
+  courses!: EntityTable<CourseVersion, 'id'>;
   selfReminders!: EntityTable<SelfReminder, 'id'>;
   weeklyReviews!: EntityTable<WeeklyReview, 'weekStart'>;
   monthlyReviews!: EntityTable<MonthlyReview, 'monthStart'>;
@@ -56,7 +58,8 @@ class TrajectoryDatabase extends Dexie {
       cloudSyncBases: '&userId',
     });
     this.version(6).stores({ editorDrafts: '&key, updatedAt' });
-    this.version(INDEXED_DB_VERSION).stores({ selfReminders: '&id' });
+    this.version(7).stores({ selfReminders: '&id' });
+    this.version(INDEXED_DB_VERSION).stores({ courses: '&id, date' });
   }
 }
 

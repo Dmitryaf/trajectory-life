@@ -39,7 +39,7 @@ const ifThenPlan = ref('');
 const periodOptions = firstUsePeriodOptions();
 const selectedWeekStart = ref(recommendedFirstUsePeriod().weekStart);
 
-const steps: FirstUseStep[] = ['results', 'highlights', 'state_context', 'support_obstacle', 'decision'];
+const hasPreviousPlan = ref(false);
 const firstUse = computed(() => store.settings.firstUse);
 const isChoice = computed(
   () => firstUse.value.status === 'not_started' || (firstUse.value.status === 'in_progress' && firstUse.value.lastStep === 'choice'),
@@ -49,7 +49,15 @@ const availablePromptVisible = computed(
 );
 const isRecovery = computed(() => firstUse.value.status === 'in_progress' && !isChoice.value);
 const currentStep = computed(() => firstUse.value.lastStep);
-const currentStepIndex = computed(() => steps.indexOf(currentStep.value));
+const steps = computed<FirstUseStep[]>(() => {
+  const { weekStart, lastStep } = firstUse.value;
+  // An older session may still have an unfinished answer under this step's draft key.
+  if (lastStep === 'state_context' || (weekStart && store.editorDraftByKey(editorDraftKey(`first-use:${weekStart}:state_context`)))) {
+    return ['results', 'highlights', 'state_context', 'support_obstacle', 'decision'];
+  }
+  return ['results', 'highlights', 'support_obstacle', 'decision'];
+});
+const currentStepIndex = computed(() => steps.value.indexOf(currentStep.value));
 const selectedPeriod = computed(() => periodOptions.find((option) => option.weekStart === selectedWeekStart.value) ?? periodOptions[0]!);
 const targetWeekStart = computed(() => firstUse.value.weekStart || selectedPeriod.value.weekStart);
 const targetPeriodEnd = computed(() => firstUse.value.periodEnd || selectedPeriod.value.periodEnd);
@@ -169,6 +177,7 @@ function loadDraft() {
   answerBaseline.value = answer();
   draft.suspended.value = false;
   draft.restore();
+  hasPreviousPlan.value = Boolean(ifThenPlan.value.trim());
 }
 
 async function saveFirstUse(next: FirstUseState) {
@@ -212,11 +221,14 @@ async function reopenRecovery() {
   }
 }
 
-async function continueWithToday() {
+async function continueWithToday(guide = false) {
   saveError.value = '';
   saving.value = true;
   try {
     await saveFirstUse({ status: 'available', weekStart: '', periodEnd: '', lastStep: 'choice', overviewSeen: false, updatedAt: '' });
+    if (guide) {
+      await router?.push('/today?guide=start');
+    }
   } catch {
     saveError.value = 'Не удалось сохранить выбор. Попробуйте ещё раз.';
   } finally {
@@ -264,7 +276,7 @@ function applyCurrentAnswer() {
       nextLever = decisionText.value.trim();
     }
     review.nextLever = nextLever;
-    review.ifThenPlan = decision.value === 'change' ? ifThenPlan.value.trim() : '';
+    review.ifThenPlan = ifThenPlan.value.trim();
   }
 }
 
@@ -309,7 +321,7 @@ function nextStep() {
     return 'overview';
   }
   const index = currentStepIndex.value;
-  return steps[index + 1] ?? 'overview';
+  return steps.value[index + 1] ?? 'overview';
 }
 
 function previousStep() {
@@ -317,7 +329,7 @@ function previousStep() {
     return 'decision';
   }
   const index = currentStepIndex.value;
-  return index <= 0 ? 'choice' : steps[index - 1]!;
+  return index <= 0 ? 'choice' : steps.value[index - 1]!;
 }
 
 async function completeRecovery() {
@@ -368,11 +380,22 @@ async function completeRecovery() {
 
   <section v-else-if="isChoice" class="first-use-card first-use-card--choice" aria-labelledby="first-use-choice-title">
     <div>
-      <EyebrowText tag="p">Начало работы</EyebrowText>
+      <EyebrowText tag="p">Ваш личный дневник</EyebrowText>
       <h2 id="first-use-choice-title">С чего начнём?</h2>
-      <p>Можно записать сегодняшний день или вспомнить недавнюю неделю.</p>
+      <p>Можно начать с самого обычного дня. Как спалось, что было на ужин, о чём думали по дороге домой.</p>
+      <p>Через месяц можно будет перечитать эти строки и вспомнить тот вечер. Пропущенные дни можно оставить пустыми.</p>
       <div class="first-use-card__actions first-use-card__daily-action">
-        <ActionButton variant="primary" type="button" :disabled="saving" @click="continueWithToday">Начать с сегодняшнего дня</ActionButton>
+        <ActionButton
+          v-if="firstUse.status !== 'in_progress'"
+          variant="secondary"
+          type="button"
+          :disabled="saving"
+          @click="continueWithToday(true)"
+          >Познакомиться с дневником</ActionButton
+        >
+        <ActionButton variant="primary" type="button" :disabled="saving" @click="continueWithToday()"
+          >Начать с сегодняшнего дня</ActionButton
+        >
       </div>
       <details class="first-use-retrospective" :open="firstUse.status === 'in_progress'">
         <summary>Вспомнить недавнюю неделю</summary>
@@ -466,16 +489,9 @@ async function completeRecovery() {
     </div>
 
     <div v-else-if="currentStep === 'state_context'" class="first-use-recovery__step">
-      <h2 id="first-use-step-title">Какие обстоятельства повлияли на неделю?</h2>
-      <p>Запишите то, что важно для обзора. Этот шаг можно пропустить.</p>
-      <FormFieldLabel for="first-use-state">Обстоятельства недели</FormFieldLabel>
-      <textarea
-        id="first-use-state"
-        v-model="stateContext"
-        :disabled="saving"
-        rows="5"
-        placeholder="Например: несколько дней работал над одним большим проектом"
-      ></textarea>
+      <h2 id="first-use-step-title">Незавершённый обзор</h2>
+      <FormFieldLabel for="first-use-state">Что влияло на неделю</FormFieldLabel>
+      <textarea id="first-use-state" v-model="stateContext" :disabled="saving" rows="5"></textarea>
     </div>
 
     <div v-else-if="currentStep === 'support_obstacle'" class="first-use-recovery__step">
@@ -509,15 +525,11 @@ async function completeRecovery() {
         <p class="first-use-recovery__field-note">
           В следующем обзоре этот ответ появится как ваше прошлое решение — так будет проще посмотреть, что получилось.
         </p>
-        <FormFieldLabel for="first-use-plan">Что сделаете, если ситуация повторится? — необязательно</FormFieldLabel>
-        <textarea
-          id="first-use-plan"
-          v-model="ifThenPlan"
-          :disabled="saving"
-          rows="3"
-          placeholder="Если снова не будет сил, то перенесу одну необязательную задачу"
-        ></textarea>
         <p v-if="!currentAnswerIsValid" class="first-use-recovery__hint">Напишите одно изменение или выберите другой вариант.</p>
+      </template>
+      <template v-if="hasPreviousPlan">
+        <FormFieldLabel for="first-use-plan">Мой план</FormFieldLabel>
+        <textarea id="first-use-plan" v-model="ifThenPlan" :disabled="saving" rows="3"></textarea>
       </template>
     </div>
 
@@ -530,9 +542,7 @@ async function completeRecovery() {
       <WeeklyReviewOverview :review="review" />
       <WeeklyReviewJournalLinks :review="review" />
 
-      <p v-if="meaningfulAnswerCount < 2" class="first-use-overview__empty">
-        При желании добавьте события или обстоятельства, которые хочется запомнить.
-      </p>
+      <p v-if="meaningfulAnswerCount < 2" class="first-use-overview__empty">Можно добавить событие, которое хочется запомнить.</p>
     </div>
 
     <EditorDraftNotice :notice="draft.notice.value" :error="draft.error.value" @retry="draft.flush" />
@@ -547,7 +557,7 @@ async function completeRecovery() {
         </ActionButton>
       </div>
       <div v-else>
-        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday">
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">
           Вернуться к сегодняшнему дню
         </button>
         <ActionButton variant="primary" type="button" :disabled="saving || meaningfulAnswerCount < 2" @click="completeRecovery">

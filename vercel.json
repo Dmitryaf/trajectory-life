@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": { "develop": false, "main": false } },
-  "rewrites": [{ "source": "/((?!api(?:/|$)|assets(?:/|$)).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/((?!api(?:/|$)|assets(?:/|$)|robots[.]txt$|sitemap[.]xml$|guide[.]html$|index[.]html$).+)", "destination": "/diary.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

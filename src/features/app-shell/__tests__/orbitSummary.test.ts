@@ -22,9 +22,9 @@ it('projects only allowed fields from the current day and preceding review', () 
   const store = fixture();
   const now = new Date('2026-07-20T12:00:00');
   const daily = { date: '2026-07-20', at: now.toISOString(), goal: 'Цель', entry: 'draft' };
-  expect(orbitSummary(store, false, now)).toEqual({ version: 1, daily });
+  expect(orbitSummary(store, { daily: true, weekly: false }, now)).toEqual({ version: 1, daily });
   expect(store.reviewByWeek).not.toHaveBeenCalled();
-  expect(orbitSummary(store, true, now)).toEqual({
+  expect(orbitSummary(store, { daily: true, weekly: true }, now)).toEqual({
     version: 1,
     daily,
     weekly: { title: 'Шаг', weekStart: '2026-07-20', checkedAt: now.toISOString(), reviewUpdatedAt: '2026-07-20T12:00:00.000Z' },
@@ -47,20 +47,36 @@ it('requires a matching opener, protocol, origin, explicit grant and uninterrupt
       return () => null;
     },
   });
-  const request = (source = opener, url = origin, version = 1) =>
+  const request = (source = opener, url = origin, version = 1, daily = true, weekly = false) =>
     window.dispatchEvent(
       Object.assign(new Event('message'), {
         source,
         origin: url,
-        data: { type: 'orbit.trajectory.summary.connect', version, daily: true, weekly: false },
+        data: { type: 'orbit.trajectory.summary.connect', version, daily, weekly },
         ports: [pair],
       }),
     );
   try {
     request({ postMessage: vi.fn() });
+    expect(opener.postMessage).toHaveBeenCalledWith({ type: 'orbit.trajectory.summary.ready', version: 1, weeklyOnly: true }, origin);
     request(opener, origin, 2);
+    request(opener, origin, 1, false, false);
     request(opener, 'http://127.0.0.1:4332');
     expect(connection.request.value).toBeUndefined();
+    request(opener, origin, 1, false, true);
+    expect(connection.request.value).toMatchObject({ origin, daily: false, weekly: true });
+    expect(store.reviewByWeek).not.toHaveBeenCalled();
+    connection.allow();
+    expect(pair.postMessage).toHaveBeenCalledExactlyOnceWith({ version: 1, weekly: expect.objectContaining({ title: 'Шаг' }) });
+    store.settings.activeFocusTitle = 'Без передачи цели';
+    await nextTick();
+    expect(pair.postMessage).toHaveBeenCalledOnce();
+    expect(store.entryByDate).not.toHaveBeenCalled();
+    expect(store.draftByDate).not.toHaveBeenCalled();
+    connection.disconnect();
+    expect(pair.postMessage).toHaveBeenLastCalledWith(null);
+    pair.postMessage.mockClear();
+    pair.close.mockClear();
     request();
     expect(connection.request.value).toMatchObject({ origin, weekly: false });
     expect(store.entryByDate).not.toHaveBeenCalled();

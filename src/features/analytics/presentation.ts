@@ -21,11 +21,7 @@ export function weekSummaryText(summary: PeriodSummary, activeAreas: LifeAreaId[
   if (summary.nutritionSupportDays || summary.nutritionBlockDays) {
     parts.push(`питание поддержало ${summary.nutritionSupportDays}, мешало ${summary.nutritionBlockDays}`);
   }
-  if (summary.externalActionDays || summary.preparationDays || summary.driftDays) {
-    parts.push(
-      `действия по цели: конкретные действия ${summary.externalActionDays}, подготовка ${summary.preparationDays}, занимался другим ${summary.driftDays}`,
-    );
-  }
+
   if (summary.averageSleep !== null) {
     parts.push(`средний сон ${formatMinutes(Math.round(summary.averageSleep))} (измерений: ${summary.sleepSamples})`);
   }
@@ -65,6 +61,13 @@ export function contextFactorLabel(value: string, factorOptions: Option<ContextF
     legacyContextFactorOptions.find((option) => option.id === value)?.label ??
     value
   );
+}
+
+export function historicalActionLabel(entry: DailyEntry) {
+  if (entry.actionDirection) {
+    return actionDirectionLabel(entry.actionDirection);
+  }
+  return entry.recordedFields.includes('actionDirection') ? 'Шага по цели не было' : 'Заметка';
 }
 
 export function actionDirectionLabel(value: string | null): string {

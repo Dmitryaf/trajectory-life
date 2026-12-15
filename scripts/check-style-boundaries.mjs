@@ -12,7 +12,7 @@ const allowedUtilityClasses = new Set(['visually-hidden']);
 const legacyViewStyleBudgets = new Map([
   ['src/views/MonthView.css', 3942],
   ['src/views/TodayView.css', 4377],
-  ['src/views/WeekView.css', 4935],
+  ['src/views/WeekView.css', 4899],
 ]);
 const allowedUnusedTokens = new Set();
 

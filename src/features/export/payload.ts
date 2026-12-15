@@ -1,3 +1,4 @@
+import { courseInPeriod, type CourseVersion } from '@/model/course';
 import { buildObservations, factorSummaries } from '@/features/analytics/observations';
 import { entriesForPeriod, resultsForPeriod, summarize } from '@/features/analytics/periodSummary';
 import { buildExperimentSummary, type ExperimentSummary } from '../analytics/experimentComparison';
@@ -44,6 +45,7 @@ export type AiReportPayload = {
   factorSummaries: ReturnType<typeof factorSummaries>;
   experimentSummary: ExperimentSummary | null;
   experimentHistory: Array<{ record: ExperimentRecord; summary: ExperimentSummary | null }>;
+  courses: CourseVersion[];
   entries: DailyEntry[];
   results: ResultRecord[];
   lifeEvents: LifeEventRecord[];
@@ -67,6 +69,7 @@ export type AiReportPayload = {
 };
 
 export type AiReportSourceData = {
+  courses?: CourseVersion[];
   entries: DailyEntry[];
   results: ResultRecord[];
   lifeEvents: LifeEventRecord[];
@@ -124,6 +127,10 @@ function buildPayload(
   source: AiReportSourceData,
   extra: Partial<AiReportPayload>,
 ): AiReportPayload {
+  const courses = courseInPeriod(source.courses ?? [], start, dataThrough).map((v) =>
+    v.date < start ? { ...v, reason: '', closedGoal: null } : v,
+  );
+  const last = courses.at(-1);
   const entries = dataThrough >= start ? entriesForPeriod(source.entries, start, dataThrough) : [];
   const factorItems = [...contextFactorOptions, ...source.settings.customContextFactorOptions];
   const externalCareerIds = externalCareerIdsForOptions(source.settings.customCareerOptions);
@@ -145,6 +152,7 @@ function buildPayload(
     experimentHistory: source.settings.experimentHistory
       .filter((record) => experimentOverlapsRange(record, start, dataThrough))
       .map((record) => ({ record: { ...record }, summary: buildExperimentSummary(source.entries, record) })),
+    courses,
     entries,
     results: dataThrough >= start ? resultsForPeriod(source.results, start, dataThrough) : [],
     lifeEvents: source.lifeEvents
@@ -174,10 +182,10 @@ function buildPayload(
     settingsSnapshot: {
       activeDailyBlocks: source.settings.activeDailyBlocks,
       activeLifeAreas: source.settings.activeLifeAreas,
-      activeFocusTitle: source.settings.activeFocusTitle,
-      focusOutcomeCriterion: source.settings.focusOutcomeCriterion,
-      focusReviewDate: source.settings.focusReviewDate,
-      externalEvidenceCriterion: source.settings.externalEvidenceCriterion,
+      activeFocusTitle: last?.goal ?? '',
+      focusOutcomeCriterion: last?.criterion ?? '',
+      focusReviewDate: last?.reviewDate ?? '',
+      externalEvidenceCriterion: '',
       nutritionGoalCriterion: source.settings.nutritionGoalCriterion,
       experiment: activeExperimentOverlaps ? { ...source.settings.experiment } : null,
     },
@@ -187,6 +195,7 @@ function buildPayload(
 
 export function analysisRecordCounts(payload: AiReportPayload) {
   return {
+    courses: payload.courses.length,
     entries: payload.entries.length,
     results: payload.results.length,
     events: payload.lifeEvents.length,

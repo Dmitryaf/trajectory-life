@@ -1,7 +1,9 @@
+import { landingBuild } from './scripts/landing-build';
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -34,12 +36,19 @@ export default defineConfig({
     },
   },
   server: {
-    watch: {
-      ignored: ['**/qa/**'],
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**'],
     },
+    watch: {
+      ignored: ['**/qa/**', '**/.local/**'],
+    },
+  },
+  test: {
+    exclude: [...configDefaults.exclude, '**/.local/**'],
   },
   plugins: [
     vue(),
+    landingBuild(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg'],
@@ -65,8 +74,8 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: false,
         cleanupOutdatedCaches: true,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/],
+        navigateFallback: '/diary.html',
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/, /^\/guide\.html(?:\?|$)/],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         globIgnores: ['**/analytics-charts-*.js'],
         runtimeCaching: [

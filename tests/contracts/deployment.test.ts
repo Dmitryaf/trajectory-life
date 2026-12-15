@@ -14,7 +14,7 @@ interface VercelConfig {
 
 const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as VercelConfig;
 
-const spaFallbackSource = '/((?!api(?:/|$)|assets(?:/|$)).*)';
+const spaFallbackSource = '/((?!api(?:/|$)|assets(?:/|$)|robots[.]txt$|sitemap[.]xml$|guide[.]html$|index[.]html$).+)';
 const snapshotRevisionMigration = readFileSync(
   new URL('../../supabase/migrations/20260820000000_add_snapshot_revision.sql', import.meta.url),
   'utf8',
@@ -95,7 +95,7 @@ describe('deployment configuration', () => {
   });
 
   it('rewrites user routes to the SPA entry point', () => {
-    expect(config.rewrites).toEqual([{ source: spaFallbackSource, destination: '/index.html' }]);
+    expect(config.rewrites).toEqual([{ source: spaFallbackSource, destination: '/diary.html' }]);
   });
 
   it('excludes API and asset paths from the SPA fallback', () => {
@@ -103,11 +103,13 @@ describe('deployment configuration', () => {
 
     expect(sourcePattern.test('/week')).toBe(true);
     expect(sourcePattern.test('/unknown-page')).toBe(true);
-    expect(sourcePattern.test('/api')).toBe(false);
+    for (const path of ['/', '/robots.txt', '/sitemap.xml', '/guide.html', '/api']) {
+      expect(sourcePattern.test(path)).toBe(false);
+    }
     expect(sourcePattern.test('/api/feedback')).toBe(false);
     expect(sourcePattern.test('/assets')).toBe(false);
     expect(sourcePattern.test('/assets/missing.js')).toBe(false);
-    expect(viteConfig).toContain('navigateFallbackDenylist: [/^\\/api(?:\\/|$)/, /^\\/assets(?:\\/|$)/]');
+    expect(viteConfig).toContain('navigateFallbackDenylist: [/^\\/api(?:\\/|$)/, /^\\/assets(?:\\/|$)/, /^\\/guide\\.html(?:\\?|$)/]');
   });
 
   it('keeps hashed assets immutable', () => {

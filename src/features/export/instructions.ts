@@ -1,9 +1,9 @@
 import { analysisRecordCounts, type AiReportPayload } from './payload';
 
 export function buildAnalysisInstructions(payload: AiReportPayload, filename: string): string {
-  const { entries, results, events, reviews, previousReviews, experiments } = analysisRecordCounts(payload);
+  const { courses, entries, results, events, reviews, previousReviews, experiments } = analysisRecordCounts(payload);
   const scope = `Даты записей: ${payload.start} — ${payload.dataThrough}.`;
-  const counts = `Выгружено: дневные записи — ${entries}, итоги — ${results}, события и мысли — ${events}, обзоры периода — ${reviews}, предыдущие обзоры — ${previousReviews}, эксперименты — ${experiments}.`;
+  const counts = `Выгружено: дневные записи — ${entries}, итоги — ${results}, события и мысли — ${events}, обзоры периода — ${reviews}, предыдущие обзоры — ${previousReviews}, эксперименты — ${experiments}${courses ? `, версии курса — ${courses}` : ''}.`;
 
   return `Проанализируй записи из моего личного дневника «Траектория» за указанный период.
 
@@ -48,7 +48,7 @@ ${counts}
 
 Перед ответом прочитай файл полностью. При наличии инструмента анализа данных используй его для проверки полноты выгрузки и расчётов. Если файл отсутствует, попроси его приложить. Если часть записей недоступна, кратко сообщи об этом.
 
-Используй все доступные записи и предыдущие обзоры, если они есть. Не додумывай пропущенные события и не воспринимай отсутствие записи как отсутствие действий.
+Используй все доступные записи и предыдущие обзоры, если они есть. Не додумывай пропущенные события и не воспринимай отсутствие записи как отсутствие действий. Не суммируй прежние отметки по разным целям.${courses ? ' Сопоставляй записи с намерениями, действовавшими тогда. Учитывай смену приоритетов и то, что мне было важно сохранить.' : ''}
 
 Различай произошедшие события, мои собственные предположения и твои интерпретации. Не принимай мои оценки себя и обстоятельств за объективные факты.
 

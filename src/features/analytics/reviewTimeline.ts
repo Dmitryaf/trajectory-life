@@ -2,7 +2,7 @@ import { endOfMonth, endOfWeek, formatDate, toDateKey } from '@/services/dates';
 import type { MonthlyReview, WeeklyReview } from '@/types';
 import { weeklyDecisionText } from '@/features/reviews/decisionText';
 
-export type TimelineTone = 'event' | 'result' | 'impression' | 'decision' | 'observation' | 'outcome' | 'experiment';
+export type TimelineTone = 'event' | 'result' | 'impression' | 'decision' | 'observation' | 'outcome' | 'experiment' | 'course';
 export type TimelineFilterType = TimelineTone | 'all';
 export const timelineTypeOptions: Array<{ tone: TimelineTone; label: string }> = [
   { tone: 'event', label: 'События' },
@@ -11,6 +11,7 @@ export const timelineTypeOptions: Array<{ tone: TimelineTone; label: string }> =
   { tone: 'decision', label: 'Решения' },
   { tone: 'observation', label: 'Наблюдения' },
   { tone: 'outcome', label: 'Проверки решений' },
+  { tone: 'course', label: 'Изменения курса' },
   { tone: 'experiment', label: 'Эксперименты' },
 ];
 

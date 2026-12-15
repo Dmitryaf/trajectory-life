@@ -1,4 +1,5 @@
 .agents/
+.local/
 .codex/
 .vercel/
 blob-report/

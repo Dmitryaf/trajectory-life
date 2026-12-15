@@ -12,10 +12,19 @@ import BrandMark from '@/shared/ui/branding/BrandMark.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { currentTermsAcceptance } from '@/model/legalDocuments';
 
-const props = withDefaults(defineProps<{ initialMode?: 'sign-in' | 'sign-up' }>(), { initialMode: 'sign-in' });
+type Mode = 'sign-in' | 'sign-up' | 'forgot';
+const emit = defineEmits<{ navigate: [mode: Mode] }>();
+const props = withDefaults(defineProps<{ initialMode?: Mode }>(), { initialMode: 'sign-in' });
 
 const auth = useAuthStore();
-const mode = ref<'sign-in' | 'sign-up'>(props.initialMode === 'sign-up' && auth.signupEnabled ? 'sign-up' : 'sign-in');
+const mode = ref<Mode>(props.initialMode === 'sign-up' && !auth.signupEnabled ? 'sign-in' : props.initialMode);
+const forgotten = computed(() => mode.value === 'forgot');
+const title = computed(() => {
+  if (forgotten.value) {
+    return 'Восстановить доступ';
+  }
+  return mode.value === 'sign-up' ? 'Создайте аккаунт' : 'Войдите в «Траекторию»';
+});
 const email = ref('');
 const emailInput = ref<HTMLInputElement | null>(null);
 const password = ref('');
@@ -25,6 +34,9 @@ const status = ref('');
 const confirmationEmail = ref('');
 const statusIsError = ref(false);
 const submitLabel = computed(() => {
+  if (forgotten.value) {
+    return auth.loading ? 'Отправляем…' : 'Отправить ссылку';
+  }
   if (auth.operation === 'signing-up') {
     return 'Создаём аккаунт…';
   }
@@ -68,10 +80,22 @@ watch(submitIssue, (_issue, previousIssue) => {
   }
 });
 
-async function selectMode(nextMode: 'sign-in' | 'sign-up') {
+function selectMode(nextMode: Mode) {
   if (auth.loading || (nextMode === 'sign-up' && !auth.signupEnabled)) {
     return;
   }
+  emit('navigate', nextMode);
+  void showMode(nextMode);
+}
+watch(
+  () => props.initialMode,
+  (next) => {
+    if (next !== mode.value) {
+      void showMode(next);
+    }
+  },
+);
+async function showMode(nextMode: Mode) {
   mode.value = nextMode;
   password.value = '';
   passwordConfirmation.value = '';
@@ -86,6 +110,9 @@ async function selectMode(nextMode: 'sign-in' | 'sign-up') {
 }
 
 async function submit() {
+  if (forgotten.value) {
+    return requestPasswordReset();
+  }
   if (!canSubmit.value) {
     status.value = submitIssue.value;
     statusIsError.value = true;
@@ -167,12 +194,15 @@ async function requestPasswordReset() {
         <BrandMark />
         <div>
           <EyebrowText tag="p">{{ mode === 'sign-up' ? 'Новый аккаунт' : 'Ваш дневник' }}</EyebrowText>
-          <h2>{{ mode === 'sign-up' ? 'Создайте аккаунт' : 'Войдите в «Траекторию»' }}</h2>
+          <h2>{{ title }}</h2>
         </div>
       </div>
 
       <div v-if="!confirmationEmail" class="auth-mode">
-        <template v-if="auth.signupEnabled">
+        <template v-if="forgotten"
+          ><button type="button" :disabled="auth.loading" @click="selectMode('sign-in')">Вернуться ко входу</button></template
+        >
+        <template v-else-if="auth.signupEnabled">
           <span>{{ mode === 'sign-in' ? 'Нет аккаунта?' : 'Уже есть аккаунт?' }}</span>
           <button type="button" :disabled="auth.loading" @click="selectMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')">
             {{ mode === 'sign-in' ? 'Создать аккаунт' : 'Войти' }}
@@ -213,6 +243,9 @@ async function requestPasswordReset() {
       </section>
 
       <form v-else class="auth-form" :aria-busy="auth.loading" @submit.prevent="submit">
+        <p v-if="forgotten" class="auth-form__intro">
+          Укажите почту, с которой вы зарегистрировались. Мы отправим ссылку для смены пароля.
+        </p>
         <p v-if="mode === 'sign-up'" id="signup-account-hint" class="auth-form__intro">
           После регистрации нужно подтвердить email по ссылке из письма.
         </p>
@@ -229,7 +262,7 @@ async function requestPasswordReset() {
             :aria-describedby="mode === 'sign-up' ? 'signup-account-hint' : undefined"
           />
         </label>
-        <div class="form-control">
+        <div v-if="!forgotten" class="form-control">
           <FormFieldLabel for="auth-password">Пароль</FormFieldLabel>
           <PasswordField
             id="auth-password"
@@ -276,7 +309,7 @@ async function requestPasswordReset() {
         type="button"
         :disabled="auth.loading"
         :aria-busy="auth.operation === 'requesting-password-reset'"
-        @click="requestPasswordReset"
+        @click="selectMode('forgot')"
       >
         Не помню пароль
       </button>

@@ -4,7 +4,7 @@ import CabinHorizon from './CabinHorizon.vue';
 import { cabinHeight, cabinWidth, paintCabin, paintCabinMotion } from './cabinArt';
 import { cabinPhase, cabinSeason, nextCabinPhase, type CabinPhase, type CabinSeason } from './cabinTime';
 
-const props = defineProps<{ date?: string; immersive?: boolean; still?: boolean }>();
+const props = defineProps<{ date?: string; immersive?: boolean; still?: boolean; inset?: boolean }>();
 const artwork = ref<HTMLCanvasElement>();
 const overlay = ref<HTMLCanvasElement>();
 let base: CanvasRenderingContext2D | null = null;
@@ -148,7 +148,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <CabinHorizon v-if="view" v-bind="view" :paused="paused" />
+  <CabinHorizon v-if="view && !inset" v-bind="view" :paused="paused" />
   <div class="cabin-scene" aria-hidden="true">
     <canvas ref="artwork" :width="cabinWidth" :height="cabinHeight"></canvas>
     <canvas ref="overlay" :width="cabinWidth" :height="cabinHeight" class="cabin-scene__motion"></canvas>

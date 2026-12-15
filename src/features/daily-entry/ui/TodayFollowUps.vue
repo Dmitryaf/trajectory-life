@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import { initialCourse, courseAt } from '@/model/course';
 import { formatDate } from '@/services/dates';
 
 const props = defineProps<{ today: string }>();
-defineEmits<{ reviewGoal: [] }>();
+const later = ref('');
 const store = useAppStore();
-const goalDue = computed(() => {
-  const { activeFocusTitle, focusReviewDate } = store.settings;
-  return Boolean(activeFocusTitle.trim() && focusReviewDate && focusReviewDate <= props.today);
-});
+const course = computed(() => courseAt(store.courses, props.today) ?? initialCourse(store.settings));
+const goalDue = computed(() => later.value !== props.today && course.value.reviewDate && course.value.reviewDate <= props.today);
 const experimentDue = computed(() => {
   const { active, endDate } = store.settings.experiment;
   return Boolean(active && endDate && endDate < props.today);
@@ -25,8 +24,9 @@ const experimentScheduled = computed(() => {
 <template>
   <section v-if="goalDue || experimentDue" class="follow-ups" aria-label="Пора пересмотреть">
     <div v-if="goalDue">
-      <span>Цель · {{ store.settings.activeFocusTitle }}</span>
-      <ActionButton variant="secondary" @click="$emit('reviewGoal')">Пересмотреть цель</ActionButton>
+      <span>Вы хотели вернуться к своему курсу.</span>
+      <ActionButton variant="secondary" :as="RouterLink" to="/course">Перечитать</ActionButton>
+      <ActionButton variant="secondary" @click="later = today">Позже</ActionButton>
     </div>
     <div v-if="experimentDue">
       <span>Эксперимент · {{ store.settings.experiment.title }}</span>

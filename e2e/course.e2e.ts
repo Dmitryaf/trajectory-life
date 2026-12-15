@@ -1,0 +1,86 @@
+import { test, expect } from './fixtures';
+import { readDemoPayload, visualDemoFilePath } from './demo-data';
+import { expectPageFitsViewport } from './layout-assertions';
+
+for (const width of [390, 1280]) {
+  test(`revisits a changing course without daily scoring at ${width}px`, async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: width === 390 ? 'light' : 'dark', reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(new Date('2026-08-03T11:00:00Z'));
+    const demo = readDemoPayload(visualDemoFilePath);
+    const payload = {
+      ...demo,
+      weeklyReviews: [],
+      monthlyReviews: [],
+      dailyEntries: [],
+      results: [],
+      lifeEvents: [],
+      settings: { ...demo.settings, activeFocusTitle: '', focusReviewDate: '', focusOutcomeCriterion: '' },
+    };
+    await page.goto('/settings');
+    const input = page.locator('input[type=file]');
+    await input.setInputFiles({ name: 'course.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
+    await expect(input).toHaveValue('');
+    await page.goto('/today');
+    await expect(page.locator('#goal-actions')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Мой курс' }).click();
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Записать курс').click();
+    await page.locator('#course-focus').fill('Найти новую работу');
+    await page.locator('#course-protect').fill('Оставлять субботу свободной');
+    await expect(page.getByText(/Черновик сохранён/)).toBeVisible();
+    await page.reload();
+    await button('Продолжить черновик').click();
+    await expect(page.locator('#course-focus')).toHaveValue('Найти новую работу');
+    await page.locator('#course-direction').fill('Жить рядом с близкими и чаще бывать за городом.');
+    await page.locator('#course-character').fill('Хочу оставаться любознательным и держать слово.');
+    await page.locator('summary').filter({ hasText: 'Конкретная цель' }).click();
+    await page.locator('#course-goal').fill('Подготовить портфолио');
+    await button('Сохранить курс').click();
+    await expect(page.locator('.course-line')).toHaveCount(1);
+    await button('Исправить текст').click();
+    await page.locator('#course-focus').fill('Поиск работы');
+    await button('Сохранить исправление').click();
+    await expect(page.locator('.course-reading')).toContainText('Поиск работы');
+    await expect(page.locator('.course-line')).toHaveCount(1);
+    await page.clock.setFixedTime(new Date('2026-08-12T11:00:00Z'));
+    await button('Пересмотреть курс').click();
+    await page.locator('#course-focus').fill('Подготовка к переезду');
+    await page.locator('#course-change').selectOption('achieved');
+    await page.locator('#course-reason').fill('Готово портфолио');
+    await button('Сохранить курс').click();
+    await expect(page.locator('.course-line')).toHaveCount(2);
+    await page.clock.setFixedTime(new Date('2026-08-30T11:00:00Z'));
+    await button('Пересмотреть курс').click();
+    await page.locator('#course-focus').fill('Обустройство на новом месте');
+    await button('Сохранить курс').click();
+    await expect(page.locator('.course-line')).toHaveCount(3);
+    await expectPageFitsViewport(page);
+    await page.setViewportSize({
+      width,
+      height:
+        Math.ceil(await page.locator('.course-page').evaluate((element) => element.getBoundingClientRect().bottom + window.scrollY)) + 120,
+    });
+    await expect(page.getByText('Курс сохранён', { exact: true })).toHaveCount(0, { timeout: 8500 });
+    await page.screenshot({ path: testInfo.outputPath('course.png'), fullPage: true });
+    await page.setViewportSize({ width, height: 900 });
+    await page.locator('#course-on').fill('2026-08-10');
+    await expect(page.locator('.course-reading')).toContainText('Поиск работы');
+    await page.goto('/month?month=2026-08-01');
+    await page.getByText('Что было важно в этот период').click();
+    await expect(page.locator('.course-review article')).toHaveCount(3);
+    await expect(page.locator('#month-focus, .month-review-context')).toHaveCount(0);
+    await page.goto('/trends');
+    await page.locator('.history-timeline__type-filter select').selectOption('course');
+    await expect(page.locator('.history-timeline__item--course')).toHaveCount(3);
+    await page.getByRole('link', { name: 'Цель достигнута', exact: true }).click();
+    await expect(page.locator('.course-reading')).toContainText('Подготовка к переезду');
+    await page.goto('/more');
+    await page.getByRole('searchbox').fill('Готово портфолио');
+    await page.locator('.journal-entry-link').first().click();
+    await expect(page.locator('.course-reading')).toContainText('Подготовка к переезду');
+    await page.goto('/today');
+    await expect(page.locator('#goal-actions')).toHaveCount(0);
+  });
+}

@@ -11,7 +11,7 @@ defineProps<{ first: boolean }>();
     <FormCardHeading icon="note">
       <div>
         <h2>Заметка дня</h2>
-        <p v-if="first">Что сегодня произошло или что вы заметили — даже если день был обычным.</p>
+        <p v-if="first">Что сегодня произошло или что вы заметили? Можно написать пару слов.</p>
       </div>
       <slot />
     </FormCardHeading>
@@ -20,8 +20,8 @@ defineProps<{ first: boolean }>();
         v-model="note"
         aria-label="Заметка дня"
         rows="2"
-        maxlength="240"
-        placeholder="Например: после прогулки стало легче собраться с мыслями"
+        maxlength="4000"
+        placeholder="Например, после работы зашёл за хлебом. Весь вечер шёл дождь."
       ></textarea>
       <svg
         class="note-pen"
@@ -40,10 +40,38 @@ defineProps<{ first: boolean }>();
         </g>
       </svg>
     </div>
+    <details class="note-ideas">
+      <summary>Не знаю, о чём написать</summary>
+      <ul>
+        <li>Как прошёл ваш день?</li>
+        <li>О чём вы думали по дороге домой?</li>
+        <li>Что сегодня порадовало или расстроило?</li>
+        <li>Чего хотелось, но так и не получилось сделать?</li>
+        <li>Чем запомнился вечер?</li>
+      </ul>
+    </details>
   </SurfaceCard>
 </template>
 
 <style scoped>
+.note-ideas {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+.note-ideas summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 12px;
+  color: var(--desk-leaf);
+  font-weight: 650;
+}
+.note-ideas ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
 .note-paper {
   position: relative;
   --ink: var(--desk-accent, var(--accent-dark));

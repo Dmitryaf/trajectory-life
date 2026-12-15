@@ -46,6 +46,16 @@ function requireWithinBudget(label, size, budget, relativePath) {
 }
 
 const html = await readFile(path.join(distRoot, 'index.html'), 'utf8');
+const diary = await readFile(path.join(distRoot, 'diary.html'), 'utf8');
+if (!diary.includes('name="robots" content="noindex"') || !diary.includes('id="startup-status"')) {
+  throw new Error('Diary fallback must stay private and recoverable');
+}
+if (!html.includes('id="landing-title"') || !html.includes('application/ld+json') || !html.includes('rel="canonical"')) {
+  throw new Error('Missing searchable landing HTML');
+}
+for (const file of ['robots.txt', 'sitemap.xml', 'guide.html']) {
+  await requireFile(file);
+}
 const assetPaths = [...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map((match) => match[1].slice(1));
 
 if (assetPaths.length < 2) {

@@ -108,7 +108,7 @@ function eventKey(event: LifeEventRecord) {
       <FormCardHeading icon="event" tone="amber">
         <div>
           <h2>{{ editingId === null ? 'Добавить запись' : 'Редактировать запись' }}</h2>
-          <p>Запишите событие или мысль, к которой хочется вернуться.</p>
+          <p>Можно оставить пару слов о том, что произошло или что сейчас на уме.</p>
         </div>
       </FormCardHeading>
       <fieldset :disabled="saving" class="journal-fields">
@@ -118,7 +118,7 @@ function eventKey(event: LifeEventRecord) {
           v-model="note"
           :rows="4"
           :max-length="2000"
-          placeholder="Что произошло или что вы поняли и почему это важно"
+          placeholder="Первый раз за долгое время сходил в бассейн. Надо бы ещё сходить."
           :disabled="saving"
         />
       </fieldset>
