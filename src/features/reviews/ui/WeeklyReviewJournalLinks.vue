@@ -3,6 +3,7 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { addDays, formatDate } from '@/services/dates';
+import { notifyJournalAdded } from '@/features/journal/notifyJournalAdded';
 import { useAppStore } from '@/stores/app';
 import {
   lifeEventTypeOptions,
@@ -107,7 +108,7 @@ async function saveToJournal(item: JournalItem) {
   if (!canSave(item)) {
     return;
   }
-  const draft = drafts[item.key]!;
+  const draft = { ...drafts[item.key]! };
   savingKey.value = item.key;
   saveErrors[item.key] = '';
   try {
@@ -126,6 +127,8 @@ async function saveToJournal(item: JournalItem) {
         note: '',
       });
     }
+    const kind = item.kind === 'event' && draft.category === 'insight' ? 'thought' : item.kind;
+    notifyJournalAdded(kind, draft.date);
   } catch {
     saveErrors[item.key] = 'Не удалось сохранить. Попробуйте ещё раз.';
   } finally {

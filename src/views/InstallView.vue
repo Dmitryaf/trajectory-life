@@ -6,7 +6,7 @@ import PageShell from '@/shared/ui/layout/PageShell.vue';
 </script>
 
 <template>
-  <PageShell class="page--install">
+  <PageShell inner class="page--install">
     <RouterLink to="/today">Вернуться к дневнику</RouterLink>
     <section v-if="pwaPlatform !== 'other'" id="install-settings">
       <h1>Установка на телефон</h1>
@@ -20,6 +20,13 @@ import PageShell from '@/shared/ui/layout/PageShell.vue';
 .page--install {
   max-width: 760px;
   margin-inline: auto;
+}
+.page--install > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 53%;
+  color: var(--desk-leaf);
 }
 .page--install h1 {
   margin: 14px 0;

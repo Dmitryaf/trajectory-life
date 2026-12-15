@@ -185,7 +185,7 @@ describe('journal scenarios', () => {
       { id: 1, date: '2026-07-20', area: 'reading', title: 'Дочитал книгу', note: '', createdAt: '2026-07-20T10:00:00.000Z' },
       { id: 2, date: '2026-07-19', area: 'career', title: 'Получил ответ', note: '', createdAt: '2026-07-19T10:00:00.000Z' },
     ];
-    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(undefined);
+    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(1);
     const wrapper = mount(ResultsView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
 
     expect(wrapper.text()).toContain('Сделанное дело или полученный результат.');
@@ -230,8 +230,8 @@ describe('journal scenarios', () => {
 
   it('does not send an outcome or event without a date to the store', async () => {
     const { pinia, store } = createStore();
-    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(undefined);
-    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(undefined);
+    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(1);
+    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(1);
     const global = { plugins: [pinia], stubs: { RouterLink: routerLinkStub } };
     const results = mount(ResultsView, { global });
     const events = mount(EventsView, { global });
@@ -289,7 +289,7 @@ describe('journal scenarios', () => {
       },
       { id: 2, date: '2026-07-19', type: 'event', title: 'Встреча', note: 'Обсудили планы', createdAt: '2026-07-19T10:00:00.000Z' },
     ];
-    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(undefined);
+    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(1);
     const wrapper = mount(EventsView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
 
     expect(wrapper.text()).toContain('Важная ситуация, мысль или деталь дня.');

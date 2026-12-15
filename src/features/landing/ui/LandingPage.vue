@@ -40,7 +40,7 @@ const features = [
 </script>
 
 <template>
-  <div class="landing-page">
+  <div class="landing-page" data-cabin-atmosphere>
     <header class="landing-header">
       <a class="landing-brand" href="#top" aria-label="Траектория — начало страницы"><BrandMark /><strong>Траектория</strong></a>
       <nav class="landing-nav" aria-label="Разделы страницы">
@@ -67,7 +67,7 @@ const features = [
           </div>
         </div>
         <figure class="landing-hero__preview">
-          <img :src="reviewPreview" :alt="`Фрагмент обзора недели. ${example.week}`" width="324" height="123" decoding="async" />
+          <img :src="reviewPreview" :alt="`Фрагмент обзора недели. ${example.week}`" width="316" height="185" decoding="async" />
         </figure>
       </section>
       <section id="example" class="landing-section landing-example" aria-labelledby="example-title">

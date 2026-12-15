@@ -5,37 +5,8 @@
   padding: 22px 0 48px;
 }
 .auth-card {
-  position: relative;
   width: min(440px, calc(100vw - 28px));
   max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  padding: 36px;
-  border: 1px solid var(--dialog-border);
-  border-radius: 30px;
-  background: var(--utility-action-surface);
-  box-shadow: 0 30px 80px var(--auth-gate-dialog-shadow);
-}
-.auth-card::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 8px;
-  background: linear-gradient(90deg, var(--accent) 0 58%, var(--brand-mark-highlight) 58%);
-}
-.auth-card::after {
-  content: '';
-  position: absolute;
-  width: 160px;
-  height: 160px;
-  right: -100px;
-  top: -100px;
-  border: 1px solid var(--auth-gate-decoration-border);
-  border-radius: 50%;
-  box-shadow: 0 0 0 28px var(--auth-gate-decoration-ring);
-  pointer-events: none;
 }
 .auth-card__brand {
   display: flex;
@@ -231,8 +202,6 @@
   }
   .auth-card {
     width: 100%;
-    padding: 20px;
-    border-radius: 20px;
   }
   .auth-card__brand {
     align-items: flex-start;

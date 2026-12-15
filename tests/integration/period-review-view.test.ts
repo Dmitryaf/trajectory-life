@@ -161,14 +161,20 @@ describe('period review navigation', () => {
     await input.setValue('first edit');
     await wrapper.get('#week-review > .primary-button').trigger('click');
     await flushPromises();
+    const button = wrapper.get('.period-review-save');
+    expect(button.attributes('aria-busy')).toBe('true');
+    expect(button.find('svg').exists()).toBe(false);
     await input.setValue('newer edit');
     complete();
     await flushPromises();
+    expect(button.attributes('data-state')).toBe('idle');
     expect((input.element as HTMLTextAreaElement).value).toBe('newer edit');
     expect(hasUnsavedSyncEditors()).toBe(true);
     expect(JSON.parse(store.editorDraftByKey('week:2026-07-20')!.value).nextLever).toBe('newer edit');
     await wrapper.get('#week-review > .primary-button').trigger('click');
     await flushPromises();
+    expect(button.attributes('data-state')).toBe('saved');
+    expect(button.find('svg').exists()).toBe(true);
     expect(store.weeklyReviews[0]?.nextLever).toBe('newer edit');
     expect(hasUnsavedSyncEditors()).toBe(false);
   });
@@ -222,12 +228,16 @@ describe('period review navigation', () => {
     expect(notifyUnknownError).toHaveBeenCalledWith(expect.any(Error), 'Не удалось сохранить итог месяца');
     expect((week.get('#week-review input').element as HTMLInputElement).value).toBe('Черновик недели');
     expect((month.get('#month-mainPattern').element as HTMLTextAreaElement).value).toBe('Черновик месяца');
+    expect(weekButton.attributes('data-state')).toBe('error');
+    expect(monthButton.attributes('data-state')).toBe('error');
     expect(weekButton.attributes('disabled')).toBeUndefined();
     expect(monthButton.attributes('disabled')).toBeUndefined();
 
     await weekButton.trigger('click');
     await monthButton.trigger('click');
     await flushPromises();
+    expect(weekButton.attributes('data-state')).toBe('saved');
+    expect(monthButton.attributes('data-state')).toBe('saved');
     expect(saveReview).toHaveBeenCalledTimes(2);
     expect(saveMonthlyReview).toHaveBeenCalledTimes(2);
     expect(emittedTelemetry).toHaveBeenCalledWith('week_review_saved', { save_kind: 'updated' });

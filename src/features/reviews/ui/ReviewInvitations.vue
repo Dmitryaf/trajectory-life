@@ -38,6 +38,13 @@ const reminders = context?.reminders;
   border-radius: 14px;
   background: var(--review-nudge-surface);
 }
+[data-desk] .review-invitations {
+  border-radius: 7px;
+  --review-nudge-border: var(--desk-rule);
+  --review-nudge-title: var(--desk-leaf);
+  --review-nudge-text: var(--muted);
+  --review-nudge-surface: color-mix(in srgb, var(--desk-leaf) 6%, var(--desk-sheet));
+}
 .review-invitations ul {
   margin: 0;
   padding: 0;

@@ -7,7 +7,7 @@ import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 </script>
 
 <template>
-  <PageShell aria-labelledby="not-found-title">
+  <PageShell inner aria-labelledby="not-found-title">
     <SurfaceCard kind="form" class="not-found-card">
       <EyebrowText tag="p">Страница не найдена</EyebrowText>
       <h1 id="not-found-title">Такой страницы нет</h1>
@@ -22,7 +22,7 @@ import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
   max-width: 620px;
   display: grid;
   gap: 14px;
-  margin: 48px auto 0;
+  margin: 64px auto 0;
 }
 .not-found-card .eyebrow,
 .not-found-card h1,
@@ -40,7 +40,7 @@ import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 }
 @media (max-width: 720px) {
   .not-found-card {
-    margin-top: 24px;
+    margin-top: 48px;
   }
   .not-found-card .primary-button {
     width: 100%;

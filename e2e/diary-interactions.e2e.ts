@@ -80,3 +80,37 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(feedback).toBeFocused();
   });
 }
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`acknowledges a filtered thought without moving the archive with ${reducedMotion}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/events?create=1');
+    const filter = page.getByRole('searchbox', { name: 'Поиск по событиям' });
+    await filter.fill('другой заголовок');
+    await page.locator('#event-note').fill('Смотрел, как на реке тает лёд.');
+    await page.locator('.journal-title summary').click();
+    await page.getByRole('button', { name: /Мысль или наблюдение/ }).click();
+    await expect(page.locator('[data-mark]')).toHaveCount(0);
+    await page.locator('.archive-composer .primary-button').click();
+    const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Мысль добавлена' });
+    const mark = toast.locator('[data-mark="thought"]');
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveAttribute('aria-hidden', 'true');
+    const name = await mark.evaluate((el) => getComputedStyle(el).animationName);
+    expect(name === 'none').toBe(reducedMotion === 'reduce');
+    const icon = await readLayoutBox(mark, 'thought');
+    const message = await readLayoutBox(toast.getByText('Мысль добавлена', { exact: true }), 'confirmation');
+    expect(icon.x + icon.width).toBeLessThan(message.x);
+    await expect(filter).toHaveValue('другой заголовок');
+    await expect(page.locator('.timeline-item')).toHaveCount(0);
+    await filter.clear();
+    await expect(page.locator('.timeline-item')).toHaveCount(1);
+    await expect(page.locator('.timeline-item [data-mark]')).toHaveCount(0);
+    const results = page.locator('.archive-navigation a[href="/results"]');
+    await results.focus();
+    await results.press('Enter');
+    await expect(page.locator('.archive-navigation [aria-current="page"] [data-bookmark="/results"]')).toBeVisible();
+    await expectPageFitsViewport(page, 'journal bookmark');
+  });
+}

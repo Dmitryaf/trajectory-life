@@ -14,7 +14,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
-import PageHeading from '@/shared/ui/layout/PageHeading.vue';
+import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import { journalFeed, journalItemDate, journalPreview, journalTypes } from '../journalFeed';
@@ -65,9 +65,7 @@ function excerpt(text: string) {
 
 <template>
   <PageShell class="page--journal">
-    <PageHeading
-      ><div><h1>Журнал</h1></div></PageHeading
-    >
+    <CabinHeading title="Журнал" compact />
     <nav class="journal-collections" aria-label="Разделы журнала">
       <RouterLink to="/results" class="more-card"><UiIcon name="result" />Итоги</RouterLink>
       <RouterLink to="/events" class="more-card"><UiIcon name="event" />События и мысли</RouterLink>

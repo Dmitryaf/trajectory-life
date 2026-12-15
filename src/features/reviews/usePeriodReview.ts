@@ -52,6 +52,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   const labels = periodLabels[options.period];
   const review = reactive(options.emptyReview(options.start.value)) as T;
   const reviewSaving = ref(false);
+  const saveResult = ref<'idle' | 'error' | 'saved'>('idle');
   const reviewConflict = ref(false);
   const editorId = `period-review:${++nextEditorId}`;
   const draftBaseline = ref('');
@@ -84,6 +85,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   });
 
   function loadReview() {
+    saveResult.value = 'idle';
     loading = true;
     drafts.suspended.value = true;
     const existing = options.findReview(options.start.value);
@@ -104,6 +106,9 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   watch(
     dirty,
     (value) => {
+      if (value) {
+        saveResult.value = 'idle';
+      }
       if (!loading) {
         setSyncEditorDirty(editorId, value);
       }
@@ -145,6 +150,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     if (reviewSaving.value) {
       return;
     }
+    saveResult.value = 'idle';
     reviewSaving.value = true;
     await drafts.flush();
     if (!drafts.currentOwner()) {
@@ -164,10 +170,11 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
         reviewConflict.value = false;
         if (!dirty.value) {
           loadReview();
+          saveResult.value = 'saved';
+          notifySaved(labels.saved);
         }
       }
       recordSave();
-      notifySaved(labels.saved);
     } catch (error) {
       if (error instanceof ReviewChangedError) {
         if (options.start.value === savingStart) {
@@ -179,6 +186,9 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
           }
         }
       } else {
+        if (options.start.value === savingStart) {
+          saveResult.value = 'error';
+        }
         notifyUnknownError(error, labels.saveError);
       }
     } finally {
@@ -212,6 +222,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     },
     actions: reactive({
       saving: reviewSaving,
+      result: saveResult,
       conflict: reviewConflict,
       save: saveReview,
       reload: reloadReview,

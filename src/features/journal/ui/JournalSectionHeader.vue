@@ -23,7 +23,7 @@ defineProps<{
     </div>
     <nav class="archive-navigation" aria-label="Разделы журнала">
       <RouterLink v-for="(label, id) in sections" :key="id" :to="'/' + id" :aria-current="id === section ? 'page' : undefined">
-        {{ label }}
+        {{ label }}<i :data-bookmark="'/' + id" aria-hidden="true"></i>
       </RouterLink>
     </nav>
     <div class="journal-section-header__action"><slot name="action" /></div>
@@ -37,6 +37,7 @@ defineProps<{
   align-items: center;
   gap: var(--space-group) var(--space-section);
   margin-bottom: var(--space-section);
+  padding-inline: 5px;
 }
 .journal-section-header__back {
   grid-area: back;
@@ -79,17 +80,16 @@ defineProps<{
   justify-self: start;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  border-bottom: 1px solid var(--desk-rule);
 }
 .archive-navigation a {
+  position: relative;
   display: grid;
   align-items: center;
   min-height: 44px;
   min-width: 0;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: 5px;
   color: var(--brand-strong);
   font-size: 0.875rem;
   font-weight: 700;
@@ -101,8 +101,21 @@ defineProps<{
   background: var(--surface-success);
 }
 .archive-navigation a[aria-current='page'] {
-  background: var(--chip-selected-surface);
-  color: var(--chip-selected-text);
+  background: var(--desk-wash);
+  color: var(--desk-accent);
+}
+.archive-navigation [data-bookmark] {
+  position: absolute;
+  inset: auto 0 0;
+  visibility: hidden;
+  height: 3px;
+  pointer-events: none;
+  transform-origin: left;
+  background: var(--desk-accent);
+  border-radius: 65% 20% 60% 30%;
+}
+.archive-navigation a[aria-current='page'] [data-bookmark] {
+  visibility: visible;
 }
 @media (max-width: 720px) {
   .journal-section-header {

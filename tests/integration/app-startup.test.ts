@@ -138,7 +138,7 @@ describe('application startup', () => {
     await flushPromises();
     expect(store.loaded).toBe(true);
     expect(sync.reconcileCloudSnapshotOnStartup).toHaveBeenCalledWith(store, 'user-1');
-    expect(wrapper.text()).toContain('Сверяю записи с облаком…');
+    expect(wrapper.get('.startup-screen[data-cabin-atmosphere] [role="status"]').text()).toBe('Сверяю записи с облаком…');
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(false);
     expect(wrapper.find('.bottom-nav').exists()).toBe(false);
     expect(wrapper.find('[data-testid="consent-slot"]').exists()).toBe(false);
@@ -147,6 +147,7 @@ describe('application startup', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(true);
+    expect(wrapper.find('.startup-screen').exists()).toBe(false);
     expect(wrapper.find('.bottom-nav').exists()).toBe(true);
     expect(wrapper.find('[data-testid="consent-slot"]').exists()).toBe(true);
     expect(funnel.clearFirstUseFunnel).toHaveBeenCalledOnce();

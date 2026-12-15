@@ -49,6 +49,9 @@ describe('daily entry scenario', () => {
     await flushPromises();
 
     expect(note.element.value).toBe('Введено во время сохранения');
+    expect(notifySaved).not.toHaveBeenCalled();
+    expect(document.body.querySelector('.day-seal')).toBeNull();
+    expect(document.body.querySelector('.floating-save-button')).not.toBeNull();
     expect(saveDraft).toHaveBeenCalledWith(expect.objectContaining({ importantFact: 'Введено во время сохранения' }));
   });
 
@@ -80,8 +83,12 @@ describe('daily entry scenario', () => {
     expect(emittedTelemetry).not.toHaveBeenCalled();
     await wrapper.get('form').trigger('submit');
     expect(emittedTelemetry).not.toHaveBeenCalled();
+    expect(document.body.querySelector('.day-seal')).toBeNull();
     complete();
     await flushPromises();
+    expect(document.body.querySelector('.day-seal')?.getAttribute('aria-hidden')).toBe('true');
+    await card.get('textarea').setValue('Продолжение после сохранения');
+    expect(document.body.querySelector('.day-seal')).toBeNull();
     expect(emittedTelemetry).toHaveBeenCalledWith(
       'daily_entry_saved',
       expect.objectContaining({ save_kind: 'created', entry_count_bucket: '1' }),
@@ -920,6 +927,7 @@ describe('daily entry scenario', () => {
     expect(saveEntry).toHaveBeenCalledOnce();
     expect(emittedTelemetry).not.toHaveBeenCalled();
     expect(notifyUnknownError).toHaveBeenCalledWith(quotaError, 'Не удалось сохранить день');
+    expect(document.body.querySelector('.day-seal')).toBeNull();
     expect(quotaError.message).toContain('Ранее сохранённые записи остались');
     expect(quotaError.message).toContain('повторите сохранение');
     expect(notifySaved).not.toHaveBeenCalled();
