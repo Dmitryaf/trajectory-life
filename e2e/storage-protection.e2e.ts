@@ -26,11 +26,12 @@ test('requests persistent storage after a meaningful mobile action and reports a
   }
   await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
 
-  await page.getByRole('button', { name: 'Выбрать цель' }).first().click();
-  await page.getByLabel('Что хотите изменить или закончить').fill('Проверить сохранность записей');
-  await page.getByLabel('Как понять, что получилось').fill('Запись остаётся после перезапуска');
-  await page.getByLabel('Что считать шагом к цели').fill('Сохранённый день');
-  await page.getByRole('button', { name: 'Сохранить цель' }).click();
+  await page.getByRole('link', { name: 'Мой курс' }).click();
+  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByText('Конкретная цель', { exact: true }).click();
+  await page.locator('#course-goal').fill('Проверить сохранность записей');
+  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await expect(page.locator('.course-reading')).toBeVisible();
 
   await expect
     .poll(() =>

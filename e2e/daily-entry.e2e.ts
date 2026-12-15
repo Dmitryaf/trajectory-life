@@ -255,14 +255,18 @@ test('does not move the daily form while a native time picker is active', async 
   await expect(page.locator('.floating-save-button')).toBeVisible();
 });
 
-test('keeps iPhone text and the current-goal placeholder inside their blocks', async ({ page }) => {
+test('keeps the course text inside a phone viewport', async ({ page }) => {
   await openDailyEntry(page);
-  await page.getByRole('button', { name: 'Выбрать цель' }).first().click();
-
-  const criterion = page.getByLabel('Что считать шагом к цели');
+  await page.getByRole('link', { name: 'Мой курс' }).click();
+  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByText('Конкретная цель', { exact: true }).click();
+  await page.locator('#course-goal').fill('Найти работу');
+  const criterion = page.locator('#course-criterion');
   const placeholderOverflow = await criterion.evaluate((field) => field.scrollHeight - field.clientHeight);
   expect(placeholderOverflow).toBeLessThanOrEqual(2);
 
+  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await expect(page.locator('.course-reading')).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/settings#daily-settings');
   await expect(page.getByRole('heading', { name: 'Настройки' })).toBeVisible();
@@ -273,7 +277,7 @@ test('keeps iPhone text and the current-goal placeholder inside their blocks', a
 test('moves mobile navigation away while a form field is being edited', async ({ page }) => {
   await openDailyEntry(page);
   const navigation = page.locator('.bottom-nav');
-  const note = page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями');
+  const note = page.getByLabel('Заметка дня', { exact: true });
 
   await note.focus();
   await expect(navigation).toHaveCSS('opacity', '0');
@@ -309,7 +313,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   const floatingSave = page.locator('.floating-save-button');
   await expect(floatingSave).toBeHidden();
 
-  await page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями').fill('Проверка мобильного сохранения');
+  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка мобильного сохранения');
   await expect(floatingSave).toBeVisible();
   await expect(floatingSave).toHaveCSS('position', 'fixed');
   await expect(async () => {
@@ -322,20 +326,19 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
 
   await expect(page.getByText('Черновик сохранён на этом устройстве', { exact: false })).toBeVisible();
   await page.reload();
-  await expect(page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями')).toHaveValue(
-    'Проверка мобильного сохранения',
-  );
+  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Проверка мобильного сохранения');
   await expect(page.getByText('Восстановлены несохранённые изменения', { exact: false })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Выбрать цель' }).first().click();
-  await page.getByLabel('Что хотите изменить или закончить').fill('Подготовить релиз');
-  await page.getByLabel('Как понять, что получилось').fill('Пройти проверку основного сценария');
-  await page.getByLabel('Что считать шагом к цели').fill('Проверенный сценарий на staging');
-  await page.getByRole('button', { name: 'Сохранить цель' }).click();
-  await expect(page.getByLabel('Текущая цель')).toContainText('Подготовить релиз');
-  await expect(page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями')).toHaveValue(
-    'Проверка мобильного сохранения',
-  );
+  await page.getByRole('link', { name: 'Мой курс' }).click();
+  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByText('Конкретная цель', { exact: true }).click();
+  await page.locator('#course-goal').fill('Подготовить релиз');
+  await page.locator('#course-criterion').fill('Пройти проверку основного сценария');
+  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await expect(page.locator('.course-reading')).toBeVisible();
+  await expect(page.locator('.course-reading')).toContainText('Подготовить релиз');
+  await page.goBack();
+  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Проверка мобильного сохранения');
 
   await floatingSave.click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
@@ -355,71 +358,19 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   await expect(weight).toHaveValue('88.2');
 });
 
-test('keeps a long current goal contained and does not dismiss an edited dialog on a stray pointer gesture', async ({ page }) => {
+test('keeps long goals readable at each width and with zoom', async ({ page }) => {
   test.slow();
   await openDailyEntry(page);
-  await page.getByRole('button', { name: 'Выбрать цель' }).first().click();
-
-  const dialog = page.getByRole('dialog', { name: 'Над чем вы сейчас работаете' });
-  const titleInput = page.getByLabel('Что хотите изменить или закончить');
-  const longGoal = 'ц'.repeat(100);
-  await titleInput.fill(longGoal);
-
-  const closeButton = page.getByRole('button', { name: 'Закрыть выбор цели' });
-  const closeIcon = closeButton.locator('svg');
-  await expect(closeIcon).toBeVisible();
-  const closeButtonBox = await closeButton.boundingBox();
-  const closeIconBox = await closeIcon.boundingBox();
-  expect(closeButtonBox).not.toBeNull();
-  expect(closeIconBox).not.toBeNull();
-  expect(closeButtonBox!.width).toBeGreaterThanOrEqual(44);
-  expect(closeButtonBox!.height).toBeGreaterThanOrEqual(44);
-  expect(Math.abs(closeButtonBox!.x + closeButtonBox!.width / 2 - (closeIconBox!.x + closeIconBox!.width / 2))).toBeLessThanOrEqual(1);
-  expect(Math.abs(closeButtonBox!.y + closeButtonBox!.height / 2 - (closeIconBox!.y + closeIconBox!.height / 2))).toBeLessThanOrEqual(1);
-
-  const dialogBox = await dialog.boundingBox();
-  expect(dialogBox).not.toBeNull();
-  await page.mouse.move(dialogBox!.x + dialogBox!.width / 2, dialogBox!.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(5, 5);
-  await page.mouse.up();
-
-  await expect(dialog).toBeVisible();
-  await expect(titleInput).toHaveValue(longGoal);
-  await page.getByRole('button', { name: 'Сохранить цель' }).click();
-
-  const summary = page.getByLabel('Текущая цель');
-  await expect(summary).toContainText(longGoal);
-  await summary.getByRole('button', { name: 'Изменить' }).click();
-  await page.locator('.goal-dialog-backdrop').click({ position: { x: 5, y: 5 } });
-  await expect(dialog).toBeHidden();
-
+  await page.getByRole('link', { name: 'Мой курс' }).click();
+  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByText('Конкретная цель', { exact: true }).click();
+  const title = 'ДлиннаяЦель'.repeat(12);
+  await page.locator('#course-goal').fill(title);
+  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await expect(page.locator('.course-reading')).toBeVisible();
   const assertContained = async () => {
-    const layout = await summary.evaluate((element) => {
-      const title = element.querySelector('.form-card__heading p')!;
-      const action = element.querySelector('button')!;
-      const summaryBox = element.getBoundingClientRect();
-      const titleBox = title.getBoundingClientRect();
-      const actionBox = action.getBoundingClientRect();
-      return {
-        summaryOverflow: element.scrollWidth - element.clientWidth,
-        titleOverlapsAction:
-          titleBox.left < actionBox.right &&
-          titleBox.right > actionBox.left &&
-          titleBox.top < actionBox.bottom &&
-          titleBox.bottom > actionBox.top,
-        titleLeft: titleBox.left - summaryBox.left,
-        titleRight: summaryBox.right - titleBox.right,
-        actionLeft: actionBox.left - summaryBox.left,
-        actionRight: summaryBox.right - actionBox.right,
-      };
-    });
-    expect(layout.summaryOverflow).toBeLessThanOrEqual(1);
-    expect(layout.titleOverlapsAction).toBe(false);
-    expect(layout.titleLeft).toBeGreaterThanOrEqual(-1);
-    expect(layout.titleRight).toBeGreaterThanOrEqual(-1);
-    expect(layout.actionLeft).toBeGreaterThanOrEqual(-1);
-    expect(layout.actionRight).toBeGreaterThanOrEqual(-1);
+    await expect(page.locator('.course-reading')).toContainText(title);
+    await expectPageFitsViewport(page);
   };
 
   for (const viewport of [
@@ -465,31 +416,14 @@ test('keeps navigation, fixed actions and dialogs inside safe areas and a reduce
   const navigationBox = await page.locator('.bottom-nav').boundingBox();
   expect(navigationBox).not.toBeNull();
 
-  await page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями').fill('Проверка safe area');
+  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка safe area');
   const saveBox = await page.locator('.floating-save-button').boundingBox();
   expect(saveBox).not.toBeNull();
   expect(saveBox!.x).toBeGreaterThanOrEqual(18);
   expect(saveBox!.x + saveBox!.width).toBeLessThanOrEqual(390 - 18);
   expect(saveBox!.y + saveBox!.height).toBeLessThan(navigationBox!.y);
 
-  await page.getByRole('button', { name: 'Выбрать цель' }).click();
-  await emulateSafeViewport(page, { top: 24, right: 18, bottom: 34, left: 18 }, 520);
-  const goalBackdrop = page.locator('.goal-dialog-backdrop');
-  const goalDialog = page.getByRole('dialog', { name: 'Над чем вы сейчас работаете' });
-  const backdropBox = await goalBackdrop.boundingBox();
-  const goalDialogBox = await goalDialog.boundingBox();
-  expect(backdropBox).not.toBeNull();
-  expect(goalDialogBox).not.toBeNull();
-  expect(backdropBox!.height).toBeCloseTo(520, 0);
-  expect(goalDialogBox!.y).toBeGreaterThanOrEqual(24);
-  expect(goalDialogBox!.y + goalDialogBox!.height).toBeLessThanOrEqual(520);
-  expect(await goalDialog.evaluate((dialog) => parseFloat(getComputedStyle(dialog).paddingBottom))).toBeGreaterThanOrEqual(56);
-  await expect(page.getByRole('button', { name: 'Закрыть выбор цели' })).toBeVisible();
-  await goalDialog.evaluate((dialog) => dialog.scrollTo({ top: dialog.scrollHeight }));
-  const goalSaveBox = await page.getByRole('button', { name: 'Сохранить цель' }).boundingBox();
-  expect(goalSaveBox).not.toBeNull();
-  expect(goalSaveBox!.y + goalSaveBox!.height).toBeLessThanOrEqual(520 - 34);
-  await page.getByRole('button', { name: 'Закрыть выбор цели' }).click();
+  await expect(page.getByRole('link', { name: 'Мой курс' })).toBeVisible();
 
   await page.setViewportSize({ width: 844, height: 390 });
   await emulateSafeViewport(page, { top: 0, right: 44, bottom: 21, left: 44 }, 390);
@@ -525,7 +459,7 @@ test('selects and preserves a past daily entry on mobile', async ({ page }) => {
   await selectEntryDate(page, pastDateKey);
   await expect(page.getByRole('heading', { name: 'Сегодня', exact: true })).toBeHidden();
 
-  const note = page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями');
+  const note = page.getByLabel('Заметка дня', { exact: true });
   await note.fill('Запись за выбранную дату');
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
@@ -590,6 +524,8 @@ for (const width of [390, 1440]) {
       'href',
       '/trends#experiments',
     );
+    // The eagerly rendered experiment card can precede the lazy header after a reload.
+    await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
     await page.goto('/settings#data-settings');
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();

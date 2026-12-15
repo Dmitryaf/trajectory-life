@@ -72,6 +72,7 @@ const router = createRouter({
       props: (route) => ({ initialHash: route.hash }),
       meta: { title: 'Сегодня' },
     },
+    { path: '/course', component: () => import('./views/CourseView.vue'), meta: { title: 'Мой курс' } },
     { path: '/today/experiment', component: () => import('./views/ExperimentView.vue'), meta: { title: 'Личный эксперимент' } },
     { path: '/results', component: () => import('./views/ResultsView.vue'), meta: { title: 'Итоги' } },
     { path: '/events', component: () => import('./views/EventsView.vue'), meta: { title: 'События' } },

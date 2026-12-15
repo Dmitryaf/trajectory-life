@@ -309,7 +309,7 @@ async function signOut() {
 type PrimaryNavigationItem = { to: string; label: string; icon: UiIconName; activePaths: string[] };
 
 const navItems: PrimaryNavigationItem[] = [
-  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today', '/today/experiment'] },
+  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today', '/today/experiment', '/course'] },
   { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
   { to: '/trends', label: 'Динамика', icon: 'history', activePaths: ['/trends'] },
   { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events', '/self-reminders'] },

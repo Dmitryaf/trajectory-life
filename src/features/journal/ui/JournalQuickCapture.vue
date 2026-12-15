@@ -35,11 +35,19 @@ function createLocation(path: string) {
   min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--quick-capture-border);
-  border-radius: 12px;
+  border-radius: 5px;
+  position: relative;
+  border-bottom: 2px solid var(--desk-rule);
   background: var(--quick-capture-surface);
   color: var(--navy);
   text-decoration: none;
   box-shadow: none;
+}
+.quick-capture a:first-child span {
+  color: var(--desk-accent);
+}
+.quick-capture a:last-child span {
+  color: var(--desk-leaf);
 }
 .quick-capture a:hover {
   background: var(--surface-success);
@@ -54,7 +62,7 @@ function createLocation(path: string) {
   color: var(--more-view-journal-text);
 }
 .quick-capture strong {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.25;
 }
 </style>

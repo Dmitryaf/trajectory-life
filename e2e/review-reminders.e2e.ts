@@ -47,7 +47,7 @@ for (const width of [320, 390, 1440]) {
     await month.click();
     await expect(page).toHaveURL(/\/month\?month=2026-10-01#month-review$/);
     await expect(page.getByRole('heading', { name: 'Обзор месяца' })).toBeInViewport();
-    await page.getByPlaceholder('Что стоит продолжить, изменить или проверить').fill('Выбрать один следующий шаг');
+    await page.locator('#month-impression').fill('Было время всё обдумать');
     await page.getByRole('button', { name: 'Сохранить обзор месяца' }).click();
     await expect(page.getByText('Итог месяца сохранён', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Сегодня', exact: true }).click();

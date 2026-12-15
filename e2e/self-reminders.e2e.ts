@@ -31,7 +31,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await expect(page.getByText(firstText, { exact: true })).toBeVisible();
   await expectPageFitsViewport(page, 'month with expanded self-reminders');
   await page.locator('#month-review').screenshot({ path: info.outputPath('month-self-reminders.png'), animations: 'disabled' });
-  const nextStep = page.getByPlaceholder('Что стоит продолжить, изменить или проверить');
+  const nextStep = page.locator('#month-impression');
   await expect(nextStep).toHaveValue('');
   await nextStep.fill('В четверг назначу разговор');
   // Hold through the navigation transition that starts when the textarea loses focus.
@@ -163,7 +163,7 @@ test('keeps all principles on wide Today and shows the same optional topics acro
     await expect(page.getByText('Первый вопрос', { exact: false })).toBeHidden();
     await page.getByText('Тема месяца', { exact: true }).click();
     await expect(page.getByText('Первый вопрос', { exact: false })).toBeVisible();
-    await expect(page.getByPlaceholder('Что стоит продолжить, изменить или проверить')).toHaveValue('');
+    await expect(page.locator('#month-impression')).toHaveValue('');
     await page.getByText('Перечитать напоминания', { exact: true }).click();
     await expect(page.getByText('Принцип 26', { exact: true })).toBeVisible();
     await expect(page.getByText('Подробности принципа 26', { exact: true })).toBeHidden();
@@ -301,10 +301,13 @@ test('returns to a weekly decision, a due goal and an ended experiment from the 
   const note = await page.getByRole('textbox', { name: 'Заметка дня' }).boundingBox();
   const followUps = await page.getByRole('region', { name: 'Пора пересмотреть' }).boundingBox();
   expect(note!.y + note!.height).toBeLessThan(followUps!.y);
-  await page.getByRole('button', { name: 'Пересмотреть цель' }).click();
-  await page.getByLabel('Когда вернуться к цели').fill('2026-09-30');
-  await page.getByRole('button', { name: 'Сохранить цель' }).click();
-  await expect(page.getByRole('button', { name: 'Пересмотреть цель' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Перечитать', exact: true }).click();
+  await page.getByRole('button', { name: 'Пересмотреть курс' }).click();
+  await page.locator('#course-date').fill('2026-09-30');
+  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await expect(page.locator('.course-reading')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('link', { name: 'Перечитать', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Подвести итог эксперимента' }).click();
   await expect(page.getByRole('button', { name: 'Завершить эксперимент' })).toBeVisible();
   await page.goto('/today?date=2026-08-20');

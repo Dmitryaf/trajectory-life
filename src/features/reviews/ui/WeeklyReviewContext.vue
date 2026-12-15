@@ -3,48 +3,47 @@ import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import PeriodDetails from './PeriodDetails.vue';
 
-defineProps<{ open: boolean; hasContext: boolean }>();
+import type { WeeklyReview } from '@/types';
+defineProps<{ open: boolean; previousFields: WeeklyReview }>();
 defineEmits<{ toggle: [event: Event] }>();
 const results = defineModel<string[]>('results', { required: true });
 const highlights = defineModel<string[]>('highlights', { required: true });
 const stateContext = defineModel<string>('stateContext', { required: true });
+const ifThenPlan = defineModel<string>('ifThenPlan', { required: true });
 const support = defineModel<string>('support', { required: true });
 const obstacle = defineModel<string>('obstacle', { required: true });
 </script>
 
 <template>
-  <PeriodDetails
-    class="review-context-details"
-    :title="hasContext ? 'Дела и события' : 'Добавить дела и события'"
-    :open="open"
-    @toggle="$emit('toggle', $event)"
-  >
-    <FormFieldLabel for="week-result-0">До трёх итогов или сделанных дел</FormFieldLabel>
-    <input
-      v-for="(_, index) in results"
-      :id="`week-result-${index}`"
-      :key="index"
-      v-model="results[index]"
-      :aria-label="`Итог недели ${index + 1}`"
-      type="text"
-      :placeholder="`${index + 1}. Сделанное дело или результат`"
-    />
-    <FormFieldLabel for="week-highlight-0">До трёх событий, решений или мыслей</FormFieldLabel>
-    <input
-      v-for="(_, index) in highlights"
-      :id="`week-highlight-${index}`"
-      :key="`highlight-${index}`"
-      v-model="highlights[index]"
-      :aria-label="`Событие, решение или мысль ${index + 1}`"
-      type="text"
-      :placeholder="`${index + 1}. Что важно запомнить`"
-    />
-    <FormFieldLabel for="week-context">Обстоятельства недели</FormFieldLabel>
-    <AutoGrowTextarea id="week-context" v-model="stateContext" :rows="2" placeholder="Что повлияло на эту неделю" />
-    <FormFieldLabel for="week-support">Что помогало?</FormFieldLabel
-    ><AutoGrowTextarea id="week-support" v-model="support" :rows="2" placeholder="Например: режим или помощь близких" />
-    <FormFieldLabel for="week-obstacle">Что мешало?</FormFieldLabel
-    ><AutoGrowTextarea id="week-obstacle" v-model="obstacle" :rows="2" placeholder="Например: шум" />
+  <PeriodDetails class="review-context-details" title="Прежние ответы" :open="open" @toggle="$emit('toggle', $event)">
+    <template v-for="(answer, index) in previousFields.results" :key="'result-' + index">
+      <template v-if="answer.trim()">
+        <FormFieldLabel :for="'week-result-' + index">Итог недели {{ index + 1 }}</FormFieldLabel>
+        <input :id="'week-result-' + index" v-model="results[index]" type="text" />
+      </template>
+    </template>
+    <template v-for="(answer, index) in previousFields.highlights" :key="'highlight-' + index">
+      <template v-if="answer.trim()">
+        <FormFieldLabel :for="'week-highlight-' + index">Событие, решение или мысль {{ index + 1 }}</FormFieldLabel>
+        <input :id="'week-highlight-' + index" v-model="highlights[index]" type="text" />
+      </template>
+    </template>
+    <template v-if="previousFields.stateContext">
+      <FormFieldLabel for="week-context">Что влияло на неделю</FormFieldLabel>
+      <AutoGrowTextarea id="week-context" v-model="stateContext" :rows="2" />
+    </template>
+    <template v-if="previousFields.ifThenPlan">
+      <FormFieldLabel for="week-plan">Мой план</FormFieldLabel>
+      <AutoGrowTextarea id="week-plan" v-model="ifThenPlan" :rows="2" />
+    </template>
+    <template v-if="previousFields.support">
+      <FormFieldLabel for="week-support">Что помогало?</FormFieldLabel>
+      <AutoGrowTextarea id="week-support" v-model="support" :rows="2" />
+    </template>
+    <template v-if="previousFields.obstacle">
+      <FormFieldLabel for="week-obstacle">Что мешало?</FormFieldLabel>
+      <AutoGrowTextarea id="week-obstacle" v-model="obstacle" :rows="2" />
+    </template>
   </PeriodDetails>
 </template>
 

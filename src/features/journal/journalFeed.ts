@@ -1,8 +1,10 @@
+import { courseHeadline, type CourseVersion } from '@/model/course';
 import type { AppSettings, DailyEntry, LifeEventRecord, MonthlyReview, ResultRecord, WeeklyReview } from '@/types';
 import { selfReminderCategories, type SelfReminder } from '@/model/selfReminder';
 import { endOfWeek, formatDate, startOfWeek, toDateKey } from '@/services/dates';
 
 export const journalTypes = [
+  { id: 'course', label: 'Мой курс' },
   { id: 'day', label: 'Заметки дня' },
   { id: 'result', label: 'Итоги' },
   { id: 'event', label: 'События и мысли' },
@@ -50,6 +52,7 @@ export function journalPreview(item: JournalItem, query: string) {
 }
 
 export function journalFeed(data: {
+  courses?: readonly CourseVersion[];
   dailyEntries: readonly DailyEntry[];
   results: readonly ResultRecord[];
   lifeEvents: readonly LifeEventRecord[];
@@ -59,6 +62,18 @@ export function journalFeed(data: {
   settings: Pick<AppSettings, 'experimentHistory'>;
 }): JournalItem[] {
   const items: JournalItem[] = [];
+  data.courses?.forEach((v, i, history) =>
+    items.push({
+      key: 'course:' + v.id,
+      type: 'course',
+      label: 'Мой курс',
+      date: v.date,
+      timestamp: v.createdAt,
+      title: courseHeadline(v, history[i - 1]),
+      text: [v.reason, v.focus, v.protect, v.direction, v.character, v.goal, v.criterion, v.closedGoal?.title].filter(Boolean).join('\n'),
+      to: '/course?version=' + encodeURIComponent(v.id) + '&date=' + v.date,
+    }),
+  );
   for (const entry of data.dailyEntries) {
     if (entry.importantFact.trim()) {
       items.push({

@@ -120,9 +120,7 @@ test('adds both journal entry types through their direct section links', async (
   await openComposer(page);
   const resultTitle = page.getByPlaceholder('Что вы сделали или какой результат получили');
   await resultTitle.fill('Завершил проверку прямого добавления');
-  await page
-    .getByPlaceholder('Что произошло, почему это важно и какие подробности хочется запомнить')
-    .fill('Проверен прямой путь из Журнала');
+  await page.locator('#result-note').fill('Проверен прямой путь из Журнала');
   await page.getByRole('button', { name: 'Добавить итог' }).click();
   await expect(page.getByText('Итог добавлен', { exact: true })).toBeVisible();
   await expect(page.locator('.result-item').filter({ hasText: 'Завершил проверку прямого добавления' })).toBeVisible();
@@ -137,7 +135,7 @@ test('adds both journal entry types through their direct section links', async (
   const eventTitle = page.getByPlaceholder('Короткое название');
   await page.getByRole('button', { name: /Мысль или наблюдение/ }).click();
   await eventTitle.fill('Заметил прямой путь к новой записи');
-  await page.getByPlaceholder('Что произошло или что вы поняли и почему это важно').fill('Тип выбирается в форме раздела');
+  await page.locator('#event-note').fill('Тип выбирается в форме раздела');
   await page.locator('.result-composer .primary-button').click();
   await expect(page.getByText('Мысль добавлена', { exact: true })).toBeVisible();
   await expect(page.locator('.timeline-item').filter({ hasText: 'Заметил прямой путь к новой записи' })).toBeVisible();
@@ -302,7 +300,7 @@ test('shows note disclosure only for measured overflow at mobile and desktop wid
   await page.goto('/results');
   await openComposer(page);
   const title = page.getByPlaceholder('Что вы сделали или какой результат получили');
-  const note = page.getByPlaceholder('Что произошло, почему это важно и какие подробности хочется запомнить');
+  const note = page.locator('#result-note');
 
   await title.fill('Короткая заметка для проверки раскрытия');
   await note.fill('Короткий контекст.');

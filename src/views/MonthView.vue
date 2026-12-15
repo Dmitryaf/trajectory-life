@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CourseReview from '@/features/course/ui/CourseReview.vue';
 import PeriodReviewActions from '@/features/reviews/ui/PeriodReviewActions.vue';
 import MonthDailyNotes from '@/features/reviews/ui/MonthDailyNotes.vue';
 import MonthReviewContext from '@/features/reviews/ui/MonthReviewContext.vue';
@@ -32,7 +33,7 @@ import ReviewEmptyPeriod from '@/features/reviews/ui/ReviewEmptyPeriod.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { chartColors as c, chartStyles as s } from '@/shared/theme/colors';
 import {
-  actionDirectionLabel,
+  historicalActionLabel,
   buildObservations,
   buildReviewCues,
   selectPrimaryReviewCues,
@@ -45,14 +46,7 @@ import { dateRange, endOfMonth, formatDate, startOfMonth, todayKey } from '@/ser
 import { buildWeightSeries } from '@/features/analytics/weightSeries';
 import { pageCount, pageItems } from '@/services/pagination';
 import { useAppStore } from '@/stores/app';
-import {
-  actionDirectionOptions,
-  contextFactorOptions,
-  emptyMonthlyReview,
-  externalCareerIdsForOptions,
-  lifeAreaOptions,
-  type MonthlyReview,
-} from '@/types';
+import { contextFactorOptions, emptyMonthlyReview, externalCareerIdsForOptions, lifeAreaOptions, type MonthlyReview } from '@/types';
 
 const store = useAppStore();
 const { initialMonth = '' } = defineProps<{ initialMonth?: string }>();
@@ -257,7 +251,9 @@ const monthMetricDescription = computed(() => {
 });
 const contextNotes = computed(() => entries.value.filter((entry) => entry.contextNote.trim()).sort((a, b) => b.date.localeCompare(a.date)));
 const actionNotes = computed(() =>
-  entries.value.filter((entry) => entry.actionDirection !== null).sort((a, b) => b.date.localeCompare(a.date)),
+  entries.value
+    .filter((entry) => entry.actionDirection !== null || entry.recordedFields.includes('actionDirection') || entry.actionNote.trim())
+    .sort((a, b) => b.date.localeCompare(a.date)),
 );
 const specialDays = computed(() => entries.value.filter((entry) => entry.specialDay !== null).sort((a, b) => b.date.localeCompare(a.date)));
 const contextEntries = computed(() =>
@@ -270,11 +266,6 @@ const visibleActionNotes = computed(() => pageItems(actionNotes.value, actionPag
 const actionPageCount = computed(() => pageCount(actionNotes.value.length, recordPageSize));
 const visibleContextEntries = computed(() => pageItems(contextEntries.value, contextPage.value, recordPageSize));
 const contextPageCount = computed(() => pageCount(contextEntries.value.length, recordPageSize));
-const actionDirectionSummary = computed(() =>
-  actionDirectionOptions
-    .map((option) => ({ ...option, count: actionNotes.value.filter((entry) => entry.actionDirection === option.id).length }))
-    .filter((option) => option.count > 0),
-);
 const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
 const activeAreas = computed(() => lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)));
 const {
@@ -285,6 +276,7 @@ const {
   reviewAvailable,
   reviewHint,
   reviewContextOpen,
+  previousFields,
   reviewHasContext,
   actions,
   updateReviewContextOpen,
@@ -351,25 +343,24 @@ function minutesToHours(value: number | null): number | null {
           <h2>Обзор месяца</h2>
           <small>{{ formatDate(end, { day: 'numeric', month: 'long' }) }}</small>
         </SectionHeading>
+        <CourseReview :start="start" :end="end" />
         <PeriodImpressionField v-model="review.impression" period="month" :has-journal="hasJournal" />
         <MonthReviewContext
+          v-if="reviewHasContext"
           v-model:main-pattern="review.mainPattern"
           v-model:support="review.support"
           v-model:obstacle="review.obstacle"
           v-model:course-change="review.courseChange"
-          :has-context="reviewHasContext"
+          :previous-fields="previousFields"
           :open="reviewContextOpen"
           @toggle="updateReviewContextOpen"
         />
         <SelfReminderReview :key="start" />
-        <p v-if="review.ifThenPlan" id="month-plan"><strong>План на похожую ситуацию</strong> {{ review.ifThenPlan }}</p>
-        <FormFieldLabel for="month-focus">Чему хотите уделить внимание в следующем месяце?</FormFieldLabel
-        ><AutoGrowTextarea
-          id="month-focus"
-          v-model="review.nextFocus"
-          :rows="2"
-          placeholder="Что стоит продолжить, изменить или проверить"
-        />
+        <p v-if="review.ifThenPlan" id="month-plan"><strong>Мой план</strong> {{ review.ifThenPlan }}</p>
+        <template v-if="previousFields.nextFocus"
+          ><FormFieldLabel for="month-focus">Прежний фокус на следующий месяц</FormFieldLabel>
+          <AutoGrowTextarea id="month-focus" v-model="review.nextFocus" :rows="2"
+        /></template>
         <PeriodReviewActions :actions="actions" label="Сохранить обзор месяца" />
       </SurfaceCard>
       <ReviewNotice v-else id="month-review" tag="section">
@@ -453,13 +444,8 @@ function minutesToHours(value: number | null): number | null {
           <details v-if="actionNotes.length" class="period-record-card period-record-card--disclosure">
             <summary>
               <span class="period-record-card__heading">
-                <span><EyebrowText>Действия по цели</EyebrowText><strong>Конкретные действия и подготовка</strong></span>
+                <span><EyebrowText>Действия по цели</EyebrowText><strong>Прежние отметки по целям</strong></span>
                 <Badge>{{ actionNotes.length }}</Badge>
-              </span>
-              <span class="period-record-card__breakdown" aria-label="Действия по направлению">
-                <span v-for="direction in actionDirectionSummary" :key="direction.id"
-                  >{{ direction.icon }} {{ direction.label }} · {{ direction.count }}</span
-                >
               </span>
             </summary>
             <div class="period-record-card__details">
@@ -469,7 +455,7 @@ function minutesToHours(value: number | null): number | null {
                     ><time>{{ formatDate(entry.date, { day: 'numeric', month: 'short' }) }}</time></RouterLink
                   >
                   <p>
-                    <strong>{{ actionDirectionLabel(entry.actionDirection) }}</strong
+                    <strong>{{ historicalActionLabel(entry) }}</strong
                     ><span v-if="entry.focusTitle"><br />Цель: {{ entry.focusTitle }}</span
                     ><span v-if="entry.actionNote"><br />{{ entry.actionNote }}</span>
                   </p>

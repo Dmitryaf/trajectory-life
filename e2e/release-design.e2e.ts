@@ -15,9 +15,7 @@ test.beforeEach(async ({ page }) => {
 for (const period of ['week', 'month']) {
   test(`protects an unsaved ${period} review across period and route navigation`, async ({ page }) => {
     await page.goto(period === 'week' ? '/week?week=2026-08-24' : '/month');
-    const input = page.getByPlaceholder(
-      period === 'week' ? 'Можно продолжить как есть или пока ничего не решать' : 'Что стоит продолжить, изменить или проверить',
-    );
+    const input = page.locator('#' + period + '-impression');
     await input.fill('Собственный вывод, который ещё не сохранён');
     const periodTitle = await page.locator('.period-nav__label strong').textContent();
     const dialogs: string[] = [];
