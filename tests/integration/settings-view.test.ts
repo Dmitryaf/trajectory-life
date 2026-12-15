@@ -417,7 +417,7 @@ describe('settings scenarios', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue('friend@example.com');
     const wrapper = mount(SettingsView, {
-      global: { plugins: [pinia], mocks: { $route: { query: {} } } },
+      global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub }, mocks: { $route: { query: {} } } },
     });
 
     const deleteButton = wrapper.findAll('.settings-card--account button').find((button) => button.text() === 'Удалить аккаунт');
@@ -441,7 +441,7 @@ describe('settings scenarios', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue('friend@example.com');
     const wrapper = mount(SettingsView, {
-      global: { plugins: [pinia], mocks: { $route: { query: {} } } },
+      global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub }, mocks: { $route: { query: {} } } },
     });
 
     const deleteButton = wrapper.findAll('.settings-card--account button').find((button) => button.text() === 'Удалить аккаунт');
@@ -465,7 +465,7 @@ describe('settings scenarios', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue('friend@example.com');
     const wrapper = mount(SettingsView, {
-      global: { plugins: [pinia], mocks: { $route: { query: {} } } },
+      global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub }, mocks: { $route: { query: {} } } },
     });
 
     const deleteButton = wrapper.findAll('.settings-card--account button').find((button) => button.text() === 'Удалить аккаунт');

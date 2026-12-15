@@ -12,6 +12,7 @@ import AuthGate from '@/features/auth/ui/AuthGate.vue';
 import StartupScreen from './StartupScreen.vue';
 import { clearFirstUseFunnel } from '@/features/first-use/funnel';
 import { useProductTelemetry } from '@/features/telemetry/useProductTelemetry';
+import DiaryGuide from '@/features/first-use/ui/DiaryGuide.vue';
 import { isFirstUsePrimary } from '@/features/first-use/priority';
 import { createResumeCloudRefresh } from '@/features/sync/resume';
 import { prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '@/features/sync/startup';
@@ -403,6 +404,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           <ActionButton :as="RouterLink" variant="secondary" to="/settings#cloud-settings">Настройки синхронизации</ActionButton>
         </section>
         <ConsentExperience v-if="auth.session?.user.id" :key="auth.session.user.id" />
+        <DiaryGuide v-if="!firstUseOwnsToday" :key="reminderOwner" />
         <slot />
       </template>
     </main>

@@ -1,0 +1,74 @@
+import { test, expect } from './fixtures';
+import { expectPageFitsViewport } from './layout-assertions';
+for (const width of [390, 1280]) {
+  test('introduces an ordinary day without requiring an entry at ' + width, async ({ page }, info) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: width === 390 ? 'light' : 'dark' });
+    await page.goto('/today');
+    await page.getByRole('button', { name: 'Познакомиться с дневником' }).waitFor();
+    await page.screenshot({ path: info.outputPath('welcome.png') });
+    await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
+    const guide = page.locator('.diary-guide');
+    const button = (name: string) => guide.getByRole('button', { name, exact: true });
+    await expect(guide).toContainText('Как прошёл ваш день?');
+    await expectPageFitsViewport(page);
+    await page.screenshot({ path: info.outputPath('guide.png') });
+    await button('Открыть заметку').click();
+    const note = page.getByLabel('Заметка дня', { exact: true });
+    await expect(note).toBeFocused();
+    await page.getByText('Не знаю, о чём написать', { exact: true }).click();
+    await expect(page.locator('.note-ideas li')).toHaveCount(5);
+    await expect(note).toHaveValue('');
+    await note.fill('Ничего особенного. Вечером шёл дождь.');
+    await expect(page.getByText(/Черновик сохранён/)).toBeVisible();
+    await expect(guide).toContainText('Продолжить знакомство');
+    await page.locator('.floating-save-button').click();
+    await expect(guide).toContainText('Что получилось?');
+    await button('Пропустить').click();
+    await button('Открыть события и мысли').click();
+    await page.locator('#event-note').fill('Вышел на остановку раньше.');
+    await page.locator('.composer-actions .primary-button').first().click();
+    await expect(guide).toContainText('Что вам сейчас важно?');
+    await button('Открыть мой курс').click();
+    await expect(page.locator('.course-page')).toBeVisible();
+    await guide.getByText('Продолжить знакомство', { exact: false }).click();
+    await button('Посмотреть неделю').click();
+    await expect(page.locator('.page--week')).toBeVisible();
+    await expect(guide).toHaveCount(0);
+    await page.goto('/settings');
+    await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
+    await button('Закончить знакомство').click();
+    await page.reload();
+    await expect(note).toHaveValue('Ничего особенного. Вечером шёл дождь.');
+    await expect(guide).toHaveCount(0);
+  });
+}
+
+test('finishes the introduction without writing and can restart from settings', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
+  const tour = page.locator('.diary-guide');
+  for (const name of ['Как прошёл ваш день?', 'Что получилось?', 'Что хочется запомнить?', 'Что вам сейчас важно?']) {
+    await expect(tour.getByRole('heading', { name })).toBeFocused();
+    await expectPageFitsViewport(page);
+    await tour.getByRole('button', { name: 'Пропустить' }).click();
+  }
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
+  await tour.getByRole('button', { name: 'Готово' }).click();
+  await expect(tour).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('');
+  await expect(page.locator('.floating-save-button')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
+  await page.goto('/more');
+  await expect(page.locator('#journal-feed-title')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
+  await expect(page.locator('.journal-entry-link')).toHaveCount(0);
+  await page.goto('/settings');
+  await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
+  await expect(tour.getByRole('heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(tour).toHaveCount(0);
+});
