@@ -43,6 +43,7 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
   color: var(--text);
 }
 .archive-entry__icon {
+  position: relative;
   width: 42px;
   height: 42px;
   display: grid;

@@ -1,11 +1,7 @@
-<template>
-  <p class="access-route" role="status">Открываю приложение…</p>
-</template>
+<script setup lang="ts">
+import StartupScreen from '@/features/app-shell/ui/StartupScreen.vue';
+</script>
 
-<style scoped>
-.access-route {
-  margin: 72px auto;
-  color: var(--muted);
-  text-align: center;
-}
-</style>
+<template>
+  <StartupScreen message="Открываю приложение…" />
+</template>

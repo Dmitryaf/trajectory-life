@@ -58,6 +58,7 @@ watch(
   overflow-wrap: anywhere;
 }
 .reminder-reading-list summary {
+  position: relative;
   min-height: 44px;
   padding: 10px 6px;
   border-radius: 6px;

@@ -208,3 +208,26 @@ test('keeps unsaved input on the working screen while a new worker activates', a
   await page.locator('.floating-save-button').click();
   await expect(page.locator('.floating-save-button')).toBeHidden();
 });
+
+for (const extension of ['js', 'css']) {
+  test(`retries an unavailable shell ${extension} once and keeps manual recovery usable`, async ({ browser }) => {
+    phase = 'A';
+    const page = await browser.newPage({ serviceWorkers: 'block' });
+    try {
+      let attempts = 0;
+      const pattern = `**/assets/ProductShell-*.${extension}`;
+      await page.route(pattern, (route) => (++attempts <= 3 ? route.abort() : route.continue()));
+      await page.goto(`${origin}/today?date=2026-10-25`, { waitUntil: 'commit' });
+      await expect(page.getByRole('alert')).toContainText('Не удалось загрузить приложение');
+      await expect.poll(() => attempts).toBe(2);
+      await expect(page.locator('.page--today')).toHaveCount(0);
+      await page.unroute(pattern);
+      await page.getByRole('link', { name: 'Обновить страницу' }).click();
+      await expect(page.locator('.page--today')).toBeVisible();
+      await expect(page).toHaveURL(`${origin}/today?date=2026-10-25`);
+      expect(await page.evaluate(() => sessionStorage.getItem('trajectory:preload-recovery'))).toBeNull();
+    } finally {
+      await page.close();
+    }
+  });
+}

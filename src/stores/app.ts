@@ -365,7 +365,7 @@ export const useAppStore = defineStore('app', {
         this.forgetEditorDraft(key);
       });
     },
-    async addResult(result: Omit<ResultRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<void> {
+    async addResult(result: Omit<ResultRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<number | undefined> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
         if (!validDate(result.date)) {
@@ -383,6 +383,7 @@ export const useAppStore = defineStore('app', {
         this.results.unshift({ ...record, id });
         void this.requestLocalStoragePersistence();
         void this.syncCloudSnapshot();
+        return id;
       });
     },
     async updateResult(result: ResultRecord, expected?: ResultRecord | null, draftKey?: string): Promise<void> {
@@ -427,7 +428,7 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
-    async addLifeEvent(event: Omit<LifeEventRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<void> {
+    async addLifeEvent(event: Omit<LifeEventRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<number | undefined> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
         if (!validDate(event.date)) {
@@ -446,6 +447,7 @@ export const useAppStore = defineStore('app', {
         this.lifeEvents.sort((a, b) => b.date.localeCompare(a.date));
         void this.requestLocalStoragePersistence();
         void this.syncCloudSnapshot();
+        return id;
       });
     },
     async updateLifeEvent(event: LifeEventRecord, expected?: LifeEventRecord | null, draftKey?: string): Promise<void> {

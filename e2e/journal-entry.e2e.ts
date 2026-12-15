@@ -139,7 +139,7 @@ test('adds both journal entry types through their direct section links', async (
   await eventTitle.fill('Заметил прямой путь к новой записи');
   await page.getByPlaceholder('Что произошло или что вы поняли и почему это важно').fill('Тип выбирается в форме раздела');
   await page.locator('.result-composer .primary-button').click();
-  await expect(page.getByText('Событие добавлено', { exact: true })).toBeVisible();
+  await expect(page.getByText('Мысль добавлена', { exact: true })).toBeVisible();
   await expect(page.locator('.timeline-item').filter({ hasText: 'Заметил прямой путь к новой записи' })).toBeVisible();
 });
 
