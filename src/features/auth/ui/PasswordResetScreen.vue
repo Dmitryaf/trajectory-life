@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import AuthPaper from './AuthPaper.vue';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import PasswordField from '@/shared/ui/forms/PasswordField.vue';
@@ -49,8 +50,8 @@ async function returnToSignIn() {
 </script>
 
 <template>
-  <main class="password-reset-shell">
-    <article class="password-reset-card">
+  <main class="password-reset-shell" data-cabin-atmosphere>
+    <AuthPaper class="password-reset-card">
       <div class="password-reset-card__brand">
         <BrandMark />
         <div><strong>Траектория</strong></div>
@@ -102,7 +103,7 @@ async function returnToSignIn() {
       <ActionButton v-if="auth.session" variant="secondary" type="button" :disabled="auth.loading" @click="returnToSignIn"
         >Вернуться ко входу</ActionButton
       >
-    </article>
+    </AuthPaper>
   </main>
 </template>
 

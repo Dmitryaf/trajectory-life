@@ -37,6 +37,7 @@ defineProps<{
   align-items: center;
   gap: var(--space-group) var(--space-section);
   margin-bottom: var(--space-section);
+  padding-inline: 5px;
 }
 .journal-section-header__back {
   grid-area: back;
@@ -79,9 +80,7 @@ defineProps<{
   justify-self: start;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  border-bottom: 1px solid var(--desk-rule);
 }
 .archive-navigation a {
   display: grid;
@@ -89,7 +88,7 @@ defineProps<{
   min-height: 44px;
   min-width: 0;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: 5px;
   color: var(--brand-strong);
   font-size: 0.875rem;
   font-weight: 700;
@@ -101,8 +100,9 @@ defineProps<{
   background: var(--surface-success);
 }
 .archive-navigation a[aria-current='page'] {
-  background: var(--chip-selected-surface);
-  color: var(--chip-selected-text);
+  background: var(--desk-wash);
+  color: var(--desk-accent);
+  box-shadow: inset 0 -2px var(--desk-accent);
 }
 @media (max-width: 720px) {
   .journal-section-header {

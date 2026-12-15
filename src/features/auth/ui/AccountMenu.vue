@@ -111,7 +111,7 @@ function signOut() {
   place-items: center;
   border-radius: 10px;
   background: var(--account-menu-avatar-surface);
-  color: var(--range-tab-active-text);
+  color: var(--chip-selected-text);
   font-size: 12px;
   font-weight: 850;
 }
@@ -166,16 +166,16 @@ function signOut() {
   border: 0;
   border-radius: 11px;
   background: transparent;
-  color: var(--form-disclosure-text);
+  color: var(--text);
   cursor: pointer;
   font-size: 13px;
   text-align: left;
   text-decoration: none;
 }
-.account-menu__action:hover,
+.account-menu__action:is(:hover, :focus-visible),
 .account-menu__action.router-link-active {
   background: var(--account-menu-status-surface);
-  color: var(--range-tab-active-text);
+  color: var(--chip-selected-text);
 }
 .account-menu__action span {
   width: 18px;

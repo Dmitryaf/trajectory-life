@@ -66,14 +66,16 @@ watch(
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     await nextTick();
     if (props.editingId === id) {
-      composer.value?.querySelector<HTMLInputElement>('input[type="text"]')?.focus();
+      const title = composer.value?.querySelector<HTMLInputElement>('input[type="text"]');
+      title?.focus({ preventScroll: true });
+      title?.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
   },
 );
 </script>
 
 <template>
-  <PageShell class="page--archive" :class="`page--${tone}`">
+  <PageShell inner class="page--archive" :class="`page--${tone}`">
     <JournalSectionHeader :section="tone" :description="headingDescription">
       <template #action>
         <ActionButton
@@ -138,6 +140,12 @@ watch(
   border: 0;
   min-width: 0;
 }
+:deep(.journal-fields textarea) {
+  display: block;
+}
+:deep(.journal-title[open]:focus-within)::details-content {
+  transition: none;
+}
 :deep(.journal-title) {
   margin-block: 12px;
 }
@@ -177,24 +185,14 @@ watch(
   position: relative;
   margin-bottom: 16px;
   padding: 20px 22px;
-  border-radius: 22px;
-  overflow: hidden;
-  box-shadow: 0 12px 30px var(--archive-card-shadow);
-}
-.archive-composer::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--status-success);
-}
-.archive-composer--events::before {
-  background: var(--amber);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 3px 8px var(--desk-shadow);
 }
 :deep(.composer-actions) {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   margin-top: 16px;
 }
@@ -202,11 +200,8 @@ watch(
   margin-bottom: 16px;
 }
 .archive-panel {
-  padding: 20px;
-  border: 1px solid var(--archive-group-border);
-  border-radius: 22px;
-  background: var(--archive-group-surface);
-  box-shadow: 0 12px 34px var(--archive-group-shadow);
+  padding: 16px 6px;
+  border-top: 1px solid var(--desk-rule);
 }
 .archive-panel > .section-heading {
   padding-bottom: 12px;
@@ -232,10 +227,7 @@ watch(
   gap: 10px;
   align-items: start;
   margin-bottom: 14px;
-  padding: 12px;
-  border: 1px solid var(--archive-entry-border);
-  border-radius: 17px;
-  background: var(--archive-entry-surface);
+  padding-block: 4px;
 }
 .archive-filters > :deep(.archive-filter-field) {
   flex: 1.35 1 220px;
@@ -248,10 +240,6 @@ watch(
 }
 .archive-filter-toggle {
   display: none;
-}
-.page--events .archive-filters {
-  border-color: var(--archive-event-entry-border);
-  background: var(--archive-event-entry-surface);
 }
 :deep(.archive-filter-field) {
   width: 100%;
@@ -273,8 +261,8 @@ watch(
 }
 .archive-empty {
   padding: 34px 22px;
-  border: 1px dashed var(--archive-empty-border);
-  border-radius: 20px;
+  border-block: 1px solid var(--desk-rule);
+  background: var(--desk-wash);
   color: var(--muted);
   text-align: center;
 }
@@ -312,10 +300,8 @@ watch(
   }
 }
 @media (max-width: 720px) {
-  .archive-composer,
-  .archive-panel {
-    padding: 16px;
-    border-radius: 18px;
+  .archive-composer {
+    padding: 14px;
   }
 }
 @media (max-width: 520px) {

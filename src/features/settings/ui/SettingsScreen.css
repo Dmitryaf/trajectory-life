@@ -1,5 +1,7 @@
 .settings-title {
   margin: 0 0 20px;
+  min-height: 48px;
+  padding: 5px 0 0 8px;
   color: var(--navy);
   font-size: 2rem;
   line-height: 1.15;
@@ -62,7 +64,7 @@
   margin-bottom: var(--space-group);
   padding: 18px 22px 4px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 6px;
   background: var(--surface);
 }
 .settings-panel__heading {
@@ -219,6 +221,7 @@
 
 @media (max-width: 720px) {
   .settings-title {
+    padding-inline-start: 4px;
     margin-bottom: 12px;
     font-size: 1.75rem;
   }

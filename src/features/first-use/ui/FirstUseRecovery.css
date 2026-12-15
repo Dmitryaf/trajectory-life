@@ -6,7 +6,7 @@
   padding: 20px;
   overflow: hidden;
   border: 1px solid var(--line-success);
-  border-radius: 24px;
+  border-radius: 6px;
   background: var(--surface);
 }
 .first-use-card--choice {
@@ -19,6 +19,7 @@
   margin: 0 0 8px;
   color: var(--navy);
   font-size: clamp(25px, 4vw, 34px);
+  font-weight: 400;
 }
 .first-use-card p {
   margin: 0;

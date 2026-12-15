@@ -60,8 +60,8 @@ function disableClosingDialog(backdrop: Element) {
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--dialog-border);
-  border-radius: 26px;
-  background: var(--surface);
+  border-radius: 12px;
+  background: var(--desk-sheet, var(--surface));
   box-shadow: 0 30px 80px var(--dialog-shadow);
 }
 .dialog-enter-active {
@@ -91,6 +91,8 @@ function disableClosingDialog(backdrop: Element) {
 .dialog-surface :deep(.dialog-heading h2) {
   margin: 0;
   color: var(--navy);
+  font-family: var(--desk-type, inherit);
+  font-weight: 500;
 }
 .dialog-surface :deep(.dialog-actions) {
   display: flex;
@@ -104,7 +106,7 @@ function disableClosingDialog(backdrop: Element) {
   }
   .dialog-backdrop--card .dialog-surface {
     padding: 20px;
-    border-radius: 22px;
+    border-radius: 12px;
   }
   .dialog-backdrop--sheet {
     align-items: end;

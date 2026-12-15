@@ -51,10 +51,15 @@ test('the themed routes fit a narrow screen and navigation gives the focused not
     ['/month', 'Месяц'],
     ['/more', 'Журнал'],
     ['/trends', 'Динамика'],
+    ['/results', 'Итоги'],
+    ['/events', 'События и мысли'],
+    ['/self-reminders', 'Напоминания себе'],
+    ['/settings', 'Настройки'],
+    ['/today/experiment', 'Личный эксперимент'],
     ['/today', 'Сегодня'],
   ]) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: title, exact: true, level: 1 })).toBeVisible();
     await expect(page.locator('.cabin-scene canvas').first()).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -101,5 +106,7 @@ test('panorama stays outside the notebook, shifts on scroll and rests while writ
   await expect(page.locator('.page--journal')).toBeVisible();
   await expect(backdrop).toHaveCount(1);
   await page.getByRole('link', { name: 'Открыть настройки' }).click();
-  await expect(backdrop).toHaveCount(0);
+  await expect(page.locator('.page--settings')).toBeVisible();
+  await expect(backdrop).toHaveCount(1);
+  await expect(backdrop).toHaveAttribute('data-paused', 'true');
 });

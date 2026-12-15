@@ -70,7 +70,7 @@ async function moveReminder(reminder: SelfReminder) {
 </script>
 
 <template>
-  <PageShell class="self-reminders">
+  <PageShell inner class="self-reminders">
     <JournalSectionHeader section="self-reminders" description="Принципы, вопросы и уроки, к которым хочется возвращаться.">
       <template #action>
         <div v-if="!open" class="self-reminders__actions">
@@ -113,7 +113,9 @@ async function moveReminder(reminder: SelfReminder) {
           Текст записи
           <textarea ref="reminderText" v-model="form.text" rows="4" :placeholder="placeholder" :readOnly="busy"></textarea>
         </label>
-        <EditorDraftNotice :notice="notice" :error="error" @retry="drafts.flush" />
+        <div class="self-reminders__status">
+          <EditorDraftNotice :notice="notice" :error="error" @retry="drafts.flush" />
+        </div>
         <div v-if="conflict" role="status" class="self-reminders__conflict">
           <p>Запись изменилась или была удалена. Ваш текст остался в форме.</p>
           <div class="self-reminders__actions">
@@ -313,6 +315,16 @@ async function moveReminder(reminder: SelfReminder) {
   color: var(--text);
   font-weight: 650;
 }
+.self-reminders__status {
+  min-height: 2lh;
+  margin-bottom: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.self-reminders__status :deep(.editor-draft-notice),
+.self-reminders__status :deep(p) {
+  margin: 0;
+}
 .self-reminders__editor textarea {
   min-height: 108px;
   resize: vertical;
@@ -332,7 +344,18 @@ async function moveReminder(reminder: SelfReminder) {
 .self-reminders__empty {
   margin-top: 16px;
 }
+.self-reminders__collection {
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: none;
+}
+.self-reminders__collection :deep(summary) {
+  color: var(--desk-ink);
+}
 .self-reminders__empty {
+  padding: 24px 12px;
+  border-block: 1px solid var(--desk-rule);
+  font: 400 1.25rem / 1.5 var(--desk-type);
   color: var(--muted);
 }
 .self-reminders__actions,
