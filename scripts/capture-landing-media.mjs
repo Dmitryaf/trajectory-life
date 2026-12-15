@@ -60,7 +60,7 @@ await server.listen();
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ru-RU' });
   await page.route('**/*', (route) => (new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort()));
   page.on('dialog', (dialog) =>
     dialog.message().startsWith('Заменить текущие записи и настройки данными из файла') ? dialog.accept() : dialog.dismiss(),
@@ -76,7 +76,6 @@ try {
       route: '/today',
       selector: '.page--today',
       file: 'today.webp',
-      scroll: '.form-card--daily-summary',
       field: 'textarea[aria-label="Заметка дня"]',
       value: example.day,
     },
@@ -132,6 +131,7 @@ try {
       }
       if (capture.expand) {
         await page.locator(capture.expand).click();
+        await page.locator('.trends-metric-details .echart-panel canvas').first().waitFor();
       }
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -172,7 +172,16 @@ async function writeWebp(page, png, filename, quality) {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       canvas.getContext('2d')?.drawImage(image, 0, 0);
-      return canvas.toDataURL('image/webp', quality);
+      // Preserve the full viewport and favour text clarity within the landing screen budget.
+      const maxBytes = 40 * 1024;
+      const prefix = 'data:image/webp;base64,';
+      for (let percent = Math.round(quality * 100); percent >= 30; percent -= 3) {
+        const encoded = canvas.toDataURL('image/webp', percent / 100);
+        if (encoded.startsWith(prefix) && (encoded.length - prefix.length) * 0.75 <= maxBytes) {
+          return encoded;
+        }
+      }
+      throw new Error('Unable to capture an appropriately sized WebP preview');
     },
     { base64: png.toString('base64'), quality },
   );
