@@ -4,7 +4,10 @@ import { visualDemoAnchor, visualDemoFilePath, emptyPeriodDate } from './demo-da
 
 const visualStylePath = resolve(process.cwd(), 'e2e/visual-regression.css');
 
+test.use({ timezoneId: 'UTC' });
+
 test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.clock.setFixedTime(new Date(`${visualDemoAnchor}T12:00:00.000Z`));
   await page.goto('/settings');
   await page.locator('input[type="file"]').setInputFiles(visualDemoFilePath);

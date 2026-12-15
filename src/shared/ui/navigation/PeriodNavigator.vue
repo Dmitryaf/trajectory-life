@@ -34,9 +34,9 @@ defineEmits<{ previous: []; next: []; current: [] }>();
   max-width: 560px;
   margin: 0 auto 22px;
   padding: 7px;
-  border-radius: 20px;
-  background: var(--navy);
-  box-shadow: 0 14px 32px var(--period-navigator-shadow);
+  border-radius: 10px;
+  background: var(--desk-wash, var(--brand-surface));
+  box-shadow: inset 0 0 0 1px var(--desk-rule, var(--period-navigator-shadow));
 }
 .icon-button {
   display: grid;
@@ -44,15 +44,15 @@ defineEmits<{ previous: []; next: []; current: [] }>();
   height: 46px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
-  background: var(--period-navigator-control-surface);
-  color: var(--period-navigator-control-text);
+  border-radius: 6px;
+  background: var(--desk-sheet, var(--period-navigator-control-surface));
+  color: var(--desk-accent, var(--period-navigator-control-text));
   cursor: pointer;
   font-size: 18px;
 }
 .icon-button:hover {
-  background: var(--period-navigator-control-hover);
-  color: var(--text-inverse);
+  background: var(--desk-rule, var(--period-navigator-control-hover));
+  color: var(--desk-ink, var(--text-inverse));
 }
 .period-nav__label {
   display: grid;
@@ -60,19 +60,19 @@ defineEmits<{ previous: []; next: []; current: [] }>();
   min-width: 0;
   min-height: 46px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-inverse);
+  color: var(--desk-ink, var(--text-inverse));
   text-align: center;
 }
 button.period-nav__label {
   cursor: pointer;
 }
 button.period-nav__label:hover {
-  background: var(--period-navigator-control-hover);
+  background: var(--desk-rule, var(--period-navigator-control-hover));
 }
 button.period-nav__label span {
-  color: var(--mint);
+  color: var(--desk-leaf);
 }
 .period-nav__label strong,
 .period-nav__label span {
@@ -83,17 +83,19 @@ button.period-nav__label span {
 }
 .period-nav__hint {
   margin: 0 0 16px;
-  color: var(--muted);
+  color: var(--desk-leaf, var(--text-inverse-muted));
   font-size: 13px;
   text-align: center;
 }
 .period-nav__label strong {
-  font-size: 17px;
+  font-family: var(--desk-type);
+  font-weight: 400;
+  font-size: 21px;
   text-transform: capitalize;
 }
 .period-nav__label span {
   margin-top: 3px;
-  color: var(--text-inverse-muted);
+  color: var(--desk-leaf, var(--text-inverse-muted));
   font-size: 11px;
 }
 
@@ -102,7 +104,7 @@ button.period-nav__label span {
     grid-template-columns: 42px minmax(0, 1fr) 42px;
     margin-bottom: 16px;
     padding: 6px;
-    border-radius: 18px;
+    border-radius: 8px;
   }
   .icon-button,
   .period-nav__label {
@@ -110,7 +112,7 @@ button.period-nav__label span {
     height: 42px;
   }
   .period-nav__label strong {
-    font-size: 16px;
+    font-size: 18px;
   }
 }
 </style>

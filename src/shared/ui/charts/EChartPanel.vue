@@ -20,14 +20,58 @@ const unavailable = ref(false);
 const descriptionId = `chart-description-${useId()}`;
 let chart: ECharts | null = null;
 let resizeObserver: ResizeObserver | null = null;
+let theme: MediaQueryList | undefined;
+let motion: MediaQueryList | undefined;
+
+function properties(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function themed(option: EChartsCoreOption, element: HTMLElement): EChartsCoreOption {
+  const styles = getComputedStyle(element);
+  if (styles.colorScheme !== 'dark') {
+    return option;
+  }
+  const text = styles.getPropertyValue('--text').trim();
+  const muted = styles.getPropertyValue('--muted').trim();
+  const line = styles.getPropertyValue('--line').trim();
+  const surface = styles.getPropertyValue('--surface').trim();
+  function axis(value: unknown): unknown {
+    if (Array.isArray(value)) {
+      return value.map(axis);
+    }
+    const source = properties(value);
+    const axisLine = properties(source.axisLine);
+    const splitLine = properties(source.splitLine);
+    return {
+      ...source,
+      axisLabel: { ...properties(source.axisLabel), color: muted },
+      axisLine: { ...axisLine, lineStyle: { ...properties(axisLine.lineStyle), color: line } },
+      splitLine: { ...splitLine, lineStyle: { ...properties(splitLine.lineStyle), color: line } },
+    };
+  }
+  return {
+    ...option,
+    textStyle: { ...properties(option.textStyle), color: text },
+    ...(option.xAxis ? { xAxis: axis(option.xAxis) } : {}),
+    ...(option.yAxis ? { yAxis: axis(option.yAxis) } : {}),
+    ...(option.tooltip
+      ? { tooltip: { ...properties(option.tooltip), backgroundColor: surface, borderColor: line, textStyle: { color: text } } }
+      : {}),
+  };
+}
 
 function render() {
-  if (!chart) {
+  if (!chart || !chartEl.value) {
     return;
   }
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   chart.setOption(
-    { ...props.option, animation: !reduced && props.option.animation !== false, animationDuration: 240, animationDurationUpdate: 200 },
+    {
+      ...themed(props.option, chartEl.value),
+      animation: !motion?.matches && props.option.animation !== false,
+      animationDuration: 240,
+      animationDurationUpdate: 200,
+    },
     true,
   );
 }
@@ -44,6 +88,10 @@ onMounted(async () => {
       return;
     }
     chart = engine.init(chartEl.value, null, { renderer: 'canvas' });
+    theme = window.matchMedia('(prefers-color-scheme: dark)');
+    motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    theme.addEventListener('change', render);
+    motion.addEventListener('change', render);
     render();
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(chartEl.value);
@@ -59,6 +107,8 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  theme?.removeEventListener('change', render);
+  motion?.removeEventListener('change', render);
   resizeObserver?.disconnect();
   chart?.dispose();
 });

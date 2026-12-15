@@ -225,7 +225,7 @@
 }
 .first-use-recovery__choices button[aria-pressed='true'] {
   border-color: var(--navy);
-  background: var(--navy);
+  background: var(--brand-surface);
   color: var(--text-inverse);
   box-shadow: 0 8px 18px var(--first-use-action-shadow);
 }
