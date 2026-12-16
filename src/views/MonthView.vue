@@ -40,13 +40,14 @@ import {
   entriesForMonth,
   resultsForPeriod,
   specialDayLabel,
+  mentionedAreas,
   summarize,
 } from '@/features/analytics';
 import { dateRange, endOfMonth, formatDate, startOfMonth, todayKey } from '@/services/dates';
 import { buildWeightSeries } from '@/features/analytics/weightSeries';
 import { pageCount, pageItems } from '@/services/pagination';
 import { useAppStore } from '@/stores/app';
-import { contextFactorOptions, emptyMonthlyReview, externalCareerIdsForOptions, lifeAreaOptions, type MonthlyReview } from '@/types';
+import { contextFactorOptions, emptyMonthlyReview, externalCareerIdsForOptions, type MonthlyReview } from '@/types';
 
 const store = useAppStore();
 const { initialMonth = '' } = defineProps<{ initialMonth?: string }>();
@@ -266,8 +267,8 @@ const visibleActionNotes = computed(() => pageItems(actionNotes.value, actionPag
 const actionPageCount = computed(() => pageCount(actionNotes.value.length, recordPageSize));
 const visibleContextEntries = computed(() => pageItems(contextEntries.value, contextPage.value, recordPageSize));
 const contextPageCount = computed(() => pageCount(contextEntries.value.length, recordPageSize));
-const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
-const activeAreas = computed(() => lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)));
+
+const activeAreas = computed(() => mentionedAreas(summary.value, store.settings.customLifeAreaOptions));
 const {
   navigation,
   loadExport,
@@ -409,10 +410,10 @@ function minutesToHours(value: number | null): number | null {
           </p>
         </ReviewNotice>
 
-        <SurfaceCard kind="dashboard">
+        <SurfaceCard v-if="activeAreas.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Сколько дней появлялось</EyebrowText>
+              <EyebrowText>В скольких записях отмечена каждая область</EyebrowText>
               <h2>Области жизни</h2>
             </div>
           </SectionHeading>

@@ -40,14 +40,14 @@ function close(saved: boolean) {
     date.value = todayKey();
   }
   if (saved) {
-    notifySaved('Курс сохранён');
+    notifySaved('Ориентиры сохранены');
   }
 }
 </script>
 <template>
   <PageShell class="course-page">
-    <CabinHeading title="Мой курс" :date="date" :summary="historical ? 'Из истории курса' : 'Направление и то, что сейчас важно'">
-      <RouterLink v-if="historical" class="course-back" to="/course">К текущему курсу</RouterLink>
+    <CabinHeading title="Мои ориентиры" :date="date" :summary="historical ? 'Из истории изменений' : 'Направление и то, что сейчас важно'">
+      <RouterLink v-if="historical" class="course-back" to="/course">К текущим ориентирам</RouterLink>
       <RouterLink v-else class="course-back" to="/today">Сегодня</RouterLink>
     </CabinHeading>
     <SurfaceCard kind="review" class="course-paper">
@@ -72,10 +72,10 @@ function close(saved: boolean) {
           ><h2>Как я хочу жить?</h2>
           <p>Здесь можно описать, что для вас важно сейчас и что хочется сохранить. Начните с одной мысли.</p></template
         >
-        <p v-else>На эту дату курс не записан.</p>
+        <p v-else>На эту дату ориентиры не записаны.</p>
         <div class="course-actions">
           <ActionButton v-if="!historical" @click="editing = 'revise'">{{
-            hasDraft ? 'Продолжить черновик' : selected || current?.goal ? 'Пересмотреть курс' : 'Записать курс'
+            hasDraft ? 'Продолжить черновик' : selected || current?.goal ? 'Пересмотреть ориентиры' : 'Записать ориентиры'
           }}</ActionButton>
           <ActionButton v-if="selected" variant="secondary" @click="editing = 'correct'">Исправить текст</ActionButton>
         </div>
@@ -83,7 +83,7 @@ function close(saved: boolean) {
     </SurfaceCard>
     <SurfaceCard v-if="store.courses.length && !editing" class="course-paper">
       <h2>История изменений</h2>
-      <label for="course-on">Курс на дату</label>
+      <label for="course-on">Ориентиры на дату</label>
       <DateInput
         id="course-on"
         :model-value="date"

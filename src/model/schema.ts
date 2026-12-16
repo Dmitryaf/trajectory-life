@@ -26,6 +26,7 @@ export type DailyRecordedFieldId =
   | 'wakeTime'
   | 'sleepMinutes'
   | 'timeInBedMinutes'
+  | 'sleepNote'
   | 'sleepQuality'
   | 'energy'
   | 'contextFactors'
@@ -57,6 +58,7 @@ export type DailyEntry = {
   wakeTime: string;
   sleepMinutes: number | null;
   timeInBedMinutes: number | null;
+  sleepNote: string;
   sleepQuality: number | null;
   energy: number | null;
   contextFactors: ContextFactorId[];

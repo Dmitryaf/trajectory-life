@@ -25,10 +25,10 @@ function prepareAnswer(input: Answer, original: CourseText, correct: boolean) {
     fields.criterion = '';
   }
   if (!correct && change === 'keep' && JSON.stringify(answer(fields)) === JSON.stringify(answer(original))) {
-    throw new Error('В курсе пока нет изменений.');
+    throw new Error('В ориентирах пока нет изменений.');
   }
   if (correct && (change !== 'keep' || Boolean(fields.goal) !== Boolean(original.goal))) {
-    throw new Error('Чтобы изменить состав целей, выберите «Пересмотреть курс».');
+    throw new Error('Чтобы изменить состав целей, выберите «Пересмотреть ориентиры».');
   }
   if (original.goal && !fields.goal && change === 'keep') {
     throw new Error('Выберите, чем завершилась цель.');
@@ -125,13 +125,13 @@ export function useCourseEditor(previous: CourseVersion | null, correct: boolean
     } catch (e) {
       error.value =
         e instanceof Error &&
-        (e.message.startsWith('Курс') ||
-          e.message.startsWith('В курсе') ||
+        (e.message.startsWith('Ориентиры') ||
+          e.message.startsWith('В ориентирах') ||
           e.message.startsWith('Чтобы') ||
           e.message.startsWith('Выберите') ||
           e.message.startsWith('Введите'))
           ? e.message
-          : 'Не удалось сохранить курс. Текст остался в форме.';
+          : 'Не удалось сохранить ориентиры. Текст остался в форме.';
       return false;
     } finally {
       saving.value = false;

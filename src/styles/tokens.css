@@ -385,8 +385,6 @@
   --checkin-group-text: #4f6a61;
   --checkin-group-divider: #d8e4df;
   --sleep-card-glow: rgba(115, 103, 240, 0.055);
-  --context-card-border: #f1ddd8;
-  --context-card-glow: rgba(235, 116, 88, 0.055);
   --direction-card-border: #dfe4f6;
   --direction-card-glow: rgba(82, 100, 216, 0.06);
   --nutrition-card-border: #f0dfc2;
@@ -395,7 +393,6 @@
   --experiment-card-surface: #fff6ee;
   --card-settings-link: #356c5b;
   --card-settings-link-hover: #edf7f3;
-  --special-day-divider: rgba(220, 207, 201, 0.72);
   --form-context-text: #667187;
   --field-error-text: #a9483c;
   --none-option-surface: #f7f9fc;
@@ -538,8 +535,6 @@
     --checkin-group-text: var(--cabin-night-leaf-text);
     --checkin-group-divider: var(--line);
     --sleep-card-glow: #433354;
-    --context-card-border: #744f52;
-    --context-card-glow: var(--surface-danger);
     --direction-card-border: #565b76;
     --direction-card-glow: var(--cabin-night-blue);
     --nutrition-card-border: #745a3d;
@@ -548,7 +543,6 @@
     --experiment-card-surface: var(--cabin-night-warm);
     --card-settings-link: var(--brand-strong);
     --card-settings-link-hover: var(--cabin-night-leaf);
-    --special-day-divider: var(--line);
     --form-context-text: var(--muted);
     --field-error-text: var(--status-danger-bright);
     --none-option-surface: var(--surface-soft);

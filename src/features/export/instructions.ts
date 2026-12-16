@@ -3,7 +3,7 @@ import { analysisRecordCounts, type AiReportPayload } from './payload';
 export function buildAnalysisInstructions(payload: AiReportPayload, filename: string): string {
   const { courses, entries, results, events, reviews, previousReviews, experiments } = analysisRecordCounts(payload);
   const scope = `Даты записей: ${payload.start} — ${payload.dataThrough}.`;
-  const counts = `Выгружено: дневные записи — ${entries}, итоги — ${results}, события и мысли — ${events}, обзоры периода — ${reviews}, предыдущие обзоры — ${previousReviews}, эксперименты — ${experiments}${courses ? `, версии курса — ${courses}` : ''}.`;
+  const counts = `Выгружено: дневные записи — ${entries}, итоги — ${results}, события и мысли — ${events}, обзоры периода — ${reviews}, предыдущие обзоры — ${previousReviews}, эксперименты — ${experiments}${courses ? `, версии ориентиров — ${courses}` : ''}.`;
 
   return `Проанализируй записи из моего личного дневника «Траектория» за указанный период.
 

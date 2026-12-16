@@ -41,7 +41,7 @@ function hasNutritionCoverage(entry: DailyEntry): boolean {
 function hasAdditionalCoverage(entry: DailyEntry): boolean {
   const hasContext = entry.specialDay !== null || dailyFieldWasRecorded(entry, 'contextFactors') || entry.contextNote.trim().length > 0;
   const hasExperiment = entry.experimentCompleted !== null || entry.experimentNote.trim().length > 0;
-  return hasContext || hasExperiment;
+  return hasContext || hasExperiment || Boolean(entry.sleepNote?.trim());
 }
 
 export function dataCoverageLevel(entry: DailyEntry): DataCoverageLevel {

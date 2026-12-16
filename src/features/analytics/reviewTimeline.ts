@@ -11,7 +11,7 @@ export const timelineTypeOptions: Array<{ tone: TimelineTone; label: string }> =
   { tone: 'decision', label: 'Решения' },
   { tone: 'observation', label: 'Наблюдения' },
   { tone: 'outcome', label: 'Проверки решений' },
-  { tone: 'course', label: 'Изменения курса' },
+  { tone: 'course', label: 'Изменения ориентиров' },
   { tone: 'experiment', label: 'Эксперименты' },
 ];
 
