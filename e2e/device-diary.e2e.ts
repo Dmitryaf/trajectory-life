@@ -102,6 +102,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expect(account.getByRole('link', { name: 'Создать аккаунт' })).toHaveCount(0);
     await account.getByRole('link', { name: 'Войти в аккаунт' }).click();
     await expect(account).toHaveURL(origin + '/login');
+    await expect(account.getByRole('button', { name: 'Не помню пароль' })).toBeVisible();
     await account.evaluate(
       (user) =>
         localStorage.setItem(
@@ -180,6 +181,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
       await restored.goto(origin + '/device/today');
       await restored.getByRole('button', { name: 'Начать без регистрации' }).click();
       await restored.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+      await expect(restored.getByLabel('Заметка дня', { exact: true })).toBeVisible();
       await restored.goto(origin + '/device/settings#backup-settings');
       const target = restored.locator('#backup-settings');
       await target.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer });
@@ -193,6 +195,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
       await clean.close();
     }
     await page.goto(origin + '/device/today');
+    await expect(field).toHaveValue(note + ' на пятницу');
     await page.reload();
     await expect(field).toHaveValue(note + ' на пятницу');
     expect(writes).toBe(1);
