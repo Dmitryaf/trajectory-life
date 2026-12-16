@@ -424,7 +424,7 @@ test('separates month metric controls from the chart and keeps compact daily act
 
   await page.goto('/today');
   const settingsAction = page.getByRole('link', { name: 'Настроить главную', exact: true });
-  const goalAction = page.getByRole('link', { name: 'Мой курс' });
+  const goalAction = page.getByRole('link', { name: 'Мои ориентиры' });
   await expect(settingsAction).toBeVisible();
   await expect(goalAction).toBeVisible();
   await expect(goalAction).toHaveAttribute('href', '/course');
@@ -755,7 +755,9 @@ for (const width of [390, 1280]) {
       await page.goto('/trends');
       const history = page.locator('.history-timeline');
       const pagination = history.locator('.archive-pagination');
+      // A fully visible viewport rectangle can still be covered by the fixed bottom bar.
       await pagination.scrollIntoViewIfNeeded();
+      await pagination.getByRole('button', { name: 'Дальше' }).click({ trial: true });
       const before = await readLayoutBox(pagination, 'history controls before paging');
       for (const step of [
         { button: 'Дальше', page: 2, count: 10 },
@@ -933,7 +935,7 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   expect(headingBox).not.toBeNull();
   expect(headingBox!.height).toBeLessThanOrEqual(260);
   await expect(page.getByRole('button', { name: 'Выбрать дату записи', exact: true })).toBeVisible();
-  await expect(page.getByText('Состояние и условия', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Сон и состояние' })).toBeVisible();
   await expect(page.locator('#goal-actions')).toHaveCount(0);
   await expect(page.getByText('Дополнительные разделы', { exact: true })).toBeVisible();
   await expect(page.getByText('Заметка дня', { exact: true })).toBeVisible();
@@ -1069,7 +1071,7 @@ for (const width of [320, 390, 1440]) {
 
 test('opens the exact settings section from a daily card', async ({ page }) => {
   await page.goto('/today');
-  await page.locator('.daily-additional-blocks > summary').click();
+  await page.getByRole('button', { name: 'Добавить область' }).click();
   await page.locator('#life-areas').getByRole('link', { name: 'Настроить' }).click();
 
   await expect(page).toHaveURL(/\/settings#life-areas$/);
