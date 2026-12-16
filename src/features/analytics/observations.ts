@@ -73,7 +73,7 @@ export function buildObservations(entries: DailyEntry[], factorOptions: Option<C
     observations.push({
       id: 'special-days',
       title: 'Особые дни',
-      text: `${specialEntries.length} ${plural(specialEntries.length, 'день отмечен', 'дня отмечены', 'дней отмечены')} как особые. Их стоит учитывать отдельно от обычного ритма.`,
+      text: `Вы отметили ${specialEntries.length} ${plural(specialEntries.length, 'особый день', 'особых дня', 'особых дней')}. Эти дни не входят в расчёт среднего сна и энергии.`,
     });
   }
 

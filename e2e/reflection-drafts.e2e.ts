@@ -284,9 +284,7 @@ for (const period of ['week', 'month'] as const) {
     await seed(page, []);
     await page.goto(`/${period}`);
     await page.getByLabel('Предыдущий период').click();
-    const field = page.getByPlaceholder(
-      period === 'week' ? 'Можно продолжить как есть или пока ничего не решать' : 'Что стоит продолжить, изменить или проверить',
-    );
+    const field = page.locator('#' + period + '-impression');
     await expect(field).toBeVisible();
     await expect(page.locator(`#${period}-impression`)).toBeVisible();
     await expect(page.locator('.period-impression a')).toHaveCount(0);

@@ -44,11 +44,12 @@ test('saves and resumes the first week recovery on a small screen', async ({ pag
 
   await page.getByLabel('По одному пункту в строке').fill('Состоялся важный разговор');
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Какие обстоятельства повлияли на неделю?' })).toBeVisible();
-  await page.getByLabel('Обстоятельства недели').fill('К середине недели было мало сил');
-  await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Что помогало, а что мешало?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Пропустить' }).click();
+  await expect(page.getByText('Шаг 3 из 4')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Что мешало' }).fill('К середине недели было мало сил');
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
+  await page.getByRole('button', { name: 'Что-то изменить' }).click();
+  await expect(page.locator('#first-use-plan')).toHaveCount(0);
   await page.getByRole('button', { name: 'Пока без решения' }).click();
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ваш обзор недели' })).toBeVisible();
@@ -93,7 +94,8 @@ test('saves and resumes the first week recovery on a small screen', async ({ pag
   await page.locator('.bottom-nav a[href="/week"]').press('Enter');
   await expect(page.locator('.period-nav__label')).toContainText('Текущая неделя');
   await expect(page.locator('#first-use-overview')).toHaveCount(0);
-  await expect(page.locator('#week-context')).toHaveValue('К середине недели было мало сил');
+  await expect(page.locator('#week-obstacle')).toHaveValue('К середине недели было мало сил');
+  await expect(page.locator('#week-context, #week-plan')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Следующий период' }).press('Enter');
   const savedOverviewNotice = page.locator('.recovered-week-link');

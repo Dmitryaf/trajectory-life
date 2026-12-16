@@ -82,10 +82,7 @@ describe('trends scenarios', () => {
     expect(wrapper.html().indexOf('dashboard-card--insights')).toBeLessThan(wrapper.html().indexOf('trends-metric-details'));
     expect(wrapper.html().indexOf('trends-metric-details')).toBeLessThan(wrapper.html().indexOf('history-timeline--featured'));
     expect(wrapper.get('.trends-metric-details summary').text()).toContain('Сон');
-    expect(wrapper.findAll('.review-cue-grid--primary .review-cue strong').map((item) => item.text())).toEqual([
-      'Повторяющееся условие',
-      'Вы отмечали шаги к цели',
-    ]);
+    expect(wrapper.findAll('.review-cue-grid--primary .review-cue strong').map((item) => item.text())).toEqual(['Повторяющееся условие']);
     expect(wrapper.get('.trends-metric-details').attributes('open')).toBeUndefined();
     expect(wrapper.get('.trends-event-details').attributes('open')).toBeUndefined();
     expect(wrapper.find('.trends-quality-details').exists()).toBe(false);
@@ -124,7 +121,7 @@ describe('trends scenarios', () => {
     const wrapper = mount(TrendsView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
 
     expect(wrapper.findAll('.review-cue-grid--primary .review-cue')).toHaveLength(0);
-    expect(wrapper.get('.review-cue-empty').text()).toContain('измерения для этого не нужны');
+    expect(wrapper.get('.review-cue-empty').text()).toContain('Пока нет наблюдений по показателям.');
     expect(wrapper.get('.trends-metric-details').attributes('open')).toBeUndefined();
     expect(wrapper.get('.trends-chart-guide').text()).toContain('Для графика пока мало записей');
     expect(wrapper.findAll('e-chart-panel-stub')).toHaveLength(0);

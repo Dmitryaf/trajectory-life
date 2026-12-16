@@ -1,3 +1,4 @@
+import { courseDescription, courseHeadline } from '@/model/course';
 import { computed, ref, watch, type Ref } from 'vue';
 import { monthlyTimeline, timelineTypeOptions, weeklyTimeline, type TimelineItem } from './reviewTimeline';
 import type { EChartsCoreOption } from 'echarts/core';
@@ -260,6 +261,17 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
           title: result.title.trim() || 'Открыть итог',
           detail: result.note,
         })),
+        ...store.courses
+          .map<TimelineItem>((v, i) => ({
+            key: 'course:' + v.id,
+            date: v.date,
+            type: 'Мой курс',
+            tone: 'course',
+            title: courseHeadline(v, store.courses[i - 1]),
+            detail: courseDescription(v, store.courses[i - 1]),
+            to: '/course?version=' + encodeURIComponent(v.id) + '&date=' + v.date,
+          }))
+          .reverse(),
         ...store.weeklyReviews.flatMap((review) => weeklyTimeline(review, end.value)),
         ...store.monthlyReviews.flatMap((review) => monthlyTimeline(review, end.value)),
         ...store.settings.experimentHistory.map<TimelineItem>((record) => ({

@@ -23,7 +23,7 @@ const highlights = computed(() => props.review.highlights.filter((item) => item.
       </ul>
     </div>
     <div v-if="review.stateContext" class="weekly-review-overview__group">
-      <strong>Обстоятельства недели</strong>
+      <strong>Что влияло на неделю</strong>
       <p>{{ review.stateContext }}</p>
     </div>
     <div v-if="review.support" class="weekly-review-overview__group">
@@ -43,7 +43,7 @@ const highlights = computed(() => props.review.highlights.filter((item) => item.
       <p>{{ review.nextLever }}</p>
     </div>
     <div v-if="review.ifThenPlan" class="weekly-review-overview__group">
-      <strong>План на похожую ситуацию</strong>
+      <strong>Мой план</strong>
       <p>{{ review.ifThenPlan }}</p>
     </div>
   </div>

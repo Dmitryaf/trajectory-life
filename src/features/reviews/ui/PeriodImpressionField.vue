@@ -17,8 +17,7 @@ const impression = defineModel<string>({ required: true });
         {{ period === 'week' ? 'Посмотреть записи недели' : 'Посмотреть записи месяца' }}
       </a>
     </div>
-    <AutoGrowTextarea :id="`${period}-impression`" v-model="impression" :aria-describedby="`${period}-impression-hint`" :rows="2" />
-    <p :id="`${period}-impression-hint`">Можно сохранить только впечатление.</p>
+    <AutoGrowTextarea :id="`${period}-impression`" v-model="impression" :rows="4" />
   </div>
 </template>
 
@@ -36,10 +35,8 @@ const impression = defineModel<string>({ required: true });
   font-size: 1rem;
   color: var(--text);
 }
-.period-impression p {
-  margin: 6px 0 18px;
-  color: var(--muted);
-  font-size: 0.875rem;
+.period-impression {
+  margin-bottom: 16px;
 }
 .period-impression__link {
   display: inline-flex;

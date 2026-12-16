@@ -30,6 +30,33 @@ describe('complete AI analysis export', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('exports the course in effect and revisions in range without unrelated history or combined goal totals', () => {
+    const courses = ['2026-07-10', '2026-08-31', '2026-09-10', '2026-10-01'].map((date, index) => ({
+      date,
+      id: date,
+      createdAt: date,
+      updatedAt: date,
+      direction: '',
+      character: '',
+      focus: '',
+      protect: '',
+      goal: 'Цель ' + index,
+      goalId: date,
+      criterion: '',
+      reviewDate: '',
+      reason: 'Причина ' + index,
+      closedGoal: null,
+    }));
+    const data = source({ courses, entries: [{ ...emptyDailyEntry('2026-09-08'), actionDirection: 'preparation', focusTitle: 'Ремонт' }] });
+    const report = buildAiReportCustomRangePayload('2026-09-01', '2026-09-30', data);
+    expect(report.courses.map((v) => v.reason)).toEqual(['', 'Причина 2']);
+    expect(report.settingsSnapshot.activeFocusTitle).toBe('Цель 2');
+    expect(JSON.stringify(report)).not.toContain('Цель 3');
+    expect(report.entries[0]).toMatchObject({ actionDirection: 'preparation', focusTitle: 'Ремонт' });
+    expect(report.summary).not.toHaveProperty('preparationDays');
+    expect(analysisRecordCounts(report).courses).toBe(2);
+  });
+
   it('exports overlapping reviews across entry points without duplicates or private impressions', () => {
     const impression = 'Личное впечатление';
     const text = 'Что помогло\nВторая строка обзора';

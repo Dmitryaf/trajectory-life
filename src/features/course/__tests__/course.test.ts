@@ -1,0 +1,33 @@
+import { it, expect } from 'vitest';
+import { initialCourse, courseHeadline } from '@/model/course';
+import { defaultSettings } from '@/types';
+import { reviseCourse } from '../useCourseEditor';
+const original = initialCourse({ ...defaultSettings, activeFocusTitle: 'Сдать экзамен' });
+const input = { ...original, reason: '', change: 'keep' as const };
+it('can keep a specific goal while changing focus without imposing an identity', () => {
+  const v = reviseCourse({ ...input, focus: 'Отдых' }, null, original, false, '2026-03-01');
+  expect(v.goal).toBe(original.goal);
+  expect(v.direction).toBe('');
+  const next = reviseCourse({ ...input, focus: 'Друзья' }, v, v, false, '2026-03-05');
+  expect(next.goalId).toBe(v.goalId);
+  expect(courseHeadline(next, v)).toBe('Смена фокуса');
+  const fixed = reviseCourse({ ...input, focus: 'Мои друзья' }, next, next, true, '2026-03-12');
+  expect(fixed.id).toBe(next.id);
+  expect(fixed.date).toBe(next.date);
+});
+it('retires a due invitation on a new revision without forgetting a future date or changing history', () => {
+  const first = reviseCourse({ ...input, reviewDate: '2026-03-16' }, null, original, false, '2026-03-01');
+  const next = { ...input, reviewDate: first.reviewDate, focus: 'Прогулки' };
+  expect(reviseCourse(next, first, first, false, '2026-03-05').reviewDate).toBe(first.reviewDate);
+  expect(reviseCourse(next, first, first, true, '2026-03-18').reviewDate).toBe(first.reviewDate);
+  expect(reviseCourse(next, first, first, false, '2026-03-18').reviewDate).toBe('');
+});
+
+it('records a deliberate ending and refuses empty revisions', () => {
+  expect(() => reviseCourse(input, null, original, false, '2026-03-01')).toThrow();
+  for (const change of ['achieved', 'stopped', 'replaced'] as const) {
+    const v = reviseCourse({ ...input, change, goal: 'Новая цель' }, null, original, false, '2026-03-02');
+    expect(v.closedGoal?.title).toBe(original.goal);
+    expect(v.goal).toBe(change === 'replaced' ? 'Новая цель' : '');
+  }
+});

@@ -462,6 +462,10 @@ function toggleDailyNote() {
         </section>
       </div>
     </div>
+    <nav class="diary-help" aria-label="Знакомство с приложением">
+      <RouterLink class="settings-install-link" to="/today?guide=start">Познакомиться с дневником</RouterLink>
+      <RouterLink class="settings-install-link" to="/#top">Открыть главную страницу</RouterLink>
+    </nav>
     <RouterLink v-if="!auth.requiresAuth && pwaPlatform !== 'other'" class="settings-install-link" to="/install">
       Установить приложение
     </RouterLink>

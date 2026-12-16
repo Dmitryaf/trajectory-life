@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router';
+import { ref, onMounted } from 'vue';
+import CabinScene from '@/shared/ui/atmosphere/CabinScene.vue';
+import { RouterLink, useRoute } from 'vue-router';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
 import reviewPreview from '../assets/review-preview.webp';
@@ -9,8 +11,69 @@ import LandingGallery from './LandingGallery.vue';
 const signupAvailable = Boolean(
   import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_ENABLE_SIGNUP === 'true',
 );
-const signInLocation = { path: '/access', query: { mode: 'sign-in' } };
-const signUpLocation = { path: '/access', query: { mode: 'sign-up' } };
+const route = useRoute();
+const signInLocation = '/login';
+const signUpLocation = '/register';
+const ready = ref(false);
+const still = ref(false);
+const page = ref(0);
+onMounted(() => {
+  ready.value = true;
+});
+const chapters = [
+  {
+    label: 'Сентябрь',
+    date: '2026-09-15',
+    title: 'Обычная неделя',
+    lines: [
+      [
+        '14 сентября · Заметка',
+        'Плохо спал, весь день хотелось спать. После работы зашёл в магазин, приготовил поесть, посмотрел пару серий. В целом ничего особенного.',
+      ],
+      ['15 сентября · Событие', 'Сегодня решил пройтись после работы. Вышел на пару остановок раньше. Давно так не гулял.'],
+      ['16 сентября', 'Записей нет'],
+      [
+        '17 сентября · Мысль',
+        'Заметил, что в последнее время вообще никуда не выбираюсь. Работа, дом, компьютер. Надо бы почаще выходить хотя бы погулять.',
+      ],
+    ],
+  },
+  {
+    label: 'Декабрь',
+    date: '2026-12-19',
+    title: 'Наконец-то закончил проект',
+    lines: [
+      [
+        '3 декабря · Мой курс',
+        'Хочу меньше времени тратить на работу и больше заниматься своими делами. Вернуться в зал, почаще видеться с друзьями. Хотя бы выходные оставить свободными.',
+      ],
+      ['11 декабря · Итог', 'Наконец-то закончил проект, который тянулся с октября. Думал, что потребуется ещё недели две.'],
+      [
+        'Обзор недели',
+        'Неделя какая-то тяжёлая получилась. Опять несколько раз задерживался на работе. В зал так и не сходил, хотя собирался. В субботу вообще ничего не делал, проспал до обеда. Зато в воскресенье встретились с ребятами, хорошо посидели.',
+      ],
+    ],
+  },
+  {
+    label: 'Март',
+    date: '2027-03-15',
+    title: 'Полгода спустя',
+    lines: [
+      [
+        '12 марта · Событие',
+        'Первый раз за долгое время сходил в бассейн. Думал, будет тяжело, но на удивление нормально. Надо будет ещё сходить.',
+      ],
+      [
+        '15 марта · Мысль',
+        'Сегодня перечитал свои записи за сентябрь. Забавно, тогда я даже просто выйти погулять не мог себя заставить. Сейчас почти каждый день после работы хожу пешком. Даже не заметил, когда это вошло в привычку.',
+      ],
+      [
+        'Мой курс',
+        'С работой стало поспокойнее. Хочу теперь разобраться со сном, а то опять начал ложиться в два-три часа ночи. Ну и с бассейном попробовать, может, понравится больше, чем зал.',
+      ],
+    ],
+  },
+];
 const features = [
   {
     title: 'Записи дня',
@@ -25,8 +88,8 @@ const features = [
     text: 'Посмотрите, что менялось со временем. Сравнивайте записи за 3, 6 или 12 месяцев и возвращайтесь к событиям и выводам.',
   },
   {
-    title: 'Цель и личный эксперимент',
-    text: 'Если хотите что-то изменить, выберите цель или попробуйте одно условие в личном эксперименте. Запишите, что заметили. Эти возможности необязательны.',
+    title: 'Мой курс и эксперименты',
+    text: 'Запишите, что сейчас важно и что хочется сохранить. Перечитайте, как менялись ваши планы. Для проверки идеи можно начать личный эксперимент.',
   },
   {
     title: 'Журнал',
@@ -46,57 +109,93 @@ const features = [
       <nav class="landing-nav" aria-label="Разделы страницы">
         <a href="#example">Примеры</a><a href="#features">Возможности</a><a href="#privacy">Данные</a>
       </nav>
-      <ActionButton :as="RouterLink" variant="secondary" :to="signInLocation">Войти</ActionButton>
+      <ActionButton :as="RouterLink" variant="secondary" :to="route.meta.fromDiary ? '/today' : signInLocation">{{
+        route.meta.fromDiary ? 'В дневник' : 'Войти'
+      }}</ActionButton>
     </header>
     <main id="top">
       <section class="landing-hero" aria-labelledby="landing-title">
         <div>
-          <p class="landing-kicker">Траектория · личный дневник</p>
-          <h1 id="landing-title">Из чего складываются ваши дни</h1>
+          <p class="landing-kicker">Личный дневник</p>
+          <h1 id="landing-title">Из чего складывается ваша жизнь?</h1>
           <p class="landing-hero__lead">
-            Записывайте события, мысли и итоги. В обзорах недели и месяца возвращайтесь к записям и отмечайте, каким для вас был этот
-            период.
+            Сохраняйте события, мысли и итоги. Через месяц или год можно вернуться и вспомнить, как вы жили и что тогда было для вас важно.
           </p>
-          <p class="landing-hero__note">
-            Можно начать с одной заметки. Заполнять дневник каждый день, следить за показателями или ставить цель необязательно.
-          </p>
+          <p class="landing-hero__note">Можно писать по одной строчке. Можно пропускать дни.</p>
           <div class="landing-actions">
             <ActionButton as="a" variant="primary" href="#example">Посмотреть примеры</ActionButton
-            ><RouterLink v-if="signupAvailable" :to="signUpLocation">Создать аккаунт</RouterLink
+            ><RouterLink v-if="signupAvailable && !route.meta.fromDiary" :to="signUpLocation">Создать аккаунт</RouterLink
             ><a v-else href="#features">Все возможности</a>
           </div>
         </div>
-        <figure class="landing-hero__preview">
-          <img :src="reviewPreview" :alt="`Фрагмент обзора недели. ${example.week}`" width="316" height="185" decoding="async" />
-        </figure>
+        <div class="landing-window">
+          <CabinScene v-if="ready" immersive :still="still" />
+          <button
+            v-if="ready"
+            class="window-toggle"
+            type="button"
+            :aria-label="still ? 'Оживить пейзаж' : 'Остановить движение пейзажа'"
+            @click="still = !still"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+              <path :d="still ? 'M4 2L14 8 4 14Z' : 'M4 2H7V14H4ZM9 2H12V14H9Z'" />
+            </svg>
+          </button>
+        </div>
       </section>
       <section id="example" class="landing-section landing-example" aria-labelledby="example-title">
         <div class="landing-section__heading">
-          <p class="landing-kicker">Вымышленный пример записей</p>
-          <h2 id="example-title">От записи дня к картине месяца</h2>
+          <h2 id="example-title">Для дневника не нужно ждать особенного дня</h2>
+          <p>Можно написать, как спалось или что делали вечером. Иногда приятно просто перечитать это через полгода.</p>
         </div>
-        <ol class="landing-example__steps">
-          <li>
-            <span class="landing-example__period">День</span>
-            <h3>Сохранить момент</h3>
-            <blockquote>{{ example.day }}</blockquote>
-          </li>
-          <li>
-            <span class="landing-example__period">Неделя</span>
-            <h3>Вспомнить неделю</h3>
-            <blockquote>{{ example.week }}</blockquote>
-          </li>
-          <li>
-            <span class="landing-example__period">Месяц</span>
-            <h3>Увидеть месяц целиком</h3>
-            <blockquote>{{ example.month }}</blockquote>
-          </li>
-        </ol>
+        <div class="story-select">
+          <span>Вымышленный пример записей</span>
+          <div v-if="ready" role="group" aria-label="Перелистать дневник">
+            <button v-for="(chapter, i) in chapters" :key="chapter.label" type="button" :aria-pressed="page === i" @click="page = i">
+              {{ chapter.label }}
+            </button>
+          </div>
+        </div>
+        <div class="story-book">
+          <div class="story-left">
+            <CabinScene v-if="ready" inset :date="chapters[page].date" :still="still" />
+            <h3>{{ chapters[page].title }}</h3>
+            <p>Из дневника · {{ chapters[page].label.toLowerCase() }}</p>
+          </div>
+          <div class="story-right" aria-live="polite" aria-atomic="true">
+            <ol :key="page" class="landing-example__steps">
+              <li v-for="[day, line] in chapters[page].lines" :key="day">
+                <strong>{{ day }}</strong>
+                <p :class="{ 'story-empty': line === 'Записей нет' }">{{ line }}</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="story-reflection">
+          <div>
+            <h3>Что было важно тогда?</h3>
+            <p>
+              В «Моём курсе» можно записать, как вам хочется жить и что важно сохранить. В обзорах недели и месяца вы увидите рядом свои
+              записи и намерения того времени.
+            </p>
+            <p>Если не хочется ничего планировать, можно просто написать, как прошла неделя.</p>
+          </div>
+          <figure class="landing-hero__preview">
+            <img
+              :src="reviewPreview"
+              :alt="`Фрагмент обзора недели. ${example.week}`"
+              width="316"
+              height="215"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        </div>
       </section>
       <section id="product" class="landing-section landing-product" aria-labelledby="product-title">
         <div class="landing-section__heading">
           <h2 id="product-title">Как это выглядит</h2>
-          <p>Та же история на экранах «Сегодня», «Неделя», «Месяц» и «Журнал».</p>
+          <p>Перелистайте настоящие экраны дневника с вымышленными записями.</p>
         </div>
         <LandingGallery />
       </section>
@@ -132,12 +231,20 @@ const features = [
         </div>
       </section>
       <section class="landing-final" aria-label="Доступ к приложению">
-        <RouterLink v-if="signupAvailable" :to="signUpLocation">Создать аккаунт</RouterLink
-        ><RouterLink :to="signInLocation">Войти в Траекторию</RouterLink>
+        <RouterLink v-if="route.meta.fromDiary" to="/today">Вернуться в дневник</RouterLink>
+        <template v-else>
+          <RouterLink v-if="signupAvailable" :to="signUpLocation">Создать аккаунт</RouterLink>
+          <RouterLink :to="signInLocation">Войти в Траекторию</RouterLink>
+        </template>
+      </section>
+      <section class="landing-section" aria-labelledby="guide-heading">
+        <h2 id="guide-heading">Как вести дневник</h2>
+        <p>С чего начать, если дни похожи друг на друга? Как вернуться к записям спустя месяц?</p>
+        <p><a href="/guide.html">Примеры записей и обзоров</a></p>
       </section>
     </main>
     <footer class="landing-footer">
-      <strong>Траектория</strong>
+      <strong>Траектория · Trajectory Life</strong>
       <div>
         <RouterLink to="/data-policy">Политика конфиденциальности</RouterLink><RouterLink to="/terms">Условия использования</RouterLink
         ><a href="https://github.com/Dmitryaf/trajectory-life" rel="noreferrer">GitHub</a>

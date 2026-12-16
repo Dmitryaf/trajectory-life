@@ -5,10 +5,7 @@ defineProps<{ cues: ReviewCue[] }>();
 </script>
 
 <template>
-  <p v-if="!cues.length" class="review-cue-empty">
-    Здесь пока нет отдельных наблюдений по показателям. Можно вернуться к записям и сохранить собственные выводы — измерения для этого не
-    нужны.
-  </p>
+  <p v-if="!cues.length" class="review-cue-empty">Пока нет наблюдений по показателям.</p>
   <div v-else class="review-cue-grid review-cue-grid--primary">
     <article v-for="cue in cues" :key="cue.id" class="review-cue" :class="`review-cue--${cue.tone}`">
       <strong>{{ cue.title }}</strong>

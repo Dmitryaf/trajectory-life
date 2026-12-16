@@ -43,6 +43,12 @@
   background: var(--chip-selected-surface);
   color: var(--chip-selected-text);
 }
+.diary-help {
+  display: flex;
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
 .settings-install-link {
   display: inline-flex;
   min-height: 44px;

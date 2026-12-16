@@ -424,10 +424,10 @@ test('separates month metric controls from the chart and keeps compact daily act
 
   await page.goto('/today');
   const settingsAction = page.getByRole('link', { name: 'Настроить главную', exact: true });
-  const goalAction = page.locator('#goal-actions .card-settings-link');
+  const goalAction = page.getByRole('link', { name: 'Мой курс' });
   await expect(settingsAction).toBeVisible();
   await expect(goalAction).toBeVisible();
-  await expect(goalAction).toHaveText('Изменить');
+  await expect(goalAction).toHaveAttribute('href', '/course');
 });
 
 test('separates analysis guidance from insights and centers period arrows', async ({ page }) => {
@@ -934,32 +934,27 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   expect(headingBox!.height).toBeLessThanOrEqual(260);
   await expect(page.getByRole('button', { name: 'Выбрать дату записи', exact: true })).toBeVisible();
   await expect(page.getByText('Состояние и условия', { exact: true })).toBeVisible();
-  await expect(page.locator('form').getByText('Текущая цель', { exact: true })).toBeVisible();
+  await expect(page.locator('#goal-actions')).toHaveCount(0);
   await expect(page.getByText('Дополнительные разделы', { exact: true })).toBeVisible();
   await expect(page.getByText('Заметка дня', { exact: true })).toBeVisible();
   await expect(page.getByText('Сон перед этой датой и сколько сил было в этот день.', { exact: true })).toBeHidden();
 
-  const goalCard = page.locator('#goal-actions');
   const additionalBlocks = page.locator('.daily-additional-blocks');
   const workCard = page.locator('#career');
-  const goalBox = await goalCard.boundingBox();
   const quickCaptureBox = await page.locator('.quick-capture').boundingBox();
   const additionalBlocksBox = await additionalBlocks.boundingBox();
-  expect(goalBox).not.toBeNull();
   expect(quickCaptureBox).not.toBeNull();
   expect(additionalBlocksBox).not.toBeNull();
   const summaryBox = await readLayoutBox(page.locator('.form-card--daily-summary'), 'daily note');
   expect(summaryBox.y + summaryBox.height).toBeLessThan(650);
   expectVerticalSeparation(quickCaptureBox!, summaryBox, 12, 'quick capture before daily note');
-  expect(goalBox!.y).toBeLessThan(additionalBlocksBox!.y);
+  expect(summaryBox.y).toBeLessThan(additionalBlocksBox!.y);
   await expect(additionalBlocks).not.toHaveAttribute('open', '');
   await additionalBlocks.locator('summary').click();
   await expect(additionalBlocks).toHaveAttribute('open', '');
-  const expandedGoalBox = await goalCard.boundingBox();
   const workBox = await workCard.boundingBox();
-  expect(expandedGoalBox).not.toBeNull();
   expect(workBox).not.toBeNull();
-  expect(expandedGoalBox!.y).toBeLessThan(workBox!.y);
+  expect(summaryBox.y).toBeLessThan(workBox!.y);
   await expect(workCard.locator('textarea')).toHaveCount(0);
 
   const dailySummaryHeadingBox = await page.getByText('Заметка дня', { exact: true }).boundingBox();
@@ -967,15 +962,8 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   expect(dailySummaryHeadingBox).not.toBeNull();
   expect(dailySummaryCardBox).not.toBeNull();
   expect(dailySummaryHeadingBox!.y).toBeGreaterThan(dailySummaryCardBox!.y);
-  expect(dailySummaryCardBox!.y).toBeLessThan(goalBox!.y);
 
-  const goalCriteria = goalCard.locator('.goal-context-details');
-  await expect(goalCriteria).not.toHaveAttribute('open', '');
-  await goalCriteria.locator('summary').focus();
-  await goalCriteria.locator('summary').press('Enter');
-  await expect(goalCriteria).toHaveAttribute('open', '');
-
-  await page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями').fill('Проверка fixed-сохранения');
+  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка fixed-сохранения');
   const floatingSave = page.locator('.floating-save-button');
   await expect(floatingSave).toBeVisible();
   await expect(floatingSave).toHaveCSS('position', 'fixed');
@@ -988,7 +976,7 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
 test('keeps the save action above tablet bottom navigation', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('/today');
-  await page.getByPlaceholder('Например: после прогулки стало легче собраться с мыслями').fill('Проверка сохранения на планшете');
+  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка сохранения на планшете');
 
   const floatingSave = page.locator('.floating-save-button');
   const bottomNavigation = page.locator('.bottom-nav');
@@ -1236,7 +1224,7 @@ test('keeps monthly results before the review and secondary context behind a dis
   const secondaryRecords = page.locator('details.period-records');
   await expectPeriodDetailsChrome(secondaryRecords);
   await secondaryRecords.getByText('Показать действия, заметки и особые дни', { exact: true }).click();
-  await secondaryRecords.getByText('Конкретные действия и подготовка', { exact: true }).click();
+  await secondaryRecords.getByText('Прежние отметки по целям', { exact: true }).click();
   await expect(secondaryRecords.getByRole('navigation', { name: 'Страницы действий месяца' })).toBeVisible();
 });
 

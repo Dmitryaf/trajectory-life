@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, reactive, ref, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { buildAiReportPayload } from '../export/report';
 import { addDays, addMonths, formatDate, todayKey } from '@/services/dates';
@@ -24,8 +24,7 @@ type PeriodReviewOptions<T extends PeriodReview> = {
   findReview: (start: string) => T | undefined;
   persistReview: (review: T, expected: T | null, draftKey: string) => Promise<void>;
   hasContext: (review: T) => boolean;
-  prepareDraft?: (review: T) => void;
-  afterLoad?: () => void;
+  afterLoad?: (review: T) => void;
 };
 
 const periodLabels = {
@@ -62,7 +61,9 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   const reviewContextOpen = ref(false);
   const savedReview = computed(() => options.findReview(options.start.value));
   const hasSavedReview = computed(() => Boolean(savedReview.value));
-  const reviewHasContext = computed(() => options.hasContext(review));
+  // Clearing an old answer while editing must not unmount its input.
+  const previousFields = shallowRef<T>(options.emptyReview(options.start.value));
+  const reviewHasContext = computed(() => options.hasContext(previousFields.value));
   const opensOn = computed(() => reviewOpensOn(options.period, options.start.value));
   const reviewAvailable = computed(() => hasSavedReview.value || (calendar?.today.value ?? todayKey()) >= opensOn.value);
   const reviewHint = computed(() => (reviewAvailable.value ? undefined : `Обзор можно заполнить с ${formatDate(opensOn.value)}`));
@@ -91,11 +92,11 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     const existing = options.findReview(options.start.value);
     sourceBaseline = existing ? plainCopy(existing) : null;
     Object.assign(review, options.emptyReview(options.start.value), existing ? plainCopy(existing) : {});
-    options.prepareDraft?.(review);
-    options.afterLoad?.();
     draftBaseline.value = draftSignature(review);
     drafts.suspended.value = false;
     drafts.restore();
+    previousFields.value = plainCopy(review);
+    options.afterLoad?.(review);
     reviewContextOpen.value = reviewHasContext.value;
     reviewConflict.value = dirty.value && !sameReviewVersion(savedReview.value, sourceBaseline);
     loading = false;
@@ -205,6 +206,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
 
   function loadExport() {
     return buildAiReportPayload(options.period, options.anchor.value, {
+      courses: store.courses,
       entries: store.dailyEntries,
       results: store.results,
       lifeEvents: store.lifeEvents,
@@ -237,6 +239,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     reviewAvailable,
     reviewHint,
     reviewContextOpen,
+    previousFields,
     reviewHasContext,
     reviewSaving,
     reviewConflict,

@@ -12,6 +12,7 @@ import AuthGate from '@/features/auth/ui/AuthGate.vue';
 import StartupScreen from './StartupScreen.vue';
 import { clearFirstUseFunnel } from '@/features/first-use/funnel';
 import { useProductTelemetry } from '@/features/telemetry/useProductTelemetry';
+import DiaryGuide from '@/features/first-use/ui/DiaryGuide.vue';
 import { isFirstUsePrimary } from '@/features/first-use/priority';
 import { createResumeCloudRefresh } from '@/features/sync/resume';
 import { prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '@/features/sync/startup';
@@ -35,7 +36,18 @@ const ConsentExperience = defineAsyncComponent(() => import('@/features/telemetr
 const FeedbackDialog = defineAsyncComponent(() => import('@/features/feedback/ui/FeedbackDialog.vue'));
 const PasswordResetScreen = defineAsyncComponent(() => import('@/features/auth/ui/PasswordResetScreen.vue'));
 const canOpenApp = computed(() => auth.initialized && auth.isAuthenticated);
-const requestedAuthMode = computed(() => (router.currentRoute.value.query.mode === 'sign-up' ? 'sign-up' : 'sign-in'));
+const accessPaths = { 'sign-in': '/login', 'sign-up': '/register', forgot: '/forgot-password' };
+const isAccessPage = computed(() => ['/access', ...Object.values(accessPaths)].includes(router.currentRoute.value.path));
+const requestedAuthMode = computed(() => {
+  const { path, query } = router.currentRoute.value;
+  if (path === '/forgot-password') {
+    return 'forgot';
+  }
+  if (auth.signupEnabled && (path === '/register' || (path === '/access' && query.mode === 'sign-up'))) {
+    return 'sign-up';
+  }
+  return 'sign-in';
+});
 const feedbackEnabled = import.meta.env.VITE_FEEDBACK_ENABLED === 'true';
 const appDataReady = ref(false);
 const loadedOwner = ref('');
@@ -159,13 +171,18 @@ async function keepUnauthenticatedRouteAtEntry() {
   if (!auth.initialized || !auth.requiresAuth || auth.isAuthenticated || auth.recoveryRequired) {
     return;
   }
-  if (router.currentRoute.value.path !== '/access') {
-    await router.replace({ path: '/access', query: { mode: 'sign-in' } });
+  const route = router.currentRoute.value;
+  if (route.meta?.publicPage || route.meta?.publicLanding) {
+    return;
+  }
+  const entry = accessPaths[requestedAuthMode.value];
+  if (route.path !== entry) {
+    await router.replace(entry);
   }
 }
 
 async function openAuthenticatedEntry() {
-  if (canOpenApp.value && router.currentRoute.value.path === '/access') {
+  if (canOpenApp.value && isAccessPage.value && !auth.recoveryRequired) {
     await router.replace('/today');
   }
 }
@@ -240,7 +257,13 @@ watch(
 
 watch(
   () => [auth.initialized, auth.requiresAuth, auth.isAuthenticated, auth.recoveryRequired, router.currentRoute.value.path] as const,
-  () => void keepUnauthenticatedRouteAtEntry(),
+  () => {
+    if (canOpenApp.value && appDataReady.value) {
+      void openAuthenticatedEntry();
+    } else {
+      void keepUnauthenticatedRouteAtEntry();
+    }
+  },
 );
 
 async function loadAppData() {
@@ -309,7 +332,7 @@ async function signOut() {
 type PrimaryNavigationItem = { to: string; label: string; icon: UiIconName; activePaths: string[] };
 
 const navItems: PrimaryNavigationItem[] = [
-  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today', '/today/experiment'] },
+  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today', '/today/experiment', '/course'] },
   { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
   { to: '/trends', label: 'Динамика', icon: 'history', activePaths: ['/trends'] },
   { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events', '/self-reminders'] },
@@ -326,10 +349,15 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
   <PasswordResetScreen v-if="auth.initialized && auth.recoveryRequired" />
   <div v-else class="app-shell">
     <header class="app-header">
-      <RouterLink to="/today" class="brand" aria-label="Траектория — сегодня">
+      <RouterLink
+        :to="canOpenApp ? '/today' : '/'"
+        class="brand"
+        :aria-label="canOpenApp ? 'Траектория — сегодня' : 'Траектория — на главную'"
+      >
         <BrandMark />
         <span><strong>Траектория</strong><small>личный дневник</small></span>
       </RouterLink>
+      <RouterLink v-if="!canOpenApp && auth.initialized" class="auth-home" to="/">На главную</RouterLink>
       <div v-if="canOpenApp && appDataReady && store.loaded && !effectiveLoadError" class="header-actions">
         <div v-if="feedbackEnabled" class="header-feedback-slot">
           <FeedbackDialog :access-token="auth.session?.access_token ?? ''" />
@@ -363,7 +391,11 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         failure="Эта сборка временно недоступна"
         message="Не удалось подключить вход. Используй основную ссылку или попробуй позже."
       />
-      <AuthGate v-else-if="auth.requiresAuth && !auth.isAuthenticated" :initial-mode="requestedAuthMode" />
+      <AuthGate
+        v-else-if="auth.requiresAuth && !auth.isAuthenticated"
+        :initial-mode="requestedAuthMode"
+        @navigate="router.push(accessPaths[$event])"
+      />
       <StartupScreen v-else-if="!appDataReady" :message="appDataLoadingText" />
       <StartupScreen
         v-else-if="effectiveLoadError"
@@ -380,10 +412,13 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           <div class="orbit-access">
             <strong>{{ orbitConnected ? 'Orbit подключён' : 'Подключить Orbit в этом окне?' }}</strong>
             <p>
-              Окно {{ orbitRequest.origin }} {{ orbitConnected ? 'получает' : 'будет получать' }} статус записи за сегодня, название цели{{
-                orbitRequest.weekly ? ', решение недели' : ''
-              }}
-              и даты. Текст дневника останется здесь. Связь действует до закрытия или обновления окна.
+              Окно {{ orbitRequest.origin }} {{ orbitConnected ? 'получает' : 'будет получать' }}
+              <template v-if="orbitRequest.daily && orbitRequest.weekly"
+                >статус записи за сегодня, название цели, решение недели и даты.</template
+              >
+              <template v-else-if="orbitRequest.daily">статус записи за сегодня, название цели и дату.</template>
+              <template v-else>только решение недели и даты обзора.</template>
+              Текст дневника останется здесь. Связь действует до закрытия или обновления окна.
             </p>
             <ActionButton v-if="!orbitConnected" @click="allowOrbit">Разрешить до закрытия</ActionButton>
             <ActionButton variant="secondary" @click="disconnectOrbit">{{
@@ -400,6 +435,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           <ActionButton :as="RouterLink" variant="secondary" to="/settings#cloud-settings">Настройки синхронизации</ActionButton>
         </section>
         <ConsentExperience v-if="auth.session?.user.id" :key="auth.session.user.id" />
+        <DiaryGuide v-if="!firstUseOwnsToday" :key="reminderOwner" />
         <slot />
       </template>
     </main>
@@ -436,6 +472,13 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
 }
 .orbit-access button {
   margin: 8px 8px 0 0;
+}
+.auth-home {
+  color: var(--brand-strong);
+  font-weight: 700;
+  padding-block: 12px;
+  white-space: nowrap;
+  font-size: 0.91rem;
 }
 </style>
 

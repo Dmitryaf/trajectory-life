@@ -1,5 +1,5 @@
-import type { ActionDirectionId, DailyEntry, ResultRecord } from '@/types';
-import { actionDirectionOptions, dailyFieldWasRecorded, externalCareerStates, lifeAreaOptions } from '@/types';
+import type { DailyEntry, ResultRecord } from '@/types';
+import { dailyFieldWasRecorded, externalCareerStates, lifeAreaOptions } from '@/types';
 import { dataCoverageLevel } from './coverage';
 import { endOfMonth, endOfWeek, startOfMonth, startOfWeek } from '@/services/dates';
 
@@ -15,7 +15,6 @@ export type PeriodSummary = {
   sleepQualitySamples: number;
   weightSamples: number;
   nutritionSamples: number;
-  actionDirectionSamples: number;
   experimentMarkedDays: number;
   experimentCompletedDays: number;
   sleepTimingSamples: number;
@@ -32,10 +31,6 @@ export type PeriodSummary = {
   nutritionSupportDays: number;
   nutritionBlockDays: number;
   averageWeightKg: number | null;
-  actionDirectionCounts: Record<ActionDirectionId, number>;
-  externalActionDays: number;
-  preparationDays: number;
-  driftDays: number;
   specialDays: number;
   bedtimeVariationMinutes: number | null;
   wakeTimeVariationMinutes: number | null;
@@ -48,13 +43,9 @@ export function summarize(entries: DailyEntry[], externalCareerIds: string[] = e
   const coveredEntries = entries.filter((entry) => dataCoverageLevel(entry) > 0);
   const ordinaryCoveredEntries = ordinaryEntries.filter((entry) => dataCoverageLevel(entry) > 0);
   const areaCounts = Object.fromEntries(lifeAreaOptions.map(({ id }) => [id, 0])) as Record<string, number>;
-  const actionDirectionCounts = Object.fromEntries(actionDirectionOptions.map(({ id }) => [id, 0])) as Record<ActionDirectionId, number>;
   for (const entry of entries) {
     for (const area of entry.lifeAreas) {
       areaCounts[area] = (areaCounts[area] ?? 0) + 1;
-    }
-    if (entry.actionDirection) {
-      actionDirectionCounts[entry.actionDirection] += 1;
     }
   }
 
@@ -70,7 +61,6 @@ export function summarize(entries: DailyEntry[], externalCareerIds: string[] = e
     sleepQualitySamples: sampleCount(ordinaryEntries.map((entry) => entry.sleepQuality)),
     weightSamples: sampleCount(ordinaryEntries.map((entry) => entry.weightKg)),
     nutritionSamples: entries.filter((entry) => entry.nutritionState !== null).length,
-    actionDirectionSamples: entries.filter((entry) => dailyFieldWasRecorded(entry, 'actionDirection')).length,
     experimentMarkedDays: entries.filter((entry) => entry.experimentCompleted !== null).length,
     experimentCompletedDays: entries.filter((entry) => entry.experimentCompleted === true).length,
     sleepTimingSamples: ordinaryEntries.filter(
@@ -89,10 +79,6 @@ export function summarize(entries: DailyEntry[], externalCareerIds: string[] = e
     nutritionSupportDays: entries.filter((entry) => entry.nutritionState === 'supports_goal').length,
     nutritionBlockDays: entries.filter((entry) => entry.nutritionState === 'blocks_goal').length,
     averageWeightKg: average(ordinaryEntries.map((entry) => entry.weightKg)),
-    actionDirectionCounts,
-    externalActionDays: actionDirectionCounts.external,
-    preparationDays: actionDirectionCounts.preparation,
-    driftDays: actionDirectionCounts.drift,
     specialDays: entries.filter((entry) => entry.specialDay !== null).length,
     bedtimeVariationMinutes: clockVariation(ordinaryEntries.map((entry) => clockMinutes(entry.bedtime, true))),
     wakeTimeVariationMinutes: clockVariation(ordinaryEntries.map((entry) => clockMinutes(entry.wakeTime, false))),
