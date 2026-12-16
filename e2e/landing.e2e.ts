@@ -32,6 +32,13 @@ test.describe('public link previews', () => {
   });
 });
 
+test('opens the landing from old diary guide bookmarks', async ({ page }) => {
+  await page.goto('/guide.html');
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('#example')).toBeVisible();
+  await expect(page.locator('a[href="/guide.html"]')).toHaveCount(0);
+});
+
 test('keeps the public landing independent from authentication and product storage', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);

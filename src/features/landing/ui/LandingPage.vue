@@ -195,7 +195,6 @@ const features = [
       <section id="product" class="landing-section landing-product" aria-labelledby="product-title">
         <div class="landing-section__heading">
           <h2 id="product-title">Как это выглядит</h2>
-          <p>Перелистайте настоящие экраны дневника с вымышленными записями.</p>
         </div>
         <LandingGallery />
       </section>
@@ -236,11 +235,6 @@ const features = [
           <RouterLink v-if="signupAvailable" :to="signUpLocation">Создать аккаунт</RouterLink>
           <RouterLink :to="signInLocation">Войти в Траекторию</RouterLink>
         </template>
-      </section>
-      <section class="landing-section" aria-labelledby="guide-heading">
-        <h2 id="guide-heading">Как вести дневник</h2>
-        <p>С чего начать, если дни похожи друг на друга? Как вернуться к записям спустя месяц?</p>
-        <p><a href="/guide.html">Примеры записей и обзоров</a></p>
       </section>
     </main>
     <footer class="landing-footer">
