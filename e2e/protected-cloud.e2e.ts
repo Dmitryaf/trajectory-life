@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { test, expect, type Page } from './fixtures';
 import { readDemoPayload } from './demo-data';
@@ -158,6 +159,27 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await page.getByRole('button', { name: 'Данные', exact: true }).click();
     await expect(page.locator('#cloud-settings')).toContainText('Облако синхронизировано', { timeout: 10000 });
     await expect.poll(() => row.revision).toBeGreaterThan(1);
+    const regular = page.locator('.regular');
+    await regular.getByRole('button', { name: 'Настроить копии' }).click();
+    await regular.getByLabel('Пароль дневника', { exact: true }).fill(password);
+    await regular.getByLabel('Код восстановления дневника').fill(recoveryCode);
+    await regular.getByRole('button', { name: 'Связать копии' }).click();
+    const files = [];
+    for (const name of ['Скачать и включить напоминания', 'Скачать защищённую копию']) {
+      const download = page.waitForEvent('download');
+      await regular.getByRole('button', { name, exact: true }).click();
+      const encrypted = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+      expect(isProtectedDiary(encrypted)).toBe(true);
+      files.push(encrypted);
+      for (const secret of [{ password }, { recoveryCode }]) {
+        const copy = (await unlockDiary(encrypted, secret, { purpose: 'backup' })) as typeof payload;
+        expect(copy.dailyEntries.length).toBe(payload.dailyEntries.length);
+        expect(copy.settings.showDailyNote).toBe(before !== 'true');
+      }
+    }
+    expect(files[0].keys.password.data).not.toEqual(files[1].keys.password.data);
+    await expect(regular).toContainText('Для этих файлов подходят пароль и код');
+
     await page.getByRole('button', { name: 'Дневник', exact: true }).click();
     const opened = (await unlockDiary(row.payload, { recoveryCode }, { ...context, revision: row.revision })) as typeof payload;
     expect(opened.dailyEntries.length).toBe(payload.dailyEntries.length);
