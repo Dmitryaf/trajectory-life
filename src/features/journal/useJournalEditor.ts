@@ -1,4 +1,5 @@
-import { computed, onBeforeUnmount, reactive, ref, toRefs, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, reactive, ref, toRefs, watch } from 'vue';
+import { routerKey } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { plainCopy } from '@/services/plain';
 import { notifyError, notifySaved, notifyUnknownError } from '@/services/notifications';
@@ -21,7 +22,13 @@ export function useJournalEditor<T extends Record>(options: {
   const form = reactive(options.empty()) as T;
   const editingId = computed(() => form.id ?? null);
   const alternateKey = ref('');
-  const key = computed(() => alternateKey.value || editorDraftKey(`${options.kind}:${editingId.value ?? 'new'}`));
+  const router = inject(routerKey, null);
+  const query = new URLSearchParams(window.location.search);
+  const createRequested = query.get('create') === '1';
+  const recall = createRequested ? query.get('recall') : null;
+  const fromMemory = options.kind === 'result' ? recall === 'result' : recall === 'thought' || recall === 'event';
+  const newKey = fromMemory ? `new:${recall}:${form.date}` : 'new';
+  const key = computed(() => alternateKey.value || editorDraftKey(`${options.kind}:${editingId.value ?? newKey}`));
   const source = computed(() => options.records().find((item) => item.id === editingId.value));
   const baseline = ref('');
   let expected: T | null = null;
@@ -32,8 +39,6 @@ export function useJournalEditor<T extends Record>(options: {
   const busy = computed(() => saving.value || switching.value);
   const conflict = ref(false);
   const editorId = `journal:${++nextEditor}`;
-  const query = new URLSearchParams(window.location.search);
-  const createRequested = query.get('create') === '1';
   const drafts = useEditorDraft({
     reset: () => load(source.value),
     key,
@@ -149,6 +154,15 @@ export function useJournalEditor<T extends Record>(options: {
     notifySaved(updated[kind]);
   }
 
+  function memoryDate(record: T) {
+    return fromMemory && record.id === undefined && !alternateKey.value ? record.date : '';
+  }
+  async function returnToMemory(date: string, origin: import('vue-router').RouteLocationNormalizedLoaded | undefined) {
+    if (date && !dirty.value && drafts.currentOwner() && router && origin === router.currentRoute.value) {
+      await router.replace({ path: '/today', query: { 'first-use': 'remember', date } });
+    }
+  }
+
   async function save(replace = false) {
     if (busy.value || (!form.title.trim() && !form.note.trim()) || (conflict.value && !replace)) {
       return;
@@ -157,6 +171,8 @@ export function useJournalEditor<T extends Record>(options: {
       notifyError(options.kind === 'result' ? 'Укажите дату итога' : 'Укажите дату события');
       return;
     }
+    const origin = router?.currentRoute.value;
+    let returnDate = '';
     saving.value = true;
     await drafts.flush();
     if (!drafts.currentOwner()) {
@@ -173,6 +189,7 @@ export function useJournalEditor<T extends Record>(options: {
       const createdId = await options.persist(record, replace ? plainCopy(source.value ?? null) : expected, originalKey);
       // Do not discard text entered while an asynchronous save was in progress.
       if (JSON.stringify(form) === originalValue) {
+        returnDate = memoryDate(record);
         drafts.saved();
         load();
       } else {
@@ -196,6 +213,7 @@ export function useJournalEditor<T extends Record>(options: {
       drafts.suspended.value = false;
       await drafts.flush();
     }
+    await returnToMemory(returnDate, origin);
   }
   watch(
     source,
@@ -218,6 +236,7 @@ export function useJournalEditor<T extends Record>(options: {
     .filter((item) => item.key.startsWith(`${options.kind}:`) && isOwnEditorDraft(item.key))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   if (
+    !fromMemory &&
     !query.has('entry') &&
     latest &&
     latest.key !== key.value &&

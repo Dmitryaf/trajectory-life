@@ -5,18 +5,19 @@ import { dailyBlockOptions, type DailyBlockId } from '@/types';
 import { useDailyLayout } from '../dailyLayout';
 
 const auth = useAuthStore();
-const props = defineProps<{ active: DailyBlockId[]; lifeAreas: boolean }>();
+const props = defineProps<{ active: DailyBlockId[]; revealSleep?: boolean }>();
 const { primary } = useDailyLayout(() => auth.session?.user.id ?? 'local');
-const visible = computed(() => dailyBlockOptions.filter((block) => props.active.includes(block.id)));
-const main = computed(() => visible.value.filter((block) => primary.value.includes(block.id)));
-const extra = computed(() => visible.value.filter((block) => !primary.value.includes(block.id)));
-const summary = computed(() => [...extra.value.map((block) => block.label), ...(props.lifeAreas ? ['Области жизни'] : [])].join(' · '));
+const visible = computed(() =>
+  dailyBlockOptions.filter((block) => props.active.includes(block.id) || (props.revealSleep && block.id === 'sleep')),
+);
+const primaryBlock = (block: DailyBlockId) => primary.value.includes(block) || (props.revealSleep && block === 'sleep');
+const main = computed(() => visible.value.filter((block) => primaryBlock(block.id)));
+const extra = computed(() => visible.value.filter((block) => !primaryBlock(block.id)));
+const summary = computed(() => extra.value.map((block) => block.label).join(' · '));
 </script>
 
 <template>
-  <div v-if="main.length" class="checkin-group-heading">
-    <span>{{ main.every((block) => block.id === 'sleep' || block.id === 'context') ? 'Состояние и условия' : 'Основные разделы' }}</span>
-  </div>
+  <div v-if="main.length > 1" class="checkin-group-heading"><span>Основные разделы</span></div>
   <slot v-for="block in main" :key="block.id" :name="block.id" />
   <slot name="goal" />
   <details v-if="summary" data-disclosure class="daily-additional-blocks">
@@ -25,7 +26,6 @@ const summary = computed(() => [...extra.value.map((block) => block.label), ...(
     </summary>
     <div class="daily-additional-blocks__grid">
       <slot v-for="block in extra" :key="block.id" :name="block.id" />
-      <slot v-if="lifeAreas" name="areas" />
     </div>
   </details>
 </template>

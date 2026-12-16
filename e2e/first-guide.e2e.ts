@@ -6,8 +6,11 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: width === 390 ? 'light' : 'dark' });
     await page.goto('/today');
-    await page.getByRole('button', { name: 'Познакомиться с дневником' }).waitFor();
+    await page.getByText('Как пользоваться дневником?').waitFor();
     await page.screenshot({ path: info.outputPath('welcome.png') });
+    if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
+      await page.getByText('Как пользоваться дневником?').click();
+    }
     await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
     const guide = page.locator('.diary-guide');
     const button = (name: string) => guide.getByRole('button', { name, exact: true });
@@ -30,7 +33,7 @@ for (const width of [390, 1280]) {
     await page.locator('#event-note').fill('Вышел на остановку раньше.');
     await page.locator('.composer-actions .primary-button').first().click();
     await expect(guide).toContainText('Что вам сейчас важно?');
-    await button('Открыть мой курс').click();
+    await button('Открыть мои ориентиры').click();
     await expect(page.locator('.course-page')).toBeVisible();
     await guide.getByText('Продолжить знакомство', { exact: false }).click();
     await button('Посмотреть неделю').click();
@@ -38,6 +41,11 @@ for (const width of [390, 1280]) {
     await expect(guide).toHaveCount(0);
     await page.goto('/settings');
     await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
+    await expect(page.getByRole('heading', { name: 'С чего начнём?' })).toBeVisible();
+    if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
+      await page.getByText('Как пользоваться дневником?').click();
+    }
+    await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
     await button('Закончить знакомство').click();
     await page.reload();
     await expect(note).toHaveValue('Ничего особенного. Вечером шёл дождь.');
@@ -48,6 +56,9 @@ for (const width of [390, 1280]) {
 test('finishes the introduction without writing and can restart from settings', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/today');
+  if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
+    await page.getByText('Как пользоваться дневником?').click();
+  }
   await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
   const tour = page.locator('.diary-guide');
   for (const name of ['Как прошёл ваш день?', 'Что получилось?', 'Что хочется запомнить?', 'Что вам сейчас важно?']) {
@@ -68,6 +79,11 @@ test('finishes the introduction without writing and can restart from settings', 
   await expect(page.locator('.journal-entry-link')).toHaveCount(0);
   await page.goto('/settings');
   await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
+  await expect(page.getByRole('heading', { name: 'С чего начнём?' })).toBeVisible();
+  if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
+    await page.getByText('Как пользоваться дневником?').click();
+  }
+  await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
   await expect(tour.getByRole('heading')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(tour).toHaveCount(0);

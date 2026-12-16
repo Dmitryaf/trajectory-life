@@ -41,10 +41,11 @@
 }
 .journal-filters {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr) minmax(130px, 1fr);
   gap: 12px;
 }
 .journal-filters label {
+  min-width: 0;
   display: grid;
   gap: 6px;
   font-size: 0.875rem;
@@ -105,6 +106,14 @@
 .journal-entry-link small,
 .journal-meta {
   color: var(--muted);
+}
+@media (max-width: 720px) {
+  .journal-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .journal-filters label:first-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 520px) {
   .journal-feed :deep(.archive-pagination) {

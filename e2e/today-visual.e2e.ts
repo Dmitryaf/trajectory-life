@@ -42,7 +42,7 @@ test('keeps Today visually stable across its critical states', async ({ page }) 
   await expectTodayScreenshot(page, 'today-mobile-with-goal.png');
 
   await expect(page.locator('#goal-actions')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Мой курс' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Мои ориентиры' })).toBeVisible();
   await page.locator('.past-goal summary').click();
   await expect(page.locator('.past-goal')).toContainText('Подготовить короткий доклад');
   await expectTodayScreenshot(page, 'today-mobile-without-goal.png');

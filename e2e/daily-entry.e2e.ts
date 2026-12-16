@@ -52,7 +52,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await openDailyEntry(page);
 
-    const note = page.getByLabel('Короткое пояснение');
+    const note = page.getByLabel('Заметка о сне', { exact: true });
     await note.click();
     await expect(note).toBeFocused();
     await expect(note).toHaveCSS('outline-color', 'rgb(25, 121, 92)');
@@ -257,15 +257,15 @@ test('does not move the daily form while a native time picker is active', async 
 
 test('keeps the course text inside a phone viewport', async ({ page }) => {
   await openDailyEntry(page);
-  await page.getByRole('link', { name: 'Мой курс' }).click();
-  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   await page.locator('#course-goal').fill('Найти работу');
   const criterion = page.locator('#course-criterion');
   const placeholderOverflow = await criterion.evaluate((field) => field.scrollHeight - field.clientHeight);
   expect(placeholderOverflow).toBeLessThanOrEqual(2);
 
-  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await page.getByRole('button', { name: 'Сохранить ориентиры' }).click();
   await expect(page.locator('.course-reading')).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/settings#daily-settings');
@@ -329,12 +329,12 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Проверка мобильного сохранения');
   await expect(page.getByText('Восстановлены несохранённые изменения', { exact: false })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Мой курс' }).click();
-  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   await page.locator('#course-goal').fill('Подготовить релиз');
   await page.locator('#course-criterion').fill('Пройти проверку основного сценария');
-  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await page.getByRole('button', { name: 'Сохранить ориентиры' }).click();
   await expect(page.locator('.course-reading')).toBeVisible();
   await expect(page.locator('.course-reading')).toContainText('Подготовить релиз');
   await page.goBack();
@@ -361,12 +361,12 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
 test('keeps long goals readable at each width and with zoom', async ({ page }) => {
   test.slow();
   await openDailyEntry(page);
-  await page.getByRole('link', { name: 'Мой курс' }).click();
-  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   const title = 'ДлиннаяЦель'.repeat(12);
   await page.locator('#course-goal').fill(title);
-  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await page.getByRole('button', { name: 'Сохранить ориентиры' }).click();
   await expect(page.locator('.course-reading')).toBeVisible();
   const assertContained = async () => {
     await expect(page.locator('.course-reading')).toContainText(title);
@@ -423,7 +423,7 @@ test('keeps navigation, fixed actions and dialogs inside safe areas and a reduce
   expect(saveBox!.x + saveBox!.width).toBeLessThanOrEqual(390 - 18);
   expect(saveBox!.y + saveBox!.height).toBeLessThan(navigationBox!.y);
 
-  await expect(page.getByRole('link', { name: 'Мой курс' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Мои ориентиры' })).toBeVisible();
 
   await page.setViewportSize({ width: 844, height: 390 });
   await emulateSafeViewport(page, { top: 0, right: 44, bottom: 21, left: 44 }, 390);
@@ -642,4 +642,56 @@ test('keeps one experiment identity while extending it across weekly slices', as
   await expect(previousCard).toContainText('Шёл в эту неделю');
   await expect(previousCard).toContainText('Не получилось · 1');
   await expect(previousCard).toContainText('Заметки этой недели · 1');
+});
+
+test('keeps a sleep note without measurements across drafts, backup, journal and trends', async ({ page }) => {
+  await openDailyEntry(page);
+  const note = page.getByLabel('Заметка о сне', { exact: true });
+  const text = 'Проснулся от шума во дворе, потом опять уснул.';
+  await note.fill(text);
+  await expect(page.getByText('Черновик сохранён', { exact: false }).first()).toBeVisible();
+  await page.reload();
+  await expect(note).toHaveValue(text);
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+  await page.goto('/settings#data-settings');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  const path = await (await download).path();
+  const payload = JSON.parse(await readFile(path, 'utf8')) as ExportPayload;
+  expect(payload.dailyEntries[0]).toMatchObject({ sleepNote: text, sleepMinutes: null, energy: null, recordedFields: ['sleepNote'] });
+  await page.locator('input[type=file]').setInputFiles(path);
+  await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
+  await page.goto('/more');
+  await page.getByRole('searchbox').fill('шума во дворе');
+  await page.getByRole('link', { name: /Заметка о сне/ }).click();
+  await expect(note).toHaveValue(text);
+  await page.goto('/trends');
+  await page.getByText('Заметки о сне · 1', { exact: true }).click();
+  await expect(page.getByText(text, { exact: true })).toBeVisible();
+});
+
+test('saves several day areas without text and restores their journal filter', async ({ page }) => {
+  await openDailyEntry(page);
+  await expect(page.locator('#day-conditions')).toHaveCount(0);
+  const add = page.getByRole('button', { name: 'Добавить область', exact: true });
+  await add.click();
+  const areas = page.getByRole('group', { name: 'Области заметки' });
+  await areas.getByRole('button', { name: /Спорт/ }).click();
+  await areas.getByRole('button', { name: /Друзья/ }).click();
+  await page.getByRole('button', { name: 'Свернуть области' }).click();
+  await expect(page.locator('.note-areas__selected')).toContainText('Спорт');
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+  await page.goto('/more');
+  const filter = page.getByRole('combobox', { name: 'Область', exact: true });
+  await filter.selectOption('sport');
+  await expect(page.getByRole('link', { name: /Заметка дня.*Друзья/ })).toBeVisible();
+  await filter.selectOption('finance');
+  await expect(page.getByRole('status')).toContainText('Найдено записей: 0');
+  await filter.selectOption('friends');
+  await page.getByRole('link', { name: /Заметка дня.*Спорт/ }).click();
+  await expect(page.locator('.note-areas__selected')).toContainText('Друзья');
+  await page.goBack();
+  await expect(filter).toHaveValue('friends');
 });

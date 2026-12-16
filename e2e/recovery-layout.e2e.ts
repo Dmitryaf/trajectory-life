@@ -50,8 +50,16 @@ test('keeps the optional first review actions below the period choices', async (
   await prompt.locator('summary').click();
   for (const width of [390, 720, 768, 980, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const periods = await readLayoutBox(prompt.getByRole('radiogroup'), 'period choices');
-    const actions = await readLayoutBox(prompt.locator('.first-use-card__actions'), 'review actions');
+    // The note above the prompt reflows on resize. Measure both boxes in the same frame.
+    const { periods, actions } = await prompt.evaluate((element) => {
+      const box = (selector: string) => {
+        const { x, y, width, height } = element.querySelector(selector)!.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      return { periods: box('[role="radiogroup"]'), actions: box('.first-use-card__actions') };
+    });
+    expect(periods.height).toBeGreaterThan(0);
+    expect(actions.height).toBeGreaterThan(0);
     expectVerticalSeparation(periods, actions, 8, `first review actions at ${width}px`);
     expect(Math.abs(actions.x - periods.x), 'Choices and actions should share a left edge').toBeLessThanOrEqual(1);
     await expectPageFitsViewport(page, `first review prompt at ${width}px`);

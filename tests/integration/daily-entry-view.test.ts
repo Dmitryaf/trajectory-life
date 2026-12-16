@@ -112,7 +112,7 @@ describe('daily entry scenario', () => {
     expect(wrapper.text()).not.toContain('Если хотите отмечать шаги к ней');
     expect(wrapper.find('.current-goal-summary').exists()).toBe(false);
     expect(wrapper.find('#goal-actions').exists()).toBe(false);
-    expect(wrapper.text()).toContain('Мой курс');
+    expect(wrapper.text()).toContain('Мои ориентиры');
     expect(wrapper.text()).not.toContain('Конкретное действие');
   });
 
@@ -126,8 +126,8 @@ describe('daily entry scenario', () => {
     expect(wrapper.get('.page-heading [aria-label="Настроить главную"]').attributes('href')).toBe('/settings#daily-blocks');
     expect(wrapper.findAll('[aria-label="Настроить главную"]')).toHaveLength(1);
     expect(wrapper.text()).not.toContain('С чего начать');
-    expect(wrapper.text()).toContain('Состояние и условия');
-    expect(wrapper.text()).toContain('Мой курс');
+    expect(wrapper.find('#sleep').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Мои ориентиры');
     expect(wrapper.text()).toContain('Дополнительные разделы');
     expect(wrapper.get('.daily-additional-blocks').attributes('open')).toBeUndefined();
     expect(wrapper.text()).toContain('Заметка дня');
@@ -182,7 +182,8 @@ describe('daily entry scenario', () => {
     expect(workCard.get('h2').text()).toBe('Что было на работе');
     expect(workCard.text()).not.toContain('Шаги к цели');
     expect(workCard.find('textarea').exists()).toBe(false);
-    expect(wrapper.find('#life-areas').exists()).toBe(false);
+    expect(workCard.find('#life-areas').exists()).toBe(false);
+    expect(wrapper.find('#day-note #life-areas').exists()).toBe(true);
   });
 
   it('offers recovery without blocking the daily form until the suggested week is reviewed', async () => {
@@ -305,7 +306,7 @@ describe('daily entry scenario', () => {
       .findAll('.chip')
       .find((chip) => chip.text().includes('Бачата'))!
       .trigger('click');
-    const lifeAreaCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Области жизни');
+    const lifeAreaCard = wrapper.get('#day-note #life-areas');
     expect(lifeAreaCard?.text()).not.toContain('Английский');
 
     await wrapper.get('#bedtime').setValue('23:40');
@@ -330,7 +331,7 @@ describe('daily entry scenario', () => {
     expect(saveEntry.mock.calls[0][0]).toMatchObject({
       date: '2026-07-21',
       entrySchemaVersion: DAILY_ENTRY_SCHEMA_VERSION,
-      activeDailyBlocksSnapshot: ['sleep', 'context', 'movement', 'nutrition'],
+      activeDailyBlocksSnapshot: ['sleep', 'movement', 'nutrition'],
       bedtime: '23:40',
       wakeTime: '07:30',
       sleepMinutes: 420,
@@ -519,7 +520,10 @@ describe('daily entry scenario', () => {
     }
 
     await wrapper.get('[aria-label="Дата записи"]').setValue('2026-07-20');
-    for (const label of retiredLabels) {
+    for (const label of retiredLabels.slice(3)) {
+      expect(wrapper.get('.previous-context').text()).toContain(label);
+    }
+    for (const label of retiredLabels.slice(0, 3)) {
       const chip = wrapper.findAll('.chip').find((item) => item.text().includes(label));
       expect(chip?.attributes('aria-pressed')).toBe('true');
     }
@@ -557,7 +561,7 @@ describe('daily entry scenario', () => {
     });
 
     expect(wrapper.get('#career').text()).toContain('Старый рабочий вариант');
-    expect(wrapper.get('#day-conditions').text()).toContain('Старый фактор');
+    expect(wrapper.get('.previous-context').text()).toContain('Старый фактор');
     expect(wrapper.get('#life-areas').text()).toContain('Старая область');
   });
 
@@ -595,7 +599,8 @@ describe('daily entry scenario', () => {
     expect(headings).not.toContain('Физическая активность');
     expect(headings).not.toContain('Питание');
     expect(headings).toContain('Заметка дня');
-    expect(headings).toContain('Области жизни');
+    expect(headings).not.toContain('Области жизни');
+    expect(wrapper.get('#day-note .note-areas__selected').text()).toContain('Семья');
     expect(wrapper.get('.past-goal').text()).toContain('Подготовка');
 
     const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
@@ -660,7 +665,7 @@ describe('daily entry scenario', () => {
     expect(store.entryByDate('2026-07-20')?.focusTitle).toBe('');
   });
 
-  it('shows context independently when the sleep block is hidden', () => {
+  it('ignores a retired context-only layout without enabling sleep', () => {
     const { pinia, store } = createStore();
     store.settings.activeDailyBlocks = ['context'];
     const wrapper = mount(TodayView, {
@@ -668,9 +673,9 @@ describe('daily entry scenario', () => {
     });
 
     const headings = wrapper.findAll('.form-card h2').map((heading) => heading.text());
-    expect(headings).toContain('Что могло повлиять на день');
+    expect(headings).not.toContain('Что могло повлиять на день');
     expect(headings).not.toContain('Сон и состояние');
-    expect(wrapper.text()).toContain('Необычный день');
+    expect(wrapper.text()).not.toContain('Необычный день');
   });
 
   it('keeps a dirty entry until the user confirms changing the date', async () => {
@@ -701,7 +706,7 @@ describe('daily entry scenario', () => {
     confirm.mockReturnValue(true);
     await dateInput.setValue('2026-07-20');
     expect((dateInput.element as HTMLInputElement).value).toBe('2026-07-20');
-    expect(factCard!.get('textarea').element).toHaveProperty('value', 'Сохранённый факт за вчера');
+    expect(wrapper.get('#day-note textarea').element).toHaveProperty('value', 'Сохранённый факт за вчера');
   });
 
   it('protects a daily draft locally and restores it without creating a completed entry', async () => {

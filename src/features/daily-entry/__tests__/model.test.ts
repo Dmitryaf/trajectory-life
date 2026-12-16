@@ -52,7 +52,7 @@ describe('daily entry model', () => {
       nutritionCriterion: 'Обычный режим',
       entrySchemaVersion: DAILY_ENTRY_SCHEMA_VERSION,
       experimentId: 'experiment-current',
-      activeDailyBlocksSnapshot: ['sleep', 'context', 'movement'],
+      activeDailyBlocksSnapshot: ['sleep', 'movement'],
     });
     expect(source.focusTitle).toBe('');
 
