@@ -5,6 +5,8 @@ import { nextTick, ref } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
 import { defaultReminderPreferences, readReminderPreferences, writeReminderPreferences } from '@/features/scheduled-reminders/preferences';
 import { provideScheduledReminders } from '@/features/scheduled-reminders/useScheduledReminders';
+import { checkCloudFormat } from '@/services/cloudProtection';
+import * as push from '@/features/scheduled-reminders/push';
 import { createStore } from '../helpers/viewScenario';
 
 function scenario() {
@@ -24,6 +26,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
+});
+
+it('keeps the in-app schedule but never sends it after the cloud diary becomes protected', async () => {
+  const send = vi.spyOn(push, 'saveDevicePush');
+  const subscribe = vi.spyOn(push, 'enableDevicePush');
+  const previous = { ...defaultReminderPreferences(), deviceId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', pushSound: true };
+  previous.schedules.week.enabled = true;
+  writeReminderPreferences('protected-account', previous);
+  const { owner, settings } = scenario();
+  owner.value = 'protected-account';
+  expect(settings.background.value).toBe(true);
+  settings.draft.value.schedules.week.time = '11:42';
+  expect(() => checkCloudFormat(owner.value, { format: 'trajectory-encrypted-v1' })).toThrow();
+  expect(settings.background.value).toBe(false);
+  expect(settings.draft.value.deviceId).toBe('');
+  expect(settings.draft.value.schedules.week).toEqual({ enabled: true, time: '11:42' });
+  await settings.save();
+  expect(readReminderPreferences(owner.value).schedules.week).toEqual({ enabled: true, time: '11:42' });
+  expect(send).not.toHaveBeenCalled();
+  expect(subscribe).not.toHaveBeenCalled();
 });
 
 it('keeps unsaved schedules private to their owner and warns only while there are changes', async () => {

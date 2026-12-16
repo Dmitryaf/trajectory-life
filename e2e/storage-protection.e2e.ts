@@ -26,11 +26,11 @@ test('requests persistent storage after a meaningful mobile action and reports a
   }
   await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
 
-  await page.getByRole('link', { name: 'Мой курс' }).click();
-  await page.getByRole('button', { name: 'Записать курс' }).click();
+  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   await page.locator('#course-goal').fill('Проверить сохранность записей');
-  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await page.getByRole('button', { name: 'Сохранить ориентиры' }).click();
   await expect(page.locator('.course-reading')).toBeVisible();
 
   await expect
@@ -44,6 +44,6 @@ test('requests persistent storage after a meaningful mobile action and reports a
     .toBe(1);
 
   await page.goto('/settings#data-settings');
-  await expect(page.getByText('Локальное хранилище работает без дополнительной защиты')).toBeVisible();
-  await expect(page.getByText('Используйте облачную копию и периодически скачивайте JSON.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Браузер может удалить локальные записи')).toBeVisible();
+  await expect(page.getByText('Сохраните копию отдельно.', { exact: false })).toBeVisible();
 });

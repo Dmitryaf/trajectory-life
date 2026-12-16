@@ -3,6 +3,7 @@ import { activeReminders } from '@/features/self-reminders/collection';
 import { weeklyDecisionText } from '@/features/reviews/decisionText';
 import { readDismissedReviews, type DismissedReviews, type ReviewReminder } from '@/features/reviews/reminders';
 import { addDays, startOfWeek, toDateKey } from '@/services/dates';
+import { observeProtectionChange, usesProtectedCloud } from '@/services/cloudProtection';
 import type { useAppStore } from '@/stores/app';
 import {
   defaultReminderPreferences,
@@ -40,7 +41,8 @@ export function provideScheduledReminders(
   const hiddenPrinciple = ref('');
   const playedDay = ref('');
   const pushPublicKey = ref('');
-  const supported = computed(() => Boolean(pushPublicKey.value));
+  const inAppOnly = computed(() => usesProtectedCloud(owner.value));
+  const supported = computed(() => !inAppOnly.value && Boolean(pushPublicKey.value));
   const principles = computed(() => (ready.value ? activeReminders(store.selfReminders, 'principle') : []));
   const principle = computed(() => principles.value.find((row) => row.id === preferences.value.principleId));
   const unavailableDismissal = ref(false);
@@ -48,6 +50,10 @@ export function provideScheduledReminders(
 
   function load() {
     preferences.value = readReminderPreferences(owner.value);
+    if (inAppOnly.value) {
+      preferences.value.deviceId = '';
+      preferences.value.pushSound = false;
+    }
     settings.reset();
     hiddenPrinciple.value = readReminderDay(owner.value, 'hidden-principle');
     playedDay.value = readReminderDay(owner.value, 'last-sound');
@@ -71,7 +77,22 @@ export function provideScheduledReminders(
     { immediate: true, flush: 'sync' },
   );
 
+  watch(
+    inAppOnly,
+    (restricted) => {
+      if (!restricted) {
+        return;
+      }
+      pushPublicKey.value = '';
+      preferences.value.deviceId = settings.draft.value.deviceId = '';
+      preferences.value.pushSound = settings.draft.value.pushSound = false;
+      settings.background.value = false;
+    },
+    { flush: 'sync' },
+  );
+
   function onStorage(event: StorageEvent) {
+    observeProtectionChange(event);
     if (isReminderPreferenceChange(event, owner.value)) {
       if (event.newValue && settings.dirty.value) {
         const latest = readReminderPreferences(owner.value);
@@ -87,11 +108,11 @@ export function provideScheduledReminders(
 
   async function refreshPushAvailability() {
     const currentOwner = owner.value;
-    if (!currentOwner || currentOwner === 'local' || !pushSupport()) {
+    if (!currentOwner || currentOwner === 'local' || inAppOnly.value || !pushSupport()) {
       return;
     }
     const key = await fetchPushPublicKey().catch(() => '');
-    if (owner.value === currentOwner) {
+    if (owner.value === currentOwner && !inAppOnly.value) {
       pushPublicKey.value = key;
     }
   }
@@ -108,11 +129,14 @@ export function provideScheduledReminders(
     }
     const saved = structuredClone(next);
     try {
-      if (background && !saved.deviceId) {
+      if (usesProtectedCloud(currentOwner)) {
+        saved.deviceId = '';
+        saved.pushSound = false;
+      } else if (background && !saved.deviceId) {
         const subscription = await enableDevicePush(pushPublicKey.value);
         saved.deviceId = crypto.randomUUID();
         try {
-          if (currentOwner !== owner.value) {
+          if (currentOwner !== owner.value || usesProtectedCloud(currentOwner)) {
             throw new Error('Аккаунт изменился. Откройте настройки заново.');
           }
           await saveDevicePush(currentOwner, saved, dismissed.value, subscription);
@@ -125,6 +149,10 @@ export function provideScheduledReminders(
       } else if (saved.deviceId) {
         await disableDevicePush(currentOwner, saved.deviceId);
         saved.deviceId = '';
+      }
+      if (usesProtectedCloud(currentOwner)) {
+        saved.deviceId = '';
+        saved.pushSound = false;
       }
       writeReminderPreferences(currentOwner, saved);
       if (currentOwner === owner.value) {
@@ -206,11 +234,11 @@ export function provideScheduledReminders(
   function syncDismissed() {
     const currentOwner = owner.value;
     const device = preferences.value.deviceId;
-    if (!ready.value || !device) {
+    if (!ready.value || !device || inAppOnly.value) {
       return;
     }
     dismissUpdate = dismissUpdate.then(async () => {
-      if (owner.value !== currentOwner || preferences.value.deviceId !== device) {
+      if (owner.value !== currentOwner || preferences.value.deviceId !== device || usesProtectedCloud(currentOwner)) {
         return;
       }
       unavailableDismissal.value = !(await updatePushDismissals(currentOwner, device, readDismissedReviews(currentOwner)).catch(
@@ -252,7 +280,17 @@ export function provideScheduledReminders(
     document.removeEventListener('click', onGesture, { capture: true });
     document.removeEventListener('keydown', onGesture, { capture: true });
   });
-  const context = { owner, settings, principles, principle, showSelectedPrinciple, hidePrinciple, supported, refreshPushAvailability };
+  const context = {
+    owner,
+    settings,
+    principles,
+    principle,
+    showSelectedPrinciple,
+    hidePrinciple,
+    inAppOnly,
+    supported,
+    refreshPushAvailability,
+  };
   provide(reminderKey, context);
   return context;
 }

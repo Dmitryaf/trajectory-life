@@ -496,34 +496,29 @@ describe('settings scenarios', () => {
 
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({
-        activeDailyBlocks: ['sleep', 'context', 'movement', 'nutrition', 'career'],
+        activeDailyBlocks: ['sleep', 'movement', 'nutrition', 'career'],
       }),
       ['activeDailyBlocks'],
     );
   });
 
-  it('hides and restores built-in context factors without deleting their definition', async () => {
+  it('preserves historical context options when saving a visible daily block', async () => {
     const { pinia, store } = createStore();
+    store.settings.hiddenContextFactorIds = ['screen'];
+    store.settings.customContextFactorOptions = [{ id: 'custom:context:night', label: 'Ночная смена' }];
     const saveSettings = trackSettingsSave(store);
     const wrapper = mountSettings(pinia);
-    const contextCard = wrapper.get('.settings-card--context');
-
-    await contextCard.get('[aria-label="Убрать Экранное время из ежедневной записи"]').trigger('click');
+    expect(wrapper.find('.settings-card--context').exists()).toBe(false);
+    expect(wrapper.get('#daily-blocks').text()).not.toContain('Условия дня');
+    await wrapper.get('#daily-blocks [role="switch"][aria-label$="Работа"]').trigger('click');
     await flushPromises();
-    expect(saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hiddenContextFactorIds: ['screen'] }), [
-      'customContextFactorOptions',
-      'hiddenContextFactorIds',
-    ]);
-    expect(contextCard.text()).toContain('Убраны из ежедневной записи');
-    expect(contextCard.text()).toContain('Прежние отметки остаются в истории, графиках и выгрузке.');
-
-    const restoreButton = contextCard.findAll('.restore-option').find((button) => button.text().includes('Экранное время'));
-    await restoreButton!.trigger('click');
-    await flushPromises();
-    expect(saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hiddenContextFactorIds: [] }), [
-      'customContextFactorOptions',
-      'hiddenContextFactorIds',
-    ]);
+    expect(saveSettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        hiddenContextFactorIds: ['screen'],
+        customContextFactorOptions: [expect.objectContaining({ label: 'Ночная смена' })],
+      }),
+      ['activeDailyBlocks'],
+    );
   });
 
   it('lets users add retired default labels as their own options', async () => {
@@ -531,21 +526,8 @@ describe('settings scenarios', () => {
     store.settings.hiddenContextFactorIds = ['series_video'];
     const saveSettings = trackSettingsSave(store);
     const wrapper = mountSettings(pinia);
-    const contextCard = wrapper.get('.settings-card--context');
     const careerCard = wrapper.get('.settings-card--career');
-    expect(contextCard.text()).not.toContain('Видео и сериалы');
     expect(careerCard.text()).not.toContain('Рабочий день');
-
-    await contextCard.get('input[type="text"]').setValue('Видео и сериалы');
-    await contextCard.get('.inline-add button').trigger('click');
-    await flushPromises();
-    expect(saveSettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        customContextFactorOptions: [expect.objectContaining({ label: 'Видео и сериалы' })],
-        hiddenContextFactorIds: ['series_video'],
-      }),
-      ['customContextFactorOptions', 'hiddenContextFactorIds'],
-    );
 
     await careerCard.get('input[type="text"]').setValue('Рабочий день');
     await careerCard.get('.inline-add button').trigger('click');

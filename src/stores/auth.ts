@@ -1,4 +1,6 @@
 import { clearDailyLayout } from '@/features/daily-entry/dailyLayout';
+import { clearMemoryPreference } from '@/features/journal/memory';
+import { removeBackupPlan } from '@/services/backupPlan';
 import { productTelemetry } from '@/features/telemetry/productTelemetry';
 import { clearDismissedReviews } from '@/features/reviews/reminders';
 import { removeReminderPreferences } from '@/features/scheduled-reminders/preferences';
@@ -353,13 +355,14 @@ export const useAuthStore = defineStore('auth', {
       clearDismissedReviews(userId);
       clearCloudSyncMeta(userId);
       try {
-        await clearLocalCloudSession();
+        await Promise.all([clearLocalCloudSession(), removeBackupPlan(userId)]);
       } catch {
         this.error = 'Аккаунт удалён. Локальный выход завершится после обновления страницы.';
       } finally {
         this.session = null;
         removeReminderPreferences(userId);
         clearDailyLayout(userId);
+        clearMemoryPreference(userId);
         this.operation = null;
       }
     },

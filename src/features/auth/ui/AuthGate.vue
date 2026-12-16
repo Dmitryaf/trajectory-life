@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecoveryHelp from '@/features/auth/ui/RecoveryHelp.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -8,6 +9,8 @@ import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import PwaInstallGuide from '@/features/pwa/ui/PwaInstallGuide.vue';
 import { useAuthStore } from '@/stores/auth';
 import AuthPaper from './AuthPaper.vue';
+import { deviceAvailable } from '@/services/deviceDiary';
+
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { currentTermsAcceptance } from '@/model/legalDocuments';
@@ -255,7 +258,7 @@ async function requestPasswordReset() {
             ref="emailInput"
             v-model="email"
             type="email"
-            autocomplete="email"
+            autocomplete="username"
             inputmode="email"
             required
             placeholder="you@example.com"
@@ -273,6 +276,16 @@ async function requestPasswordReset() {
             :aria-describedby="mode === 'sign-up' ? 'signup-password-hint' : undefined"
             :placeholder="mode === 'sign-up' ? 'Не меньше 8 символов' : 'Пароль'"
           />
+          <button
+            v-if="mode === 'sign-in' && !confirmationEmail"
+            class="auth-reset"
+            type="button"
+            :disabled="auth.loading"
+            :aria-busy="auth.operation === 'requesting-password-reset'"
+            @click="selectMode('forgot')"
+          >
+            Не помню пароль
+          </button>
           <small v-if="mode === 'sign-up'" id="signup-password-hint" class="auth-field-hint">Не меньше 8 символов.</small>
         </div>
         <template v-if="mode === 'sign-up'">
@@ -303,16 +316,6 @@ async function requestPasswordReset() {
           {{ submitLabel }}
         </ActionButton>
       </form>
-      <button
-        v-if="mode === 'sign-in' && !confirmationEmail"
-        class="auth-reset"
-        type="button"
-        :disabled="auth.loading"
-        :aria-busy="auth.operation === 'requesting-password-reset'"
-        @click="selectMode('forgot')"
-      >
-        Не помню пароль
-      </button>
       <p
         v-if="status || auth.error || auth.notice"
         class="settings-status"
@@ -322,6 +325,10 @@ async function requestPasswordReset() {
       >
         {{ status || auth.error || auth.notice }}
       </p>
+      <a v-if="deviceAvailable && !confirmationEmail && !forgotten" class="auth-reset auth-choice" href="/device/today?choose=1"
+        >Выбрать другой способ</a
+      >
+      <RecoveryHelp v-if="!confirmationEmail && mode !== 'sign-up'" />
       <PwaInstallGuide />
     </AuthPaper>
   </section>

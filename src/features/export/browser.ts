@@ -19,7 +19,7 @@ export function downloadJson(data: unknown, filename: string) {
   downloadFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), filename);
 }
 
-function downloadFile(blob: Blob, filename: string) {
+export function downloadFile(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
