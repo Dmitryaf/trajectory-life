@@ -31,14 +31,14 @@ const steps = [
   },
   {
     title: 'Что вам сейчас важно?',
-    text: 'В «Моём курсе» можно написать, как хочется жить. Например, оставлять вечер пятницы свободным. К этому можно вернуться в любой момент.',
+    text: 'В «Моих ориентирах» можно написать, как хочется жить. Например, оставлять вечер пятницы свободным. К этому можно вернуться в любой момент.',
     save: 'saveCourse',
-    action: 'Открыть мой курс',
+    action: 'Открыть мои ориентиры',
     path: '/course',
   },
   {
     title: 'Каким запомнилось это время?',
-    text: 'В обзорах можно перечитать записи рядом с курсом того времени. Пропущенные дни можно оставить пустыми. Иногда достаточно просто вспомнить неделю.',
+    text: 'В обзорах можно перечитать записи рядом с тем, что тогда было важно. Пропущенные дни можно оставить пустыми. Иногда достаточно просто вспомнить неделю.',
     action: 'Посмотреть неделю',
     path: '/week',
   },
@@ -63,7 +63,7 @@ watch(
     if (value !== 'start' || route.value.path !== '/today') {
       return;
     }
-    await router.replace('/today');
+    await router.replace(route.value.query['first-use'] === 'day' ? '/today?first-use=day' : '/today');
     await show(0);
   },
   { immediate: true },
@@ -88,7 +88,7 @@ async function open() {
     folded.value = true;
   }
   if (path === '/today') {
-    await router.push('/today#day-note');
+    await router.push({ path, query: route.value.query['first-use'] === 'day' ? { 'first-use': 'day' } : {}, hash: '#day-note' });
     await nextTick();
     document.querySelector<HTMLTextAreaElement>('#day-note textarea')?.focus();
   } else if (path === '/events' || path === '/results') {

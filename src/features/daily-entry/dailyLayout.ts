@@ -3,7 +3,7 @@ import { dailyBlockOptions, type DailyBlockId } from '@/types';
 import { notifyError } from '@/services/notifications';
 
 const prefix = 'trajectory:daily-layout:';
-const defaults: DailyBlockId[] = ['sleep', 'context'];
+const defaults: DailyBlockId[] = ['sleep'];
 
 function readLayout(owner: string): DailyBlockId[] {
   try {

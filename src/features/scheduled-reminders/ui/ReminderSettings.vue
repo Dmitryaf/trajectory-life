@@ -105,7 +105,8 @@ async function preview() {
     </fieldset>
     <fieldset class="reminder-settings__group" :disabled="busy">
       <legend>Доставка и звук</legend>
-      <div class="reminder-settings__row">
+      <p v-if="reminders?.inAppOnly.value">В защищённом дневнике напоминания появляются только в открытом приложении.</p>
+      <div v-else class="reminder-settings__row">
         <label class="reminder-settings__check">
           <input v-model="background" :disabled="!canEnablePush && !background" type="checkbox" />
           <span>Фоновые уведомления</span>

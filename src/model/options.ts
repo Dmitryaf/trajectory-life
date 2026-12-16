@@ -8,6 +8,7 @@ import type {
   DailyBlockId,
   ExperimentMetricOption,
   LifeEventType,
+  LifeAreaId,
   NutritionState,
   Option,
   ResultRecord,
@@ -99,7 +100,17 @@ export const contextFactorEntryOptions = contextFactorOptions.filter(
   (option) => option.id !== 'series_video' && option.id !== 'work_code' && option.id !== 'late_food',
 );
 
-export const lifeAreaOptions: Option<BaseLifeAreaId>[] = [
+export const lifeAreaOptions: Option<LifeAreaId>[] = [
+  { id: 'career', label: 'Работа', icon: '↗' },
+  { id: 'sport', label: 'Спорт', icon: '△' },
+  { id: 'nutrition', label: 'Питание', icon: '◐' },
+  { id: 'sleep', label: 'Сон', icon: '◒' },
+  { id: 'health', label: 'Здоровье', icon: '+' },
+  { id: 'relationships', label: 'Отношения', icon: '♡' },
+  { id: 'hobbies', label: 'Увлечения', icon: '◇' },
+  { id: 'learning', label: 'Обучение', icon: '◫' },
+  { id: 'finance', label: 'Финансы', icon: '₽' },
+  { id: 'travel', label: 'Путешествия', icon: '→' },
   { id: 'family', label: 'Семья', icon: '⌂' },
   { id: 'reading', label: 'Чтение', icon: '▤' },
   { id: 'creativity', label: 'Творчество', icon: '✦' },
@@ -114,17 +125,11 @@ export const unassignedResultArea = 'unassigned';
 
 export const resultAreaOptions: Option<ResultRecord['area']>[] = [
   { id: unassignedResultArea, label: 'Без области', icon: '·' },
-  { id: 'career', label: 'Работа', icon: '↗' },
-  { id: 'sport', label: 'Спорт', icon: '△' },
-  { id: 'nutrition', label: 'Питание', icon: '◐' },
-  { id: 'sleep', label: 'Сон', icon: '◒' },
-  { id: 'health', label: 'Здоровье', icon: '+' },
   ...lifeAreaOptions,
 ];
 
 export const dailyBlockOptions: Option<DailyBlockId>[] = [
   { id: 'sleep', label: 'Сон и состояние', icon: '◒' },
-  { id: 'context', label: 'Условия дня', icon: '⌁' },
   { id: 'career', label: 'Работа', icon: '↗' },
   { id: 'movement', label: 'Физическая активность', icon: '△' },
   { id: 'nutrition', label: 'Питание и вес', icon: '◐' },

@@ -1,0 +1,138 @@
+import { test, expect, type Page } from './fixtures';
+import { readDemoPayload, visualDemoFilePath } from './demo-data';
+import { expectPageFitsViewport } from './layout-assertions';
+
+async function seedMonth(page: Page) {
+  await page.clock.setFixedTime(new Date('2026-07-30T12:00:00Z'));
+  const entry = (date: string, focus: string) => ({
+    id: date,
+    date,
+    createdAt: date + 'T12:00:00Z',
+    updatedAt: date + 'T12:00:00Z',
+    direction: '',
+    character: '',
+    focus,
+    protect: '',
+    goal: '',
+    criterion: '',
+    reviewDate: '',
+    reason: '',
+    goalId: '',
+    closedGoal: null,
+  });
+  const data = readDemoPayload(visualDemoFilePath);
+  const payload = {
+    ...data,
+    results: [
+      { date: '2026-07-14', area: 'career', title: 'Закрыл оставшиеся задачи перед отпуском', note: '', createdAt: '2026-07-14T10:00:00Z' },
+    ],
+    lifeEvents: [
+      {
+        type: 'insight',
+        date: '2026-07-17',
+        title: 'Оказывается, вполне могу не проверять рабочие чаты вечером.',
+        note: '',
+        createdAt: '2026-07-17T12:00:00Z',
+      },
+    ],
+    weeklyReviews: [{ weekStart: '2026-07-13', impression: 'Первую половину недели заканчивал работу. В пятницу уехали за город.' }],
+    monthlyReviews: [{ monthStart: '2026-07-01', impression: 'Думал, что не успею закончить ремонт до отпуска. Успел.' }],
+    dailyEntries: [{ date: '2026-07-12', importantFact: 'Вместе с Сашей повесили последние две полки. Ели пиццу на полу.' }],
+    courses: [
+      entry('2026-05-01', 'Закончить ремонт'),
+      entry('2026-07-05', 'Доделать кухню'),
+      entry('2026-07-19', 'Провести отпуск с семьёй'),
+    ],
+    selfReminders: [],
+    settings: { ...data.settings, experimentHistory: [] },
+  };
+  await page.goto('/settings');
+  await page
+    .locator('.backup-actions input[type=file]')
+    .setInputFiles({ name: 'year.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
+  await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
+  await page.goto('/trends');
+  await page.getByRole('link', { name: 'Моя история' }).click();
+  await expect(page).toHaveURL(/trends\?month=2026-07/);
+  await expect(page.getByRole('heading', { name: 'Июль 2026' })).toBeVisible();
+}
+
+test('reads one month with several changes of direction', async ({ page }, info) => {
+  test.slow();
+  await page.setViewportSize({ width: 1280, height: 940 });
+  await seedMonth(page);
+  await page.goto('/more?month=2026-07');
+  await expect(page).toHaveURL(/trends\?month=2026-07/);
+  await expect(page.locator('.month-course a')).toHaveCount(3);
+  await expect(page.locator('.month-records a')).toHaveCount(5);
+  await expectPageFitsViewport(page);
+  await page.screenshot({ path: info.outputPath('july.png'), animations: 'disabled' });
+  await page.getByRole('link', { name: /Доделать кухню/ }).click();
+  await expect(page).toHaveURL(/version=2026-07-05/);
+  await page.goBack();
+  await page.getByRole('link', { name: /последние две полки/ }).click();
+  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue(/Ели пиццу на полу/);
+});
+
+for (const width of [320, 820, 1280]) {
+  test('turns the year with the keyboard at ' + width, async ({ page }, info) => {
+    test.slow();
+    await page.setViewportSize({ width, height: 912 });
+    const reduce = width === 320;
+    await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference', colorScheme: width === 820 ? 'dark' : 'light' });
+    await seedMonth(page);
+    const buttons = page.getByRole('group', { name: 'Месяцы года' });
+    const selected = buttons.locator('button[aria-pressed=true]');
+    await expect(buttons.getByRole('button')).toHaveCount(12);
+    await expectPageFitsViewport(page);
+    await page.screenshot({ path: info.outputPath('year-' + width + '.png') });
+    await selected.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(selected).toHaveAccessibleName('июнь');
+    await expect(selected).toBeFocused();
+    await expect(page.getByText('За этот месяц нет записей.')).toBeVisible();
+    await expect(page.locator('.month-course')).toContainText('Закончить ремонт');
+    await expect(page.locator('.month-course')).not.toContainText('Доделать кухню');
+    await buttons.getByRole('button', { name: 'январь' }).click();
+    await expect(page.locator('.cabin-horizon')).toHaveAttribute('data-season', 'winter');
+    await expectPageFitsViewport(page);
+    await page.screenshot({ path: info.outputPath('winter-' + width + '.png'), animations: 'disabled' });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Январь 2026' })).toBeVisible();
+    await expect(page.locator('.month-course')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Следующий месяц' }).click();
+    await expect(selected).toHaveAccessibleName('февраль');
+    if (reduce) {
+      expect(await page.locator('.month-paper').evaluate((el) => el.getAnimations().length)).toBe(0);
+    }
+    await page.getByRole('link', { name: 'Открыть журнал' }).click();
+    await expect(page.locator('#journal-feed-title')).toBeVisible();
+  });
+}
+
+test('stops a running page turn when hidden', async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await seedMonth(page);
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Object.defineProperty(Element.prototype, 'animate', {
+      value: function (this: Element, ...args: Parameters<Element['animate']>) {
+        const animation = animate.apply(this, args);
+        if (this.matches('.month-paper')) {
+          animation.pause();
+        }
+        return animation;
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'январь' }).click();
+  const running = () => page.locator('.month-paper').evaluate((el) => el.getAnimations().length);
+  await expect.poll(running).toBe(1);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(running).toBe(0);
+  await expect(page.locator('.cabin-horizon')).toHaveAttribute('data-paused', 'true');
+});

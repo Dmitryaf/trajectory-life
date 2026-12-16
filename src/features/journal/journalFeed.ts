@@ -4,7 +4,8 @@ import { selfReminderCategories, type SelfReminder } from '@/model/selfReminder'
 import { endOfWeek, formatDate, startOfWeek, toDateKey } from '@/services/dates';
 
 export const journalTypes = [
-  { id: 'course', label: 'Мой курс' },
+  { id: 'course', label: 'Мои ориентиры' },
+  { id: 'sleep', label: 'Заметки о сне' },
   { id: 'day', label: 'Заметки дня' },
   { id: 'result', label: 'Итоги' },
   { id: 'event', label: 'События и мысли' },
@@ -28,6 +29,7 @@ type JournalItem = {
   reviewFields?: ReviewField[];
   coveredThrough?: string;
   archived?: boolean;
+  areas?: string[];
 };
 
 export function journalRecordPath(path: '/results' | '/events', record: ResultRecord | LifeEventRecord) {
@@ -66,7 +68,7 @@ export function journalFeed(data: {
     items.push({
       key: 'course:' + v.id,
       type: 'course',
-      label: 'Мой курс',
+      label: 'Мои ориентиры',
       date: v.date,
       timestamp: v.createdAt,
       title: courseHeadline(v, history[i - 1]),
@@ -75,7 +77,19 @@ export function journalFeed(data: {
     }),
   );
   for (const entry of data.dailyEntries) {
-    if (entry.importantFact.trim()) {
+    if (entry.sleepNote?.trim()) {
+      items.push({
+        key: `sleep:${entry.date}`,
+        type: 'sleep',
+        label: 'Заметка о сне',
+        date: entry.date,
+        timestamp: entry.updatedAt,
+        title: entry.sleepNote,
+        text: '',
+        to: `/today?date=${entry.date}#sleep-note`,
+      });
+    }
+    if (entry.importantFact.trim() || entry.lifeAreas.length) {
       items.push({
         key: `day:${entry.date}`,
         type: 'day',
@@ -83,6 +97,7 @@ export function journalFeed(data: {
         date: entry.date,
         timestamp: entry.updatedAt,
         title: entry.importantFact,
+        areas: entry.lifeAreas,
         text: '',
         to: `/today?date=${entry.date}#day-note`,
       });
@@ -90,17 +105,18 @@ export function journalFeed(data: {
   }
   for (const [type, records, path, label] of [
     ['result', data.results, '/results', 'Итог'],
-    ['event', data.lifeEvents, '/events', 'Событие или мысль'],
+    ['event', data.lifeEvents, '/events', 'Событие'],
   ] as const) {
     for (const record of records) {
       items.push({
         key: `${type}:${record.id ?? record.createdAt}`,
         type,
-        label,
+        label: 'type' in record && record.type === 'insight' ? 'Мысль' : label,
         date: record.date,
         timestamp: record.createdAt,
         title: record.title || record.note,
         text: record.note,
+        ...('area' in record ? { areas: [record.area] } : {}),
         to: journalRecordPath(path, record),
       });
     }

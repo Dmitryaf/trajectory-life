@@ -24,9 +24,11 @@ const experimentScheduled = computed(() => {
 <template>
   <section v-if="goalDue || experimentDue" class="follow-ups" aria-label="Пора пересмотреть">
     <div v-if="goalDue">
-      <span>Вы хотели вернуться к своему курсу.</span>
-      <ActionButton variant="secondary" :as="RouterLink" to="/course">Перечитать</ActionButton>
-      <ActionButton variant="secondary" @click="later = today">Позже</ActionButton>
+      <span>Вы хотели пересмотреть свои ориентиры.</span>
+      <div class="follow-up-actions">
+        <ActionButton variant="secondary" :as="RouterLink" to="/course">Перечитать</ActionButton>
+        <button type="button" class="follow-up-later" @click="later = today">Позже</button>
+      </div>
     </div>
     <div v-if="experimentDue">
       <span>Эксперимент · {{ store.settings.experiment.title }}</span>
@@ -65,6 +67,23 @@ const experimentScheduled = computed(() => {
   border-radius: 12px;
   background: var(--surface);
   overflow-wrap: anywhere;
+}
+.follow-up-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.follow-up-later {
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  color: var(--desk-leaf);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.follow-up-later:hover {
+  text-decoration: underline;
 }
 .follow-up-experiment {
   display: grid;

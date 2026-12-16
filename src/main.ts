@@ -6,6 +6,7 @@ import AccessView from './views/AccessView.vue';
 import { installAuthenticatedLandingRedirect } from './features/auth/publicEntry';
 import { observePublicPageUpdates } from './features/pwa/publicUpdates';
 import { hasUnsavedSyncEditors } from './features/sync/editing';
+import { devicePath } from './services/deviceDiary';
 
 const preloadRecoveryKey = 'trajectory:preload-recovery';
 let startupComplete = false;
@@ -42,8 +43,11 @@ function startProductPwaRuntime(): Promise<void> {
 }
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(devicePath ? '/device/' : '/'),
   scrollBehavior(to, from, savedPosition) {
+    if (to.path === '/trends' && from.path === to.path && from.query.month && to.query.month) {
+      return savedPosition ?? false;
+    }
     if (to.path === '/self-reminders' && from.path === to.path && !to.query.entry) {
       return savedPosition ?? false;
     }
@@ -72,10 +76,13 @@ const router = createRouter({
     {
       path: '/today',
       component: () => import('./views/TodayView.vue'),
-      props: (route) => ({ initialHash: route.hash }),
+      props: (route) => ({
+        initialHash: route.hash,
+        firstUseMode: typeof route.query['first-use'] === 'string' ? route.query['first-use'] : '',
+      }),
       meta: { title: 'Сегодня' },
     },
-    { path: '/course', component: () => import('./views/CourseView.vue'), meta: { title: 'Мой курс' } },
+    { path: '/course', component: () => import('./views/CourseView.vue'), meta: { title: 'Мои ориентиры' } },
     { path: '/today/experiment', component: () => import('./views/ExperimentView.vue'), meta: { title: 'Личный эксперимент' } },
     { path: '/results', component: () => import('./views/ResultsView.vue'), meta: { title: 'Итоги' } },
     { path: '/events', component: () => import('./views/EventsView.vue'), meta: { title: 'События' } },
@@ -94,10 +101,14 @@ const router = createRouter({
     {
       path: '/trends',
       component: () => import('./views/TrendsView.vue'),
-      props: (route) => ({ initialHash: route.hash }),
+      props: (route) => ({ initialHash: route.hash, month: typeof route.query.month === 'string' ? route.query.month : '' }),
       meta: { title: 'Динамика' },
     },
-    { path: '/more', component: () => import('./views/MoreView.vue'), meta: { title: 'Журнал' } },
+    {
+      path: '/more',
+      component: () => import('./views/MoreView.vue'),
+      meta: { title: 'Журнал' },
+    },
     { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Напоминания себе' } },
     {
       path: '/settings',
@@ -112,6 +123,9 @@ const router = createRouter({
 });
 
 router.beforeEach((to) => {
+  if (to.path === '/more' && typeof to.query.month === 'string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(to.query.month)) {
+    return { path: '/trends', query: to.query, hash: to.hash, replace: true };
+  }
   if (to.path !== '/settings' || to.query['password-recovery'] === '1') {
     return;
   }
@@ -126,7 +140,11 @@ router.beforeEach((to) => {
   }
 });
 
-installAuthenticatedLandingRedirect(router);
+if (devicePath) {
+  router.beforeEach((to) => (to.path === '/' && !to.hash ? '/today' : true));
+} else {
+  installAuthenticatedLandingRedirect(router);
+}
 
 const publicUpdates = observePublicPageUpdates(() => {
   const meta = router.currentRoute.value.meta;

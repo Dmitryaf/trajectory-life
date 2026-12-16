@@ -525,7 +525,9 @@ describe('period review navigation', () => {
     const { pinia, store } = createStore();
     store.dailyEntries = Array.from({ length: 5 }, (_, index) => ({
       ...emptyDailyEntry(`2026-07-${String(20 + index).padStart(2, '0')}`),
-      recordedFields: ['sleepMinutes', 'energy', 'actionDirection', 'importantFact'],
+      recordedFields: ['sleepMinutes', 'energy', 'actionDirection', 'importantFact', 'lifeAreas'],
+      lifeAreas: ['sport'],
+      lifeAreasRecorded: true,
       sleepMinutes: 390,
       energy: 3,
       actionDirection: 'preparation' as const,
@@ -579,6 +581,8 @@ describe('period review navigation', () => {
     expect(details.find('.metrics-grid').exists()).toBe(false);
     expect(details.find('.week-story-list').exists()).toBe(true);
     expect(details.find('.heatmap').exists()).toBe(true);
+    expect(details.get('.heatmap').text()).toContain('Тема · Спорт');
+    expect(details.get('.heatmap').text()).not.toContain('Физическая активность');
     expect(details.find('e-chart-panel-stub').exists()).toBe(false);
   });
 
@@ -605,7 +609,9 @@ describe('period review navigation', () => {
     const { pinia, store } = createStore();
     store.dailyEntries = Array.from({ length: 14 }, (_, index) => ({
       ...emptyDailyEntry('2026-07-' + String(index + 1).padStart(2, '0')),
-      recordedFields: ['sleepMinutes', 'energy', 'actionDirection', 'importantFact'],
+      recordedFields: ['sleepMinutes', 'energy', 'actionDirection', 'importantFact', 'lifeAreas'],
+      lifeAreas: ['friends'],
+      lifeAreasRecorded: true,
       sleepMinutes: 390 + Math.floor(index / 7) * 30,
       energy: 2 + Math.floor(index / 7),
       actionDirection: 'external' as const,

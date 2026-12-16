@@ -18,6 +18,25 @@ function emptyPayload(): ExportPayload {
 }
 
 describe('cloud snapshot merge', () => {
+  it('keeps new notes, area-only days and historical context across the v16 boundary', () => {
+    const old = { ...emptyDailyEntry('2026-08-20'), contextNote: 'Поездка', contextFactors: ['screen'], specialDay: 'travel' as const };
+    const base = { ...emptyPayload(), version: 16, dailyEntries: [old] };
+    const local = { ...emptyPayload(), dailyEntries: [{ ...old, sleepNote: 'Всю ночь стучали колёса.' }] };
+    const remote = { ...base, dailyEntries: [old, { ...emptyDailyEntry('2026-08-21'), lifeAreas: ['family', 'sport'] }] };
+    const combined = mergeCloudSnapshots(base, local, remote);
+    expect(combined.dailyEntries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sleepNote: 'Всю ночь стучали колёса.',
+          contextNote: 'Поездка',
+          specialDay: 'travel',
+          contextFactors: ['screen'],
+        }),
+        expect.objectContaining({ lifeAreas: ['family', 'sport'], importantFact: '', activities: [] }),
+      ]),
+    );
+  });
+
   it('preserves week and month impressions when merging against a legacy cloud snapshot', () => {
     const week = emptyWeeklyReview('2026-08-24');
     const month = emptyMonthlyReview('2026-08-01');

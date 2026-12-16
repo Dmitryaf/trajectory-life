@@ -24,9 +24,9 @@ for (const width of [390, 1280]) {
     await expect(input).toHaveValue('');
     await page.goto('/today');
     await expect(page.locator('#goal-actions')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Мой курс' }).click();
+    await page.getByRole('link', { name: 'Мои ориентиры' }).click();
     const button = (name: string) => page.getByRole('button', { name, exact: true });
-    await button('Записать курс').click();
+    await button('Записать ориентиры').click();
     await page.locator('#course-focus').fill('Найти новую работу');
     await page.locator('#course-protect').fill('Оставлять субботу свободной');
     await expect(page.getByText(/Черновик сохранён/)).toBeVisible();
@@ -37,7 +37,7 @@ for (const width of [390, 1280]) {
     await page.locator('#course-character').fill('Хочу оставаться любознательным и держать слово.');
     await page.locator('summary').filter({ hasText: 'Конкретная цель' }).click();
     await page.locator('#course-goal').fill('Подготовить портфолио');
-    await button('Сохранить курс').click();
+    await button('Сохранить ориентиры').click();
     await expect(page.locator('.course-line')).toHaveCount(1);
     await button('Исправить текст').click();
     await page.locator('#course-focus').fill('Поиск работы');
@@ -45,16 +45,16 @@ for (const width of [390, 1280]) {
     await expect(page.locator('.course-reading')).toContainText('Поиск работы');
     await expect(page.locator('.course-line')).toHaveCount(1);
     await page.clock.setFixedTime(new Date('2026-08-12T11:00:00Z'));
-    await button('Пересмотреть курс').click();
+    await button('Пересмотреть ориентиры').click();
     await page.locator('#course-focus').fill('Подготовка к переезду');
     await page.locator('#course-change').selectOption('achieved');
     await page.locator('#course-reason').fill('Готово портфолио');
-    await button('Сохранить курс').click();
+    await button('Сохранить ориентиры').click();
     await expect(page.locator('.course-line')).toHaveCount(2);
     await page.clock.setFixedTime(new Date('2026-08-30T11:00:00Z'));
-    await button('Пересмотреть курс').click();
+    await button('Пересмотреть ориентиры').click();
     await page.locator('#course-focus').fill('Обустройство на новом месте');
-    await button('Сохранить курс').click();
+    await button('Сохранить ориентиры').click();
     await expect(page.locator('.course-line')).toHaveCount(3);
     await expectPageFitsViewport(page);
     await page.setViewportSize({
@@ -62,13 +62,13 @@ for (const width of [390, 1280]) {
       height:
         Math.ceil(await page.locator('.course-page').evaluate((element) => element.getBoundingClientRect().bottom + window.scrollY)) + 120,
     });
-    await expect(page.getByText('Курс сохранён', { exact: true })).toHaveCount(0, { timeout: 8500 });
+    await expect(page.getByText('Ориентиры сохранены', { exact: true })).toHaveCount(0, { timeout: 8500 });
     await page.screenshot({ path: testInfo.outputPath('course.png'), fullPage: true });
     await page.setViewportSize({ width, height: 900 });
     await page.locator('#course-on').fill('2026-08-10');
     await expect(page.locator('.course-reading')).toContainText('Поиск работы');
     await page.goto('/month?month=2026-08-01');
-    await page.getByText('Что было важно в этот период').click();
+    await page.getByText('Что было для меня важно').click();
     await expect(page.locator('.course-review article')).toHaveCount(3);
     await expect(page.locator('#month-focus, .month-review-context')).toHaveCount(0);
     await page.goto('/trends');

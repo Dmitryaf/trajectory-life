@@ -1,22 +1,27 @@
 <script setup lang="ts">
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed } from 'vue';
+import YearBook from '@/features/journal/ui/YearBook.vue';
 import { RouterLink } from 'vue-router';
 import EventComparisonDetails from '@/features/analytics/ui/EventComparisonDetails.vue';
 import ExternalAnalysisRange from '@/features/analysis/ui/ExternalAnalysisRange.vue';
 import HistoryOverviewCard from '@/features/analytics/ui/HistoryOverviewCard.vue';
 import HistoryRangeTabs from '@/features/analytics/ui/HistoryRangeTabs.vue';
 import HistoryTimeline from '@/features/analytics/ui/HistoryTimeline.vue';
+import SleepNotes from '@/features/analytics/ui/SleepNotes.vue';
 import TrendMetricDetails from '@/features/analytics/ui/TrendMetricDetails.vue';
 import { useChangeHistoryView } from '@/features/analytics/useChangeHistoryView';
 import ReviewHeading from '@/features/reviews/ui/ReviewPageHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import PeriodEmptyGuide from '@/shared/ui/content/PeriodEmptyGuide.vue';
 
-const props = withDefaults(defineProps<{ initialHash?: string }>(), { initialHash: '' });
+const props = withDefaults(defineProps<{ initialHash?: string; month?: string }>(), { initialHash: '', month: '' });
+const historyMonth = computed(() => (props.month && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(props.month) ? props.month : ''));
 const {
+  currentMonth,
   range,
   chartOpen,
+  entries,
   rememberTimeline,
   restoredSource,
   allExperiments,
@@ -52,7 +57,14 @@ const {
 </script>
 
 <template>
-  <PageShell class="page--review page--trends">
+  <nav class="trend-sections" aria-label="Разделы динамики">
+    <RouterLink to="/trends" :aria-current="!historyMonth ? 'page' : undefined">Показатели</RouterLink>
+    <RouterLink :to="{ path: '/trends', query: { month: historyMonth || currentMonth } }" :aria-current="historyMonth ? 'page' : undefined"
+      >Моя история</RouterLink
+    >
+  </nav>
+  <YearBook v-if="historyMonth" :month="historyMonth" />
+  <PageShell v-else class="page--review page--trends">
     <ReviewHeading title="Динамика" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
 
     <ActionButton v-if="allExperiments" :as="RouterLink" variant="secondary" to="/trends">Вернуться к периоду</ActionButton>
@@ -90,6 +102,7 @@ const {
         :chart-option="trendMetricOption"
         :description="trendMetricDescription"
       />
+      <SleepNotes v-if="!allExperiments" :entries="entries" />
       <HistoryTimeline
         v-if="decisionTimeline.length || (!allExperiments && hasArchivedExperiments)"
         :id="allExperiments ? 'experiments' : undefined"
@@ -132,5 +145,29 @@ const {
   display: flex;
   flex-wrap: wrap;
   column-gap: 8px;
+}
+</style>
+
+<style scoped>
+.trend-sections {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+.trend-sections a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--navy);
+  text-decoration: none;
+  font-weight: 700;
+  border-bottom: 2px solid transparent;
+}
+.trend-sections a[aria-current='page'],
+.trend-sections a:hover {
+  border-color: currentColor;
+  color: var(--brand-strong);
 }
 </style>

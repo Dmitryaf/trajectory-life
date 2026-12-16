@@ -302,9 +302,9 @@ test('returns to a weekly decision, a due goal and an ended experiment from the 
   const followUps = await page.getByRole('region', { name: 'Пора пересмотреть' }).boundingBox();
   expect(note!.y + note!.height).toBeLessThan(followUps!.y);
   await page.getByRole('link', { name: 'Перечитать', exact: true }).click();
-  await page.getByRole('button', { name: 'Пересмотреть курс' }).click();
+  await page.getByRole('button', { name: 'Пересмотреть ориентиры' }).click();
   await page.locator('#course-date').fill('2026-09-30');
-  await page.getByRole('button', { name: 'Сохранить курс' }).click();
+  await page.getByRole('button', { name: 'Сохранить ориентиры' }).click();
   await expect(page.locator('.course-reading')).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('link', { name: 'Перечитать', exact: true })).toHaveCount(0);

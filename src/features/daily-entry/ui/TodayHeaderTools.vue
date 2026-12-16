@@ -10,7 +10,7 @@ defineProps<{ showSettings: boolean; showExperiments: boolean }>();
     <RouterLink v-if="showSettings" class="today-header-tools__link" to="/settings#daily-blocks" aria-label="Настроить главную">
       <UiIcon name="settings" /> Настроить
     </RouterLink>
-    <RouterLink v-if="showExperiments" class="today-header-tools__link" to="/course">Мой курс</RouterLink>
+    <RouterLink v-if="showExperiments" class="today-header-tools__link" to="/course">Мои ориентиры</RouterLink>
     <RouterLink v-if="showExperiments" class="today-header-tools__link" to="/today/experiment">Эксперименты</RouterLink>
   </div>
 </template>

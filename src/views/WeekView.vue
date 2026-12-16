@@ -38,6 +38,8 @@ import {
   contextFactorLabel,
   entriesForWeek,
   hasArea,
+  mentionedAreas,
+  weeklyAreaRows,
   resultsForPeriod,
   specialDayLabel,
   summarize,
@@ -46,7 +48,7 @@ import {
 import { addDays, endOfWeek, formatDate, startOfWeek, todayKey } from '../services/dates';
 import { validDate } from '@/model/normalization';
 import { useAppStore } from '../stores/app';
-import { contextFactorOptions, emptyWeeklyReview, externalCareerIdsForOptions, lifeAreaOptions, type WeeklyReview } from '../types';
+import { contextFactorOptions, emptyWeeklyReview, externalCareerIdsForOptions, type WeeklyReview } from '../types';
 
 const props = defineProps<{ initialWeek?: string; initialHash?: string }>();
 const store = useAppStore();
@@ -57,7 +59,7 @@ const end = computed(() => endOfWeek(anchor.value));
 const days = computed(() => Array.from({ length: 7 }, (_, index) => addDays(start.value, index)));
 const entries = computed(() => entriesForWeek(store.dailyEntries, anchor.value));
 const entriesByDate = computed(() => new Map(entries.value.map((entry) => [entry.date, entry])));
-const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
+
 const contextFactorItems = computed(() => [...contextFactorOptions, ...store.settings.customContextFactorOptions]);
 const externalCareerIds = computed(() => externalCareerIdsForOptions(store.settings.customCareerOptions));
 const summary = computed(() => summarize(entries.value, externalCareerIds.value));
@@ -143,12 +145,15 @@ const hasJournalData = computed(() => results.value.length > 0 || lifeEvents.val
 const hasPeriodData = computed(
   () => hasDailyData.value || hasJournalData.value || hasSavedReview.value || experimentCards.value.length > 0,
 );
-const rows = computed(() => [
-  { id: 'career', label: 'Работа', icon: '↗' },
-  { id: 'sport', label: 'Спорт', icon: '△' },
-  ...lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)),
-]);
-const summaryText = computed(() => weekSummaryText(summary.value, store.settings.activeLifeAreas, lifeAreaItems.value));
+const topics = computed(() => mentionedAreas(summary.value, store.settings.customLifeAreaOptions));
+const rows = computed(() => weeklyAreaRows(summary.value, topics.value));
+const summaryText = computed(() =>
+  weekSummaryText(
+    summary.value,
+    topics.value.map((topic) => topic.id),
+    topics.value,
+  ),
+);
 const contextNotes = computed(() =>
   entries.value.filter((entry) => entry.contextFactors.length || entry.contextNote.trim()).sort((a, b) => a.date.localeCompare(b.date)),
 );
@@ -302,10 +307,10 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           </div>
         </SurfaceCard>
 
-        <SurfaceCard v-if="hasDailyData" kind="dashboard">
+        <SurfaceCard v-if="rows.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Каким сферам жизни вы уделяли внимание</EyebrowText>
+              <EyebrowText>Занятия и темы записей</EyebrowText>
               <h2>Карта недели</h2>
             </div>
           </SectionHeading>
@@ -315,7 +320,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
               <strong>{{ formatDate(day, { weekday: 'short' }) }}</strong
               ><small>{{ formatDate(day, { day: '2-digit' }) }}</small>
             </div>
-            <template v-for="row in rows" :key="row.id">
+            <template v-for="row in rows" :key="`${row.metric}-${row.id}`">
               <div class="heatmap__label">
                 <span>{{ row.icon }}</span
                 >{{ row.label }}
@@ -324,7 +329,9 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
                 v-for="day in days"
                 :key="`${row.id}-${day}`"
                 class="heatmap__cell"
-                :class="{ active: hasArea(entriesByDate.get(day), row.id) }"
+                :class="{
+                  active: row.metric ? hasArea(entriesByDate.get(day), row.id) : entriesByDate.get(day)?.lifeAreas.includes(row.id),
+                }"
               >
                 <span></span>
               </div>

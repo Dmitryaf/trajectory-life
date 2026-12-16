@@ -17,42 +17,36 @@ const screens = [
   {
     title: 'Сегодня',
     heading: 'Сохраните важное за день',
-    text: 'Можно просто записать, с кем встретились после работы. Остальные поля заполняйте по желанию.',
     image: today,
     desktop: todayDesktop,
   },
   {
     title: 'Неделя',
     heading: 'Вернитесь к прошедшей неделе',
-    text: 'Откройте записи недели и сохраните впечатление о том, как она прошла.',
     image: week,
     desktop: weekDesktop,
   },
   {
     title: 'Месяц',
     heading: 'Соберите месяц в одном обзоре',
-    text: 'Перечитайте записи и впечатления из недельных обзоров. Отметьте, чем для вас запомнился месяц.',
     image: month,
     desktop: monthDesktop,
   },
   {
     title: 'Динамика',
     heading: 'Проследите изменения со временем',
-    text: 'Посмотрите графики за несколько месяцев рядом с событиями и решениями из ваших записей.',
     image: history,
     desktop: historyDesktop,
   },
   {
     title: 'Журнал',
     heading: 'Найдите свою запись',
-    text: 'Ищите по словам среди заметок дня, итогов, событий и напоминаний. Откройте найденную запись, чтобы перечитать её целиком.',
     image: journal,
     desktop: journalDesktop,
   },
   {
     title: 'Настройки',
     heading: 'Настройте дневник под себя',
-    text: 'Выберите, что отмечать в ежедневной записи, настройте свои варианты и скачайте резервную копию.',
     image: settings,
     desktop: settingsDesktop,
   },
@@ -115,10 +109,7 @@ async function selectScreenWithKeyboard(event: KeyboardEvent) {
       </button>
     </div>
     <div id="screen-example" role="tabpanel" :aria-labelledby="`screen-tab-${selectedScreen}`" tabindex="0">
-      <div class="landing-gallery__caption" aria-live="polite" aria-atomic="true">
-        <h3>{{ currentScreen.heading }}</h3>
-        <p>{{ currentScreen.text }}</p>
-      </div>
+      <h3 class="landing-gallery__caption" aria-live="polite" aria-atomic="true">{{ currentScreen.heading }}</h3>
       <div v-if="imageFailed" class="landing-gallery__screen landing-gallery__error" role="status">
         <p>Не удалось загрузить изображение. Проверьте соединение или обновите страницу.</p>
         <button type="button" @click="retryImage">Попробовать ещё раз</button>

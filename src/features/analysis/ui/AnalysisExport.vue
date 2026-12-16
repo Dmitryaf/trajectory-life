@@ -81,7 +81,7 @@ async function copy() {
           <dd>{{ counts.previousReviews }}</dd>
         </div>
         <div v-if="counts.courses">
-          <dt>Версии курса</dt>
+          <dt>Версии ориентиров</dt>
           <dd>{{ counts.courses }}</dd>
         </div>
         <div v-if="counts.experiments">
