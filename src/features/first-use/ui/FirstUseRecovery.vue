@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import type { Router } from 'vue-router';
+import { RouterLink, type Router } from 'vue-router';
 import { captureProductEvent, emitProductEvent } from '@/features/telemetry/productTelemetry';
 import { captureDecisionSave, captureReviewSave } from '@/features/reviews/telemetry';
 import { firstUsePeriodOptions, recommendedFirstUsePeriod, type FirstUsePeriodOption } from '../period';
@@ -9,7 +9,7 @@ import WeeklyReviewJournalLinks from '@/features/reviews/ui/WeeklyReviewJournalL
 import WeeklyReviewOverview from '@/features/reviews/ui/WeeklyReviewOverview.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
-import { addDays, formatDate } from '@/services/dates';
+import { addDays, formatDate, todayKey } from '@/services/dates';
 import { plainCopy } from '@/services/plain';
 import { useAppStore } from '@/stores/app';
 import { emptyWeeklyReview, type FirstUseState, type FirstUseStep, type WeeklyReview } from '@/types';
@@ -19,7 +19,9 @@ import { editorDraftKey } from '@/model/editorDraft';
 import { setSyncEditorDirty } from '@/features/sync/editing';
 import { ReviewChangedError } from '@/features/reviews/version';
 
-const props = withDefaults(defineProps<{ showAvailablePrompt?: boolean }>(), { showAvailablePrompt: true });
+const props = withDefaults(defineProps<{ showAvailablePrompt?: boolean; welcome?: boolean; repeat?: boolean }>(), {
+  showAvailablePrompt: true,
+});
 const emit = defineEmits<{ availableHidden: [] }>();
 
 const store = useAppStore();
@@ -42,13 +44,18 @@ const selectedWeekStart = ref(recommendedFirstUsePeriod().weekStart);
 const hasPreviousPlan = ref(false);
 const firstUse = computed(() => store.settings.firstUse);
 const isChoice = computed(
-  () => firstUse.value.status === 'not_started' || (firstUse.value.status === 'in_progress' && firstUse.value.lastStep === 'choice'),
+  () =>
+    props.welcome ||
+    firstUse.value.status === 'not_started' ||
+    (firstUse.value.status === 'in_progress' && firstUse.value.lastStep === 'choice'),
 );
 const availablePromptVisible = computed(
   () => props.showAvailablePrompt && firstUse.value.status === 'available' && store.dailyEntries.length > 0,
 );
 const isRecovery = computed(() => firstUse.value.status === 'in_progress' && !isChoice.value);
-const currentStep = computed(() => firstUse.value.lastStep);
+// The replay screen has no answer. Its route guard must never flush an empty
+// value into the draft belonging to an unfinished review.
+const currentStep = computed(() => (props.repeat ? 'choice' : firstUse.value.lastStep));
 const steps = computed<FirstUseStep[]>(() => {
   const { weekStart, lastStep } = firstUse.value;
   // An older session may still have an unfinished answer under this step's draft key.
@@ -150,7 +157,7 @@ function periodStatus(option: FirstUsePeriodOption) {
 }
 
 function loadDraft() {
-  if (!firstUse.value.weekStart) {
+  if (props.repeat || !firstUse.value.weekStart) {
     return;
   }
   draft.suspended.value = true;
@@ -195,6 +202,9 @@ async function beginRecovery() {
     const periodEnd = targetPeriodEnd.value;
     await saveFirstUse({ status: 'in_progress', weekStart, periodEnd, lastStep: 'results', overviewSeen: false, updatedAt: '' });
     recordStart();
+    if (props.repeat) {
+      await router?.replace('/today');
+    }
   } catch {
     saveError.value = 'Не удалось начать. Попробуйте ещё раз.';
   } finally {
@@ -221,13 +231,21 @@ async function reopenRecovery() {
   }
 }
 
-async function continueWithToday(guide = false) {
+async function continueWithToday(destination: 'today' | 'guide' | 'remember' = 'today') {
   saveError.value = '';
   saving.value = true;
   try {
-    await saveFirstUse({ status: 'available', weekStart: '', periodEnd: '', lastStep: 'choice', overviewSeen: false, updatedAt: '' });
-    if (guide) {
-      await router?.push('/today?guide=start');
+    const preserveReview = props.repeat && firstUse.value.status === 'in_progress';
+    if (!props.repeat || firstUse.value.status === 'not_started' || (firstUse.value.status === 'available' && !firstUse.value.updatedAt)) {
+      await saveFirstUse({ status: 'available', weekStart: '', periodEnd: '', lastStep: 'choice', overviewSeen: false, updatedAt: '' });
+    }
+    const day = preserveReview ? '/today?first-use=day' : '/today';
+    if (destination === 'guide') {
+      await router?.replace(day + (preserveReview ? '&' : '?') + 'guide=start');
+    } else if (destination === 'remember') {
+      await router?.replace({ path: '/today', query: { 'first-use': 'remember', date: addDays(todayKey(), -1) } });
+    } else if (props.repeat) {
+      await router?.replace(day);
     }
   } catch {
     saveError.value = 'Не удалось сохранить выбор. Попробуйте ещё раз.';
@@ -380,24 +398,36 @@ async function completeRecovery() {
 
   <section v-else-if="isChoice" class="first-use-card first-use-card--choice" aria-labelledby="first-use-choice-title">
     <div>
-      <EyebrowText tag="p">Ваш личный дневник</EyebrowText>
       <h2 id="first-use-choice-title">С чего начнём?</h2>
-      <p>Можно начать с самого обычного дня. Как спалось, что было на ужин, о чём думали по дороге домой.</p>
-      <p>Через месяц можно будет перечитать эти строки и вспомнить тот вечер. Пропущенные дни можно оставить пустыми.</p>
+      <p>
+        Что запомнилось за последние пару недель? Можно написать «В субботу весь день смотрел сериал». Одной фразы хватит. Дни можно
+        пропускать.
+      </p>
       <div class="first-use-card__actions first-use-card__daily-action">
         <ActionButton
-          v-if="firstUse.status !== 'in_progress'"
-          variant="secondary"
+          v-if="repeat || firstUse.status !== 'in_progress'"
+          variant="primary"
           type="button"
           :disabled="saving"
-          @click="continueWithToday(true)"
-          >Познакомиться с дневником</ActionButton
+          @click="continueWithToday('remember')"
+          >Вспомнить последние дни</ActionButton
         >
-        <ActionButton variant="primary" type="button" :disabled="saving" @click="continueWithToday()"
-          >Начать с сегодняшнего дня</ActionButton
-        >
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">
+          Начать с сегодняшнего дня
+        </button>
       </div>
-      <details class="first-use-retrospective" :open="firstUse.status === 'in_progress'">
+      <details v-if="repeat || firstUse.status !== 'in_progress'" class="first-use-help" :open="repeat">
+        <summary>Как пользоваться дневником?</summary>
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday('guide')">
+          Познакомиться с дневником
+        </button>
+      </details>
+      <RouterLink v-if="repeat && firstUse.status === 'in_progress'" to="/today">Продолжить начатый обзор</RouterLink>
+      <details
+        v-else-if="!repeat || firstUse.status !== 'completed'"
+        class="first-use-retrospective"
+        :open="firstUse.status === 'in_progress'"
+      >
         <summary>Вспомнить недавнюю неделю</summary>
         <p>Выберите период. Точные цифры и записи за каждый день не нужны.</p>
         <div class="first-use-periods" role="radiogroup" aria-label="Период первого обзора">

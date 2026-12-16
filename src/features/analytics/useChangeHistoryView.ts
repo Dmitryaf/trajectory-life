@@ -265,7 +265,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
           .map<TimelineItem>((v, i) => ({
             key: 'course:' + v.id,
             date: v.date,
-            type: 'Мой курс',
+            type: 'Мои ориентиры',
             tone: 'course',
             title: courseHeadline(v, store.courses[i - 1]),
             detail: courseDescription(v, store.courses[i - 1]),
@@ -420,6 +420,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
   }
 
   return {
+    currentMonth: computed(() => end.value.slice(0, 7)),
     range,
     chartOpen,
     rememberTimeline,
@@ -436,6 +437,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     selectedTrendMetric,
     rangeOptions,
     summary,
+    entries,
     primaryCues,
     trendMetricOptions,
     selectedTrendMetricInfo,

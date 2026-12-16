@@ -52,7 +52,7 @@ async function resolveCloudConflict(choice: 'local' | 'cloud') {
 </script>
 
 <template>
-  <p>Перед выбором скачайте локальную копию выше и облачную версию здесь. Содержимое записей никуда не отправляется дополнительно.</p>
+  <p>Перед выбором сохраните обе версии. Облачная версия скачается без пароля. Файл сможет прочитать любой, у кого он есть.</p>
   <div class="data-actions">
     <ActionButton variant="secondary" type="button" @click="exportCloudConflictCopy">Скачать облачную версию</ActionButton>
     <ActionButton variant="secondary" type="button" :disabled="resolving" @click="resolveCloudConflict('cloud')">

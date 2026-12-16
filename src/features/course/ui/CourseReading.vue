@@ -17,7 +17,7 @@ defineProps<{ course: CourseText }>();
       <p v-if="course.criterion">{{ course.criterion }}</p>
     </section>
     <small v-if="course.reviewDate"
-      >Вернуться к курсу {{ formatDate(course.reviewDate, { day: 'numeric', month: 'long', year: 'numeric' }) }}</small
+      >Вернуться к ориентирам {{ formatDate(course.reviewDate, { day: 'numeric', month: 'long', year: 'numeric' }) }}</small
     >
   </div>
 </template>

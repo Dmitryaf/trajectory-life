@@ -13,14 +13,19 @@ import StartupScreen from './StartupScreen.vue';
 import { clearFirstUseFunnel } from '@/features/first-use/funnel';
 import { useProductTelemetry } from '@/features/telemetry/useProductTelemetry';
 import DiaryGuide from '@/features/first-use/ui/DiaryGuide.vue';
-import { isFirstUsePrimary } from '@/features/first-use/priority';
+import { firstUseScreen } from '@/features/first-use/priority';
 import { createResumeCloudRefresh } from '@/features/sync/resume';
 import { prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '@/features/sync/startup';
 import { hasUnsavedSyncEditors, onUnsavedSyncEditorsChange } from '@/features/sync/editing';
 import { subscribeToCloudSnapshot } from '@/services/cloudSync';
+import { cloudLocked, lockCloud } from '@/services/cloudProtection';
+import UnlockDiary from '@/features/sync/ui/UnlockDiary.vue';
 import { configureErrorMonitoring, reportClientError } from '@/services/errorMonitoring';
 import { notifyInfo, notifyUnknownError } from '@/services/notifications';
 import { useAppStore } from '@/stores/app';
+import { deviceDiary } from '@/services/deviceDiary';
+import { provideRegularBackups } from '@/features/backup/useRegularBackups';
+import BackupNotice from '@/features/backup/ui/BackupNotice.vue';
 import { initializeEditorDraftTab } from '@/model/editorDraft';
 import { useAuthStore } from '@/stores/auth';
 import { provideReviewReminders } from '@/features/reviews/useReviewReminders';
@@ -48,15 +53,36 @@ const requestedAuthMode = computed(() => {
   }
   return 'sign-in';
 });
-const feedbackEnabled = import.meta.env.VITE_FEEDBACK_ENABLED === 'true';
+const feedbackEnabled = !deviceDiary && import.meta.env.VITE_FEEDBACK_ENABLED === 'true';
 const appDataReady = ref(false);
 const loadedOwner = ref('');
 const appDataLoadError = ref('');
 const appDataLoadingText = ref('Загружаю записи…');
 const effectiveLoadError = computed(() => store.loadError || appDataLoadError.value);
 const reminderOwner = computed(() => auth.session?.user.id ?? (auth.requiresAuth ? '' : 'local'));
+const locked = computed(() => cloudLocked(reminderOwner.value));
+watch(
+  () => [auth.session?.user.id, auth.recoveryRequired] as const,
+  (current, previous) => {
+    if (current[0] !== previous[0] || current[1]) {
+      lockCloud();
+    }
+  },
+  { flush: 'sync' },
+);
+// Unlocking unmounts the form. Start reconciliation here, before any editor can open.
+watch(
+  locked,
+  (nowLocked, previouslyLocked) => {
+    if (previouslyLocked && !nowLocked && appDataReady.value && loadedOwner.value === auth.session?.user.id && canOpenApp.value) {
+      void retryLoadAppData();
+    }
+  },
+  { flush: 'sync' },
+);
 const reminderDataReady = computed(
   () =>
+    !locked.value &&
     canOpenApp.value &&
     appDataReady.value &&
     loadedOwner.value === (auth.session?.user.id ?? '') &&
@@ -65,6 +91,7 @@ const reminderDataReady = computed(
     !auth.recoveryRequired,
 );
 const reviewReminders = provideReviewReminders(store, reminderOwner, reminderDataReady);
+provideRegularBackups(store, reminderOwner, reminderDataReady);
 // The optional extension supplies a private port only after the user enables sharing in Orbit.
 useOrbitWeeklyDecision(store, reminderDataReady);
 const {
@@ -76,6 +103,7 @@ const {
 provideScheduledReminders(store, reminderOwner, reminderDataReady, reviewReminders.reminders, reviewReminders.dismissed);
 const flushProductTelemetry = useProductTelemetry(
   () =>
+    !locked.value &&
     canOpenApp.value &&
     appDataReady.value &&
     loadedOwner.value === (auth.session?.user.id ?? '') &&
@@ -86,7 +114,8 @@ const flushProductTelemetry = useProductTelemetry(
 const firstUseOwnsToday = computed(
   () =>
     router.currentRoute.value.path === '/today' &&
-    isFirstUsePrimary(store.settings.firstUse, router.currentRoute.value.query['first-use'] === 'edit'),
+    (router.currentRoute.value.query['first-use'] === 'remember' ||
+      firstUseScreen(store, router.currentRoute.value.query['first-use']) !== 'day'),
 );
 type SyncBanner = { status: 'pending' | 'conflict' | 'error'; message: string };
 const syncBanner = ref<SyncBanner | null>(null);
@@ -112,7 +141,7 @@ let cloudRefreshTimer: number | undefined;
 let cloudRefreshDeferred = false;
 const stopErrorMonitoring = configureErrorMonitoring(
   () => auth.session?.access_token ?? '',
-  import.meta.env.VITE_ERROR_MONITORING_ENABLED === 'true',
+  !deviceDiary && import.meta.env.VITE_ERROR_MONITORING_ENABLED === 'true',
 );
 const refreshCloudAfterResume = createResumeCloudRefresh(async () => {
   await reconcileCloudSnapshotAfterResume(store, auth.requiresAuth ? auth.session?.user.id : null);
@@ -151,6 +180,9 @@ function handleOnline() {
 }
 
 function startCloudUpdates() {
+  if (deviceDiary) {
+    return;
+  }
   stopCloudSubscription?.();
   stopCloudSubscription = undefined;
   if (cloudRefreshTimer !== undefined) {
@@ -183,7 +215,8 @@ async function keepUnauthenticatedRouteAtEntry() {
 
 async function openAuthenticatedEntry() {
   if (canOpenApp.value && isAccessPage.value && !auth.recoveryRequired) {
-    await router.replace('/today');
+    const connect = router.currentRoute.value.query.connect === 'device' && import.meta.env.VITE_ENABLE_DIARY_PROTECTION === 'true';
+    await router.replace(connect ? '/settings?connect=device#cloud-settings' : '/today');
   }
 }
 
@@ -210,6 +243,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  lockCloud();
   window.removeEventListener('focus', handleWindowFocus);
   window.removeEventListener('online', handleOnline);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -355,10 +389,12 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         :aria-label="canOpenApp ? 'Траектория — сегодня' : 'Траектория — на главную'"
       >
         <BrandMark />
-        <span><strong>Траектория</strong><small>личный дневник</small></span>
+        <span
+          ><strong>Траектория</strong><small>{{ deviceDiary ? 'на этом устройстве' : 'личный дневник' }}</small></span
+        >
       </RouterLink>
       <RouterLink v-if="!canOpenApp && auth.initialized" class="auth-home" to="/">На главную</RouterLink>
-      <div v-if="canOpenApp && appDataReady && store.loaded && !effectiveLoadError" class="header-actions">
+      <div v-if="!locked && canOpenApp && appDataReady && store.loaded && !effectiveLoadError" class="header-actions">
         <div v-if="feedbackEnabled" class="header-feedback-slot">
           <FeedbackDialog :access-token="auth.session?.access_token ?? ''" />
         </div>
@@ -394,9 +430,15 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
       <AuthGate
         v-else-if="auth.requiresAuth && !auth.isAuthenticated"
         :initial-mode="requestedAuthMode"
-        @navigate="router.push(accessPaths[$event])"
+        @navigate="
+          router.push({
+            path: accessPaths[$event],
+            query: router.currentRoute.value.query.connect === 'device' ? { connect: 'device' } : {},
+          })
+        "
       />
       <StartupScreen v-else-if="!appDataReady" :message="appDataLoadingText" />
+      <UnlockDiary v-else-if="locked" :key="reminderOwner" :owner="reminderOwner" @exit="signOut" />
       <StartupScreen
         v-else-if="effectiveLoadError"
         label="Локальное хранилище недоступно"
@@ -436,12 +478,13 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         </section>
         <ConsentExperience v-if="auth.session?.user.id" :key="auth.session.user.id" />
         <DiaryGuide v-if="!firstUseOwnsToday" :key="reminderOwner" />
+        <BackupNotice v-if="router.currentRoute.value.path === '/today' && !firstUseOwnsToday" />
         <slot />
       </template>
     </main>
 
     <nav
-      v-if="canOpenApp && appDataReady && store.loaded && !effectiveLoadError"
+      v-if="!locked && canOpenApp && appDataReady && store.loaded && !effectiveLoadError"
       class="bottom-nav"
       :class="{ 'bottom-nav--first-use': firstUseOwnsToday }"
       aria-label="Основная навигация"

@@ -96,6 +96,17 @@
   flex-direction: column;
   align-items: stretch;
 }
+.first-use-help summary {
+  display: list-item;
+  padding: 12px 0;
+  color: var(--brand-strong);
+  font-size: 14px;
+  cursor: pointer;
+}
+.first-use-card--choice .first-use-card__text-button {
+  font-size: 14px;
+  min-height: 44px;
+}
 .first-use-card__text-button {
   min-height: 40px;
   padding: 8px 10px;

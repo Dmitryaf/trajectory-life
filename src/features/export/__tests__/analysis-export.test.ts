@@ -92,6 +92,8 @@ describe('complete AI analysis export', () => {
       ...emptyDailyEntry(addDays('2026-07-01', index)),
       energy: 3,
       importantFact: privateText,
+      sleepNote: 'Проснулся в пять утра.',
+      lifeAreas: ['friends', 'sport'],
     }));
     const result = { id: 1, date: '2026-09-01', title: 'Итог', note: privateText, area: 'unassigned', createdAt: '2026-09-01T10:00:00Z' };
     const event = { id: 1, date: '2026-09-01', title: 'Событие', note: privateText, type: 'insight' as const, createdAt: result.createdAt };
@@ -105,6 +107,7 @@ describe('complete AI analysis export', () => {
     expect(file.size).toBeLessThan(Buffer.byteLength(JSON.stringify(payload, null, 2)));
     expect(JSON.parse(json)).toEqual(JSON.parse(JSON.stringify(payload)));
     expect(payload.entries).toHaveLength(92);
+    expect(payload.entries[0]).toMatchObject({ sleepNote: 'Проснулся в пять утра.', lifeAreas: ['friends', 'sport'] });
     expect(payload.entries.every((day) => day.importantFact === privateText && day.energy === 3)).toBe(true);
     expect(payload.results).toEqual([result]);
     expect(payload.lifeEvents).toEqual([event]);

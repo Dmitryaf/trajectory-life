@@ -32,6 +32,13 @@ test.describe('public link previews', () => {
   });
 });
 
+test('opens the landing from old diary guide bookmarks', async ({ page }) => {
+  await page.goto('/guide.html');
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('#example')).toBeVisible();
+  await expect(page.locator('a[href="/guide.html"]')).toHaveCount(0);
+});
+
 test('keeps the public landing independent from authentication and product storage', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
@@ -43,7 +50,7 @@ test('keeps the public landing independent from authentication and product stora
   await expect(page.getByRole('heading', { name: 'Для дневника не нужно ждать особенного дня' })).toBeInViewport();
   await page.getByRole('link', { name: 'Все возможности', exact: false }).click();
   await expect(page.locator('#features')).toBeInViewport();
-  for (const name of ['Записи дня', 'Неделя и месяц', 'Динамика', 'Мой курс и эксперименты', 'Журнал', 'Копии и внешний анализ']) {
+  for (const name of ['Записи дня', 'Неделя и месяц', 'Динамика', 'Мои ориентиры и эксперименты', 'Журнал', 'Копии и внешний анализ']) {
     await expect(page.locator('#features').getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Политика конфиденциальности', exact: true })).toHaveAttribute('href', '/data-policy');

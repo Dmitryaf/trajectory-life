@@ -169,15 +169,34 @@
   cursor: wait;
   opacity: 0.6;
 }
+.auth-paper > a.secondary-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
 .auth-reset {
   display: block;
-  margin: 14px auto 0;
+  min-height: 44px;
+  margin: 6px auto 0;
   border: 0;
   background: transparent;
   color: var(--auth-gate-link);
   cursor: pointer;
   font-size: 13px;
   font-weight: 750;
+}
+.auth-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.form-control .auth-reset {
+  margin: 0;
+  justify-self: end;
+  min-height: 36px;
 }
 .auth-reset:hover {
   color: var(--accent-dark);

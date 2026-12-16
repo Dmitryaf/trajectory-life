@@ -12,7 +12,7 @@ const versions = computed(() => courseInPeriod(store.courses, props.start, props
 <template>
   <div class="course-review">
     <details v-if="versions.length" data-disclosure>
-      <summary>Что было важно в этот период</summary>
+      <summary>Что было для меня важно</summary>
       <article v-for="v in versions" :key="v.id">
         <RouterLink :to="{ path: '/course', query: { version: v.id, date: v.date } }">{{
           v.date < start
@@ -30,7 +30,7 @@ const versions = computed(() => courseInPeriod(store.courses, props.start, props
       </article>
       <p>Что совпало с моими намерениями, а что получилось иначе?</p>
     </details>
-    <RouterLink to="/course">{{ versions.length ? 'Пересмотреть курс' : 'Мой курс' }}</RouterLink>
+    <RouterLink to="/course">{{ versions.length ? 'Пересмотреть ориентиры' : 'Мои ориентиры' }}</RouterLink>
   </div>
 </template>
 <style scoped>

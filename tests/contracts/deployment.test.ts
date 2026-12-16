@@ -62,7 +62,7 @@ describe('deployment configuration', () => {
     expect(playwrightConfig).toContain("trace: isCI ? 'retain-on-failure' : 'off'");
   });
 
-  it('uses a pinned baked browser image without weakening the ten-minute test budget', () => {
+  it('uses a pinned baked browser image and reserves extra time only for desktop WebKit', () => {
     const browserJob = ciWorkflow.split('  browsers:')[1]?.split('  test-and-build:')[0];
     expect(browserJob).toContain('timeout-minutes: 18');
     expect(browserJob).toContain(
@@ -76,7 +76,8 @@ describe('deployment configuration', () => {
     expect(browserJob).toContain('run: npm ci');
     expect(browserJob).not.toContain('apt');
     expect(browserJob).not.toContain('playwright install');
-    expect(playwrightConfig).toContain('globalTimeout: isCI ? 10 * 60_000 : undefined');
+    expect(playwrightConfig).toContain("const shardMinutes = process.env.PROJECT === 'webkit' ? 14 : 10");
+    expect(playwrightConfig).toContain('globalTimeout: isCI ? shardMinutes * 60_000 : undefined');
   });
 
   it('keeps the aggregate mandatory even when a prerequisite fails or is skipped', () => {

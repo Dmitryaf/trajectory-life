@@ -80,7 +80,7 @@ export function prepareDailyEntryForSave(
   prepared.weightKg = normalizeWeight(metrics.weightKg);
   if (isNew) {
     prepared.entrySchemaVersion = currentDailyEntrySchemaVersion;
-    prepared.activeDailyBlocksSnapshot = [...defaults.activeDailyBlocks];
+    prepared.activeDailyBlocksSnapshot = defaults.activeDailyBlocks.filter((id) => id !== 'context');
     if (!prepared.focusTitle.trim()) {
       prepared.focusTitle = defaults.focusTitle.trim();
     }

@@ -20,9 +20,24 @@ import JournalDraftStatus from '../ui/JournalDraftStatus.vue';
 import { useJournalEditor } from '../useJournalEditor';
 
 const store = useAppStore();
+const query = new URLSearchParams(window.location.search);
+const recall = query.get('create') === '1' ? query.get('recall') : null;
+function initialType() {
+  if (recall === 'thought') {
+    return 'insight';
+  }
+  return recall === 'event' ? 'event' : 'change';
+}
 const editor = useJournalEditor<LifeEventRecord>({
   kind: 'event',
-  empty: () => ({ id: undefined, date: newJournalDate(), title: '', note: '', type: 'change', createdAt: '' }),
+  empty: () => ({
+    id: undefined,
+    date: newJournalDate(),
+    title: '',
+    note: '',
+    type: initialType(),
+    createdAt: '',
+  }),
   records: () => store.lifeEvents,
   titleLimit: 140,
   persist: (record, expected, key) =>
@@ -112,7 +127,9 @@ function eventKey(event: LifeEventRecord) {
         </div>
       </FormCardHeading>
       <fieldset :disabled="saving" class="journal-fields">
-        <label class="journal-note-label" for="event-note">Событие или мысль</label>
+        <label class="journal-note-label" for="event-note">{{
+          recall && type === 'insight' ? 'Мысль' : recall && type === 'event' ? 'Событие' : 'Событие или мысль'
+        }}</label>
         <AutoGrowTextarea
           id="event-note"
           v-model="note"

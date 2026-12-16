@@ -34,7 +34,7 @@ async function close() {
 </script>
 <template>
   <form @submit.prevent="submit">
-    <h2 ref="heading" tabindex="-1">{{ correct ? 'Исправить текст' : previous ? 'Пересмотреть курс' : 'Мой курс' }}</h2>
+    <h2 ref="heading" tabindex="-1">{{ correct ? 'Исправить текст' : previous ? 'Пересмотреть ориентиры' : 'Мои ориентиры' }}</h2>
     <p v-if="correct">Дата этой записи останется прежней.</p>
     <fieldset :disabled="saving">
       <template v-for="([key, label], i) in courseQuestions" :key="key">
@@ -63,7 +63,7 @@ async function close() {
           </template>
         </template>
       </details>
-      <FormFieldLabel for="course-date">Когда вернуться к курсу?</FormFieldLabel>
+      <FormFieldLabel for="course-date">Когда вернуться к ориентирам?</FormFieldLabel>
       <DateInput id="course-date" v-model="form.reviewDate" />
       <template v-if="previous || original.goal">
         <FormFieldLabel for="course-reason">Что изменилось? · необязательно</FormFieldLabel>
@@ -71,7 +71,7 @@ async function close() {
       </template>
       <div class="course-actions">
         <ActionButton type="submit" :disabled="!dirty" :busy="saving" busy-label="Сохраняю…">{{
-          correct ? 'Сохранить исправление' : 'Сохранить курс'
+          correct ? 'Сохранить исправление' : 'Сохранить ориентиры'
         }}</ActionButton>
         <ActionButton variant="secondary" @click="close">Отмена</ActionButton>
       </div>

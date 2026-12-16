@@ -1,7 +1,8 @@
 <script lang="ts">
 // Restore the search only when Back returns to the original journal navigation entry.
 // Private search text stays in memory and never goes into URLs or browser storage.
-let previousSearch: { position: number; owner: string; text: string; category: string; page: number; key: string } | undefined;
+let previousSearch:
+  { position: number; owner: string; text: string; category: string; area: string; page: number; key: string } | undefined;
 function takePreviousSearch() {
   const search = previousSearch;
   previousSearch = undefined;
@@ -11,6 +12,7 @@ function takePreviousSearch() {
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
+import { lifeAreaOptions } from '@/types';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
@@ -25,19 +27,34 @@ const store = useAppStore();
 const auth = useAuthStore();
 const owner = auth.session?.user.id ?? 'local';
 const position = window.history.state?.position;
-const entries = computed(() => journalFeed(store));
+const area = ref('all');
+const areas = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
+const entries = computed(() => {
+  const labels = new Map(areas.value.map((option) => [option.id, option.label]));
+  return journalFeed(store)
+    .filter((item) => area.value === 'all' || item.areas?.includes(area.value))
+    .map((item) => ({
+      ...item,
+      areaText:
+        item.areas
+          ?.map((id) => labels.get(id))
+          .filter(Boolean)
+          .join(' · ') ?? '',
+    }));
+});
 const { filterText, filterCategory, currentPage, pageCount, filteredItems, visibleItems } = useArchiveList(entries, {
-  getSearchText: (item) => `${item.title}\n${item.text}`,
+  getSearchText: (item) => `${item.title}\n${item.text}\n${item.areaText}`,
   getCategory: (item) => item.type,
   include: (item, filtering) => filtering || !item.archived,
 });
-const filtered = computed(() => Boolean(filterText.value.trim() || filterCategory.value !== 'all'));
-const previews = computed(() => visibleItems.value.map((item) => journalPreview(item, filterText.value)));
+const filtered = computed(() => Boolean(area.value !== 'all' || filterText.value.trim() || filterCategory.value !== 'all'));
+const previews = computed(() => visibleItems.value.map((item) => ({ ...journalPreview(item, filterText.value), areaText: item.areaText })));
 const results = ref<HTMLUListElement>();
 const saved = takePreviousSearch();
 if (saved?.owner === owner && saved.position === position) {
   filterText.value = saved.text;
   filterCategory.value = saved.category;
+  area.value = saved.area;
   void nextTick(() => (currentPage.value = Math.min(saved.page, pageCount.value)));
   onMounted(() =>
     requestAnimationFrame(() => {
@@ -50,7 +67,15 @@ if (saved?.owner === owner && saved.position === position) {
 
 function rememberSearch(key: string) {
   if (typeof position === 'number') {
-    previousSearch = { owner, position, text: filterText.value, category: filterCategory.value, page: currentPage.value, key };
+    previousSearch = {
+      owner,
+      position,
+      text: filterText.value,
+      category: filterCategory.value,
+      area: area.value,
+      page: currentPage.value,
+      key,
+    };
   }
 }
 
@@ -81,6 +106,12 @@ function excerpt(text: string) {
             <option v-for="type in journalTypes" :key="type.id" :value="type.id">{{ type.label }}</option>
           </select></label
         >
+        <label
+          >Область<select v-model="area" @change="currentPage = 1">
+            <option value="all">Все области</option>
+            <option v-for="option in areas" :key="option.id" :value="option.id">{{ option.label }}</option>
+          </select></label
+        >
       </div>
       <p v-if="filtered" role="status" class="journal-meta">Найдено записей: {{ filteredItems.length }}</p>
       <ul v-if="previews.length" ref="results">
@@ -92,7 +123,8 @@ function excerpt(text: string) {
                 <template v-if="item.archived">В архиве · </template>
                 <time :datetime="item.date">{{ journalItemDate(item) }}</time></small
               >
-              <strong>{{ excerpt(item.title) }}</strong>
+              <strong>{{ excerpt(item.title || item.areaText) }}</strong>
+              <small v-if="item.title && item.areaText">{{ item.areaText }}</small>
               <p v-if="item.text && item.text !== item.title">{{ excerpt(item.text) }}</p>
             </div>
             <UiIcon name="arrow-right" />
@@ -102,8 +134,8 @@ function excerpt(text: string) {
       <p v-else>
         {{
           filtered
-            ? 'Попробуйте другую фразу или выберите другой тип записи.'
-            : 'Здесь можно перечитать заметки, мысли и итоги, увидеть изменения курса и найти запись по паре слов.'
+            ? 'Попробуйте другую фразу или измените фильтры.'
+            : 'Здесь можно перечитать заметки, мысли и итоги, увидеть изменения ориентиров и найти запись по паре слов.'
         }}
       </p>
       <ArchivePagination v-model:page="currentPage" :page-count="pageCount" context-label="журнала" />

@@ -11,7 +11,6 @@ const cardFields = {
   'life-areas': ['activeLifeAreas', 'customLifeAreaOptions'],
   activity: ['customActivityOptions', 'hiddenActivityIds'],
   career: ['customCareerOptions'],
-  context: ['customContextFactorOptions', 'hiddenContextFactorIds'],
   nutrition: ['nutritionGoalCriterion'],
   experiment: ['experiment', 'experimentHistory'],
 } as const satisfies Record<string, readonly (keyof AppSettings)[]>;

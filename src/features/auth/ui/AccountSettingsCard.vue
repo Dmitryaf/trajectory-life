@@ -4,8 +4,10 @@ import PasswordField from '@/shared/ui/forms/PasswordField.vue';
 import SettingsCard from '@/features/settings/ui/SettingsCard.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import { useAccountSettings } from '../useAccountSettings';
+import { deviceDiary, deviceAvailable, alreadyStarted } from '@/services/deviceDiary';
 import TelemetryConsent from '@/features/telemetry/ui/TelemetryConsent.vue';
 
+const canConnect = import.meta.env.VITE_ENABLE_DIARY_PROTECTION === 'true';
 defineProps<{
   passwordRecoveryRequested: boolean;
 }>();
@@ -22,9 +24,16 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
   <SettingsCard class="settings-card--account settings-card--career">
     <header class="settings-card__heading">
       <h2>Аккаунт и безопасность</h2>
-      <p>Управляйте входом, паролем и удалением аккаунта отдельно от копий данных.</p>
+      <p v-if="!deviceDiary">Управляйте входом, паролем и удалением аккаунта отдельно от копий данных.</p>
     </header>
-    <div v-if="!auth.configured" class="cloud-sync-note">
+    <div v-if="deviceDiary" class="cloud-sync-note">
+      <strong>Дневник на этом устройстве</strong>
+      <p>После входа откроется отдельный дневник аккаунта. Записи в этом браузере останутся на месте.</p>
+      <ActionButton as="a" variant="secondary" href="/login">Открыть аккаунт</ActionButton>
+      <p v-if="canConnect">Чтобы перенести сохранённые записи, выберите пустой аккаунт. Сначала сохраните резервную копию.</p>
+      <ActionButton v-if="canConnect" as="a" variant="secondary" href="/login?connect=device">Скопировать в пустой аккаунт</ActionButton>
+    </div>
+    <div v-else-if="!auth.configured" class="cloud-sync-note">
       <strong>Аккаунт недоступен</strong>
       <p>В этой сборке облачный вход не настроен.</p>
     </div>
@@ -77,6 +86,13 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
       <strong>Сессия не найдена</strong>
       <p>Обновите страницу и войдите снова, чтобы управлять аккаунтом.</p>
     </div>
+    <div v-if="deviceAvailable && !deviceDiary" class="cloud-sync-note">
+      <strong>Дневник без регистрации</strong>
+      <p>В этом дневнике нет синхронизации. Переключение не переносит записи между дневниками.</p>
+      <ActionButton as="a" variant="secondary" href="/device/today">{{
+        alreadyStarted() ? 'Продолжить вести дневник' : 'Начать без регистрации'
+      }}</ActionButton>
+    </div>
     <nav class="account-documents" aria-label="Документы приложения">
       <a href="/data-policy" target="_blank" rel="noopener">Политика конфиденциальности</a>
       <a href="/terms" target="_blank" rel="noopener">Условия использования</a>
@@ -85,6 +101,12 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
 </template>
 
 <style scoped>
+.cloud-sync-note a.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  margin-block: 8px;
+  text-align: center;
+}
 .account-documents {
   display: flex;
   flex-wrap: wrap;

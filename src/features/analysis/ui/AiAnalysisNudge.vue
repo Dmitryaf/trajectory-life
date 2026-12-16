@@ -22,43 +22,46 @@ defineEmits<{ dismiss: []; prepare: [] }>();
 
 <style scoped>
 .ai-analysis-nudge {
+  --review-nudge-surface: var(--surface);
+  --review-nudge-border: var(--line);
+  --review-nudge-title: var(--desk-ink);
+  --review-nudge-text: var(--text);
   flex-wrap: wrap;
 }
 .ai-analysis-nudge__copy {
   min-width: 0;
-  flex: 1 1 300px;
+  flex: 1 1 270px;
 }
 .ai-analysis-nudge__actions {
-  display: grid;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   min-width: 0;
-  max-width: 100%;
-  flex: 0 0 min(300px, 38%);
-  gap: 8px;
 }
 .ai-analysis-nudge .secondary-button {
-  min-width: 0;
+  text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .ai-analysis-nudge__dismiss {
+  min-height: 44px;
+  color: var(--desk-leaf);
   border: 0;
   background: transparent;
+  font-size: 0.875rem;
+  cursor: pointer;
 }
-
+.ai-analysis-nudge__dismiss:hover {
+  text-decoration: underline;
+}
 @media (max-width: 720px) {
-  .ai-analysis-nudge {
-    gap: 16px;
+  .ai-analysis-nudge__copy {
+    flex: auto;
   }
   .ai-analysis-nudge__actions {
-    width: 100%;
-    min-width: 0;
-    flex-basis: auto;
-  }
-  .ai-analysis-nudge .secondary-button {
-    width: 100%;
-    min-width: 0;
-    text-align: center;
-    white-space: normal;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -24,6 +24,16 @@ if (!exampleEntry) {
   throw new Error('Example day is missing from the synthetic fixture');
 }
 exampleEntry.importantFact = example.day;
+exampleEntry.lifeAreas = ['friends', 'rest'];
+exampleEntry.sleepNote = 'Проснулся до будильника. Ещё полчаса лежал, пытался уснуть.';
+exampleEntry.contextFactors = [];
+exampleEntry.contextFactorsRecorded = false;
+exampleEntry.contextNote = '';
+exampleEntry.specialDay = null;
+exampleEntry.specialDayNote = '';
+exampleEntry.recordedFields = exampleEntry.recordedFields.filter(
+  (field) => !['contextFactors', 'contextNote', 'specialDay'].includes(field),
+);
 fixture.lifeEvents.push({
   date: exampleDate,
   type: 'event',

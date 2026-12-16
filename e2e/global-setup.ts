@@ -10,7 +10,7 @@ export default async function globalSetup() {
     logLevel: 'error',
     server: {
       host: '127.0.0.1',
-      port: 4173,
+      port: Number(process.env.E2E_PORT ?? 4173),
       strictPort: true,
     },
   });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = withDefaults(
   defineProps<{
@@ -23,7 +23,7 @@ const maxHeight = 320;
 
 function resize() {
   const element = field.value;
-  if (!element) {
+  if (!element || !element.clientWidth) {
     return;
   }
   element.style.height = 'auto';
@@ -41,7 +41,39 @@ watch(
   () => props.modelValue,
   () => nextTick(resize),
 );
-onMounted(resize);
+let observer: ResizeObserver | undefined;
+let frame: number | undefined;
+onMounted(() => {
+  resize();
+  if (!field.value || typeof ResizeObserver === 'undefined') {
+    return;
+  }
+  // A collapsed section may have no width when its draft is restored.
+  let width = field.value.clientWidth;
+  observer = new ResizeObserver(() => {
+    const nextWidth = field.value?.clientWidth;
+    if (nextWidth !== undefined && nextWidth !== width) {
+      width = nextWidth;
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+        frame = undefined;
+      }
+      if (width) {
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          resize();
+        });
+      }
+    }
+  });
+  observer.observe(field.value);
+});
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  if (frame !== undefined) {
+    cancelAnimationFrame(frame);
+  }
+});
 </script>
 
 <template>

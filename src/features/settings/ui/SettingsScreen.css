@@ -184,12 +184,6 @@
   gap: 7px;
   margin-top: 8px;
 }
-.data-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-action);
-  margin-top: var(--space-group);
-}
 .option-preview {
   display: flex;
   flex-wrap: wrap;

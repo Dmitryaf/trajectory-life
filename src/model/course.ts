@@ -70,7 +70,7 @@ export function courseHeadline(item: CourseVersion, previous?: CourseVersion) {
     return 'Новая цель';
   }
   if (!previous) {
-    return 'Мой курс';
+    return 'Мои ориентиры';
   }
   if (previous.direction !== item.direction || previous.character !== item.character) {
     return 'Пересмотр направления';
@@ -128,7 +128,7 @@ export function normalizeCourse(value: unknown): CourseVersion {
         !v.closedGoal.title.trim() ||
         !['achieved', 'stopped', 'replaced'].includes(v.closedGoal.outcome)))
   ) {
-    throw new Error('Некорректная версия курса');
+    throw new Error('Некорректная версия ориентиров');
   }
   const { id, date, createdAt, updatedAt, direction, character, focus, protect, goal, criterion, reviewDate, reason, goalId, closedGoal } =
     v;

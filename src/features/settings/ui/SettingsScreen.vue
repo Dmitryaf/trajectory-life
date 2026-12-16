@@ -12,9 +12,12 @@ import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import IconButton from '@/shared/ui/actions/IconActionButton.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useMemoryPreference } from '@/features/journal/memory';
 import type { DailyBlockId } from '@/types';
 import { settingsGroupForHash, settingsGroups, type SettingsGroup } from '../navigation';
 import { useSettingsForm } from '../useSettingsForm';
+import BackupActions from './BackupActions.vue';
+import RegularBackupSettings from '@/features/backup/ui/RegularBackupSettings.vue';
 import DailyLayoutSettings from './DailyLayoutSettings.vue';
 import SettingsBlockRow from './SettingsBlockRow.vue';
 import SettingsCard from './SettingsCard.vue';
@@ -22,11 +25,11 @@ import SettingsOptionAction from './SettingsOptionAction.vue';
 
 const props = withDefaults(defineProps<{ initialHash?: string }>(), { initialHash: '' });
 const auth = useAuthStore();
+const memory = useMemoryPreference(() => auth.session?.user.id ?? (auth.requiresAuth ? '' : 'local'));
 const activeSettingsGroup = ref<SettingsGroup>('daily');
 const openSections = ref<string[]>([]);
 const passwordRecoveryRequested = new URLSearchParams(window.location.search).get('password-recovery') === '1';
 const optionPanelIds: Partial<Record<DailyBlockId, string>> = {
-  context: 'context-options',
   career: 'work-settings',
   movement: 'movement-options',
   nutrition: 'nutrition-settings',
@@ -45,7 +48,7 @@ function scrollToSection(id: string) {
 
 function syncSettingsGroupWithLocation(hash = props.initialHash || window.location.hash) {
   activeSettingsGroup.value = passwordRecoveryRequested ? 'account' : (settingsGroupForHash(hash) ?? 'daily');
-  const id = hash.replace(/^#/, '');
+  const id = hash === '#context-options' ? 'daily-blocks' : hash.replace(/^#/, '');
   if (optionSections.has(id) && !openSections.value.includes(id)) {
     openSections.value = [...openSections.value, id];
   }
@@ -74,17 +77,13 @@ const {
   dailyBlockOptions,
   settings,
   cardDirty,
-  importInput,
   newCareerLabel,
   newActivityLabel,
   newLifeAreaLabel,
-  newContextFactorLabel,
   allCareerOptions,
   activeActivityOptions,
   hiddenActivityOptions,
   allLifeAreaOptions,
-  activeContextFactorOptions,
-  hiddenContextFactorOptions,
   storageProtectionTitle,
   storageProtectionText,
   isSaving,
@@ -98,11 +97,6 @@ const {
   removeCareerOption,
   addLifeArea,
   removeLifeArea,
-  addContextFactor,
-  removeContextFactor,
-  restoreContextFactor,
-  exportData,
-  importData,
   clearAll,
   replaceSettingsFromStore,
 } = useSettingsForm();
@@ -210,62 +204,6 @@ function toggleDailyNote() {
                 </div>
               </div>
               <div
-                v-if="block.id === 'context'"
-                v-show="openSections.includes('context-options')"
-                id="context-options-panel"
-                class="settings-block__options settings-card--context"
-              >
-                <div class="custom-list context-factor-list">
-                  <div v-for="option in activeContextFactorOptions" :key="option.id" class="custom-list__item">
-                    <span
-                      ><i v-if="option.icon">{{ option.icon }}</i
-                      >{{ option.label }}</span
-                    >
-                    <SettingsOptionAction
-                      mode="hide"
-                      :label="option.label"
-                      :disabled="isSaving('context')"
-                      @click="removeContextFactor(option.id)"
-                    />
-                  </div>
-                </div>
-                <div class="custom-options">
-                  <FormFieldLabel for="new-context-factor">Добавить своё условие</FormFieldLabel>
-                  <div class="inline-add">
-                    <input
-                      id="new-context-factor"
-                      v-model="newContextFactorLabel"
-                      type="text"
-                      maxlength="40"
-                      placeholder="Например: долгая дорога"
-                      @keyup.enter="addContextFactor"
-                    />
-                    <ActionButton
-                      variant="secondary"
-                      type="button"
-                      :disabled="!newContextFactorLabel.trim() || isSaving('context')"
-                      @click="addContextFactor"
-                    >
-                      Добавить
-                    </ActionButton>
-                  </div>
-                  <div v-if="hiddenContextFactorOptions.length" class="hidden-options">
-                    <FormFieldLabel tag="span">Убраны из ежедневной записи</FormFieldLabel>
-                    <div class="hidden-options__list">
-                      <SettingsOptionAction
-                        v-for="option in hiddenContextFactorOptions"
-                        :key="option.id"
-                        mode="restore"
-                        :label="option.label"
-                        :disabled="isSaving('context')"
-                        @click="restoreContextFactor(option.id)"
-                      />
-                    </div>
-                  </div>
-                  <DataNote>Минус убирает вариант из ежедневной записи. Прежние отметки остаются в истории, графиках и выгрузке.</DataNote>
-                </div>
-              </div>
-              <div
                 v-if="block.id === 'career'"
                 v-show="openSections.includes('work-settings')"
                 id="work-settings-panel"
@@ -344,6 +282,15 @@ function toggleDailyNote() {
                 <p v-if="cardDirty('nutrition')" class="settings-card-status" role="status">Есть несохранённые изменения</p>
               </div>
             </div>
+            <div class="settings-block">
+              <SettingsBlockRow
+                label="Воспоминания на этом устройстве"
+                :active="memory.enabled.value"
+                :saving="false"
+                @toggle="memory.save(memory.enabled.value ? 'off' : '')"
+              />
+              <p v-if="memory.failed.value" role="alert">Изменение действует до закрытия страницы.</p>
+            </div>
             <DailyLayoutSettings v-if="activeSettingsGroup === 'daily'" :active="settings.activeDailyBlocks" />
           </div>
 
@@ -351,7 +298,7 @@ function toggleDailyNote() {
             <div class="settings-panel__heading settings-panel__heading--row">
               <div>
                 <h2>Области жизни</h2>
-                <p>В ежедневной записи и обзорах: {{ settings.activeLifeAreas.length }}</p>
+                <p>В начале списка в заметке дня: {{ settings.activeLifeAreas.length }}</p>
               </div>
               <button
                 type="button"
@@ -417,29 +364,19 @@ function toggleDailyNote() {
           <ReminderSettings />
         </section>
         <section v-show="activeSettingsGroup === 'data'" id="data-settings" class="settings-group" aria-label="Данные и синхронизация">
-          <CloudSyncSettingsCard @resolved="replaceSettingsFromStore" />
+          <CloudSyncSettingsCard :active="activeSettingsGroup === 'data'" @resolved="replaceSettingsFromStore" />
 
           <SettingsCard id="backup-settings" class="settings-card--backup">
             <header class="settings-card__heading">
-              <h2>Резервная копия</h2>
+              <h2>Сохранность дневника</h2>
               <p>Скачайте файл для восстановления или переноса записей.</p>
             </header>
             <div class="cloud-sync-note" role="status">
               <strong>{{ storageProtectionTitle }}</strong>
               <p>{{ storageProtectionText }}</p>
             </div>
-            <div class="data-actions">
-              <ActionButton variant="secondary" type="button" @click="exportData">Скачать копию</ActionButton>
-              <ActionButton
-                variant="secondary"
-                type="button"
-                :busy="isSaving('import')"
-                busy-label="Восстанавливаю…"
-                @click="importInput?.click()"
-                >Восстановить из копии</ActionButton
-              >
-              <input ref="importInput" hidden type="file" accept="application/json" :disabled="isSaving('import')" @change="importData" />
-            </div>
+            <RegularBackupSettings v-if="activeSettingsGroup === 'data'" />
+            <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" />
             <div class="danger-zone">
               <div>
                 <strong>Удалить все данные</strong>
@@ -463,7 +400,7 @@ function toggleDailyNote() {
       </div>
     </div>
     <nav class="diary-help" aria-label="Знакомство с приложением">
-      <RouterLink class="settings-install-link" to="/today?guide=start">Познакомиться с дневником</RouterLink>
+      <RouterLink class="settings-install-link" to="/today?first-use=start">Познакомиться с дневником</RouterLink>
       <RouterLink class="settings-install-link" to="/#top">Открыть главную страницу</RouterLink>
     </nav>
     <RouterLink v-if="!auth.requiresAuth && pwaPlatform !== 'other'" class="settings-install-link" to="/install">
