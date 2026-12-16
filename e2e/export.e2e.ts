@@ -3,6 +3,8 @@ import { expect, test, type Page } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import { completedCrossMonthRange, demoFilePath } from './demo-data';
 
+// Chromium uses the system clipboard, shared by parallel workers.
+test.describe.configure({ mode: 'default' });
 async function prepareClipboard(page: Page, browserName: string) {
   if (browserName !== 'webkit') {
     return;

@@ -24,7 +24,7 @@ export default defineConfig({
   reporter: isCI ? [['github'], ['blob'], ['./scripts/ci/browser-reporter.mjs']] : 'list',
   snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-{projectName}{ext}',
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:' + (process.env.E2E_PORT ?? 4173),
     trace: isCI ? 'retain-on-failure' : 'off',
     screenshot: 'only-on-failure',
   },
