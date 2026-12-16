@@ -50,7 +50,11 @@ test('reminds about downloads and checks the same code after a restart', async (
   await page.goto('/today');
   await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
   await page.getByRole('button', { name: 'Завтра', exact: true }).click();
+  await expect(page.locator('.backup-notice')).toHaveCount(0);
   await page.reload();
+  // Absence is meaningful only after the diary and lazy header have mounted.
+  await expect(page.getByLabel('Заметка дня', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await expect(page.locator('.backup-notice')).toHaveCount(0);
   await page.goto('/settings#backup-settings');
   await panel.getByRole('button', { name: 'Отключить регулярные копии' }).click();

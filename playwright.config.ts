@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = Boolean(process.env.CI);
+const shardMinutes = process.env.PROJECT === 'webkit' ? 14 : 10;
 const mobileWebKitTests = [
   '**/daily-entry.e2e.ts',
   '**/first-use-recovery.e2e.ts',
@@ -15,7 +16,9 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   testIgnore: '**/performance.e2e.ts',
   globalSetup: './e2e/global-setup.ts',
-  globalTimeout: isCI ? 10 * 60_000 : undefined,
+  // The longest WebKit shard exceeds 10 minutes. Leave four minutes of the
+  // 18-minute job for container setup, dependencies and result upload.
+  globalTimeout: isCI ? shardMinutes * 60_000 : undefined,
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
