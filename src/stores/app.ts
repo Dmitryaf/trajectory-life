@@ -5,7 +5,7 @@ import { editorDraftKey, logicalEditorDraftKey, type EditorDraft } from '../mode
 import { normalizeSelfReminder, type SelfReminder, type SelfReminderText } from '../model/selfReminder';
 import { assertJournalVersion } from '../features/journal/version';
 import { DailyEntryChangedError } from '../features/daily-entry/model';
-import { db } from '../db';
+import { db, readDeviceDiary } from '../db';
 import {
   CloudRevisionConflictError,
   getCloudSyncMeta,
@@ -508,7 +508,7 @@ export const useAppStore = defineStore('app', {
             const correction = expected?.id === version.id;
             const current = correction ? rows.find((row) => row.id === version.id) : rows.at(-1);
             if (JSON.stringify(current ? normalizeCourse(current) : null) !== JSON.stringify(expected ? normalizeCourse(expected) : null)) {
-              throw new Error('Курс уже изменился. Ваш текст остался в черновике.');
+              throw new Error('Ориентиры уже изменились. Ваш текст остался в черновике.');
             }
             if (correction) {
               await db.courses.put(version);
@@ -716,7 +716,38 @@ export const useAppStore = defineStore('app', {
         }
       });
     },
-    async importLocalData(payload: unknown, options: { syncCloud?: boolean; preserveDailyDrafts?: boolean }, scope: CloudOperationScope) {
+    async transferSource(scope: CloudOperationScope) {
+      scope.assertCurrent();
+      if (!scope.userId || import.meta.env.VITE_ENABLE_DIARY_PROTECTION !== 'true') {
+        throw new Error('Для копирования нужен аккаунт с поддержкой шифрования.');
+      }
+      const source = await readDeviceDiary();
+      scope.assertCurrent();
+      if (!source.settings) {
+        throw new Error('Дневник на устройстве ещё не открыт.');
+      }
+      return normalizeSnapshot({ ...source, version: BACKUP_VERSION, exportedAt: new Date().toISOString() });
+    },
+    async assertTransferTarget(scope: CloudOperationScope) {
+      scope.assertCurrent();
+      const others = db.tables.filter((table) => table.name !== 'settings' && table.name !== 'cloudSyncBases');
+      const counts = await Promise.all(others.map((table) => table.count()));
+      const settings = await db.settings.get('main');
+      scope.assertCurrent();
+      if (
+        !scope.userId ||
+        localStorage.getItem('trajectory:local-owner-id') !== scope.userId ||
+        counts.some(Boolean) ||
+        JSON.stringify(normalizeSettings(settings)) !== JSON.stringify(defaultSettings)
+      ) {
+        throw new Error('Аккаунт изменился или в нём уже есть данные. Оба дневника сохранены отдельно.');
+      }
+    },
+    async importLocalData(
+      payload: unknown,
+      options: { syncCloud?: boolean; preserveDailyDrafts?: boolean; requireEmpty?: boolean },
+      scope: CloudOperationScope,
+    ) {
       const prepared = normalizeSnapshot(payload);
       await runStorageWrite(() =>
         db.transaction(
@@ -734,18 +765,22 @@ export const useAppStore = defineStore('app', {
             db.settings,
           ],
           async () => {
-            await Promise.all([
-              db.dailyEntries.clear(),
-              options.preserveDailyDrafts ? Promise.resolve() : db.dailyEntryDrafts.clear(),
-              options.preserveDailyDrafts ? Promise.resolve() : db.editorDrafts.clear(),
-              db.results.clear(),
-              db.lifeEvents.clear(),
-              db.courses.clear(),
-              db.selfReminders.clear(),
-              db.weeklyReviews.clear(),
-              db.monthlyReviews.clear(),
-              db.settings.clear(),
-            ]);
+            if (options.requireEmpty) {
+              await this.assertTransferTarget(scope);
+            } else {
+              await Promise.all([
+                db.dailyEntries.clear(),
+                options.preserveDailyDrafts ? Promise.resolve() : db.dailyEntryDrafts.clear(),
+                options.preserveDailyDrafts ? Promise.resolve() : db.editorDrafts.clear(),
+                db.results.clear(),
+                db.lifeEvents.clear(),
+                db.courses.clear(),
+                db.selfReminders.clear(),
+                db.weeklyReviews.clear(),
+                db.monthlyReviews.clear(),
+                db.settings.clear(),
+              ]);
+            }
             await db.dailyEntries.bulkPut(prepared.dailyEntries);
             await db.results.bulkPut(prepared.results);
             await db.lifeEvents.bulkPut(prepared.lifeEvents ?? []);
