@@ -20,21 +20,24 @@ export function candidateDeploymentArgs(branch, sha, runId) {
   if (!Object.hasOwn(releaseTargets, branch) || !/^[a-f0-9]{40}$/.test(sha) || !/^\d+$/.test(String(runId))) {
     throw new Error('Unsupported deployment source');
   }
+  return [...prebuiltArgs(branch, sha), '--meta', 'githubDeployment=1', '--meta', `ciRun=${runId}`];
+}
+
+export function prebuiltArgs(branch, sha) {
+  if (!Object.hasOwn(releaseTargets, branch) || !/^[a-f0-9]{40}$/.test(sha)) {
+    throw new Error('Unsupported deployment source');
+  }
   return [
     'deploy',
     '--prebuilt',
     '--yes',
     ...(branch === 'main' ? ['--prod', '--skip-domain'] : ['--target=preview']),
     '--meta',
-    'githubDeployment=1',
-    '--meta',
     `githubCommitRef=${branch}`,
     '--meta',
     `githubCommitSha=${sha}`,
     '--meta',
     `sourceSha=${sha}`,
-    '--meta',
-    `ciRun=${runId}`,
   ];
 }
 

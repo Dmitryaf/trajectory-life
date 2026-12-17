@@ -47,8 +47,6 @@ async function main() {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
   const tree = git('rev-parse', 'HEAD^{tree}');
   const source = releaseSource(event, process.env.GITHUB_EVENT_NAME, process.env.GITHUB_REF, git('rev-parse', 'HEAD'), tree);
-  const telemetry = source.telemetry;
-  const operation = telemetry && releaseOperation(telemetry.mode);
   const api = githubClient();
   const sha = git('rev-parse', 'HEAD');
   const branch = source.head_branch;
@@ -74,22 +72,6 @@ async function main() {
     }
   }
 
-  async function inspect(url) {
-    const result = JSON.parse(vercel(['inspect', url, '--json', '--wait', '--timeout', '180s'], true));
-    // CLI JSON intentionally omits projectId and source metadata. Read the owner
-    // representation by the resolved ID; never log its private environment fields.
-    assert.match(result.id, /^dpl_[a-zA-Z0-9]+$/);
-    const deployment = await vercelApi(`v13/deployments/${result.id}`);
-    assert.equal(deployment.id, result.id);
-    return {
-      id: deployment.id,
-      url: deployment.url,
-      projectId: deployment.projectId,
-      readyState: deployment.readyState,
-      meta: deployment.meta,
-    };
-  }
-
   async function vercelApi(path, method = 'GET', body) {
     const response = await fetch(`https://api.vercel.com/${path}?teamId=${encodeURIComponent(process.env.VERCEL_ORG_ID)}`, {
       method,
@@ -104,6 +86,30 @@ async function main() {
     } catch {
       throw new Error('Invalid Vercel owner response; private details withheld');
     }
+  }
+
+  await deploy({ branch, sha, tree, projectId, source, vercel, vercelApi, assertCurrent });
+}
+
+// Both entry points verify the source independently. Only the hosted workflow can change flags.
+export async function deploy({ branch, sha, tree, projectId, source, vercel, vercelApi, assertCurrent, local }) {
+  const telemetry = source?.telemetry;
+  const operation = telemetry && releaseOperation(telemetry.mode);
+  assert.ok(local ? !source : source?.id);
+  async function inspect(url) {
+    const result = JSON.parse(vercel(['inspect', url, '--json', '--wait', '--timeout', '180s'], true));
+    // CLI JSON intentionally omits projectId and source metadata. Read the owner
+    // representation by the resolved ID; never log its private environment fields.
+    assert.match(result.id, /^dpl_[a-zA-Z0-9]+$/);
+    const deployment = await vercelApi(`v13/deployments/${result.id}`);
+    assert.equal(deployment.id, result.id);
+    return {
+      id: deployment.id,
+      url: deployment.url,
+      projectId: deployment.projectId,
+      readyState: deployment.readyState,
+      meta: deployment.meta,
+    };
   }
 
   function pullEnvironment() {
@@ -132,6 +138,12 @@ async function main() {
   }
   let clientEnvironment = pullEnvironment();
   assertBackendAlignment(clientEnvironment, target, previous);
+  if (local) {
+    await local.checkTarget({ previous, inspect, clientEnvironment });
+    if (branch === 'main') {
+      assert.equal((await inspect(customProductionAlias)).id, previous.id);
+    }
+  }
   let baseline;
   let expectedFlag;
   let record;
@@ -157,7 +169,7 @@ async function main() {
     vercel(['build', ...(branch === 'main' ? ['--prod'] : [])]);
     const output = vercel(
       [
-        ...candidateDeploymentArgs(branch, sha, source.id),
+        ...(local ? local.candidateArgs : candidateDeploymentArgs(branch, sha, source.id)),
         '--meta',
         `backendUrl=${clientEnvironment.VITE_SUPABASE_URL.trim()}`,
         '--meta',
@@ -171,6 +183,10 @@ async function main() {
     const candidateUrl = output.startsWith('{') ? JSON.parse(output).url : output;
     const candidate = await inspect(deploymentUrl(candidateUrl));
     assertDeployment(candidate, projectId, sha);
+    if (local) {
+      assert.equal(candidate.meta?.sourceTree, tree);
+      assert.equal(candidate.meta?.verification, 'local');
+    }
     assert.equal(
       candidate.meta?.telemetryEnabled,
       String(clientEnvironment[telemetryKey] === 'true'),
@@ -186,7 +202,8 @@ async function main() {
       sha,
       branch,
       tree,
-      ciRun: source.id,
+      ciRun: source?.id ?? null,
+      ...(local && { verification: 'local' }),
       backendUrl: clientEnvironment.VITE_SUPABASE_URL.trim(),
       telemetryEnabled: clientEnvironment[telemetryKey] === 'true',
       frontendTelemetryEnabled: clientEnvironment[telemetryKey] ?? 'false',
@@ -197,8 +214,16 @@ async function main() {
     });
     writeJson('qa/ci/deployment.json', record);
     const actions = {
-      smoke: smokePublic,
-      assertCurrent: telemetry ? assertTelemetryCurrent : assertCurrent,
+      smoke: local ? async (origin) => local.checkCandidate(origin, await smokePublic(origin), clientEnvironment) : smokePublic,
+      assertCurrent: async () => {
+        await (telemetry ? assertTelemetryCurrent() : assertCurrent());
+        if (local) {
+          await local.checkTarget({ previous, inspect, clientEnvironment });
+          if (branch === 'main') {
+            assert.equal((await inspect(customProductionAlias)).id, previous.id);
+          }
+        }
+      },
       inspectAlias: async () => inspect(target.alias),
       promote: async (deployment) => {
         const url = deploymentUrl(deployment.url);
@@ -234,6 +259,8 @@ async function main() {
           if (operation.signup) {
             assertSignupEnvironment(clientEnvironment, currentOwner.rows, previous, telemetry.previous_id);
           }
+        }
+        if (telemetry || (local && branch === 'main')) {
           assert.equal((await inspect(customProductionAlias)).id, deployment.id, 'Custom alias must match the exact deployment');
           assert.deepEqual(await assetSignature(`https://${customProductionAlias}`), unique, 'Custom alias assets differ');
         }
@@ -243,7 +270,7 @@ async function main() {
       await promoteVerified({ candidate, previous, sha, projectId }, actions);
       record.status = 'promoted-and-verified';
       summary(
-        `Published \`${sha}\` to [${target.alias}](https://${target.alias}) after CI and candidate smoke. Deployment: \`${candidate.id}\`; previous: \`${previous.id}\`. Authenticated-account acceptance is separate.`,
+        `Published \`${sha}\` to [${target.alias}](https://${target.alias}) after ${local ? 'local verification' : 'CI'} and candidate smoke. Deployment: \`${candidate.id}\`; previous: \`${previous.id}\`. Authenticated-account acceptance is separate.`,
       );
     } catch (error) {
       record.status = 'failed';

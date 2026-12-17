@@ -84,7 +84,19 @@ describe('deployment configuration', () => {
   });
 
   it('keeps the aggregate mandatory even when a prerequisite fails or is skipped', () => {
-    expect(ciWorkflow).toMatch(/test-and-build:\s+if: always\(\)\s+needs: \[prepare, quality, browsers\]/);
+    expect(ciWorkflow).toMatch(
+      /test-and-build:\s+if: always\(\) && \(github.event_name == 'workflow_dispatch' \|\| vars.TRAJECTORY_CLOUD_CI == 'true'\)\s+needs: \[prepare, quality, browsers\]/,
+    );
+    const enabled = "github.event_name == 'workflow_dispatch' || vars.TRAJECTORY_CLOUD_CI == 'true'";
+    for (const job of ['prepare', 'quality']) {
+      expect(
+        ciWorkflow
+          .split('  ' + job + ':')[1]
+          ?.trimStart()
+          .split(/\r?\n/)[0],
+      ).toBe('if: ' + enabled);
+    }
+    expect(deployWorkflow).toContain("github.event_name == 'workflow_run' && vars.TRAJECTORY_CLOUD_CI == 'true'");
     expect(ciWorkflow).toContain('node scripts/ci/gate.mjs');
     expect(ciWorkflow).not.toContain('continue-on-error: true');
   });
