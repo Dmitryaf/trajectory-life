@@ -67,8 +67,12 @@ test('reads one month with several changes of direction', async ({ page }, info)
   await expect(page.locator('.month-records a')).toHaveCount(5);
   await expectPageFitsViewport(page);
   await page.screenshot({ path: info.outputPath('july.png'), animations: 'disabled' });
+  const view = await page.evaluateHandle(() => document);
   await page.getByRole('link', { name: /Доделать кухню/ }).click();
   await expect(page).toHaveURL(/version=2026-07-05/);
+  await expect(page.locator('.course-reading')).toContainText('Доделать кухню');
+  expect(await view.evaluate((previous) => previous === document)).toBe(true);
+  await view.dispose();
   await page.goBack();
   await page.getByRole('link', { name: /последние две полки/ }).click();
   await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue(/Ели пиццу на полу/);

@@ -123,23 +123,27 @@ async function emulateSafeViewport(
   );
 }
 
-for (const width of [390, 1440]) {
-  test(`keeps compact home controls and the daily note prominent without losing a draft at ${width}px`, async ({ page }, testInfo) => {
-    await page.clock.setFixedTime(new Date('2026-07-21T12:00:00.000Z'));
-    await page.setViewportSize({ width, height: 900 });
-    await openDailyEntry(page);
-    const today = await page.getByLabel('Дата записи').inputValue();
-    await selectEntryDate(page, addDays(today, -1));
-    await page.getByLabel('Заметка дня', { exact: true }).fill('Синтетическая вчерашняя запись');
-    await page.locator('.floating-save-button').click();
-    await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
-    await selectEntryDate(page, today);
-    await expect(page.getByLabel('Первый обзор недели', { exact: true })).toBeVisible();
-    await page.getByLabel('Первый обзор недели', { exact: true }).locator('summary').click();
-    await page.getByRole('button', { name: 'Больше не показывать', exact: true }).click();
+async function openReturningDay(page: Page, width: number) {
+  await page.clock.setFixedTime(new Date('2026-07-21T12:00:00.000Z'));
+  await page.setViewportSize({ width, height: 900 });
+  await openDailyEntry(page);
+  const today = await page.getByLabel('Дата записи').inputValue();
+  await selectEntryDate(page, addDays(today, -1));
+  await page.getByLabel('Заметка дня', { exact: true }).fill('Синтетическая вчерашняя запись');
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+  await selectEntryDate(page, today);
+  await expect(page.getByLabel('Первый обзор недели', { exact: true })).toBeVisible();
+  await page.getByLabel('Первый обзор недели', { exact: true }).locator('summary').click();
+  await page.getByRole('button', { name: 'Больше не показывать', exact: true }).click();
 
-    const settings = page.getByRole('link', { name: 'Настроить главную' });
-    await expect(settings).toBeVisible();
+  const settings = page.getByRole('link', { name: 'Настроить главную' });
+  await expect(settings).toBeVisible();
+  return settings;
+}
+for (const width of [390, 1440]) {
+  test(`keeps compact home controls and the daily note prominent at ${width}px`, async ({ page }, testInfo) => {
+    const settings = await openReturningDay(page, width);
     await expect(page.getByLabel('Пульс недели', { exact: true })).toHaveCount(0);
     const headerBox = await readLayoutBox(page.locator('.page--today > .page-heading'), 'today heading');
     const settingsBox = await readLayoutBox(settings, 'home settings action');
@@ -164,7 +168,10 @@ for (const width of [390, 1440]) {
     const screenshotPath = testInfo.outputPath(`today-context-${width}px.png`);
     await page.screenshot({ path: screenshotPath });
     await testInfo.attach(`today-context-${width}px`, { path: screenshotPath, contentType: 'image/png' });
+  });
 
+  test(`restores the draft after leaving for home settings at ${width}px`, async ({ page }) => {
+    const settings = await openReturningDay(page, width);
     await page.getByLabel('Заметка дня', { exact: true }).fill('Несохранённый черновик перед настройками');
     await expect(page.locator('.floating-save-button')).toBeVisible();
     await settings.click();

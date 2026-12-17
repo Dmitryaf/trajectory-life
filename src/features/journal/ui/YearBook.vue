@@ -21,6 +21,13 @@ const page = computed(() => monthPage(store, start.value));
 const recorded = computed(() => monthsWithEntries(store));
 const sheet = ref<HTMLElement>();
 const { sections, current, shown, select, first, offset, remember, size } = useMonthReading(start, page, sheet);
+function rememberRecord(key: string, event: MouseEvent) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  remember(key);
+  emit('read');
+}
 let turn: Animation | undefined;
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 function stop() {
@@ -78,7 +85,7 @@ onBeforeUnmount(() => {
           ><span>{{ group.preview }}</span>
         </button>
       </nav>
-      <div class="reading-page" @click.capture="($event.target as Element).closest('a') && emit('read')">
+      <div class="reading-page">
         <section
           v-if="page.courses.length && (!current || current.key === 'overview')"
           class="month-course"
@@ -90,7 +97,7 @@ onBeforeUnmount(() => {
             :key="version.id"
             :to="version.to"
             :data-key="'course:' + version.id"
-            @click="remember('course:' + version.id)"
+            @click="rememberRecord('course:' + version.id, $event)"
           >
             <small>{{ version.date || version.title }}</small>
             <span>{{ version.text || version.title }}</span>
@@ -100,7 +107,13 @@ onBeforeUnmount(() => {
           <h2 v-if="!current || shown.length">{{ current?.label ?? 'Из дневника' }}</h2>
           <p v-if="page.empty">За этот месяц нет записей.</p>
           <p v-else-if="!page.records.length">В этом месяце сохранились только ориентиры.</p>
-          <RouterLink v-for="record in shown" :key="record.key" :data-key="record.key" :to="record.to" @click="remember(record.key)">
+          <RouterLink
+            v-for="record in shown"
+            :key="record.key"
+            :data-key="record.key"
+            :to="record.to"
+            @click="rememberRecord(record.key, $event)"
+          >
             <small>{{ record.when }} · {{ record.label }}</small>
             <span>{{ record.text }}</span>
           </RouterLink>
