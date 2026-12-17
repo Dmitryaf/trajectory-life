@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "version": "1.1.0",
+  "fields": {
+    "state": "Состояние",
+    "priority": "Приоритет",
+    "next": "Дальше",
+    "acceptance": "Приёмка",
+    "evidence": "Проверено",
+    "dependency": "Зависит от",
+    "version": "Версия поставщика",
+    "assignee": "Ответственный"
+  },
+  "required": [
+    "state",
+    "priority",
+    "next",
+    "acceptance"
+  ],
+  "states": {
+    "active": "В работе",
+    "planned": "Запланировано",
+    "review": "На проверке",
+    "blocked": "Заблокировано",
+    "paused": "Приостановлено"
+  },
+  "priorities": [
+    "P0",
+    "P1",
+    "P2",
+    "P3"
+  ]
+}

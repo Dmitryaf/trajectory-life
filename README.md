@@ -46,3 +46,7 @@ Built with Vue 3, TypeScript, Pinia, Vue Router, Dexie, Supabase, ECharts and Vi
 Product telemetry is opt-in and excludes journal text and recorded values. Local backup, cloud sync and analysis export are different operations. Unsaved editor drafts stay on the device, outside cloud sync and JSON backups.
 
 [MIT License](LICENSE)
+
+## Инженерная документация
+
+[Карта проекта](docs/README.md) · [Инструкции для разработки](AGENTS.md) · [OpenSpec](openspec/config.yaml)

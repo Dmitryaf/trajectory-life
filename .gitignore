@@ -28,12 +28,13 @@ demo/generated/
 supabase/.temp/
 coverage/
 
-# Project documentation and agent instructions are owner-only.
-/docs/
 /.ai-rules/
-/AGENTS.md
 /CONTRIBUTING.md
 /SECURITY.md
 /demo/README.md
 /.github/PULL_REQUEST_TEMPLATE.md
 /.github/ISSUE_TEMPLATE/
+
+# Machine-local OpenSpec settings
+/openspec/SETUP.local.json
+/docs/work/
