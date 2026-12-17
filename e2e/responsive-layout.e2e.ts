@@ -1185,11 +1185,10 @@ test('opens period review forms from the summary shortcuts', async ({ page }) =>
     ['/week', '#week-review'],
     ['/month', '#month-review'],
   ] as const) {
-    await page.goto(route);
+    // A saved review is already open. Pick a completed period with no saved review.
+    await page.goto(`${route}?${route.slice(1)}=${emptyPeriodDate()}`);
     const shortcut = page.locator(`a[href="${target}"]`);
-    for (let index = 0; index < 8 && !(await shortcut.isVisible()); index += 1) {
-      await page.getByRole('button', { name: 'Предыдущий период' }).click();
-    }
+    await expect(shortcut).toBeVisible();
     await shortcut.click();
     await expect(page).toHaveURL(new RegExp(`${target}$`));
     await expect(page.locator(target)).toBeInViewport();
