@@ -458,7 +458,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
       <StartupScreen
         v-else-if="auth.configurationMissing"
         failure="Эта сборка временно недоступна"
-        message="Не удалось подключить вход. Используй основную ссылку или попробуй позже."
+        message="Не удалось подключить вход. Откройте дневник по основной ссылке или попробуйте позже."
       />
       <AuthGate
         v-else-if="auth.requiresAuth && !auth.isAuthenticated"

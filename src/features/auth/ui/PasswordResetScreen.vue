@@ -71,7 +71,6 @@ async function returnToSignIn(destination = '/login') {
               required
               minlength="8"
               aria-describedby="reset-password-hint"
-              placeholder="Не меньше 8 символов"
             />
             <small id="reset-password-hint" class="password-reset-field-hint">Не меньше 8 символов.</small>
           </div>

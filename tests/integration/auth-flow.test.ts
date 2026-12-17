@@ -208,7 +208,7 @@ describe('authentication', () => {
     const auth = useAuthStore();
     auth.signupEnabled = true;
     auth.signUp = vi.fn().mockImplementation(async () => {
-      auth.error = 'Слишком много попыток. Подожди несколько минут и попробуй ещё раз.';
+      auth.error = 'Слишком много попыток. Попробуйте ещё раз через несколько минут.';
       throw new Error('Слишком много попыток');
     });
     const wrapper = mount(AuthGate, { props: { initialMode: 'sign-up' }, global: { plugins: [pinia, authRouter()] } });

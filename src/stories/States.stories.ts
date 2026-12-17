@@ -43,7 +43,7 @@ export const ErrorState: Story = {
         <div>
           <p class="eyebrow">Локальное хранилище недоступно</p>
           <h1>Записи пока не открылись</h1>
-          <p>Попробуй открыть данные ещё раз.</p>
+          <p>Попробуйте открыть данные ещё раз.</p>
           <ActionButton variant="primary">Повторить</ActionButton>
         </div>
       </section>
