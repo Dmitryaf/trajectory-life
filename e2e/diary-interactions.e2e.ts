@@ -90,7 +90,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await filter.fill('другой заголовок');
     await page.locator('#event-note').fill('Смотрел, как на реке тает лёд.');
     await page.locator('.journal-title summary').click();
-    await page.getByRole('button', { name: /Мысль или наблюдение/ }).click();
+    await page.locator('select.journal-kind').selectOption('insight');
     await expect(page.locator('[data-mark]')).toHaveCount(0);
     await page.locator('.archive-composer .primary-button').click();
     const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Мысль добавлена' });

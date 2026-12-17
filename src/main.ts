@@ -45,6 +45,9 @@ function startProductPwaRuntime(): Promise<void> {
 const router = createRouter({
   history: createWebHistory(devicePath ? '/device/' : '/'),
   scrollBehavior(to, from, savedPosition) {
+    if (savedPosition && to.path === '/trends' && to.query.month) {
+      return false;
+    }
     if (to.path === '/trends' && from.path === to.path && from.query.month && to.query.month) {
       return savedPosition ?? false;
     }

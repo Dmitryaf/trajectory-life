@@ -3,8 +3,8 @@ import { RouterLink } from 'vue-router';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 const props = defineProps<{ selectedDate: string; remember?: boolean }>();
 
-function createLocation(path: string) {
-  return { path, query: { create: '1', date: props.selectedDate } };
+function createLocation(path: string, kind?: string) {
+  return { path, query: { create: '1', date: props.selectedDate, kind } };
 }
 </script>
 
@@ -24,11 +24,14 @@ function createLocation(path: string) {
     </RouterLink>
   </nav>
   <nav v-else class="quick-capture" aria-label="Быстрые записи">
-    <RouterLink :to="createLocation('/results')"
-      ><span><UiIcon name="result" /></span><strong>Записать итог</strong></RouterLink
+    <RouterLink :to="createLocation('/results')" aria-label="Записать итог"
+      ><span><UiIcon name="result" /></span><strong>Итог</strong></RouterLink
     >
-    <RouterLink :to="createLocation('/events')" aria-label="Записать мысль или событие"
-      ><span><UiIcon name="event" /></span><strong>Мысль или событие</strong></RouterLink
+    <RouterLink :to="createLocation('/events', 'thought')" aria-label="Записать мысль"
+      ><span><UiIcon name="note" /></span><strong>Мысль</strong></RouterLink
+    >
+    <RouterLink :to="createLocation('/events', 'event')" aria-label="Записать событие"
+      ><span><UiIcon name="event" /></span><strong>Событие</strong></RouterLink
     >
   </nav>
 </template>
@@ -38,7 +41,7 @@ function createLocation(path: string) {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 0 0 16px;
 }
@@ -46,7 +49,7 @@ function createLocation(path: string) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 @media (max-width: 360px) {
-  .quick-capture.recall-links a {
+  .quick-capture a {
     flex-direction: column;
     gap: 2px;
   }

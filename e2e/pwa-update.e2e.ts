@@ -151,7 +151,7 @@ test('opens the first lazy journal route without reloading when the next build r
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка обновления');
   await page.locator('.floating-save-button').click();
   await expect(page.locator('.floating-save-button')).toBeHidden();
-  const link = page.getByRole('link', { name: 'Записать мысль или событие' });
+  const link = page.getByRole('link', { name: 'Записать мысль' });
   const date = new URL((await link.getAttribute('href'))!, origin).searchParams.get('date')!;
   const navigations: string[] = [];
   page.on('request', (request) => {

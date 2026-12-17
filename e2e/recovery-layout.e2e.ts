@@ -94,9 +94,9 @@ test('shows yesterday recovery and journal shortcuts before the daily note', asy
     await expectPageFitsViewport(page, `restored Today order at ${width}px`);
   }
   await expect(shortcuts.getByRole('link', { name: 'Записать итог' })).toHaveAttribute('href', '/results?create=1&date=2026-10-05');
-  await expect(shortcuts.getByRole('link', { name: 'Записать мысль или событие' })).toHaveAttribute(
+  await expect(shortcuts.getByRole('link', { name: 'Записать мысль' })).toHaveAttribute(
     'href',
-    '/events?create=1&date=2026-10-05',
+    '/events?create=1&date=2026-10-05&kind=thought',
   );
   await recovery.click();
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-10-04');

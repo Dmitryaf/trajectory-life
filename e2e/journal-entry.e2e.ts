@@ -41,7 +41,7 @@ test('hides the day note while keeping a saved note editable from the journal', 
   await page.goto(entryUrl);
   await expect(note).toBeHidden();
   await expect(page.getByRole('link', { name: 'Записать итог', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Записать мысль или событие', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Записать мысль', exact: true })).toBeVisible();
 
   await page.goto('/more');
   await page.getByRole('searchbox').fill(text);
@@ -76,7 +76,7 @@ test('keeps the selected historical day for quick capture and finds the saved so
     ['events', 'Дата события', 'Добавить запись'],
   ] as const) {
     await page.goto(`/today?date=${day}`);
-    await page.locator(`.quick-capture a[href^="/${path}?"]`).click();
+    await page.locator(`.quick-capture a[href^="/${path}?"]:not([href*="kind=thought"])`).click();
     await expect(page.getByLabel(label)).toHaveValue(day);
     await page.locator('.archive-composer textarea').fill(`Контрольная запись журнала ${path}`);
     await page.getByRole('button', { name: saved, exact: true }).click();
@@ -133,7 +133,7 @@ test('adds both journal entry types through their direct section links', async (
   await expect(page).toHaveURL(/\/events$/);
   await openComposer(page);
   const eventTitle = page.getByPlaceholder('Короткое название');
-  await page.getByRole('button', { name: /Мысль или наблюдение/ }).click();
+  await page.locator('select.journal-kind').selectOption('insight');
   await eventTitle.fill('Заметил прямой путь к новой записи');
   await page.locator('#event-note').fill('Тип выбирается в форме раздела');
   await page.locator('.result-composer .primary-button').click();

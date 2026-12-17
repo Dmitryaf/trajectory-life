@@ -513,3 +513,11 @@
     padding: 0;
   }
 }
+
+/* Keep keyboard targets clear of the fixed navigation, including reverse tabbing. */
+html:has(.bottom-nav) {
+  scroll-padding-block: calc(86px + var(--safe-top, 0px)) calc(108px + var(--safe-bottom, 0px));
+}
+html:has(.floating-save-button) {
+  scroll-padding-bottom: min(42vh, calc(178px + var(--safe-bottom, 0px)));
+}
