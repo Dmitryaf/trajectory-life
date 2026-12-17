@@ -18,7 +18,7 @@ test('keeps unsaved schedules while switching sections and creating the first pr
   await monthly.check();
   await expect(status).toHaveText('Изменения не сохранены');
   await page.getByRole('button', { name: 'Дневник', exact: true }).click();
-  await page.getByRole('button', { name: 'Напоминания', exact: true }).click();
+  await page.getByRole('button', { name: 'Уведомления', exact: true }).click();
   await expect(monthly).toBeChecked();
   await expect(status).toHaveText('Изменения не сохранены');
   await enabled.check();
@@ -77,4 +77,19 @@ test('reads an active pin without expanding its group on Today', async ({ page }
     await expect(pins.getByText(example.text)).toBeVisible();
     await expectPageFitsViewport(page, 'pinned principles at ' + width);
   }
+});
+
+test('opens the selected principle in a schedule without saving it automatically', async ({ page }) => {
+  await page.goto('/self-reminders#principle');
+  await page.getByRole('button', { name: 'Добавить запись' }).click();
+  await page.getByLabel('Текст записи').fill('Отложить ответ до утра');
+  await page.getByRole('button', { name: 'Сохранить запись' }).click();
+  await page.getByText('Отложить ответ до утра', { exact: true }).click();
+  await page.getByRole('link', { name: 'Настроить уведомление' }).click();
+  const schedule = page.locator('.reminder-settings');
+  await expect(schedule.getByRole('checkbox', { name: 'Выбранный принцип' })).toBeChecked();
+  await expect(schedule.getByRole('combobox', { name: 'Принцип', exact: true }).locator('option:checked')).toHaveText(
+    'Отложить ответ до утра',
+  );
+  await expect(schedule.getByRole('status')).toHaveText('Изменения не сохранены');
 });

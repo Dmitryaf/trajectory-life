@@ -12,7 +12,7 @@ import PeriodAnalysisCard from '../features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodDetails from '../features/reviews/ui/PeriodDetails.vue';
 import PeriodJournalRecords from '../features/reviews/ui/PeriodJournalRecords.vue';
 import Pill from '../features/reviews/ui/PeriodPill.vue';
-import ReviewHeading from '../features/reviews/ui/ReviewPageHeading.vue';
+import ReviewHeader from '@/features/reviews/ui/ReviewHeader.vue';
 import ReviewNotice from '../features/reviews/ui/ReviewNotice.vue';
 import WeeklyReviewJournalLinks from '../features/reviews/ui/WeeklyReviewJournalLinks.vue';
 import Insight from '@/features/reviews/ui/WeeklyInsightCard.vue';
@@ -22,14 +22,11 @@ import PeriodImpressionField from '../features/reviews/ui/PeriodImpressionField.
 import WeeklyRhythmCard from '../features/reviews/ui/WeeklyRhythmCard.vue';
 import DecisionFollowUp from '../features/reviews/ui/DecisionFollowUp.vue';
 import { buildDecisionFollowUp } from '../features/reviews/decisionFollowUp';
-import { weeklyDecisionText } from '../features/reviews/decisionText';
+import WeeklyDecisionFields from '../features/reviews/ui/WeeklyDecisionFields.vue';
 import { usePeriodReview } from '../features/reviews/usePeriodReview';
-import AutoGrowTextarea from '../shared/ui/forms/AutoGrowTextarea.vue';
-import FormFieldLabel from '../shared/ui/forms/FormFieldLabel.vue';
-import PeriodNavigator from '../shared/ui/navigation/PeriodNavigator.vue';
 import Badge from '../shared/ui/data-display/CountBadge.vue';
 import PageShell from '../shared/ui/layout/PageShell.vue';
-import ReviewEmptyPeriod from '@/features/reviews/ui/ReviewEmptyPeriod.vue';
+import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
 import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
 import {
   historicalActionLabel,
@@ -85,6 +82,7 @@ const primaryReviewCues = computed(() =>
 const {
   navigation,
   loadExport,
+  dirty,
   hasSavedReview,
   review,
   reviewAvailable,
@@ -108,7 +106,6 @@ const {
     ),
 });
 const previousReview = computed(() => store.reviewByWeek(addDays(start.value, -7)));
-const previousDecision = computed(() => weeklyDecisionText(previousReview.value));
 const decisionFollowUp = computed(() =>
   buildDecisionFollowUp(previousReview.value, savedReview.value, entries.value, results.value, lifeEvents.value),
 );
@@ -131,12 +128,7 @@ const isRecoveredReview = computed(
 );
 const activeHash = computed(() => props.initialHash ?? window.location.hash);
 const showRecoveredOverview = computed(() => isRecoveredReview.value && activeHash.value === '#first-use-overview');
-const navigatorSubtitle = computed(() => {
-  if (showRecoveredOverview.value) {
-    return 'Ваш первый обзор недели';
-  }
-  return start.value === startOfWeek(todayKey()) ? 'Текущая неделя' : '';
-});
+
 const recoveredPeriodIsIncomplete = computed(
   () => Boolean(savedReview.value?.coveredThrough) && savedReview.value!.coveredThrough < addDays(savedReview.value!.weekStart, 6),
 );
@@ -168,19 +160,17 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
 
 <template>
   <PageShell class="page--review page--week">
-    <ReviewHeading
-      title="Неделя"
-      :anchor="anchor"
-      :saved="hasSavedReview"
-      :href="reviewAvailable ? '#week-review' : undefined"
+    <ReviewHeader
       period="week"
-    />
-    <PeriodNavigator
-      :title="`${formatDate(start, { day: 'numeric', month: 'short' })} — ${formatDate(end, { day: 'numeric', month: 'short' })}`"
-      :subtitle="navigatorSubtitle"
+      :start="start"
+      :end="end"
+      :anchor="anchor"
+      :empty="!hasPeriodData"
       :hint="reviewHint"
-      :return-label="start !== startOfWeek(todayKey()) ? 'К текущей неделе' : undefined"
-      v-on="navigation"
+      :available="reviewAvailable"
+      :saved="hasSavedReview"
+      :navigation="navigation"
+      :first="showRecoveredOverview"
     />
 
     <ReviewNotice v-if="recoveredReview && !hasSavedReview" tag="section" class="recovered-week-link">
@@ -202,17 +192,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
       </ActionButton>
     </ReviewNotice>
 
-    <ReviewEmptyPeriod v-if="!hasPeriodData" period="week" :available="reviewAvailable" />
-
     <template v-if="hasPeriodData || reviewAvailable">
-      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
-        <strong>{{ experimentCards.length ? 'Есть только отметки эксперимента' : 'За эту неделю нет дневных записей' }}</strong>
-        <p>
-          {{ experimentCards.length ? 'Отметки эксперимента показаны ниже.' : 'Итоги, события и сохранённый обзор показаны ниже.' }} Данных
-          для сравнения сна, состояния и действий пока нет.
-        </p>
-      </ReviewNotice>
-
       <article v-if="showRecoveredOverview && savedReview" id="first-use-overview" class="restored-week-overview">
         <div class="restored-week-overview__heading">
           <div>
@@ -231,12 +211,60 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <ActionButton :as="Link" variant="secondary" to="/today?first-use=edit">Исправить ответы</ActionButton>
         </div>
       </article>
+      <ReviewPaper
+        v-if="reviewAvailable"
+        :key="start"
+        :compact="showRecoveredOverview"
+        period="week"
+        :saved="savedReview"
+        :dirty="dirty || actions.saving || !!actions.notice || actions.draftError"
+      >
+        <SectionHeading>
+          <h2>Короткий обзор</h2>
+          <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
+        </SectionHeading>
+        <CourseReview :start="start" :end="end" />
+        <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
+        <WeeklyDecisionFields
+          v-model:decision="review.nextLever"
+          v-model:outcome="review.previousPlanOutcome"
+          :previous-review="previousReview"
+          :previous-fields="previousFields"
+        />
+        <WeeklyReviewContext
+          v-if="reviewHasContext"
+          v-model:results="review.results"
+          v-model:highlights="review.highlights"
+          v-model:state-context="review.stateContext"
+          v-model:if-then-plan="review.ifThenPlan"
+          v-model:support="review.support"
+          v-model:obstacle="review.obstacle"
+          :previous-fields="previousFields"
+          :open="reviewContextOpen"
+          @toggle="updateReviewContextOpen"
+        />
+
+        <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
+      </ReviewPaper>
+      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
+        <strong>{{ experimentCards.length ? 'Есть только отметки эксперимента' : 'За эту неделю нет дневных записей' }}</strong>
+        <p>
+          {{ experimentCards.length ? 'Отметки эксперимента показаны ниже.' : 'Итоги, события и сохранённый обзор показаны ниже.' }} Данных
+          для сравнения сна, состояния и действий пока нет.
+        </p>
+      </ReviewNotice>
 
       <PeriodDetails v-if="hasDailyData" title="Сводка записей недели"
         ><Insight>{{ summaryText }}</Insight></PeriodDetails
       >
 
-      <PeriodJournalRecords period="week" :results="results" :events="lifeEvents" :custom-areas="store.settings.customLifeAreaOptions" />
+      <PeriodJournalRecords
+        :can-return="reviewAvailable && !showRecoveredOverview"
+        period="week"
+        :results="results"
+        :events="lifeEvents"
+        :custom-areas="store.settings.customLifeAreaOptions"
+      />
 
       <PeriodAnalysisCard v-if="hasDailyData || hasJournalData" content="cues" title="На что обратить внимание" :cues="primaryReviewCues" />
 
@@ -340,45 +368,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         </SurfaceCard>
       </PeriodDetails>
 
-      <SurfaceCard v-if="reviewAvailable" id="week-review" kind="review">
-        <SectionHeading>
-          <h2>Короткий обзор</h2>
-          <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
-        </SectionHeading>
-        <CourseReview :start="start" :end="end" />
-        <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
-        <template v-if="previousDecision || previousReview?.ifThenPlan || savedReview?.previousPlanOutcome">
-          <div v-if="previousDecision || previousReview?.ifThenPlan" class="previous-plan">
-            <EyebrowText>Решение из прошлого обзора</EyebrowText>
-            <p v-if="previousDecision"><strong>Вы решили:</strong> {{ previousDecision }}</p>
-            <p v-if="previousReview?.ifThenPlan"><strong>План:</strong> {{ previousReview.ifThenPlan }}</p>
-          </div>
-          <FormFieldLabel for="week-outcome">Что получилось с этим решением?</FormFieldLabel>
-          <AutoGrowTextarea id="week-outcome" v-model="review.previousPlanOutcome" :rows="2" />
-        </template>
-        <WeeklyReviewContext
-          v-if="reviewHasContext"
-          v-model:results="review.results"
-          v-model:highlights="review.highlights"
-          v-model:state-context="review.stateContext"
-          v-model:if-then-plan="review.ifThenPlan"
-          v-model:support="review.support"
-          v-model:obstacle="review.obstacle"
-          :previous-fields="previousFields"
-          :open="reviewContextOpen"
-          @toggle="updateReviewContextOpen"
-        />
-
-        <FormFieldLabel for="week-decision">Что продолжить или изменить на следующей неделе?</FormFieldLabel
-        ><AutoGrowTextarea
-          id="week-decision"
-          v-model="review.nextLever"
-          :rows="2"
-          placeholder="Можно продолжить как есть или пока ничего не решать"
-        />
-        <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
-      </SurfaceCard>
-      <ReviewNotice v-else id="week-review" tag="section">
+      <ReviewNotice v-if="!reviewAvailable" id="week-review" tag="section">
         <strong>Короткий обзор появится в конце недели</strong>
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>

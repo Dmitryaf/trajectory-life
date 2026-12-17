@@ -5,7 +5,14 @@ import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import { formatDate } from '@/services/dates';
 
-const props = defineProps<{ selectedDate: string; localToday: string; compact: boolean; showSettings: boolean; showYesterday: boolean }>();
+const props = defineProps<{
+  selectedDate: string;
+  localToday: string;
+  compact: boolean;
+  welcome?: boolean;
+  showSettings: boolean;
+  showYesterday: boolean;
+}>();
 defineEmits<{ select: [event: Event]; yesterday: [] }>();
 const entryDateInput = ref<InstanceType<typeof DateInput>>();
 const isToday = computed(() => props.selectedDate === props.localToday);
@@ -26,10 +33,10 @@ function openEntryDatePicker() {
 <template>
   <CabinHeading
     :date="selectedDate"
-    :title="isToday ? 'Сегодня' : formatDate(selectedDate, { day: 'numeric', month: 'long', weekday: 'long' })"
+    :title="welcome ? 'Первая запись' : isToday ? 'Сегодня' : formatDate(selectedDate, { day: 'numeric', month: 'long', weekday: 'long' })"
     :class="{ 'page-heading--historical': !isToday }"
   >
-    <div class="entry-date-picker">
+    <div v-show="!welcome" class="entry-date-picker">
       <span class="entry-date-control">
         <button class="entry-date-control__trigger" type="button" aria-label="Выбрать дату записи" @click="openEntryDatePicker">
           <span aria-hidden="true">{{ selectedDateLabel }}</span>

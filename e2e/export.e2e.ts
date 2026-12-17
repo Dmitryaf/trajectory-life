@@ -36,9 +36,9 @@ async function copyDiaryPrompt(panel: Locator, page: Page, browserName: string) 
   expect(prompt).toContain('### Что важно увидеть');
   expect(prompt).toContain('### Как рассказывать');
   expect(prompt).toContain('### Правила анализа');
-  expect(
-    prompt.endsWith('Заверши разбор одним содержательным вопросом, который позволит нам продолжить обсуждение наиболее значимой темы.'),
-  ).toBe(true);
+  expect(prompt).toContain('### Как осмысливать записи');
+  expect(prompt).toContain('Заверши разбор одним содержательным вопросом');
+  expect(prompt.endsWith('Не подводи меня к заранее определённому ответу.')).toBe(true);
   return prompt;
 }
 

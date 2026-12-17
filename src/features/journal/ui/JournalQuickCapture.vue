@@ -1,52 +1,49 @@
 <script setup lang="ts">
+import QuickLine from './QuickLine.vue';
 import { RouterLink } from 'vue-router';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 const props = defineProps<{ selectedDate: string; remember?: boolean }>();
 
-function createLocation(path: string) {
-  return { path, query: { create: '1', date: props.selectedDate } };
+function createLocation(path: string, kind: string) {
+  return {
+    path,
+    query: {
+      create: '1',
+      date: props.selectedDate,
+      ...(props.remember ? { recall: kind } : { kind: kind === 'result' ? undefined : kind }),
+    },
+  };
 }
 </script>
 
 <template>
-  <nav v-if="remember" class="quick-capture recall-links" aria-label="Записать за выбранный день">
+  <nav class="quick-capture" :aria-label="remember ? 'Записать за выбранный день' : 'Быстрые записи'">
     <RouterLink
       v-for="item in [
-        { kind: 'result', title: 'Итог' },
-        { kind: 'event', title: 'Событие' },
-        { kind: 'thought', title: 'Мысль' },
-      ]"
+        { kind: 'result', title: 'Итог', icon: 'result' },
+        { kind: 'thought', title: 'Мысль', icon: 'note' },
+        { kind: 'event', title: 'Событие', icon: 'event' },
+      ] as const"
       :key="item.kind"
-      :to="{ path: item.kind === 'result' ? '/results' : '/events', query: { create: '1', date: selectedDate, recall: item.kind } }"
+      :to="createLocation(item.kind === 'result' ? '/results' : '/events', item.kind)"
+      :aria-label="remember ? item.title : 'Записать ' + item.title.toLowerCase()"
     >
-      <span><UiIcon :name="item.kind === 'result' ? 'result' : item.kind === 'event' ? 'event' : 'note'" /></span
-      ><strong>{{ item.title }}</strong>
+      <span><UiIcon :name="item.icon" /></span><strong>{{ item.title }}</strong>
     </RouterLink>
   </nav>
-  <nav v-else class="quick-capture" aria-label="Быстрые записи">
-    <RouterLink :to="createLocation('/results')"
-      ><span><UiIcon name="result" /></span><strong>Записать итог</strong></RouterLink
-    >
-    <RouterLink :to="createLocation('/events')" aria-label="Записать мысль или событие"
-      ><span><UiIcon name="event" /></span><strong>Мысль или событие</strong></RouterLink
-    >
-  </nav>
+  <QuickLine :day="selectedDate" />
 </template>
-
 <style scoped>
 .quick-capture {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 0 0 16px;
 }
-.quick-capture.recall-links {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 @media (max-width: 360px) {
-  .quick-capture.recall-links a {
+  .quick-capture a {
     flex-direction: column;
     gap: 2px;
   }

@@ -9,7 +9,7 @@ export const journalTypes = [
   { id: 'day', label: 'Заметки дня' },
   { id: 'result', label: 'Итоги' },
   { id: 'event', label: 'События и мысли' },
-  { id: 'reminder', label: 'Напоминания себе' },
+  { id: 'reminder', label: 'Принципы и мысли для себя' },
   { id: 'week', label: 'Обзоры недели' },
   { id: 'month', label: 'Обзоры месяца' },
   { id: 'experiment', label: 'Завершённые эксперименты' },

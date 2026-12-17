@@ -9,6 +9,10 @@
   },
   "scripts": {
     "audit:dependencies": "node scripts/ci/audit-dependencies.mjs",
+    "check:fast": "npm run check:architecture && npm run test:delivery && npm test",
+    "release:verify": "node scripts/ci/local-release.mjs verify",
+    "release:staging": "node scripts/ci/local-release.mjs develop",
+    "release:production": "node scripts/ci/local-release.mjs main",
     "check": "npm run check:architecture && npm run test:delivery && npm run lint && npm run lint:styles && npm run format:check && npm test && npm run build && npm run check:dist && npm run storybook:build",
     "test:delivery": "node --test scripts/ci/*-check.mjs",
     "check:architecture": "node scripts/check-architecture.mjs",

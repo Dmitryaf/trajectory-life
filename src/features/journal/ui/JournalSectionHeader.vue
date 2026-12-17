@@ -5,7 +5,7 @@ import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 const sections = {
   results: 'Итоги',
   events: 'События и мысли',
-  'self-reminders': 'Напоминания себе',
+  'self-reminders': 'Принципы и мысли для себя',
 } as const;
 
 defineProps<{

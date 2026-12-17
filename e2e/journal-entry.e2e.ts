@@ -40,8 +40,9 @@ test('hides the day note while keeping a saved note editable from the journal', 
   await expect(visibility).not.toBeChecked();
   await page.goto(entryUrl);
   await expect(note).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Записать итог', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Записать мысль или событие', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Вид записи')).toHaveCount(0);
+  await expect(page.locator('.quick-capture a')).toHaveText(['Итог', 'Мысль', 'Событие']);
+  await expect(page.locator('.quick-capture a').first()).toHaveAttribute('href', /date=2026-01-12/);
 
   await page.goto('/more');
   await page.getByRole('searchbox').fill(text);
@@ -54,7 +55,7 @@ test('hides the day note while keeping a saved note editable from the journal', 
 
   await page.goto('/settings#data-settings');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const backup = JSON.parse(await readFile((await (await download).path())!, 'utf8')) as ExportPayload;
   expect(backup.settings.showDailyNote).toBe(false);
   expect(backup.dailyEntries.find((entry) => entry.date === date)?.importantFact).toBe(editedText);
@@ -76,7 +77,7 @@ test('keeps the selected historical day for quick capture and finds the saved so
     ['events', 'Дата события', 'Добавить запись'],
   ] as const) {
     await page.goto(`/today?date=${day}`);
-    await page.locator(`.quick-capture a[href^="/${path}?"]`).click();
+    await page.locator(`.quick-capture a[href^="/${path}?"]:not([href*="kind=thought"])`).click();
     await expect(page.getByLabel(label)).toHaveValue(day);
     await page.locator('.archive-composer textarea').fill(`Контрольная запись журнала ${path}`);
     await page.getByRole('button', { name: saved, exact: true }).click();
@@ -133,7 +134,7 @@ test('adds both journal entry types through their direct section links', async (
   await expect(page).toHaveURL(/\/events$/);
   await openComposer(page);
   const eventTitle = page.getByPlaceholder('Короткое название');
-  await page.getByRole('button', { name: /Мысль или наблюдение/ }).click();
+  await page.locator('select.journal-kind').selectOption('insight');
   await eventTitle.fill('Заметил прямой путь к новой записи');
   await page.locator('#event-note').fill('Тип выбирается в форме раздела');
   await page.locator('.result-composer .primary-button').click();
@@ -206,6 +207,7 @@ test('keeps cancellation for the remaining archive edit scenarios', async ({ pag
   await page.goto('/results');
   await openComposer(page);
   const resultTitle = page.getByPlaceholder('Что вы сделали или какой результат получили');
+  await page.locator('.archive-entry__actions summary').first().click();
   await page.getByRole('button', { name: 'Редактировать итог' }).first().click();
   await resultTitle.fill('Изменение, которое не нужно сохранять');
   await page.getByRole('button', { name: 'Отменить редактирование' }).click();
@@ -215,6 +217,7 @@ test('keeps cancellation for the remaining archive edit scenarios', async ({ pag
   await page.goto('/events');
   await openComposer(page);
   const eventTitle = page.getByPlaceholder('Короткое название');
+  await page.locator('.archive-entry__actions summary').first().click();
   await page.getByRole('button', { name: 'Редактировать событие' }).first().click();
   await eventTitle.fill('Другое несохранённое изменение');
   await page.getByRole('button', { name: 'Отменить редактирование' }).click();
@@ -232,6 +235,7 @@ test('opens edits with Enter without saving on key release and returns focus aft
     await page.goto(scenario.route);
     const card = page.locator(scenario.card).first();
     const originalTitle = await card.locator('strong').first().innerText();
+    await card.locator('summary').last().click();
     const edit = card.getByRole('button', { name: scenario.edit });
     await expect(edit).toBeVisible();
     await edit.focus();
@@ -261,6 +265,7 @@ test('shows direct delete buttons in both archives and requires confirmation', a
     await page.goto(route);
     const cards = page.locator(selector);
     const firstCard = cards.first();
+    await firstCard.locator('.archive-entry__actions summary').click();
     const remove = firstCard.getByRole('button', { name: action });
     await expect(remove).toBeVisible();
     const title = await firstCard.locator('strong').innerText();

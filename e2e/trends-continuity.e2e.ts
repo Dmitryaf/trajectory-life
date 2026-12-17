@@ -23,7 +23,7 @@ test('returns to the filtered result and chart after reading its source', async 
   const range = page.getByRole('button', { name: '6 месяцев' });
   await range.click();
   const chart = page.locator('.trends-metric-details');
-  await chart.locator('summary').click();
+  await expect(chart).toHaveAttribute('open', '');
   const energy = chart.getByRole('button', { name: 'Энергия' });
   await energy.click();
 
@@ -89,4 +89,37 @@ test('opens standalone impressions without any daily measurements', async ({ pag
     await page.goBack();
     await expect(type).toHaveValue('impression');
   }
+});
+
+test('keeps the selected month and topic through history and the original record', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await openHistory(page, buildDemoPayload(anchor));
+  await page.getByRole('button', { name: '6 месяцев' }).click();
+  await page.getByRole('button', { name: 'Темы записей' }).click();
+  const topic = page.getByLabel('Тема записей');
+  await topic.selectOption({ index: 1 });
+  const chosen = await topic.inputValue();
+  const month = page.getByLabel('Месяц наблюдений');
+  const canvas = page.locator('.trend-metric-card canvas').first();
+  await expect(canvas).toBeVisible();
+  const width = await canvas.evaluate((el) => el.clientWidth);
+  await canvas.click({ position: { x: 52 + (width - 76) * 0.25, y: 100 } });
+  await expect(month).toHaveValue('2026-08');
+  await month.selectOption('2026-11');
+  await expect(page.locator('.trend-metric-card .echart-panel')).toBeVisible();
+  await page.locator('.trend-metric-card').screenshot({ path: info.outputPath('observations.png') });
+  await page.getByRole('link', { name: /Читать месяц/ }).click();
+  await expect(page).toHaveURL(/month=2026-11/);
+  const index = page.getByLabel('Неделя или обзор');
+  await index.selectOption({ index: 1 });
+  const link = page.locator('.month-records a').first();
+  await link.click();
+  await expect(page).not.toHaveURL(/trends/);
+  await page.goBack();
+  await expect(link).toBeVisible();
+  await page.getByRole('link', { name: 'Наблюдения', exact: true }).click();
+  await expect(month).toHaveValue('2026-11');
+  await expect(topic).toHaveValue(chosen);
+  await expect(page.getByRole('button', { name: '6 месяцев' })).toHaveAttribute('aria-pressed', 'true');
 });

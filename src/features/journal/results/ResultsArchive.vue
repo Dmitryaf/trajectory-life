@@ -136,6 +136,7 @@ function resultKey(result: ResultRecord) {
           {{ editingId === null ? 'Добавить итог' : 'Сохранить итог' }}
         </ActionButton>
         <ActionButton
+          :style="{ visibility: editingId !== null || dirty ? undefined : 'hidden' }"
           variant="secondary"
           class="composer-cancel"
           type="button"

@@ -306,9 +306,7 @@ describe('journal scenarios', () => {
     expect(wrapper.text()).not.toContain('Встреча');
 
     await wrapper.get('[aria-label="Поиск по событиям"]').setValue('');
-    const insightChoice = wrapper.findAll('.result-composer .chip').find((chip) => chip.text().includes('Мысль или наблюдение'));
-    expect(insightChoice).toBeDefined();
-    await insightChoice!.trigger('click');
+    await wrapper.get('select.journal-kind').setValue('insight');
     await wrapper.get('.result-composer input[type="text"]').setValue('Понял причину усталости');
     await wrapper.get('.result-composer textarea').setValue(longNote);
     await wrapper.get('.result-composer .primary-button').trigger('click');

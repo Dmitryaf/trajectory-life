@@ -8,7 +8,8 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 
 const props = defineProps<{ payload: AiReportPayload | null }>();
 const available = computed(() => (props.payload && props.payload.start <= props.payload.dataThrough ? props.payload : null));
-const prepared = computed(() => (available.value ? prepareAiPackage(available.value) : null));
+const hasRecords = computed(() => counts.value && Object.values(counts.value).some((n) => n > 0));
+const prepared = computed(() => (available.value && hasRecords.value ? prepareAiPackage(available.value) : null));
 const counts = computed(() => (available.value ? analysisRecordCounts(available.value) : null));
 const copying = ref(false);
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
@@ -54,7 +55,7 @@ async function copy() {
 
 <template>
   <div class="analysis-export">
-    <template v-if="available && counts">
+    <template v-if="available && counts && hasRecords">
       <p class="analysis-export__file">
         <strong>JSON · {{ size }}</strong>
         <span>{{ formatDate(available.start, dateStyle) }} — {{ formatDate(available.dataThrough, dateStyle) }}</span>
@@ -91,6 +92,7 @@ async function copy() {
       </dl>
       <p class="analysis-export__help">Скачайте файл, проверьте его содержимое и приложите его к чату вместе с инструкцией.</p>
     </template>
+    <p v-else-if="available" role="status">За этот период записей нет.</p>
     <p v-else-if="payload" role="status">За этот период пока нет доступных дат.</p>
 
     <div class="analysis-export__actions">

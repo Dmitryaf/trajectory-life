@@ -125,7 +125,7 @@ store.$onAction(({ name, after }) => {
         <ActionButton type="button" variant="secondary" @click="open">{{ step.action }}</ActionButton>
         <button v-if="index" type="button" class="guide-skip" @click="show(index - 1)">Назад</button>
         <button type="button" class="guide-skip" @click="index === steps.length - 1 ? close() : show(index + 1)">
-          {{ index === steps.length - 1 ? 'Готово' : 'Пропустить' }}
+          {{ index === steps.length - 1 ? 'Готово' : 'Дальше' }}
         </button>
       </div>
     </div>

@@ -15,6 +15,7 @@ const props = withDefaults(
   },
 );
 
+const emit = defineEmits<{ point: [number] }>();
 const chartEl = ref<HTMLDivElement>();
 const unavailable = ref(false);
 const descriptionId = `chart-description-${useId()}`;
@@ -88,6 +89,16 @@ onMounted(async () => {
       return;
     }
     chart = engine.init(chartEl.value, null, { renderer: 'canvas' });
+    chart.getZr().on('click', ({ offsetX, offsetY }) => {
+      const point = [offsetX, offsetY];
+      if (!chart?.containPixel({ gridIndex: 0 }, point)) {
+        return;
+      }
+      const value = chart.convertFromPixel({ seriesIndex: 0 }, point);
+      if (Array.isArray(value) && Number.isInteger(value[0])) {
+        emit('point', value[0]);
+      }
+    });
     theme = window.matchMedia('(prefers-color-scheme: dark)');
     motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     theme.addEventListener('change', render);

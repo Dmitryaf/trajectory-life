@@ -6,7 +6,7 @@ test.use({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
 test('keeps the first note in place during typing and shows a single invitation after saving', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-12T10:00:00Z'));
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   const note = page.getByRole('textbox', { name: 'Заметка дня' });
   await expect(note).toBeVisible();
   const top = await note.evaluate((node) => node.getBoundingClientRect().top);
@@ -30,7 +30,7 @@ test('opens the incorrect weight even after collapsing, then shows selected fiel
   await file.setInputFiles(visualDemoFilePath);
   await expect(file).toHaveValue('');
   await page.goto('/today');
-  const more = page.locator('.daily-additional-blocks > summary');
+  const more = page.locator('.daily-additional-blocks[data-block="nutrition"] > summary');
   const weight = page.getByLabel('Вес', { exact: true });
   await more.click();
   const original = await weight.inputValue();
@@ -50,7 +50,7 @@ test('opens the incorrect weight even after collapsing, then shows selected fiel
   await expect(weight).toBeVisible();
   await expect(weight).toHaveValue(original);
   await expect(page.locator('#sleep')).toBeHidden();
-  await more.click();
+  await page.locator('.daily-additional-blocks[data-block="sleep"] > summary').click();
   await expect(page.locator('#sleep')).toBeVisible();
   await expect(page.locator('#weight-kg')).toHaveCount(1);
 });

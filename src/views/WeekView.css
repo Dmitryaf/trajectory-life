@@ -233,19 +233,6 @@
     grid-template-columns: 120px repeat(7, 38px);
   }
 }
-.previous-plan {
-  margin-bottom: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--week-data-border);
-  border-radius: 12px;
-  background: var(--week-data-surface);
-}
-.previous-plan p {
-  margin: 5px 0 0;
-  color: var(--week-data-text);
-  font-size: 13px;
-  line-height: 1.45;
-}
 .context-action {
   min-height: 40px;
   padding: 9px 13px;

@@ -19,9 +19,10 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
       <small>{{ metadata }}</small>
       <slot></slot>
     </div>
-    <div class="archive-entry__actions" role="group" :aria-label="`Действия с записью «${title}»`">
-      <slot name="actions"></slot>
-    </div>
+    <details class="archive-entry__actions">
+      <summary :aria-label="`Действия с записью «${title}»`">Действия</summary>
+      <div><slot name="actions"></slot></div>
+    </details>
   </article>
 </template>
 
@@ -80,6 +81,16 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
 
 .archive-entry__actions {
   grid-column: 2 / -1;
+}
+.archive-entry__actions summary {
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--desk-leaf);
+  font-weight: 650;
+  cursor: pointer;
+  width: fit-content;
+}
+.archive-entry__actions > div {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

@@ -150,7 +150,7 @@ async function resendConfirmation() {
   statusIsError.value = false;
   try {
     await auth.resendSignupConfirmation(confirmationEmail.value);
-    status.value = 'Письмо отправлено повторно. Проверь входящие и папку «Спам».';
+    status.value = 'Письмо отправлено повторно. Проверьте входящие и папку «Спам».';
   } catch {
     status.value = auth.error || 'Действие не выполнено.';
     statusIsError.value = true;
@@ -225,11 +225,11 @@ async function requestPasswordReset() {
           >.
         </p>
         <ol>
-          <li>Открой письмо от «Траектории».</li>
-          <li>Подтверди email по ссылке.</li>
-          <li>Вернись сюда и войди в аккаунт.</li>
+          <li>Откройте письмо от «Траектории».</li>
+          <li>Подтвердите почту по ссылке.</li>
+          <li>Вернитесь сюда и войдите в аккаунт.</li>
         </ol>
-        <p class="auth-confirmation__note">Если письма нет, проверь папку «Спам» или отправь его ещё раз.</p>
+        <p class="auth-confirmation__note">Если письма нет, проверьте папку «Спам» или отправьте его ещё раз.</p>
         <div class="auth-confirmation__actions">
           <ActionButton variant="primary" type="button" :disabled="auth.loading" @click="continueToSignIn">Перейти ко входу</ActionButton>
           <ActionButton
@@ -274,7 +274,7 @@ async function requestPasswordReset() {
             required
             :minlength="mode === 'sign-up' ? 8 : 6"
             :aria-describedby="mode === 'sign-up' ? 'signup-password-hint' : undefined"
-            :placeholder="mode === 'sign-up' ? 'Не меньше 8 символов' : 'Пароль'"
+            placeholder="Пароль"
           />
           <button
             v-if="mode === 'sign-in' && !confirmationEmail"
@@ -290,14 +290,13 @@ async function requestPasswordReset() {
         </div>
         <template v-if="mode === 'sign-up'">
           <div class="form-control">
-            <FormFieldLabel for="auth-password-confirmation">Повтори пароль</FormFieldLabel>
+            <FormFieldLabel for="auth-password-confirmation">Повторите пароль</FormFieldLabel>
             <PasswordField
               id="auth-password-confirmation"
               v-model="passwordConfirmation"
               autocomplete="new-password"
               required
               minlength="8"
-              placeholder="Повтори пароль"
             />
           </div>
         </template>

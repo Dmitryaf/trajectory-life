@@ -1,18 +1,18 @@
+import { useObservations } from './useObservations';
+import { type LifeEventRecord } from '@/types';
 import { courseDescription, courseHeadline } from '@/model/course';
 import { computed, ref, watch, type Ref } from 'vue';
 import { monthlyTimeline, timelineTypeOptions, weeklyTimeline, type TimelineItem } from './reviewTimeline';
-import type { EChartsCoreOption } from 'echarts/core';
 import { buildEventComparison, type EventComparisonMetric } from './eventComparison';
 import { entriesForPeriod, resultsForPeriod, summarize } from './periodSummary';
 import { buildRangeReviewCues, selectPrimaryReviewCues } from './reviewCues';
-import { addMonths, endOfMonth, startOfWeek, formatDate, formatMinutes, monthsBetween, startOfMonth, todayKey } from '@/services/dates';
+import { addMonths, startOfWeek, formatDate, formatMinutes, startOfMonth, todayKey } from '@/services/dates';
 import { buildExperimentSummary } from './experimentComparison';
 import { experimentDecisionLabel } from '../experiments/model';
 import { pageCount, pageItems } from '@/services/pagination';
 import { useAppStore } from '@/stores/app';
-import { useTimelineNavigation, type RangeMonths, type TrendMetricId } from './useTimelineNavigation';
+import { useTimelineNavigation, type RangeMonths } from './useTimelineNavigation';
 import { contextFactorOptions, externalCareerIdsForOptions, lifeEventTypeOptions, type ExperimentRecord } from '@/types';
-import { chartColors, chartStyles } from '@/shared/theme/colors';
 
 export type { RangeMonths } from './useTimelineNavigation';
 const timelinePageSize = 10;
@@ -27,8 +27,11 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     timelineDateTo,
     selectedTrendMetric,
     chartOpen,
+    topic,
+    selectedMonth,
     restoredSource,
     rememberTimeline,
+    rememberMonth,
   } = useTimelineNavigation(archiveHash);
   const allExperiments = computed(() => archiveHash.value === '#experiments' || archiveHash.value.startsWith('#experiment-'));
   const hasArchivedExperiments = computed(() => store.settings.experimentHistory.length > 0);
@@ -54,149 +57,17 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
   );
   const primaryCues = computed(() => selectPrimaryReviewCues(cues.value));
 
-  const monthRows = computed(() =>
-    monthsBetween(start.value, end.value).map((monthStart) => {
-      const monthEnd = monthStart === startOfMonth(todayKey()) ? todayKey() : endOfMonth(monthStart);
-      return {
-        monthStart,
-        label: `${formatDate(monthStart, { month: 'short' })}${monthStart === startOfMonth(todayKey()) ? '*' : ''}`,
-        summary: summarize(entriesForPeriod(entries.value, monthStart, monthEnd), externalCareerIds.value),
-      };
-    }),
-  );
-
-  const trendMetricOptions = computed(() => {
-    const definitions = [
-      {
-        id: 'sleep' as const,
-        label: 'Сон',
-        samples: summary.value.sleepSamples,
-        months: monthRows.value.filter((row) => row.summary.sleepSamples > 0).length,
-        minimum: 6,
-      },
-      {
-        id: 'energy' as const,
-        label: 'Энергия',
-        samples: summary.value.energySamples,
-        months: monthRows.value.filter((row) => row.summary.energySamples > 0).length,
-        minimum: 6,
-      },
-      {
-        id: 'weight' as const,
-        label: 'Вес',
-        samples: summary.value.weightSamples,
-        months: monthRows.value.filter((row) => row.summary.weightSamples > 0).length,
-        minimum: 3,
-      },
-    ];
-    return definitions.filter((metric) => metric.samples >= metric.minimum && metric.months >= 2);
-  });
-  watch(
-    trendMetricOptions,
-    (options) => {
-      if (!options.some((option) => option.id === selectedTrendMetric.value) && options[0]) {
-        selectedTrendMetric.value = options[0].id;
-      }
-    },
-    { immediate: true },
-  );
-  const selectedTrendMetricInfo = computed(() => trendMetricOptions.value.find((option) => option.id === selectedTrendMetric.value));
-  const eventLines = computed(() =>
-    monthRows.value.flatMap((row) => {
-      const events = lifeEvents.value.filter((event) => event.date.startsWith(row.monthStart.slice(0, 7)));
-      return events.length
-        ? [
-            {
-              name: events.map((event) => `${formatDate(event.date, { day: 'numeric', month: 'short' })}: ${event.title}`).join('\n'),
-              xAxis: row.label,
-            },
-          ]
-        : [];
-    }),
-  );
-  const trendMetricValues = computed(() =>
-    monthRows.value.map((row) => {
-      if (selectedTrendMetric.value === 'sleep') {
-        return minutesToHours(row.summary.averageSleep);
-      }
-      if (selectedTrendMetric.value === 'energy') {
-        return roundValue(row.summary.averageEnergy);
-      }
-      return roundValue(row.summary.averageWeightKg);
-    }),
-  );
-  const trendMetricDescription = computed(() => {
-    const metric = selectedTrendMetric.value;
-    const values = monthRows.value
-      .map((row, index) => {
-        const value = trendMetricValues.value[index];
-        return value === null ? null : `${row.label}: ${formatTrendTooltipValue(metric, value)} (измерений: ${trendMetricSamples(index)})`;
-      })
-      .filter((value): value is string => Boolean(value));
-    return `${selectedTrendMetricInfo.value?.label ?? 'Показатель'}: ${selectedTrendMetricInfo.value?.samples ?? 0} наблюдений. Месячные значения: ${values.join('; ')}. Текущий месяц может быть неполным; совпадение с событиями не доказывает причину.`;
-  });
-  function trendMetricSamples(index: number) {
-    const summary = monthRows.value[index]?.summary;
-    if (selectedTrendMetric.value === 'sleep') {
-      return summary?.sleepSamples ?? 0;
+  const { selection, months, topics, trendMetricOptions, selectedTrendMetricInfo, trendMetricOption, trendMetricDescription } =
+    useObservations({ start, end, entries, results, lifeEvents, externalCareerIds, summary, selectedTrendMetric, topic, selectedMonth });
+  function compareEvent(event: LifeEventRecord) {
+    selectEvent(event);
+    const pane = document.querySelector<HTMLDetailsElement>('.trends-event-details');
+    if (pane) {
+      pane.open = true;
+      pane.querySelector('summary')?.focus({ preventScroll: true });
+      pane.scrollIntoView({ block: 'start' });
     }
-    if (selectedTrendMetric.value === 'energy') {
-      return summary?.energySamples ?? 0;
-    }
-    return summary?.weightSamples ?? 0;
   }
-  const trendMetricOption = computed<EChartsCoreOption>(() => {
-    const metric = selectedTrendMetric.value;
-    let axis: Record<string, unknown> = { scale: true, formatter: '{value}кг' };
-    let color: string = chartColors.weight;
-    if (metric === 'sleep') {
-      axis = { min: 0, max: 12, formatter: '{value}ч' };
-      color = chartColors.sleep;
-    } else if (metric === 'energy') {
-      axis = { min: 1, max: 5, formatter: '{value}' };
-      color = chartColors.energy;
-    }
-    return {
-      color: [color],
-      tooltip: { trigger: 'axis' },
-      grid: { left: 52, right: 24, top: 20, bottom: 34 },
-      xAxis: {
-        type: 'category',
-        data: monthRows.value.map((row) => row.label),
-        axisTick: { show: false },
-        axisLine: { lineStyle: chartStyles.axisLine },
-        axisLabel: chartStyles.axisLabel,
-      },
-      yAxis: {
-        type: 'value',
-        ...axis,
-        axisLabel: { formatter: axis.formatter, color: chartColors.axis },
-        splitLine: { lineStyle: chartStyles.splitLine },
-      },
-      series: [
-        {
-          name: selectedTrendMetricInfo.value?.label,
-          type: 'line',
-          symbolSize: 8,
-          data: trendMetricValues.value,
-          connectNulls: false,
-          lineStyle: { width: 3 },
-          tooltip: {
-            valueFormatter: (value: unknown, dataIndex: number) =>
-              `${formatTrendTooltipValue(metric, value)} (измерений: ${trendMetricSamples(dataIndex)})`,
-          },
-          markLine: {
-            symbol: ['none', 'none'],
-            lineStyle: { color: chartColors.event, type: 'dashed', width: 1.5 },
-            label: { show: false },
-            tooltip: { formatter: (params: { data?: { name?: string } }) => params.data?.name ?? 'Важное событие' },
-            data: eventLines.value,
-          },
-        },
-      ],
-    };
-  });
-
   function eventKey(event: (typeof store.lifeEvents)[number]): string {
     return `${event.date}|${event.createdAt}`;
   }
@@ -250,7 +121,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
           type: lifeEventTypeOptions.find((option) => option.id === event.type)?.label ?? 'Событие',
           tone: 'event',
           title: event.title.trim() || 'Открыть запись',
-          detail: event.note,
+          detail: event.note === event.title ? '' : event.note,
         })),
         ...results.value.map<TimelineItem>((result) => ({
           key: `result:${result.id ?? result.createdAt}`,
@@ -259,7 +130,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
           type: 'Итог',
           tone: 'result',
           title: result.title.trim() || 'Открыть итог',
-          detail: result.note,
+          detail: result.note === result.title ? '' : result.note,
         })),
         ...store.courses
           .map<TimelineItem>((v, i) => ({
@@ -346,10 +217,10 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
       return formatMinutes(Math.round(value));
     }
     if (format === 'number') {
-      return `${roundValue(value)}/5`;
+      return `${Math.round(value * 10) / 10}/5`;
     }
     if (format === 'weight') {
-      return `${roundValue(value)} кг`;
+      return `${Math.round(value * 10) / 10} кг`;
     }
     if (format === 'percent') {
       return `${Math.round(value)}%`;
@@ -378,52 +249,18 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
   function selectEvent(event: (typeof store.lifeEvents)[number]) {
     selectedEventKey.value = eventKey(event);
   }
-  function minutesToHours(value: number | null): number | null {
-    return value === null ? null : Math.round((value / 60) * 10) / 10;
-  }
-  function roundValue(value: number | null): number | null {
-    return value === null ? null : Math.round(value * 10) / 10;
-  }
-
-  function formatTrendTooltipValue(metric: TrendMetricId, rawValue: unknown): string {
-    const value = numericTrendValue(rawValue);
-    if (value === null) {
-      return '—';
-    }
-    const formatted = value.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
-    if (metric === 'sleep') {
-      return `${formatted} ч`;
-    }
-    if (metric === 'energy') {
-      return `${formatted}/5`;
-    }
-    return `${formatted} кг`;
-  }
-
-  function numericTrendValue(value: unknown): number | null {
-    if (typeof value === 'number') {
-      return Number.isFinite(value) ? value : null;
-    }
-    if (Array.isArray(value)) {
-      for (let index = value.length - 1; index >= 0; index -= 1) {
-        const item = value[index];
-        if (typeof item === 'number' && Number.isFinite(item)) {
-          return item;
-        }
-      }
-      return null;
-    }
-    if (value && typeof value === 'object' && 'value' in value) {
-      return numericTrendValue(value.value);
-    }
-    return null;
-  }
-
   return {
     currentMonth: computed(() => end.value.slice(0, 7)),
+    selection,
+    months,
+    topics,
+    compareEvent,
     range,
     chartOpen,
+    topic,
+    selectedMonth,
     rememberTimeline,
+    rememberMonth,
     restoredSource,
     allExperiments,
     hasArchivedExperiments,

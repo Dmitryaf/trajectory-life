@@ -57,9 +57,9 @@ for (const width of [390, 1440]) {
     await expect(details).not.toHaveAttribute('open', '');
     await weeks.locator('a[href="/week?week=2026-08-17#week-review"]').click();
     await expect(page).toHaveURL(/week\?week=2026-08-17#week-review/);
-    await expect(page.getByPlaceholder('Можно продолжить как есть или пока ничего не решать')).toHaveValue(
-      'Оставить больше свободного времени',
-    );
+    await expect(page.locator('#week-review')).toContainText('Оставить больше свободного времени');
+    await page.getByRole('button', { name: 'Редактировать обзор' }).click();
+    await expect(page.locator('#week-decision')).toHaveValue('Оставить больше свободного времени');
     await expectPageFitsViewport(page);
   });
 }
@@ -83,6 +83,7 @@ test('carries the outgoing Sunday plan into Monday and supports a text-only revi
   await expect(page.locator('.review-cue')).toHaveCount(0);
   await expect(page.locator('.review-cue-empty')).toContainText('Пока нет наблюдений по показателям.');
   await expect(page.locator('#week-context, #week-plan')).toHaveCount(0);
+  await page.getByText('Решение на следующую неделю', { exact: true }).click();
   await page.getByLabel('Что продолжить или изменить на следующей неделе?').fill('Если устану, выйду на прогулку');
   await page.getByRole('button', { name: 'Сохранить обзор', exact: true }).click();
   await expect(page.getByText('Обзор недели сохранён', { exact: true })).toBeVisible();
@@ -110,8 +111,12 @@ test('keeps a boundary week, its monthly focus and its draft across scale change
   await page.goto('/month?month=2026-11-01');
   await page.locator('.month-week-reviews a').first().click();
   await expect(page).toHaveURL(/week\?week=2026-11-01#week-review$/);
+  await page.getByRole('button', { name: 'Редактировать обзор' }).click();
   const decision = page.getByLabel('Что продолжить или изменить на следующей неделе?');
   await expect(page.getByText('Гулять в ноябре', { exact: true })).toHaveCount(0);
+  if (!(await decision.isVisible())) {
+    await page.getByText('Решение на следующую неделю', { exact: true }).click();
+  }
   await page.getByText('Что продолжить или изменить на следующей неделе?', { exact: true }).click();
   await expect(decision).toBeFocused();
   await decision.fill('Проверить один новый маршрут');
@@ -129,3 +134,19 @@ test('keeps a boundary week, its monthly focus and its draft across scale change
   await page.getByRole('button', { name: 'К текущей неделе' }).click();
   await expect(page).toHaveURL(/week\?week=2026-11-14$/);
 });
+
+for (const [period, begin, end] of [
+  ['week', '2026-08-03', '2026-08-09'],
+  ['month', '2026-08-01', '2026-08-31'],
+]) {
+  test('offers only dates from the empty ' + period, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-09-12T12:00:00Z'));
+    await page.goto('/' + period + '?' + period + '=' + begin);
+    const days = page.locator('#' + period + '-date');
+    await expect(days.locator('option').nth(1)).toHaveAttribute('value', begin!);
+    await expect(days.locator('option').last()).toHaveAttribute('value', end!);
+    await days.selectOption('2026-08-07');
+    await page.getByRole('link', { name: 'Перейти к записи за день' }).click();
+    await expect(page).toHaveURL(/today\?date=2026-08-07$/);
+  });
+}

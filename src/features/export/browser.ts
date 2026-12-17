@@ -51,6 +51,6 @@ export async function copyText(value: string) {
   const copied = document.execCommand('copy');
   field.remove();
   if (!copied) {
-    throw new Error('Браузер не разрешил скопировать текст. Попробуй скачать данные.');
+    throw new Error('Браузер не разрешил скопировать текст. Попробуйте скачать данные.');
   }
 }

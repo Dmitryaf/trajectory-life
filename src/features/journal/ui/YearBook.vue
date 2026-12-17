@@ -5,9 +5,11 @@ import PageShell from '@/shared/ui/layout/PageShell.vue';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import { formatDate } from '@/services/dates';
 import { useAppStore } from '@/stores/app';
+import { useMonthReading } from '../useMonthReading';
 import MonthRibbon from './MonthRibbon.vue';
 import { monthPage, monthsWithEntries } from '../monthPages';
 
+const emit = defineEmits<{ read: [] }>();
 const props = defineProps<{ month: string }>();
 const store = useAppStore();
 const start = computed(() => props.month + '-01');
@@ -18,6 +20,14 @@ const title = computed(() => {
 const page = computed(() => monthPage(store, start.value));
 const recorded = computed(() => monthsWithEntries(store));
 const sheet = ref<HTMLElement>();
+const { sections, current, shown, select, first, offset, remember, size } = useMonthReading(start, page, sheet);
+function rememberRecord(key: string, event: MouseEvent) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  remember(key);
+  emit('read');
+}
 let turn: Animation | undefined;
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 function stop() {
@@ -60,22 +70,60 @@ onBeforeUnmount(() => {
     <MonthRibbon :month="month" :recorded="recorded" />
     <span class="sr-only" role="status">{{ title }}</span>
     <article ref="sheet" :aria-label="title" class="month-paper">
-      <section v-if="page.courses.length" class="month-course" aria-label="Ориентиры в этом месяце">
-        <h2>Что было важно</h2>
-        <RouterLink v-for="version in page.courses" :key="version.id" :to="version.to">
-          <small>{{ version.date || version.title }}</small>
-          <span>{{ version.text || version.title }}</span>
-        </RouterLink>
-      </section>
-      <section aria-label="Записи месяца" class="month-records">
-        <h2>Из дневника</h2>
-        <p v-if="page.empty">За этот месяц нет записей.</p>
-        <p v-else-if="!page.records.length">В этом месяце сохранились только ориентиры.</p>
-        <RouterLink v-for="record in page.records" :key="record.key" :to="record.to">
-          <small>{{ record.when }} · {{ record.label }}</small>
-          <span>{{ record.text }}</span>
-        </RouterLink>
-      </section>
+      <nav v-if="current" class="reading-index" aria-label="Страницы месяца">
+        <select aria-label="Неделя или обзор" :value="current.key" @change="select(($event.target as HTMLSelectElement).value)">
+          <option v-for="group in sections" :key="group.key" :value="group.key">{{ group.label }}</option>
+        </select>
+        <button
+          v-for="group in sections"
+          :key="group.key"
+          type="button"
+          :aria-pressed="group.key === current.key"
+          @click="select(group.key)"
+        >
+          <strong>{{ group.label }}</strong
+          ><span>{{ group.preview }}</span>
+        </button>
+      </nav>
+      <div class="reading-page">
+        <section
+          v-if="page.courses.length && (!current || current.key === 'overview')"
+          class="month-course"
+          aria-label="Ориентиры в этом месяце"
+        >
+          <h2>Что было важно</h2>
+          <RouterLink
+            v-for="version in page.courses"
+            :key="version.id"
+            :to="version.to"
+            :data-key="'course:' + version.id"
+            @click="rememberRecord('course:' + version.id, $event)"
+          >
+            <small>{{ version.date || version.title }}</small>
+            <span>{{ version.text || version.title }}</span>
+          </RouterLink>
+        </section>
+        <section aria-label="Записи месяца" class="month-records">
+          <h2 v-if="!current || shown.length">{{ current?.label ?? 'Из дневника' }}</h2>
+          <p v-if="page.empty">За этот месяц нет записей.</p>
+          <p v-else-if="!page.records.length">В этом месяце сохранились только ориентиры.</p>
+          <RouterLink
+            v-for="record in shown"
+            :key="record.key"
+            :data-key="record.key"
+            :to="record.to"
+            @click="rememberRecord(record.key, $event)"
+          >
+            <small>{{ record.when }} · {{ record.label }}</small>
+            <span>{{ record.text }}</span>
+          </RouterLink>
+        </section>
+        <div v-if="current && current.rows.length > size" class="reading-pages">
+          <button type="button" :disabled="!first" @click="offset = first - size">← Назад</button>
+          <small role="status">{{ first + 1 }}–{{ first + shown.length }} из {{ current.rows.length }}</small>
+          <button type="button" :disabled="first + size >= current.rows.length" @click="offset = first + size">Дальше →</button>
+        </div>
+      </div>
     </article>
   </PageShell>
 </template>
@@ -148,14 +196,81 @@ small {
   font-size: 13px;
   font-weight: 600;
 }
+.reading-index,
+.reading-page {
+  min-width: 0;
+}
+.reading-index button,
+.reading-pages button {
+  min-height: 44px;
+  background: transparent;
+  color: var(--desk-leaf);
+  border: 0;
+  cursor: pointer;
+  padding: 9px;
+}
+.reading-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.reading-pages button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.reading-index button {
+  display: none;
+  text-align: left;
+}
+.reading-index select {
+  width: 100%;
+  margin-bottom: 16px;
+}
+.reading-index button[aria-pressed='true'],
+.reading-index button:hover,
+.reading-pages button:enabled:hover {
+  background: var(--desk-wash);
+}
+.reading-index button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--desk-accent);
+}
+.reading-index button span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 759px) {
+  .month-paper:has(.reading-index) .month-records h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 @media (min-width: 760px) {
-  .month-paper:has(.month-course) {
+  .month-paper:has(.reading-index),
+  .reading-page:has(.month-course):only-child {
+    display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: clamp(22px, 3vw, 40px);
   }
-  .month-course {
+  .reading-index select {
+    display: none;
+  }
+  .reading-index button {
+    display: block;
+    width: 100%;
+    border-bottom: 1px solid var(--desk-rule);
+  }
+  .reading-index,
+  .reading-page:only-child .month-course {
     border-right: 1px solid var(--desk-rule);
-    padding-right: clamp(22px, 3vw, 40px);
+    padding-right: clamp(14px, 2vw, 32px);
   }
 }
 </style>
