@@ -32,3 +32,29 @@
     transform: translateY(-1px) rotate(-8deg) scale(1.14);
   }
 }
+
+.day-spread {
+  min-width: 0;
+}
+.day-spread .checkin-grid {
+  min-width: 0;
+}
+.day-spread .entry-change-notice {
+  grid-column: 1/-1;
+}
+@media (min-width: 1000px) {
+  .day-spread--split:not(:has(.draft-conflict-notice)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: clamp(14px, 2vw, 32px);
+  }
+  .day-spread--split:not(:has(.draft-conflict-notice)) .checkin-grid {
+    grid-template-columns: minmax(0, 1fr);
+    border-left: 1px solid var(--desk-rule);
+    padding-left: clamp(12px, 1.5vw, 25px);
+  }
+  .day-spread--split .sleep-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

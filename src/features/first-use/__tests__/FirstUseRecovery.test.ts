@@ -49,7 +49,7 @@ describe('first-use week recovery', () => {
     const { pinia, store } = setupStore();
     const wrapper = mount(FirstUseRecovery, { global: { plugins: [pinia] } });
 
-    expect(wrapper.text()).toContain('С чего начнём?');
+    expect(wrapper.text()).toContain('Что запомнилось за последние дни?');
     expect(wrapper.text()).toContain('3 августа — 8 августа 2026 г.');
     expect(wrapper.text()).toContain('27 июля — 2 августа 2026 г.');
     expect(wrapper.get('[role="radio"][aria-checked="true"]').text()).toContain('Эта неделя');
@@ -89,7 +89,7 @@ describe('first-use week recovery', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain('Не удалось начать. Попробуйте ещё раз.'));
 
     expect(store.settings.firstUse.status).toBe('not_started');
-    expect(wrapper.text()).toContain('С чего начнём?');
+    expect(wrapper.text()).toContain('Что запомнилось за последние дни?');
     expect(wrapper.get('.first-use-retrospective .secondary-button').attributes('disabled')).toBeUndefined();
     expect(recordedEvents).not.toContain('first_use_started');
   });

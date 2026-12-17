@@ -10,6 +10,10 @@
   background: var(--surface);
 }
 .first-use-card--choice {
+  width: min(100%, 720px);
+  margin: 12px auto;
+  padding: clamp(16px, 4vw, 36px);
+  background: var(--desk-sheet);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
@@ -356,10 +360,15 @@
   padding-top: 14px;
 }
 .first-use-retrospective summary {
+  min-height: 44px;
   color: var(--brand-strong);
   font-weight: 650;
   cursor: pointer;
 }
 .first-use-retrospective > p {
   margin-top: 12px;
+}
+
+.first-use-card:has(.quick-line--dirty) .first-use-help {
+  display: none;
 }

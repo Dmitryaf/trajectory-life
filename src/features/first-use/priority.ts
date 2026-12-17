@@ -40,7 +40,7 @@ export function firstUseScreen(store: ReturnType<typeof useAppStore>, mode: unkn
     store.weeklyReviews,
     store.monthlyReviews,
     store.dailyEntryDrafts,
-    store.editorDrafts,
+    store.editorDrafts.filter((draft) => !draft.key.startsWith('line:first')),
     experimentHistory,
   ];
   if (records.some((rows) => rows.length) || activeFocusTitle || experiment.id) {

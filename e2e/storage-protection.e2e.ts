@@ -24,7 +24,7 @@ test('requests persistent storage after a meaningful mobile action and reports a
   if (await introClose.isVisible()) {
     await introClose.click();
   }
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
 
   await page.getByRole('link', { name: 'Мои ориентиры' }).click();
   await page.getByRole('button', { name: 'Записать ориентиры' }).click();

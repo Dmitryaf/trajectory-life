@@ -42,7 +42,7 @@ test('separates password recovery actions with and without a validation message'
 test('keeps the optional first review actions below the period choices', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-05T12:00:00Z'));
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await page.getByRole('textbox', { name: 'Заметка дня' }).fill('Сохранил первую заметку.');
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
   const prompt = page.getByRole('region', { name: 'Первый обзор недели' });
@@ -73,7 +73,7 @@ test('keeps the optional first review actions below the period choices', async (
 test('shows yesterday recovery and journal shortcuts before the daily note', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-05T12:00:00Z'));
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await page.getByRole('textbox', { name: 'Заметка дня' }).fill('Сохранил первую заметку.');
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
   await page.getByRole('region', { name: 'Первый обзор недели' }).locator('summary').click();

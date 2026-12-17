@@ -886,7 +886,7 @@ test('keeps header daily layout settings before collapsed and expanded additiona
     (input as HTMLInputElement).value = value;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   }, emptyPeriodDate());
-  const additional = page.locator('.daily-additional-blocks');
+  const additional = page.locator('.daily-additional-blocks[data-block="career"]');
   const settings = page.getByRole('link', { name: 'Настроить главную', exact: true });
   await expect(additional).toBeVisible();
   await expect(settings).toBeVisible();
@@ -937,11 +937,11 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   await expect(page.getByRole('button', { name: 'Выбрать дату записи', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Сон и состояние' })).toBeVisible();
   await expect(page.locator('#goal-actions')).toHaveCount(0);
-  await expect(page.getByText('Дополнительные разделы', { exact: true })).toBeVisible();
+  await expect(page.locator('.daily-additional-blocks[data-block="movement"] > summary')).toBeVisible();
   await expect(page.getByText('Заметка дня', { exact: true })).toBeVisible();
   await expect(page.getByText('Сон перед этой датой и сколько сил было в этот день.', { exact: true })).toBeHidden();
 
-  const additionalBlocks = page.locator('.daily-additional-blocks');
+  const additionalBlocks = page.locator('.daily-additional-blocks[data-block="career"]');
   const workCard = page.locator('#career');
   const quickCaptureBox = await page.locator('.quick-capture').boundingBox();
   const additionalBlocksBox = await additionalBlocks.boundingBox();

@@ -22,10 +22,10 @@ test('persists area selection independently of an unsaved nutrition criterion', 
 test('configures an activity from Today and preserves its recorded history after hiding it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/today');
-  const start = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+  const start = page.getByRole('button', { name: 'Пока пропустить' });
   await expect(start).toBeVisible();
   await start.click();
-  const disclosure = page.locator('.daily-additional-blocks');
+  const disclosure = page.locator('.daily-additional-blocks[data-block="movement"]');
   const openBlocks = async () => {
     await expect(disclosure).toBeVisible();
     if (!(await disclosure.evaluate((node: HTMLDetailsElement) => node.open))) {

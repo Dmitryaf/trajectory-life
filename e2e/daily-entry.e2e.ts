@@ -11,7 +11,7 @@ async function openDailyEntry(page: Page) {
   if (await introClose.isVisible()) {
     await introClose.click();
   }
-  const startToday = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+  const startToday = page.getByRole('button', { name: 'Пока пропустить' });
   await expect(startToday).toBeVisible();
   await startToday.click();
 }
@@ -27,12 +27,14 @@ async function selectEntryDate(page: Page, value: string) {
 }
 
 async function openAdditionalBlocks(page: Page) {
-  const disclosure = page.locator('.daily-additional-blocks');
-  await expect(disclosure).toBeVisible();
-  if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) {
-    await disclosure.locator('summary').click();
+  const groups = page.locator('.daily-additional-blocks');
+  await expect(groups.first()).toBeVisible();
+  for (const disclosure of await groups.all()) {
+    if (!(await disclosure.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await disclosure.locator('summary').click();
+    }
+    await expect(disclosure).toHaveAttribute('open', '');
   }
-  await expect(disclosure).toHaveAttribute('open', '');
 }
 
 function addDays(dateKey: string, amount: number): string {
@@ -296,7 +298,7 @@ test('keeps the core entry before keyboard-accessible additional blocks', async 
   expect(navigationBox).not.toBeNull();
   expect(headingBox!.y).toBeLessThan(navigationBox!.y);
 
-  const disclosure = page.locator('.daily-additional-blocks');
+  const disclosure = page.locator('.daily-additional-blocks[data-block="movement"]');
   const summary = disclosure.locator('summary');
   await expect(disclosure).not.toHaveAttribute('open', '');
   await summary.focus();
@@ -347,7 +349,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   await openAdditionalBlocks(page);
   const weight = page.getByLabel('Вес');
   await weight.fill('88,2');
-  const additionalBlocks = page.locator('.daily-additional-blocks');
+  const additionalBlocks = page.locator('.daily-additional-blocks[data-block="nutrition"]');
   await additionalBlocks.locator('summary').click();
   await expect(additionalBlocks).not.toHaveAttribute('open', '');
   await expect(floatingSave).toContainText('Сохранить изменения');
@@ -491,11 +493,11 @@ for (const width of [390, 1440]) {
 
     await page.goto('/today');
     await expect(page.getByLabel('Дата записи')).toHaveAttribute('max', today);
-    const startToday = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+    const startToday = page.getByRole('button', { name: 'Пока пропустить' });
     if (await startToday.isVisible()) {
       await startToday.click();
     }
-    await expect(page.locator('.daily-additional-blocks')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.daily-additional-blocks').first()).not.toHaveAttribute('open', '');
     await expect(page.locator('#experiment')).toBeVisible();
     await page.locator('#experiment').getByRole('button', { name: 'Да', exact: true }).click();
     await page.getByLabel('Что помогло или помешало?').fill('Стало проще засыпать');
@@ -605,7 +607,7 @@ test('keeps one experiment identity while extending it across weekly slices', as
       await page.goto('/today');
     }
     await selectEntryDate(page, date);
-    const startToday = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+    const startToday = page.getByRole('button', { name: 'Пока пропустить' });
     if (await startToday.isVisible()) {
       await startToday.click();
     }

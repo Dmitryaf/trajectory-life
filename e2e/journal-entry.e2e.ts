@@ -40,8 +40,8 @@ test('hides the day note while keeping a saved note editable from the journal', 
   await expect(visibility).not.toBeChecked();
   await page.goto(entryUrl);
   await expect(note).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Записать итог', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Записать мысль', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Вид записи')).toBeVisible();
+  await expect(page.getByLabel('Вид записи').locator('option')).toHaveText(['Итог', 'Мысль', 'Событие']);
 
   await page.goto('/more');
   await page.getByRole('searchbox').fill(text);

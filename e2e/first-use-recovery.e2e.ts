@@ -3,6 +3,7 @@ import { expectPageFitsViewport, expectVerticalSeparation, readLayoutBox } from 
 
 test('recovers the text of the active first review step before continuing', async ({ page }) => {
   await page.goto('/today');
+  await page.getByText('Другие способы начать').click();
   await page.locator('.first-use-retrospective > summary').click();
   await page.getByRole('button', { name: 'Начать обзор' }).click();
   const field = page.getByLabel('По одному пункту в строке');
@@ -23,13 +24,17 @@ test('saves and resumes the first week recovery on a small screen', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/today');
 
-  await expect(page.getByRole('heading', { name: 'С чего начнём?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Что запомнилось за последние дни?' })).toBeVisible();
+  await page.getByText('Другие способы начать').click();
   await page.locator('.first-use-retrospective > summary').click();
   await expect(page.getByRole('radio', { name: /Эта неделя/ })).toBeVisible();
   await expect(page.getByRole('radio', { name: /Прошлая неделя/ })).toBeVisible();
   await page.getByRole('radio', { name: /Эта неделя/ }).click();
   await expect(page.locator('.checkin-grid')).toBeHidden();
-  const choiceActionsBox = await readLayoutBox(page.locator('.first-use-card--choice .first-use-card__actions'), 'first-use actions');
+  const choiceActionsBox = await readLayoutBox(
+    page.locator('.first-use-card--choice .quick-line .line-tools:last-child'),
+    'first-use actions',
+  );
   const navigationBox = await readLayoutBox(page.locator('.bottom-nav'), 'first-use navigation');
   expectVerticalSeparation(choiceActionsBox, navigationBox, 0, 'first-use actions and navigation');
   await page.getByRole('button', { name: 'Начать обзор' }).click();

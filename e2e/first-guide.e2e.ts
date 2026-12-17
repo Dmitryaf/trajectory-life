@@ -6,10 +6,10 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: width === 390 ? 'light' : 'dark' });
     await page.goto('/today');
-    await page.getByText('Как пользоваться дневником?').waitFor();
+    await page.getByText('Другие способы начать').waitFor();
     await page.screenshot({ path: info.outputPath('welcome.png') });
     if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
-      await page.getByText('Как пользоваться дневником?').click();
+      await page.getByText('Другие способы начать').click();
     }
     await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
     const guide = page.locator('.diary-guide');
@@ -28,7 +28,7 @@ for (const width of [390, 1280]) {
     await expect(guide).toContainText('Продолжить знакомство');
     await page.locator('.floating-save-button').click();
     await expect(guide).toContainText('Что получилось?');
-    await button('Пропустить').click();
+    await button('Дальше').click();
     await button('Открыть события и мысли').click();
     await page.locator('#event-note').fill('Вышел на остановку раньше.');
     await page.locator('.composer-actions .primary-button').first().click();
@@ -43,7 +43,7 @@ for (const width of [390, 1280]) {
     await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
     await expect(page.getByRole('heading', { name: 'С чего начнём?' })).toBeVisible();
     if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
-      await page.getByText('Как пользоваться дневником?').click();
+      await page.getByText('Другие способы начать').click();
     }
     await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
     await button('Закончить знакомство').click();
@@ -57,14 +57,14 @@ test('finishes the introduction without writing and can restart from settings', 
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/today');
   if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
-    await page.getByText('Как пользоваться дневником?').click();
+    await page.getByText('Другие способы начать').click();
   }
   await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
   const tour = page.locator('.diary-guide');
   for (const name of ['Как прошёл ваш день?', 'Что получилось?', 'Что хочется запомнить?', 'Что вам сейчас важно?']) {
     await expect(tour.getByRole('heading', { name })).toBeFocused();
     await expectPageFitsViewport(page);
-    await tour.getByRole('button', { name: 'Пропустить' }).click();
+    await tour.getByRole('button', { name: 'Дальше' }).click();
   }
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await tour.getByRole('button', { name: 'Готово' }).click();
@@ -81,7 +81,7 @@ test('finishes the introduction without writing and can restart from settings', 
   await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
   await expect(page.getByRole('heading', { name: 'С чего начнём?' })).toBeVisible();
   if (!(await page.getByRole('button', { name: 'Познакомиться с дневником' }).isVisible())) {
-    await page.getByText('Как пользоваться дневником?').click();
+    await page.getByText('Другие способы начать').click();
   }
   await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
   await expect(tour.getByRole('heading')).toBeFocused();
@@ -94,4 +94,20 @@ test('finishes the introduction without writing and can restart from settings', 
   await expect(page).toHaveURL(/#example$/);
   await page.getByRole('link', { name: 'Вернуться в дневник' }).click();
   await expect(page.locator('.page--today')).toBeVisible();
+});
+
+test('writes a first thought for yesterday from a restored first draft', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-07-08T12:00:00Z'));
+  await page.goto('/today');
+  await page.getByLabel('День первой записи').selectOption('2026-07-07');
+  await page.getByLabel('Вид записи').selectOption('thought');
+  const field = page.getByLabel('Текст записи', { exact: true });
+  await field.fill('Надо чаще выходить гулять');
+  await expect(page.locator('.quick-line')).toContainText('Черновик сохранён');
+  await page.reload();
+  await expect(field).toHaveValue('Надо чаще выходить гулять');
+  await page.getByRole('button', { name: 'Записать', exact: true }).click();
+  await expect(page.locator('.day-record')).toContainText('Надо чаще выходить гулять');
+  await expect(page.locator('.day-record')).toContainText('Мысль');
+  await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-07-07');
 });

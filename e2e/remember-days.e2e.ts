@@ -8,6 +8,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: width === 390 ? 'light' : 'dark', reducedMotion: 'reduce' });
     await page.goto('/today');
+    await page.getByText('Другие способы начать').click();
     const start = page.getByRole('button', { name: 'Вспомнить последние дни' });
     await expect(start).toBeVisible();
     await page.screenshot({ path: info.outputPath('start.png') });
@@ -34,6 +35,7 @@ for (const width of [390, 1280]) {
 test('keeps the unfinished first review while revisiting onboarding', async ({ page }) => {
   test.slow();
   await page.goto('/today');
+  await page.getByText('Другие способы начать').click();
   await page.locator('.first-use-retrospective > summary').click();
   await page.getByRole('button', { name: 'Начать обзор' }).click();
   const field = page.getByLabel('По одному пункту в строке');
@@ -62,6 +64,10 @@ test('keeps the unfinished first review while revisiting onboarding', async ({ p
   expect(await reviewDraft()).toEqual(expected);
   await page.goto('/settings');
   await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
+  await page.getByText('Другие способы начать').waitFor();
+  if (!(await page.getByRole('button', { name: 'Вспомнить последние дни' }).isVisible())) {
+    await page.getByText('Другие способы начать').click();
+  }
   await page.getByRole('button', { name: 'Вспомнить последние дни' }).click();
   await expect(page.locator('.recent-days')).toBeVisible();
   expect(await reviewDraft()).toEqual(expected);
@@ -79,6 +85,10 @@ test('saves different memories in any order, with or without a question', async 
   await page.clock.setFixedTime(new Date('2026-07-08T12:00:00.000Z'));
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto('/today');
+  await page.getByText('Другие способы начать').waitFor();
+  if (!(await page.getByRole('button', { name: 'Вспомнить последние дни' }).isVisible())) {
+    await page.getByText('Другие способы начать').click();
+  }
   await page.getByRole('button', { name: 'Вспомнить последние дни' }).click();
   const note = page.getByLabel('Заметка дня', { exact: true });
   await note.fill('Вечером пересматривал старый сериал');
