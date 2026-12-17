@@ -213,7 +213,11 @@ test('lets visitors browse every example with the keyboard without registering',
   await expect(page.getByRole('tab', { name: 'Настройки', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Следующий экран' }).click();
   await expect(page.getByRole('tab', { name: 'Сегодня', exact: true })).toHaveAttribute('aria-selected', 'true');
-  for (const width of [390, 1440]) {
+});
+
+for (const width of [390, 1440]) {
+  test(`loads all diary gallery images at ${width}px`, async ({ page }) => {
+    await page.goto('/');
     await page.setViewportSize({ width, height: 900 });
     for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Динамика', 'Журнал', 'Настройки']) {
       await page.getByRole('tab', { name: title, exact: true }).click();
@@ -222,8 +226,8 @@ test('lets visitors browse every example with the keyboard without registering',
       await expect(image).toHaveJSProperty('naturalWidth', width === 390 ? 390 : 1200);
       await expectPageFitsViewport(page, `${title} gallery at ${width}px`);
     }
-  }
-});
+  });
+}
 
 test.describe('image load recovery', () => {
   test.use({ allowedBrowserErrors: [/Failed to load resource.*503|503.*Service Unavailable/] });
