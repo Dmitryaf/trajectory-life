@@ -150,7 +150,7 @@ test('keeps the landing readable and accessible across supported widths', async 
     const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
     await preview.scrollIntoViewIfNeeded();
     await expect(preview).toHaveJSProperty('naturalWidth', 316);
-    await expect(preview).toHaveJSProperty('naturalHeight', 215);
+    await expect(preview).toHaveJSProperty('naturalHeight', 186);
     if (width === 390 || width === 1440) {
       await page.getByRole('button', { name: 'Март', exact: true }).click();
       await expect(page.locator('.story-book')).toContainText('Полгода спустя');
