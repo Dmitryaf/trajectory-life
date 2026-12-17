@@ -35,11 +35,15 @@ for (const width of [320, 390, 1440]) {
     await expect(questions).toHaveAttribute('aria-current', 'page');
     await page.evaluate(() => new Promise(requestAnimationFrame));
     expectSamePosition(position, await readLayoutBox(questions, 'selected filter'), 'selected filter');
-    await categories.getByText('Уроки прошлого').click();
+    await expect(categories.getByRole('link')).toHaveText(['Принципы', 'Вопросы к себе']);
+    await categories.getByText('Принципы', { exact: true }).click();
     await views.getByText('Архив').click();
     await expect(page.getByText('В архиве этой категории пока пусто.')).toBeVisible();
     await views.getByText('Актуальные').click();
-    await expect(page.getByRole('heading', { name: 'Уроки прошлого' })).toBeVisible();
+    const earlier = page.locator('#lesson');
+    await expect(earlier.getByRole('heading', { name: 'Прежние записи' })).toBeVisible();
+    await earlier.locator('summary').first().click();
+    await expect(earlier.getByText('Текст напоминания', { exact: true }).first()).toBeVisible();
     expectSamePosition(initial, await readLayoutBox(views, 'states after selection'), 'states');
     await expectPageFitsViewport(page, 'reminder collection');
   });

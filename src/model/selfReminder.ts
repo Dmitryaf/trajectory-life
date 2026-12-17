@@ -1,9 +1,15 @@
 export const selfReminderCategories = [
-  { value: 'principle', label: 'Принципы', placeholder: 'Чем вы хотите руководствоваться?' },
-  { value: 'question', label: 'Вопросы к себе', placeholder: 'Какой вопрос стоит время от времени задавать себе?' },
-  { value: 'lesson', label: 'Уроки прошлого', placeholder: 'Что произошло? Какой вывод пригодится в похожей ситуации?' },
+  { value: 'principle', label: 'Принципы', placeholder: 'Не оценивай свою жизнь по отдельным дням.' },
+  {
+    value: 'question',
+    label: 'Вопросы к себе',
+    placeholder: 'Насколько востребованы мои знания и в каком направлении мне стоит развиваться?',
+  },
+  // Older exports and drafts can still carry this value. Keep the original text and type on round-trip.
+  { value: 'lesson', label: 'Прежние записи', placeholder: '' },
 ] as const;
 
+export const editableCategories = selfReminderCategories.filter((item) => item.value !== 'lesson');
 export type SelfReminderCategory = (typeof selfReminderCategories)[number]['value'];
 export const principleGroups = [
   { value: 'foundation', label: 'Основополагающие принципы' },
