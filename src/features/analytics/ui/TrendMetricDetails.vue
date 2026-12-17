@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { formatDate } from '@/services/dates';
 import type { LifeEventRecord } from '@/types';
-import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
+
 import DataNote from '@/shared/ui/content/DataNote.vue';
 import type { EChartsCoreOption } from 'echarts/core';
 import PeriodDetails from '@/features/reviews/ui/PeriodDetails.vue';
@@ -44,16 +44,12 @@ function syncOpen(event: Event) {
   <PeriodDetails
     v-slot="{ expanded }"
     class="trends-metric-details"
-    :title="options.length ? 'График · ' + options.map((option) => option.label).join(', ') : 'Когда появится график по месяцам?'"
+    :title="options.length ? selectedLabel + ' по месяцам' : 'Когда появится график по месяцам?'"
     :open="!!options.length && open"
     @toggle="syncOpen"
   >
     <section v-if="options.length" class="trend-metric-card">
       <div class="plot">
-        <SectionHeading>
-          <h2>{{ selectedLabel }} по месяцам</h2>
-          <small v-if="modelValue !== 'topic'">Измерений за период: {{ selectedSamples }}</small>
-        </SectionHeading>
         <MetricSwitcher
           :model-value="modelValue"
           class="trend-metric-switcher"
@@ -61,7 +57,7 @@ function syncOpen(event: Event) {
           label="Показатель графика"
           @update:model-value="$emit('update:modelValue', $event)"
         />
-        <select v-if="modelValue === 'topic'" v-model="topic" aria-label="Тема записей">
+        <select v-if="modelValue === 'topic'" v-model="topic" class="topic-choice" aria-label="Тема записей">
           <option v-for="t in topics" :key="t.id" :value="t.id">{{ t.label }}</option>
         </select>
         <EChartPanel
@@ -74,7 +70,7 @@ function syncOpen(event: Event) {
         />
         <DataNote class="trend-chart-description">
           {{ modelValue === 'topic' ? 'Каждый день с этой темой учитывается один раз.' : 'На графике — средние значения за месяц.' }}
-          Звёздочкой отмечен текущий месяц.
+          <span v-if="modelValue !== 'topic'">Измерений за период — {{ selectedSamples }}.</span> Звёздочкой отмечен текущий месяц.
         </DataNote>
       </div>
       <div class="extract">
@@ -110,6 +106,10 @@ function syncOpen(event: Event) {
 </template>
 
 <style scoped>
+.topic-choice {
+  margin-bottom: 12px;
+  width: 100%;
+}
 .trend-metric-card {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -194,9 +194,15 @@ select {
     padding: 14px 4px;
   }
 }
-.plot > .section-heading {
-  flex-wrap: wrap;
-  gap: 8px;
+@media (max-width: 600px) {
+  .trend-metric-switcher {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .trend-metric-switcher :deep(button) {
+    padding-inline: 3px;
+  }
 }
 .trend-metric-switcher {
   margin-bottom: 14px;

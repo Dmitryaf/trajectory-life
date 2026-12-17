@@ -149,7 +149,7 @@ export function useObservations({
           : `${row.label}: ${formatTrendTooltipValue(metric, value)} (${metric === 'topic' ? 'дней с отметками' : 'измерений'}: ${trendMetricSamples(index)})`;
       })
       .filter((value): value is string => Boolean(value));
-    return `${selectedTrendMetricInfo.value?.label ?? 'Показатель'}: ${selectedTrendMetricInfo.value?.samples ?? 0} наблюдений. Месячные значения: ${values.join('; ')}. Текущий месяц может быть неполным; выберите месяц, чтобы прочитать записи.`;
+    return `${selectedTrendMetricInfo.value?.label ?? 'Показатель'}: ${selectedTrendMetricInfo.value?.samples ?? 0} наблюдений. Месячные значения: ${values.join('; ')}. Текущий месяц может быть неполным. Совпадение с событием не доказывает причину. Выберите месяц, чтобы прочитать записи.`;
   });
   function trendMetricSamples(index: number) {
     if (selectedTrendMetric.value === 'topic') {

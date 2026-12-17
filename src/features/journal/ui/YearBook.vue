@@ -9,6 +9,7 @@ import { useMonthReading } from '../useMonthReading';
 import MonthRibbon from './MonthRibbon.vue';
 import { monthPage, monthsWithEntries } from '../monthPages';
 
+const emit = defineEmits<{ read: [] }>();
 const props = defineProps<{ month: string }>();
 const store = useAppStore();
 const start = computed(() => props.month + '-01');
@@ -77,7 +78,7 @@ onBeforeUnmount(() => {
           ><span>{{ group.preview }}</span>
         </button>
       </nav>
-      <div class="reading-page">
+      <div class="reading-page" @click.capture="($event.target as Element).closest('a') && emit('read')">
         <section
           v-if="page.courses.length && (!current || current.key === 'overview')"
           class="month-course"

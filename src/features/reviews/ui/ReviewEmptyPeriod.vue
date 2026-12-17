@@ -29,6 +29,10 @@ const dates = computed(() => dateRange(props.start, props.end).filter((day) => d
   </PeriodEmptyGuide>
 </template>
 <style scoped>
+.period-empty-guide :is(p, label, strong) {
+  line-height: round(up, 1.55em, 1px);
+}
+
 select {
   display: block;
   max-width: 100%;

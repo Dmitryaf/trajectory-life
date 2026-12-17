@@ -29,6 +29,7 @@ const {
   chartOpen,
   entries,
   rememberTimeline,
+  rememberMonth,
   restoredSource,
   allExperiments,
   hasArchivedExperiments,
@@ -71,7 +72,7 @@ const {
       >Моя история</RouterLink
     >
   </nav>
-  <YearBook v-if="historyMonth" :month="historyMonth" />
+  <YearBook v-if="historyMonth" :month="historyMonth" @read="rememberMonth" />
   <PageShell v-else class="page--review page--trends">
     <ReviewHeading title="Динамика" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
 

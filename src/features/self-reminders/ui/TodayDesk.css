@@ -1,7 +1,7 @@
 .today-workspace :deep(.quick-capture) {
   gap: 0;
   border-block: 1px solid var(--desk-rule);
-  margin: 12px 0 14px;
+  margin: 8px 0;
   background: color-mix(in srgb, var(--desk-wash) 60%, transparent);
 }
 .today-workspace :deep(.quick-capture a) {

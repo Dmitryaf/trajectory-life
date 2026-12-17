@@ -37,6 +37,8 @@ for (const period of ['week', 'month']) {
     await expect(page.getByText(period === 'week' ? 'Обзор недели сохранён' : 'Итог месяца сохранён', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Предыдущий период' }).click();
     await page.getByRole('button', { name: 'Следующий период' }).click();
+    await expect(page.locator('.reading')).toContainText('Собственный вывод, который ещё не сохранён');
+    await page.getByRole('button', { name: 'Редактировать обзор' }).click();
     await expect(input).toHaveValue('Собственный вывод, который ещё не сохранён');
 
     await input.fill('Следующий несохранённый черновик');

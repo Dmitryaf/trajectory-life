@@ -31,6 +31,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     selectedMonth,
     restoredSource,
     rememberTimeline,
+    rememberMonth,
   } = useTimelineNavigation(archiveHash);
   const allExperiments = computed(() => archiveHash.value === '#experiments' || archiveHash.value.startsWith('#experiment-'));
   const hasArchivedExperiments = computed(() => store.settings.experimentHistory.length > 0);
@@ -259,6 +260,7 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     topic,
     selectedMonth,
     rememberTimeline,
+    rememberMonth,
     restoredSource,
     allExperiments,
     hasArchivedExperiments,

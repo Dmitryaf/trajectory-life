@@ -23,8 +23,8 @@ function createLocation(path: string, kind?: string) {
 </script>
 
 <template>
-  <section class="day-journal" :class="{ 'day-journal--paper': inline || records.length > 0 }">
-    <div v-if="inline || records.length" class="journal-heading">
+  <section class="day-journal" :class="{ 'day-journal--paper': inline, 'day-journal--strip': !inline && records.length > 0 }">
+    <div v-if="inline || records.length > 3" class="journal-heading">
       <h2>{{ records.length ? 'Из дневника' : 'Что запомнилось?' }}</h2>
       <button v-if="records.length > 3" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
         {{ expanded ? 'Свернуть' : 'Все за день (' + records.length + ')' }}
@@ -64,6 +64,36 @@ function createLocation(path: string, kind?: string) {
 </template>
 
 <style scoped>
+.day-journal--strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  column-gap: 16px;
+  padding-inline: clamp(12px, 2.4vw, 36px);
+  margin-bottom: 4px;
+}
+.day-journal--strip .quick-capture {
+  margin-bottom: 2px;
+}
+@media (min-width: 800px) {
+  .day-journal--strip:has(.day-record:nth-last-child(2)):not(:has(.day-record:nth-last-child(3))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .day-journal--strip:not(:has(.day-record:nth-last-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.day-journal--strip .quick-capture,
+.day-journal--strip .journal-heading {
+  grid-column: 1/-1;
+}
+.day-journal--strip .day-record {
+  padding-block: 6px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  min-height: 44px;
+}
+
 .day-journal {
   min-width: 0;
 }

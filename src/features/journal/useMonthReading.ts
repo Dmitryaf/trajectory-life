@@ -6,12 +6,24 @@ import type { monthPage } from './monthPages';
 type Month = ReturnType<typeof monthPage>;
 type Entry = Month['records'][number];
 const size = 3;
-let bookmark: { owner: string; position: number; month: string; part: string; key: string; offset: number } | undefined;
+type Bookmark = { owner: string; position: number; month: string; part: string; key: string; offset: number };
+let bookmark: Bookmark | undefined;
 
 export function useMonthReading(start: ComputedRef<string>, page: ComputedRef<Month>, sheet: Ref<HTMLElement | undefined>) {
   const owner = useAuthStore().session?.user.id ?? 'local';
   const position = window.history.state?.position;
-  const saved = bookmark?.position === position && bookmark?.owner === owner && bookmark.month === start.value ? bookmark : undefined;
+  const candidate: Bookmark | undefined = bookmark?.position === position ? bookmark : window.history.state?.diaryPage;
+  const saved =
+    candidate &&
+    candidate.position === position &&
+    candidate?.owner === owner &&
+    candidate.month === start.value &&
+    typeof candidate.key === 'string' &&
+    Number.isSafeInteger(candidate.offset) &&
+    candidate.offset >= 0 &&
+    typeof candidate.part === 'string'
+      ? candidate
+      : undefined;
   const part = ref(saved?.part ?? '');
   const offset = ref(saved?.offset ?? 0);
   const long = computed(() => page.value.records.length > 5);
@@ -56,6 +68,11 @@ export function useMonthReading(start: ComputedRef<string>, page: ComputedRef<Mo
   function remember(key: string) {
     if (typeof position === 'number') {
       bookmark = { owner, position, month: start.value, part: current.value?.key ?? '', key, offset: first.value };
+      try {
+        window.history.replaceState({ ...window.history.state, diaryPage: bookmark }, '');
+      } catch {
+        /* Fall back to the in-memory bookmark. */
+      }
     }
   }
   watch(start, () => select(''));

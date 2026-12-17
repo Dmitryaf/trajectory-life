@@ -352,6 +352,8 @@ test('keeps empty-period actions below their explanatory text', async ({ page })
 
   async function expectEmptyGuideSpacing() {
     const paragraph = page.locator('.period-empty-guide p').last();
+    const days = page.locator('.period-empty-guide select');
+    await days.selectOption({ index: 1 });
     const action = page.locator('.period-empty-guide .secondary-button');
     const paragraphBox = await paragraph.boundingBox();
     const actionBox = await action.boundingBox();
