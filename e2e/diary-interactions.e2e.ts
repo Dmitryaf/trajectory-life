@@ -42,9 +42,9 @@ for (const width of [320, 390, 1440]) {
     await views.getByText('Актуальные').click();
     const earlier = page.locator('#lesson');
     await expect(earlier.getByRole('heading', { name: 'Прежние записи' })).toBeVisible();
+    expectSamePosition(initial, await readLayoutBox(views, 'states after selection'), 'states');
     await earlier.locator('summary').first().click();
     await expect(earlier.getByText('Текст напоминания', { exact: true }).first()).toBeVisible();
-    expectSamePosition(initial, await readLayoutBox(views, 'states after selection'), 'states');
     await expectPageFitsViewport(page, 'reminder collection');
   });
 }
