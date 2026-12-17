@@ -383,16 +383,23 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
   <PasswordResetScreen v-if="auth.initialized && auth.recoveryRequired" />
   <div v-else class="app-shell">
     <header class="app-header">
-      <RouterLink
-        :to="canOpenApp ? '/today' : '/'"
-        class="brand"
-        :aria-label="canOpenApp ? 'Траектория — сегодня' : 'Траектория — на главную'"
-      >
-        <BrandMark />
-        <span
-          ><strong>Траектория</strong><small>{{ deviceDiary ? 'на этом устройстве' : 'личный дневник' }}</small></span
+      <div class="brand">
+        <RouterLink
+          class="brand-home"
+          :to="canOpenApp ? '/today' : '/'"
+          :aria-label="canOpenApp ? 'Траектория — сегодня' : 'Траектория — на главную'"
         >
-      </RouterLink>
+          <BrandMark />
+          <span><strong>Траектория</strong><small v-if="!deviceDiary || !canOpenApp">личный дневник</small></span>
+        </RouterLink>
+        <RouterLink
+          v-if="deviceDiary && canOpenApp"
+          class="local-status"
+          to="/settings#backup-settings"
+          aria-label="В браузере — хранение и резервные копии"
+          >В браузере</RouterLink
+        >
+      </div>
       <RouterLink v-if="!canOpenApp && auth.initialized" class="auth-home" to="/">На главную</RouterLink>
       <div v-if="!locked && canOpenApp && appDataReady && store.loaded && !effectiveLoadError" class="header-actions">
         <div v-if="feedbackEnabled" class="header-feedback-slot">
@@ -508,6 +515,33 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
   </div>
 </template>
 <style scoped>
+.brand {
+  position: relative;
+}
+.brand .brand-home {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+.brand:has(.local-status) strong {
+  padding-bottom: 20px;
+}
+.brand .local-status {
+  position: absolute;
+  bottom: -2px;
+  right: 0;
+  min-width: 100px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--desk-leaf);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .orbit-access {
   grid-column: 1 / -1;
   min-width: 0;

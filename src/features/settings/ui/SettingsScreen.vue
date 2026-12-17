@@ -16,6 +16,7 @@ import { useMemoryPreference } from '@/features/journal/memory';
 import type { DailyBlockId } from '@/types';
 import { settingsGroupForHash, settingsGroups, type SettingsGroup } from '../navigation';
 import { useSettingsForm } from '../useSettingsForm';
+import { deviceDiary } from '@/services/deviceDiary';
 import BackupActions from './BackupActions.vue';
 import RegularBackupSettings from '@/features/backup/ui/RegularBackupSettings.vue';
 import DailyLayoutSettings from './DailyLayoutSettings.vue';
@@ -369,14 +370,17 @@ function toggleDailyNote() {
           <SettingsCard id="backup-settings" class="settings-card--backup">
             <header class="settings-card__heading">
               <h2>Сохранность дневника</h2>
-              <p>Скачайте файл для восстановления или переноса записей.</p>
+              <p v-if="deviceDiary">
+                Записи хранятся в этом браузере. После входа откроется дневник аккаунта. Местные записи останутся здесь.
+              </p>
             </header>
             <div class="cloud-sync-note" role="status">
               <strong>{{ storageProtectionTitle }}</strong>
               <p>{{ storageProtectionText }}</p>
             </div>
             <RegularBackupSettings v-if="activeSettingsGroup === 'data'" />
-            <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" />
+            <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" /> </SettingsCard
+          ><SettingsCard class="erase-diary">
             <div class="danger-zone">
               <div>
                 <strong>Удалить все данные</strong>

@@ -60,7 +60,7 @@ test('configures an activity from Today and preserves its recorded history after
   await expect(visibility).toHaveAttribute('aria-checked', 'false');
   await page.getByRole('button', { name: 'Данные', exact: true }).click();
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const download = await downloading;
   const payload = JSON.parse(await readFile((await download.path())!, 'utf8'));
   const swimming = payload.settings.customActivityOptions.find((option: { label: string }) => option.label === 'Плавание');

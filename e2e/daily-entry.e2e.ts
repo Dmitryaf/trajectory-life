@@ -14,6 +14,7 @@ async function openDailyEntry(page: Page) {
   const startToday = page.getByRole('button', { name: 'Пока пропустить' });
   await expect(startToday).toBeVisible();
   await startToday.click();
+  await expect(page.locator('.entry-date-control')).toBeVisible();
 }
 
 async function selectEntryDate(page: Page, value: string) {
@@ -627,6 +628,7 @@ test('keeps one experiment identity while extending it across weekly slices', as
   const lockedCard = page.locator('.settings-card--experiment');
   await expect(lockedCard.getByLabel('Что хотите попробовать')).toHaveAttribute('readonly', '');
   await expect(lockedCard.locator('input[type="date"]').nth(0)).toBeDisabled();
+  await lockedCard.getByText('Условия и даты').click();
   await lockedCard.locator('input[type="date"]').nth(1).fill(extendedEnd);
   await lockedCard.getByRole('button', { name: 'Продлить эксперимент' }).click();
   await expect(page.getByText('Эксперимент продлён', { exact: true })).toBeVisible();
@@ -658,7 +660,7 @@ test('keeps a sleep note without measurements across drafts, backup, journal and
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
   await page.goto('/settings#data-settings');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const path = await (await download).path();
   const payload = JSON.parse(await readFile(path, 'utf8')) as ExportPayload;
   expect(payload.dailyEntries[0]).toMatchObject({ sleepNote: text, sleepMinutes: null, energy: null, recordedFields: ['sleepNote'] });

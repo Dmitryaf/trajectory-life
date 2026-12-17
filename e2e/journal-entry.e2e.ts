@@ -54,7 +54,7 @@ test('hides the day note while keeping a saved note editable from the journal', 
 
   await page.goto('/settings#data-settings');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const backup = JSON.parse(await readFile((await (await download).path())!, 'utf8')) as ExportPayload;
   expect(backup.settings.showDailyNote).toBe(false);
   expect(backup.dailyEntries.find((entry) => entry.date === date)?.importantFact).toBe(editedText);

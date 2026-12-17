@@ -7,7 +7,7 @@ import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { notifyInfo, notifySaved, notifyUnknownError } from '@/services/notifications';
 import { isProtectedDiary, protectDiary, unlockDiary, type ProtectedDiary } from '@/services/diaryProtection';
-import { normalizeSnapshot } from '@/features/backup/snapshot';
+
 import { confirmBackupImport, downloadBackup } from '@/features/backup/browser';
 import { downloadJson } from '@/features/export/browser';
 
@@ -22,7 +22,7 @@ const secret = ref('');
 const repeat = ref('');
 const error = ref('');
 const busy = ref(false);
-const checking = ref(false);
+
 const verified = ref(false);
 const mode = ref<'idle' | 'create' | 'password' | 'code' | 'ready'>('idle');
 const selected = shallowRef<{ name: string; file: ProtectedDiary }>();
@@ -31,7 +31,7 @@ let generation = 0;
 
 function reset() {
   generation++;
-  checking.value = verified.value = false;
+  verified.value = false;
   mode.value = 'idle';
   secret.value = repeat.value = error.value = '';
   selected.value = prepared.value = undefined;
@@ -70,13 +70,9 @@ function download() {
 
 async function restore(payload: unknown, name: string) {
   const syncCloud = Boolean(auth.session);
-  if (checking.value) {
-    normalizeSnapshot(payload);
+  if (!confirmBackupImport(payload, name, syncCloud)) {
     close();
     verified.value = true;
-    return;
-  }
-  if (!confirmBackupImport(payload, name, syncCloud)) {
     return;
   }
   await store.importData(payload, { syncCloud });
@@ -85,8 +81,7 @@ async function restore(payload: unknown, name: string) {
   close();
 }
 
-function chooseFile(verify: boolean) {
-  checking.value = verify;
+function chooseFile() {
   verified.value = false;
   input.value?.click();
 }
@@ -95,9 +90,7 @@ async function readFile() {
   if (!file || busy.value) {
     return;
   }
-  const verify = checking.value;
   reset();
-  checking.value = verify;
   const current = generation;
   busy.value = true;
   try {
@@ -181,15 +174,15 @@ async function submit() {
     <template v-if="mode === 'idle'">
       <div class="data-actions">
         <ActionButton :disabled="busy" @click="promptFor('create')">Создать копию с паролем</ActionButton>
-        <ActionButton variant="secondary" :busy="busy" busy-label="Открываю…" @click="chooseFile(false)"
-          >Восстановить из копии</ActionButton
+        <ActionButton variant="secondary" :busy="busy" busy-label="Открываю…" @click="chooseFile"
+          >Проверить или восстановить копию</ActionButton
         >
-        <ActionButton variant="secondary" :disabled="busy" @click="chooseFile(true)">Проверить файл без восстановления</ActionButton>
       </div>
+      <p v-if="!verified">Перед заменой вы увидите состав файла. Для проверки выберите «Отмена».</p>
       <p v-if="verified" role="status">Файл открывается. Записи и черновики не изменились.</p>
-      <p id="plain-backup-warning">Обычную копию JSON сможет прочитать любой, у кого есть файл.</p>
+      <p id="plain-backup-warning">Файл JSON без пароля может прочитать любой, у кого он есть.</p>
       <ActionButton variant="secondary" aria-describedby="plain-backup-warning" :disabled="busy" @click="download"
-        >Скачать копию</ActionButton
+        >Скачать копию без пароля</ActionButton
       >
     </template>
     <template v-else-if="mode === 'ready' && prepared">
@@ -207,7 +200,7 @@ async function submit() {
     </template>
     <form v-else @submit.prevent="submit">
       <p v-if="mode === 'create'">Это отдельная копия со своим паролем. Для нескольких файлов с одним кодом настройте регулярные копии.</p>
-      <p v-else-if="checking">Проверим, открывается ли файл. Записи останутся на месте.</p>
+
       <p v-else>Открыть файл «{{ selected?.name }}»? Перед заменой записей мы спросим ещё раз.</p>
       <label>
         {{ mode === 'code' ? 'Код восстановления' : 'Пароль для копии' }}
@@ -230,7 +223,7 @@ async function submit() {
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="data-actions">
         <ActionButton type="submit" :busy="busy" busy-label="Подождите…">{{
-          mode === 'create' ? 'Зашифровать' : checking ? 'Проверить файл' : 'Открыть копию'
+          mode === 'create' ? 'Зашифровать' : 'Открыть копию'
         }}</ActionButton>
         <ActionButton variant="secondary" :disabled="busy" @click="close">Отмена</ActionButton>
       </div>

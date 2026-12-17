@@ -131,7 +131,7 @@ describe('settings scenarios', () => {
     const wrapper = mountSettings(pinia);
     const tabs = wrapper.findAll('[aria-label="Разделы настроек"] button');
 
-    expect(tabs.map((tab) => tab.text())).toEqual(['Дневник', 'Напоминания', 'Данные', 'Аккаунт']);
+    expect(tabs.map((tab) => tab.text())).toEqual(['Дневник', 'Уведомления', 'Данные', 'Аккаунт']);
     expect(tabs[0]!.attributes('aria-current')).toBe('page');
     expect(wrapper.get('#daily-settings').isVisible()).toBe(true);
     expect(wrapper.find('#experiment-settings').exists()).toBe(false);
@@ -385,7 +385,7 @@ describe('settings scenarios', () => {
     });
     const clearAll = vi.spyOn(store, 'clearAll').mockReturnValueOnce(firstClear).mockResolvedValueOnce(undefined);
     const wrapper = mountSettings(pinia);
-    const clearButton = wrapper.get('.settings-card--backup .danger-button');
+    const clearButton = wrapper.get('.erase-diary .danger-button');
 
     await clearButton.trigger('click');
     await clearButton.trigger('click');

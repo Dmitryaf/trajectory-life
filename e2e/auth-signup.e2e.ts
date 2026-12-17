@@ -74,10 +74,10 @@ test('registers without an invitation and keeps confirmation and retry paths usa
     await expect(page.getByRole('checkbox', { name: /Принимаю Условия использования/ })).not.toBeChecked();
     await expect(page.getByRole('textbox', { name: 'Email', exact: true })).toHaveValue('synthetic@example.test');
     await expect(page.getByLabel('Пароль', { exact: true })).toHaveValue('safe-password');
-    await page.getByLabel('Повтори пароль', { exact: true }).fill('different-password');
+    await page.getByLabel('Повторите пароль', { exact: true }).fill('different-password');
     await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).last().click();
     await expect(page.getByRole('alert')).toHaveText('Пароли не совпадают.');
-    await page.getByLabel('Повтори пароль', { exact: true }).fill('safe-password');
+    await page.getByLabel('Повторите пароль', { exact: true }).fill('safe-password');
     await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).last().click();
     await expect(page.getByRole('alert')).toContainText('примите Условия использования');
     expect(signupRequests).toBe(requestsBefore);
@@ -87,7 +87,7 @@ test('registers without an invitation and keeps confirmation and retry paths usa
     await page.screenshot({ path: testInfo.outputPath(`signup-${width}.png`), fullPage: true });
     await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).last().click();
     await expect(page.getByRole('heading', { name: 'Аккаунт создан' })).toBeVisible();
-    await expect(page.getByText('Подтверди email по ссылке.')).toBeVisible();
+    await expect(page.getByText('Подтвердите почту по ссылке.')).toBeVisible();
     await page.getByRole('button', { name: 'Отправить письмо ещё раз' }).click();
     await expect(page.getByRole('status')).toContainText('Письмо отправлено повторно');
     await page.getByRole('button', { name: 'Изменить email', exact: true }).click();
@@ -120,7 +120,7 @@ test('shows server rate limiting and allows returning to sign-in', async ({ page
   await page.goto(`${origin}/access?mode=sign-up`);
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('synthetic@example.test');
   await page.getByLabel('Пароль', { exact: true }).fill('safe-password');
-  await page.getByLabel('Повтори пароль', { exact: true }).fill('safe-password');
+  await page.getByLabel('Повторите пароль', { exact: true }).fill('safe-password');
   await page.getByRole('checkbox', { name: /Принимаю Условия использования/ }).check();
   await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).last().click();
   await expect(page.getByRole('alert')).toContainText('Слишком много попыток');
