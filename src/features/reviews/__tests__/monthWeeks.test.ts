@@ -3,6 +3,12 @@ import { emptyWeeklyReview } from '@/types';
 import { monthWeekReviews } from '../monthWeeks';
 
 describe('weekly reflection in a month', () => {
+  it('puts a personal impression before structured answers in the monthly summary', () => {
+    const review = { ...emptyWeeklyReview('2026-07-06'), impression: 'Снова начал плавать', nextLever: 'Сходить в бассейн в субботу' };
+    const [week] = monthWeekReviews([review], '2026-07-01', '2026-07-31');
+    expect(week!.fields.map((field) => field.text)).toEqual([review.impression, review.nextLever]);
+  });
+
   it('includes meaningful overlapping weeks in date order without inventing missing weeks', () => {
     const reviews = [
       { ...emptyWeeklyReview('2026-07-27'), previousPlanOutcome: 'Решил оставить как есть' },

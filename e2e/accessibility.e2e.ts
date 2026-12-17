@@ -114,7 +114,7 @@ for (const route of criticalRoutes) {
 
 test('gives chart users the same facts, sample size and limitations in text', async ({ page }) => {
   await page.goto('/trends');
-  await page.locator('.trends-metric-details > summary').click();
+  await expect(page.locator('.trends-metric-details')).toHaveAttribute('open', '');
   const chart = page.getByRole('img', { name: /Динамика:/ });
   const descriptionId = await chart.getAttribute('aria-describedby');
   expect(descriptionId).toBeTruthy();

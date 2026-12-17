@@ -19,10 +19,17 @@ const props = withDefaults(defineProps<{ initialHash?: string; month?: string }>
 const historyMonth = computed(() => (props.month && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(props.month) ? props.month : ''));
 const {
   currentMonth,
+  selection,
+  months,
+  topics,
+  compareEvent,
+  topic,
+  selectedMonth,
   range,
   chartOpen,
   entries,
   rememberTimeline,
+  rememberMonth,
   restoredSource,
   allExperiments,
   hasArchivedExperiments,
@@ -58,19 +65,19 @@ const {
 
 <template>
   <nav class="trend-sections" aria-label="Разделы динамики">
-    <RouterLink to="/trends" :aria-current="!historyMonth ? 'page' : undefined">Показатели</RouterLink>
-    <RouterLink :to="{ path: '/trends', query: { month: historyMonth || currentMonth } }" :aria-current="historyMonth ? 'page' : undefined"
+    <RouterLink to="/trends" :aria-current="!historyMonth ? 'page' : undefined">Наблюдения</RouterLink>
+    <RouterLink
+      :to="{ path: '/trends', query: { month: historyMonth || selectedMonth || currentMonth } }"
+      :aria-current="historyMonth ? 'page' : undefined"
       >Моя история</RouterLink
     >
   </nav>
-  <YearBook v-if="historyMonth" :month="historyMonth" />
+  <YearBook v-if="historyMonth" :month="historyMonth" @read="rememberMonth" />
   <PageShell v-else class="page--review page--trends">
     <ReviewHeading title="Динамика" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
 
     <ActionButton v-if="allExperiments" :as="RouterLink" variant="secondary" to="/trends">Вернуться к периоду</ActionButton>
-    <ExternalAnalysisRange v-else :range-months="range" :open="initialHash === '#analysis-settings'">
-      <HistoryRangeTabs v-model="range" :options="rangeOptions" />
-    </ExternalAnalysisRange>
+    <HistoryRangeTabs v-else v-model="range" :options="rangeOptions" />
 
     <PeriodEmptyGuide v-if="allExperiments && !decisionTimeline.length">
       <strong>Завершённых экспериментов пока нет</strong>
@@ -87,20 +94,26 @@ const {
     </PeriodEmptyGuide>
 
     <template v-else>
-      <HistoryOverviewCard
-        v-if="!allExperiments && summary.coveredEntriesCount"
-        :cues="primaryCues"
-        :covered-entries="summary.coveredEntriesCount"
-      />
       <TrendMetricDetails
-        v-if="!allExperiments && summary.coveredEntriesCount"
+        v-if="!allExperiments && (summary.coveredEntriesCount || trendMetricOptions.length)"
         v-model="selectedTrendMetric"
         v-model:open="chartOpen"
+        v-model:topic="topic"
+        v-model:selected-month="selectedMonth"
+        :selection="selection"
+        :months="months"
+        :topics="topics"
         :options="trendMetricOptions"
         :selected-label="selectedTrendMetricInfo?.label"
         :selected-samples="selectedTrendMetricInfo?.samples"
         :chart-option="trendMetricOption"
         :description="trendMetricDescription"
+        @compare="compareEvent"
+      />
+      <HistoryOverviewCard
+        v-if="!allExperiments && summary.coveredEntriesCount"
+        :cues="primaryCues"
+        :covered-entries="summary.coveredEntriesCount"
       />
       <SleepNotes v-if="!allExperiments" :entries="entries" />
       <HistoryTimeline
@@ -137,7 +150,11 @@ const {
         @select="selectEvent"
       />
     </template>
-  </PageShell>
+    <ExternalAnalysisRange
+      v-if="!allExperiments && (summary.coveredEntriesCount || decisionTimeline.length || initialHash === '#analysis-settings')"
+      :range-months="range"
+      :open="initialHash === '#analysis-settings'"
+  /></PageShell>
 </template>
 
 <style scoped>

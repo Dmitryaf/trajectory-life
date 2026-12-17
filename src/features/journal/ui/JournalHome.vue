@@ -94,7 +94,7 @@ function excerpt(text: string) {
     <nav class="journal-collections" aria-label="Разделы журнала">
       <RouterLink to="/results" class="more-card"><UiIcon name="result" />Итоги</RouterLink>
       <RouterLink to="/events" class="more-card"><UiIcon name="event" />События и мысли</RouterLink>
-      <RouterLink to="/self-reminders"><UiIcon name="note" />Напоминания себе</RouterLink>
+      <RouterLink to="/self-reminders"><UiIcon name="note" />Принципы и мысли для себя</RouterLink>
     </nav>
     <section class="journal-feed" aria-labelledby="journal-feed-title">
       <h2 id="journal-feed-title">{{ filtered ? 'Найденные записи' : 'Последние записи' }}</h2>

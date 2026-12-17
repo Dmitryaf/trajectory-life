@@ -11,9 +11,10 @@ async function openDailyEntry(page: Page) {
   if (await introClose.isVisible()) {
     await introClose.click();
   }
-  const startToday = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+  const startToday = page.getByRole('button', { name: 'Пока пропустить' });
   await expect(startToday).toBeVisible();
   await startToday.click();
+  await expect(page.locator('.entry-date-control')).toBeVisible();
 }
 
 async function selectEntryDate(page: Page, value: string) {
@@ -27,12 +28,14 @@ async function selectEntryDate(page: Page, value: string) {
 }
 
 async function openAdditionalBlocks(page: Page) {
-  const disclosure = page.locator('.daily-additional-blocks');
-  await expect(disclosure).toBeVisible();
-  if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) {
-    await disclosure.locator('summary').click();
+  const groups = page.locator('.daily-additional-blocks');
+  await expect(groups.first()).toBeVisible();
+  for (const disclosure of await groups.all()) {
+    if (!(await disclosure.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await disclosure.locator('summary').click();
+    }
+    await expect(disclosure).toHaveAttribute('open', '');
   }
-  await expect(disclosure).toHaveAttribute('open', '');
 }
 
 function addDays(dateKey: string, amount: number): string {
@@ -120,23 +123,27 @@ async function emulateSafeViewport(
   );
 }
 
-for (const width of [390, 1440]) {
-  test(`keeps compact home controls and the daily note prominent without losing a draft at ${width}px`, async ({ page }, testInfo) => {
-    await page.clock.setFixedTime(new Date('2026-07-21T12:00:00.000Z'));
-    await page.setViewportSize({ width, height: 900 });
-    await openDailyEntry(page);
-    const today = await page.getByLabel('Дата записи').inputValue();
-    await selectEntryDate(page, addDays(today, -1));
-    await page.getByLabel('Заметка дня', { exact: true }).fill('Синтетическая вчерашняя запись');
-    await page.locator('.floating-save-button').click();
-    await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
-    await selectEntryDate(page, today);
-    await expect(page.getByLabel('Первый обзор недели', { exact: true })).toBeVisible();
-    await page.getByLabel('Первый обзор недели', { exact: true }).locator('summary').click();
-    await page.getByRole('button', { name: 'Больше не показывать', exact: true }).click();
+async function openReturningDay(page: Page, width: number) {
+  await page.clock.setFixedTime(new Date('2026-07-21T12:00:00.000Z'));
+  await page.setViewportSize({ width, height: 900 });
+  await openDailyEntry(page);
+  const today = await page.getByLabel('Дата записи').inputValue();
+  await selectEntryDate(page, addDays(today, -1));
+  await page.getByLabel('Заметка дня', { exact: true }).fill('Синтетическая вчерашняя запись');
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+  await selectEntryDate(page, today);
+  await expect(page.getByLabel('Первый обзор недели', { exact: true })).toBeVisible();
+  await page.getByLabel('Первый обзор недели', { exact: true }).locator('summary').click();
+  await page.getByRole('button', { name: 'Больше не показывать', exact: true }).click();
 
-    const settings = page.getByRole('link', { name: 'Настроить главную' });
-    await expect(settings).toBeVisible();
+  const settings = page.getByRole('link', { name: 'Настроить главную' });
+  await expect(settings).toBeVisible();
+  return settings;
+}
+for (const width of [390, 1440]) {
+  test(`keeps compact home controls and the daily note prominent at ${width}px`, async ({ page }, testInfo) => {
+    const settings = await openReturningDay(page, width);
     await expect(page.getByLabel('Пульс недели', { exact: true })).toHaveCount(0);
     const headerBox = await readLayoutBox(page.locator('.page--today > .page-heading'), 'today heading');
     const settingsBox = await readLayoutBox(settings, 'home settings action');
@@ -161,7 +168,10 @@ for (const width of [390, 1440]) {
     const screenshotPath = testInfo.outputPath(`today-context-${width}px.png`);
     await page.screenshot({ path: screenshotPath });
     await testInfo.attach(`today-context-${width}px`, { path: screenshotPath, contentType: 'image/png' });
+  });
 
+  test(`restores the draft after leaving for home settings at ${width}px`, async ({ page }) => {
+    const settings = await openReturningDay(page, width);
     await page.getByLabel('Заметка дня', { exact: true }).fill('Несохранённый черновик перед настройками');
     await expect(page.locator('.floating-save-button')).toBeVisible();
     await settings.click();
@@ -296,7 +306,7 @@ test('keeps the core entry before keyboard-accessible additional blocks', async 
   expect(navigationBox).not.toBeNull();
   expect(headingBox!.y).toBeLessThan(navigationBox!.y);
 
-  const disclosure = page.locator('.daily-additional-blocks');
+  const disclosure = page.locator('.daily-additional-blocks[data-block="movement"]');
   const summary = disclosure.locator('summary');
   await expect(disclosure).not.toHaveAttribute('open', '');
   await summary.focus();
@@ -347,7 +357,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   await openAdditionalBlocks(page);
   const weight = page.getByLabel('Вес');
   await weight.fill('88,2');
-  const additionalBlocks = page.locator('.daily-additional-blocks');
+  const additionalBlocks = page.locator('.daily-additional-blocks[data-block="nutrition"]');
   await additionalBlocks.locator('summary').click();
   await expect(additionalBlocks).not.toHaveAttribute('open', '');
   await expect(floatingSave).toContainText('Сохранить изменения');
@@ -491,11 +501,11 @@ for (const width of [390, 1440]) {
 
     await page.goto('/today');
     await expect(page.getByLabel('Дата записи')).toHaveAttribute('max', today);
-    const startToday = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+    const startToday = page.getByRole('button', { name: 'Пока пропустить' });
     if (await startToday.isVisible()) {
       await startToday.click();
     }
-    await expect(page.locator('.daily-additional-blocks')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.daily-additional-blocks').first()).not.toHaveAttribute('open', '');
     await expect(page.locator('#experiment')).toBeVisible();
     await page.locator('#experiment').getByRole('button', { name: 'Да', exact: true }).click();
     await page.getByLabel('Что помогло или помешало?').fill('Стало проще засыпать');
@@ -528,7 +538,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
     await page.goto('/settings#data-settings');
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+    await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
     const download = await downloadPromise;
     const backupPath = (await download.path())!;
     const backup = JSON.parse(await readFile(backupPath, 'utf8')) as ExportPayload;
@@ -605,7 +615,7 @@ test('keeps one experiment identity while extending it across weekly slices', as
       await page.goto('/today');
     }
     await selectEntryDate(page, date);
-    const startToday = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+    const startToday = page.getByRole('button', { name: 'Пока пропустить' });
     if (await startToday.isVisible()) {
       await startToday.click();
     }
@@ -625,6 +635,7 @@ test('keeps one experiment identity while extending it across weekly slices', as
   const lockedCard = page.locator('.settings-card--experiment');
   await expect(lockedCard.getByLabel('Что хотите попробовать')).toHaveAttribute('readonly', '');
   await expect(lockedCard.locator('input[type="date"]').nth(0)).toBeDisabled();
+  await lockedCard.getByText('Условия и даты').click();
   await lockedCard.locator('input[type="date"]').nth(1).fill(extendedEnd);
   await lockedCard.getByRole('button', { name: 'Продлить эксперимент' }).click();
   await expect(page.getByText('Эксперимент продлён', { exact: true })).toBeVisible();
@@ -656,7 +667,7 @@ test('keeps a sleep note without measurements across drafts, backup, journal and
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
   await page.goto('/settings#data-settings');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const path = await (await download).path();
   const payload = JSON.parse(await readFile(path, 'utf8')) as ExportPayload;
   expect(payload.dailyEntries[0]).toMatchObject({ sleepNote: text, sleepMinutes: null, energy: null, recordedFields: ['sleepNote'] });

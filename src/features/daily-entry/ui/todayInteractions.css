@@ -32,3 +32,13 @@
     transform: translateY(-1px) rotate(-8deg) scale(1.14);
   }
 }
+
+.day-spread {
+  min-width: 0;
+}
+.day-spread .checkin-grid {
+  min-width: 0;
+}
+.day-spread .entry-change-notice {
+  grid-column: 1/-1;
+}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuickLine from '@/features/journal/ui/QuickLine.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, type Router } from 'vue-router';
@@ -398,57 +399,56 @@ async function completeRecovery() {
 
   <section v-else-if="isChoice" class="first-use-card first-use-card--choice" aria-labelledby="first-use-choice-title">
     <div>
-      <h2 id="first-use-choice-title">С чего начнём?</h2>
-      <p>
-        Что запомнилось за последние пару недель? Можно написать «В субботу весь день смотрел сериал». Одной фразы хватит. Дни можно
-        пропускать.
-      </p>
-      <div class="first-use-card__actions first-use-card__daily-action">
-        <ActionButton
+      <h2 id="first-use-choice-title">{{ repeat ? 'С чего начнём?' : 'Что запомнилось за последние дни?' }}</h2>
+      <p v-if="!repeat">Подойдёт и обычный день. Одной фразы хватит.</p>
+      <QuickLine v-if="!repeat" @busy="saving = $event">
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">Пока пропустить</button>
+      </QuickLine>
+      <button v-else class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">
+        Начать с сегодняшнего дня
+      </button>
+      <details class="first-use-help" :open="repeat">
+        <summary>Другие способы начать</summary>
+        <button
           v-if="repeat || firstUse.status !== 'in_progress'"
-          variant="primary"
+          class="first-use-card__text-button"
           type="button"
           :disabled="saving"
           @click="continueWithToday('remember')"
-          >Вспомнить последние дни</ActionButton
         >
-        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">
-          Начать с сегодняшнего дня
+          Вспомнить последние дни
         </button>
-      </div>
-      <details v-if="repeat || firstUse.status !== 'in_progress'" class="first-use-help" :open="repeat">
-        <summary>Как пользоваться дневником?</summary>
         <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday('guide')">
           Познакомиться с дневником
         </button>
-      </details>
-      <RouterLink v-if="repeat && firstUse.status === 'in_progress'" to="/today">Продолжить начатый обзор</RouterLink>
-      <details
-        v-else-if="!repeat || firstUse.status !== 'completed'"
-        class="first-use-retrospective"
-        :open="firstUse.status === 'in_progress'"
-      >
-        <summary>Вспомнить недавнюю неделю</summary>
-        <p>Выберите период. Точные цифры и записи за каждый день не нужны.</p>
-        <div class="first-use-periods" role="radiogroup" aria-label="Период первого обзора">
-          <button
-            v-for="option in periodOptions"
-            :key="option.id"
-            type="button"
-            role="radio"
-            :aria-checked="selectedWeekStart === option.weekStart"
-            @click="selectedWeekStart = option.weekStart"
-          >
-            <span>
-              <strong>{{ periodTitle(option) }}</strong>
-              <small>{{ periodRange(option) }}</small>
-            </span>
-            <em>{{ option.recommended ? `Советуем · ${periodStatus(option)}` : periodStatus(option) }}</em>
-          </button>
-        </div>
-        <ActionButton variant="secondary" type="button" :disabled="saving" @click="beginRecovery">
-          {{ firstUse.status === 'in_progress' ? 'Продолжить' : 'Начать обзор' }}
-        </ActionButton>
+        <RouterLink v-if="repeat && firstUse.status === 'in_progress'" to="/today">Продолжить начатый обзор</RouterLink>
+        <details
+          v-else-if="!repeat || firstUse.status !== 'completed'"
+          class="first-use-retrospective"
+          :open="firstUse.status === 'in_progress'"
+        >
+          <summary>Вспомнить недавнюю неделю</summary>
+          <p>Выберите период. Точные цифры и записи за каждый день не нужны.</p>
+          <div class="first-use-periods" role="radiogroup" aria-label="Период первого обзора">
+            <button
+              v-for="option in periodOptions"
+              :key="option.id"
+              type="button"
+              role="radio"
+              :aria-checked="selectedWeekStart === option.weekStart"
+              @click="selectedWeekStart = option.weekStart"
+            >
+              <span>
+                <strong>{{ periodTitle(option) }}</strong>
+                <small>{{ periodRange(option) }}</small>
+              </span>
+              <em>{{ option.recommended ? `Советуем · ${periodStatus(option)}` : periodStatus(option) }}</em>
+            </button>
+          </div>
+          <ActionButton variant="secondary" type="button" :disabled="saving" @click="beginRecovery">
+            {{ firstUse.status === 'in_progress' ? 'Продолжить' : 'Начать обзор' }}
+          </ActionButton>
+        </details>
       </details>
     </div>
     <p v-if="saveError" class="first-use-card__error" role="alert">{{ saveError }}</p>

@@ -43,7 +43,7 @@ const { startBackdropClose, finishBackdropClose, cancelBackdropClose } = useDial
 async function submit() {
   const value = message.value.trim();
   if (value.length < 3) {
-    notifyError('Напиши хотя бы несколько слов');
+    notifyError('Напишите хотя бы несколько слов');
     return;
   }
 
@@ -100,14 +100,15 @@ async function submit() {
           id="feedback-message"
           ref="messageInput"
           v-model="message"
+          :readonly="isSending"
           rows="7"
           minlength="3"
           maxlength="4000"
           required
-          placeholder="Расскажи, что произошло или чего не хватило. Для ошибки можно добавить короткие шаги воспроизведения."
+          placeholder="Расскажите, что произошло или чего не хватило. Для ошибки можно добавить короткие шаги воспроизведения."
         ></textarea>
         <p class="feedback-dialog__hint">
-          К сообщению будет приложен email аккаунта, чтобы при необходимости уточнить детали. Не отправляй пароли, код приглашения и
+          К сообщению будет приложен email аккаунта, чтобы при необходимости уточнить детали. Не отправляйте пароли, код приглашения и
           содержимое личных записей.
         </p>
         <div class="dialog-actions feedback-dialog__actions">

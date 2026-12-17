@@ -97,7 +97,12 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     drafts.restore();
     previousFields.value = plainCopy(review);
     options.afterLoad?.(review);
-    reviewContextOpen.value = reviewHasContext.value;
+    const anchor = window.location.hash;
+    reviewContextOpen.value =
+      reviewHasContext.value &&
+      /^#(week-(result-\d+|highlight-\d+|context|plan|support|obstacle)|month-(mainPattern|support|obstacle|courseChange|focus|plan))$/.test(
+        anchor,
+      );
     reviewConflict.value = dirty.value && !sameReviewVersion(savedReview.value, sourceBaseline);
     loading = false;
     setSyncEditorDirty(editorId, dirty.value);
@@ -234,6 +239,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       retryDraft: drafts.flush,
     }),
     loadExport,
+    dirty,
     hasSavedReview,
     review,
     reviewAvailable,

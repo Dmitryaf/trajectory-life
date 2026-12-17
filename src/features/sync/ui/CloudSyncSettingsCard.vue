@@ -61,7 +61,7 @@ const cloudStatusText = computed(() => store.cloudSyncMessage || 'Синхрон
       </div>
       <div v-else class="cloud-sync-note">
         <strong>Сессия не найдена</strong>
-        <p>Обнови страницу и войди снова. До входа приложение не загружает записи.</p>
+        <p>Обновите страницу и войдите снова. До входа приложение не загружает записи.</p>
       </div>
       <p v-if="auth.session" class="muted">Изменения с других устройств появляются, когда приложение открыто.</p>
       <ProtectDiary

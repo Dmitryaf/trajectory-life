@@ -22,10 +22,10 @@ test('persists area selection independently of an unsaved nutrition criterion', 
 test('configures an activity from Today and preserves its recorded history after hiding it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/today');
-  const start = page.getByRole('button', { name: 'Начать с сегодняшнего дня' });
+  const start = page.getByRole('button', { name: 'Пока пропустить' });
   await expect(start).toBeVisible();
   await start.click();
-  const disclosure = page.locator('.daily-additional-blocks');
+  const disclosure = page.locator('.daily-additional-blocks[data-block="movement"]');
   const openBlocks = async () => {
     await expect(disclosure).toBeVisible();
     if (!(await disclosure.evaluate((node: HTMLDetailsElement) => node.open))) {
@@ -60,7 +60,7 @@ test('configures an activity from Today and preserves its recorded history after
   await expect(visibility).toHaveAttribute('aria-checked', 'false');
   await page.getByRole('button', { name: 'Данные', exact: true }).click();
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+  await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const download = await downloading;
   const payload = JSON.parse(await readFile((await download.path())!, 'utf8'));
   const swimming = payload.settings.customActivityOptions.find((option: { label: string }) => option.label === 'Плавание');
@@ -74,7 +74,7 @@ test('links observations to their original month and keeps export collapsed acro
   await expect(page.getByRole('heading', { name: 'Динамика', exact: true })).toBeVisible();
   await expect(page.getByText('За этот период пока нет записей')).toBeVisible();
   const exportToggle = page.getByRole('button', { name: 'Подготовить разбор' });
-  await expect(exportToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(exportToggle).toHaveCount(0);
   const demo = readDemoPayload();
   const updatedAt = '2026-11-13T12:00:00Z';
   const month = {

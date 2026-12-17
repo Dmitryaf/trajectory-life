@@ -15,8 +15,8 @@ defineProps<{
 
 <template>
   <CabinHeading :title="title" :date="anchor" :summary="summary" compact>
-    <a v-if="href" class="review-jump" :href="href"
-      >{{ saved ? 'Открыть мой обзор' : 'Записать вывод' }} <span><UiIcon name="arrow-down" /></span
+    <a v-if="href && !saved" class="review-jump" :href="href"
+      >Записать вывод <span><UiIcon name="arrow-down" /></span
     ></a>
   </CabinHeading>
   <ReviewPeriodNavigation v-if="period && anchor" :period="period" :anchor="anchor" />

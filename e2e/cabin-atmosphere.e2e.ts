@@ -53,7 +53,7 @@ test('the themed routes fit a narrow screen and navigation gives the focused not
     ['/trends', 'Динамика'],
     ['/results', 'Итоги'],
     ['/events', 'События и мысли'],
-    ['/self-reminders', 'Напоминания себе'],
+    ['/self-reminders', 'Принципы и мысли для себя'],
     ['/settings', 'Настройки'],
     ['/today/experiment', 'Личный эксперимент'],
     ['/today', 'Сегодня'],

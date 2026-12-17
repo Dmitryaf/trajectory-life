@@ -50,6 +50,7 @@ test('sets an old first review aside without discarding the draft', async ({ pag
   test.slow();
   await page.clock.setFixedTime(new Date('2026-09-07T12:00:00Z'));
   await page.goto('/today');
+  await page.getByText('Другие способы начать').click();
   await page.locator('.first-use-retrospective > summary').click();
   await page.getByRole('button', { name: 'Начать обзор' }).click();
   const field = page.getByLabel('По одному пункту в строке');

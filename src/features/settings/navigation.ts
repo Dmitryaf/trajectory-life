@@ -2,7 +2,7 @@ export type SettingsGroup = 'daily' | 'reminders' | 'data' | 'account';
 
 export const settingsGroups: Array<{ id: SettingsGroup; label: string; hash: string }> = [
   { id: 'daily', label: 'Дневник', hash: 'daily-settings' },
-  { id: 'reminders', label: 'Напоминания', hash: 'reminder-settings' },
+  { id: 'reminders', label: 'Уведомления', hash: 'reminder-settings' },
   { id: 'data', label: 'Данные', hash: 'data-settings' },
   { id: 'account', label: 'Аккаунт', hash: 'account-settings' },
 ];

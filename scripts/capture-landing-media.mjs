@@ -95,7 +95,7 @@ try {
       file: 'week.webp',
       time: completedPeriodTime,
       scroll: '#week-review',
-      field: '#week-impression',
+      field: '#week-review .reading p',
       value: example.week,
     },
     {
@@ -104,14 +104,14 @@ try {
       file: 'month.webp',
       time: completedPeriodTime,
       scroll: '#month-review',
-      field: '#month-impression',
+      field: '#month-review .reading p',
       value: example.month,
     },
     {
       route: '/trends',
       selector: '.page--trends',
       file: 'history.webp',
-      expand: '.trends-metric-details > summary',
+      chart: true,
       scroll: '.trends-metric-details',
     },
     { route: '/more', selector: '.page--journal', file: 'journal.webp' },
@@ -129,7 +129,10 @@ try {
       await page.locator(capture.selector).waitFor();
       if (capture.field) {
         await page.waitForFunction(
-          ([selector, value]) => document.querySelector(selector)?.value === value,
+          ([selector, value]) => {
+            const field = document.querySelector(selector);
+            return (field?.value ?? field?.textContent) === value;
+          },
           [capture.field, capture.value],
         );
       }
@@ -139,8 +142,7 @@ try {
         await dismiss.click();
         await page.locator('.ai-analysis-nudge').waitFor({ state: 'hidden' });
       }
-      if (capture.expand) {
-        await page.locator(capture.expand).click();
+      if (capture.chart) {
         await page.locator('.trends-metric-details .echart-panel canvas').first().waitFor();
       }
       await page.evaluate(async () => {
@@ -156,7 +158,7 @@ try {
       const filename = viewport.width === 390 ? capture.file : capture.file.replace('.webp', '-desktop.webp');
       await writeWebp(page, png, filename, 0.66);
       if (capture.file === 'week.webp' && viewport.width === 390) {
-        const preview = page.locator('.period-impression');
+        const preview = page.locator('#week-review .reading');
         await preview.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         await writeWebp(
           page,

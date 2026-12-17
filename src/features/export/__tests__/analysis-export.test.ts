@@ -115,6 +115,11 @@ describe('complete AI analysis export', () => {
     const instruction = buildAnalysisInstructions(payload, filename);
     expect(instruction.startsWith('Проанализируй записи из моего личного дневника «Траектория» за указанный период.')).toBe(true);
     expect(instruction).toContain(filename);
+    expect(instruction).not.toMatch(/\{(?:filename|start|end|counts)\}/);
+    expect(instruction).toContain('### Как осмысливать записи');
+    expect(instruction).toContain('Не подгоняй всю историю под один главный вывод');
+    expect(instruction).toContain('Не суммируй прежние отметки по разным целям.');
+    expect(instruction.endsWith('Не подводи меня к заранее определённому ответу.')).toBe(true);
     expect(instruction).toContain('Даты записей: 2026-07-01 — 2026-09-30.');
     expect(instruction).toContain('дневные записи — 92, итоги — 1, события и мысли — 1');
     expect(instruction).toContain('Обращайся ко мне на «ты».');

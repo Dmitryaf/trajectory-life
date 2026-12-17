@@ -192,7 +192,7 @@ const features = [
               :src="reviewPreview"
               :alt="`Фрагмент обзора недели. ${example.week}`"
               width="316"
-              height="215"
+              height="186"
               loading="lazy"
               decoding="async"
             />

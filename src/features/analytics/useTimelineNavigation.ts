@@ -3,12 +3,14 @@ import { useAuthStore } from '@/stores/auth';
 import type { TimelineFilterType } from './reviewTimeline';
 
 export type RangeMonths = 3 | 6 | 12;
-export type TrendMetricId = 'sleep' | 'energy' | 'weight';
+export type TrendMetricId = 'sleep' | 'energy' | 'weight' | 'topic';
 
 interface TimelineControls {
   range: RangeMonths;
   selectedTrendMetric: TrendMetricId;
   chartOpen: boolean;
+  topic: string;
+  selectedMonth: string;
   timelinePage: number;
   timelineType: TimelineFilterType;
   timelineDateFrom: string;
@@ -20,7 +22,7 @@ interface TimelineReturn {
   position: number;
   hash: string;
   controls: TimelineControls;
-  source: { key: string; top: number };
+  source?: { key: string; top: number };
 }
 
 // Keep only the original navigation entry in memory, without putting filters or private text in the URL.
@@ -36,11 +38,16 @@ export function useTimelineNavigation(archiveHash: Ref<string>) {
       : undefined;
   previousTimeline = undefined;
 
+  // A browser may evict the app while a source record is open.
+  // Keep the chart selection on that navigation entry, never the text or search terms.
+  const reading = window.history.state?.diaryChart;
   const controls = reactive<TimelineControls>(
     saved?.controls ?? {
       range: 3,
       selectedTrendMetric: 'sleep',
-      chartOpen: false,
+      chartOpen: true,
+      topic: '',
+      selectedMonth: '',
       timelinePage: 1,
       timelineType: 'all',
       timelineDateFrom: '',
@@ -69,5 +76,32 @@ export function useTimelineNavigation(archiveHash: Ref<string>) {
     };
   }
 
-  return { ...toRefs(controls), restoredSource: saved?.source, rememberTimeline };
+  if (
+    !saved &&
+    reading?.owner === owner &&
+    [3, 6, 12].includes(reading.range) &&
+    ['sleep', 'weight', 'energy', 'topic'].includes(reading.metric) &&
+    typeof reading.month === 'string' &&
+    typeof reading.topic === 'string'
+  ) {
+    controls.range = reading.range;
+    controls.selectedMonth = reading.month;
+    controls.topic = reading.topic;
+    controls.selectedTrendMetric = reading.metric;
+  }
+
+  function rememberMonth() {
+    const { range, selectedTrendMetric: metric, selectedMonth: month, topic } = controls;
+    const position = window.history.state?.position;
+    if (typeof position === 'number') {
+      previousTimeline = { owner, position, hash: archiveHash.value, controls: { ...controls } };
+      try {
+        window.history.replaceState({ ...window.history.state, diaryChart: { owner, range, metric, month, topic } }, '');
+      } catch {
+        /* The in-memory return is still available. */
+      }
+    }
+  }
+
+  return { ...toRefs(controls), rememberMonth, restoredSource: saved?.source, rememberTimeline };
 }

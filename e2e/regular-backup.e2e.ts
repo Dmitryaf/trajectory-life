@@ -48,7 +48,7 @@ test('reminds about downloads and checks the same code after a restart', async (
   await panel.screenshot({ path: info.outputPath('download.png') });
   await page.clock.setFixedTime(new Date('2026-07-23T12:00:00Z'));
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await page.getByRole('button', { name: 'Завтра', exact: true }).click();
   await expect(page.locator('.backup-notice')).toHaveCount(0);
   await page.reload();
@@ -77,7 +77,7 @@ test('writes verified independent files in an isolated browser directory without
   const start = new Date('2026-07-08T12:00:00Z');
   await page.clock.setFixedTime(start);
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await expect(page.getByLabel('Заметка дня', { exact: true })).toBeVisible();
   const recoveryCode = await setup(page);
   const panel = page.locator('.regular');

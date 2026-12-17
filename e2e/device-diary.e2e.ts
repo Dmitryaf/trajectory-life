@@ -77,7 +77,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expectPageFitsViewport(page);
     await page.screenshot({ path: info.outputPath('device.png') });
     await page.getByRole('button', { name: 'Начать без регистрации' }).click();
-    await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+    await page.getByRole('button', { name: 'Пока пропустить' }).click();
     const field = page.getByLabel('Заметка дня', { exact: true });
     await field.fill(note);
     await page.locator('.floating-save-button').click();
@@ -119,7 +119,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
       user,
     );
     await account.goto(origin + '/today');
-    await expect(account.getByRole('heading', { name: 'С чего начнём?' })).toBeVisible();
+    await expect(account.getByRole('heading', { name: 'Что запомнилось за последние дни?' })).toBeVisible();
     await expect(account.locator('body')).not.toContainText(note);
     await page.goto(origin + '/device/today');
     await expect(field).toHaveValue(note + ' на пятницу');
@@ -180,7 +180,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
       const restored = await clean.newPage();
       await restored.goto(origin + '/device/today');
       await restored.getByRole('button', { name: 'Начать без регистрации' }).click();
-      await restored.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+      await restored.getByRole('button', { name: 'Пока пропустить' }).click();
       await expect(restored.getByLabel('Заметка дня', { exact: true })).toBeVisible();
       await restored.goto(origin + '/device/settings#backup-settings');
       const target = restored.locator('#backup-settings');

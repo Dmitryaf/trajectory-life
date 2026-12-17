@@ -29,10 +29,10 @@ test('configures all reminder schedules and opens the selected principle on a sm
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
   await page.goto('/today');
   await page.getByRole('link', { name: 'Настроить напоминание', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Напоминания на этом устройстве' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Уведомления на этом устройстве' })).toBeVisible();
   await page.goto('/self-reminders#principle');
   await page.getByRole('link', { name: 'Настроить напоминание о принципе' }).click();
-  await expect(page.getByRole('heading', { name: 'Напоминания на этом устройстве' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Уведомления на этом устройстве' })).toBeVisible();
   for (const name of ['Решение недели', 'Выбранный принцип', 'Недельный обзор', 'Месячный обзор']) {
     const checkbox = page.getByRole('checkbox', { name, exact: true });
     await expect(checkbox).not.toBeChecked();

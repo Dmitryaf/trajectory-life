@@ -128,7 +128,7 @@ describe('daily entry scenario', () => {
     expect(wrapper.text()).not.toContain('С чего начать');
     expect(wrapper.find('#sleep').exists()).toBe(true);
     expect(wrapper.text()).toContain('Мои ориентиры');
-    expect(wrapper.text()).toContain('Дополнительные разделы');
+    expect(wrapper.findAll('.daily-additional-blocks > summary').map((item) => item.text())).toContain('Физическая активность');
     expect(wrapper.get('.daily-additional-blocks').attributes('open')).toBeUndefined();
     expect(wrapper.text()).toContain('Заметка дня');
     expect(wrapper.text()).not.toContain('Сон перед этой датой и сколько сил было в этот день.');

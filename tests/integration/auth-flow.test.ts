@@ -134,7 +134,7 @@ describe('authentication', () => {
     expect(wrapper.find('form').exists()).toBe(false);
     expect(wrapper.text()).toContain('Аккаунт создан');
     expect(wrapper.text()).toContain('friend@example.com');
-    expect(wrapper.text()).toContain('Подтверди email по ссылке');
+    expect(wrapper.text()).toContain('Подтвердите почту по ссылке');
     expect(wrapper.text()).toContain('Отправить письмо ещё раз');
     expect(wrapper.text()).toContain('Изменить email');
     expect(wrapper.text()).toContain('Перейти ко входу');
@@ -208,7 +208,7 @@ describe('authentication', () => {
     const auth = useAuthStore();
     auth.signupEnabled = true;
     auth.signUp = vi.fn().mockImplementation(async () => {
-      auth.error = 'Слишком много попыток. Подожди несколько минут и попробуй ещё раз.';
+      auth.error = 'Слишком много попыток. Попробуйте ещё раз через несколько минут.';
       throw new Error('Слишком много попыток');
     });
     const wrapper = mount(AuthGate, { props: { initialMode: 'sign-up' }, global: { plugins: [pinia, authRouter()] } });

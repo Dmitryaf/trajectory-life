@@ -27,7 +27,10 @@ export function useJournalEditor<T extends Record>(options: {
   const createRequested = query.get('create') === '1';
   const recall = createRequested ? query.get('recall') : null;
   const fromMemory = options.kind === 'result' ? recall === 'result' : recall === 'thought' || recall === 'event';
-  const newKey = fromMemory ? `new:${recall}:${form.date}` : 'new';
+  const kind = query.get('kind');
+  const quick = createRequested && options.kind === 'event' && kind === 'thought';
+  const scopedKind = fromMemory ? recall : kind;
+  const newKey = fromMemory || quick ? `new:${scopedKind}:${form.date}` : 'new';
   const key = computed(() => alternateKey.value || editorDraftKey(`${options.kind}:${editingId.value ?? newKey}`));
   const source = computed(() => options.records().find((item) => item.id === editingId.value));
   const baseline = ref('');

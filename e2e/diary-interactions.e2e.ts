@@ -35,12 +35,16 @@ for (const width of [320, 390, 1440]) {
     await expect(questions).toHaveAttribute('aria-current', 'page');
     await page.evaluate(() => new Promise(requestAnimationFrame));
     expectSamePosition(position, await readLayoutBox(questions, 'selected filter'), 'selected filter');
-    await categories.getByText('Уроки прошлого').click();
+    await expect(categories.getByRole('link')).toHaveText(['Принципы', 'Вопросы к себе']);
+    await categories.getByText('Принципы', { exact: true }).click();
     await views.getByText('Архив').click();
     await expect(page.getByText('В архиве этой категории пока пусто.')).toBeVisible();
     await views.getByText('Актуальные').click();
-    await expect(page.getByRole('heading', { name: 'Уроки прошлого' })).toBeVisible();
+    const earlier = page.locator('#lesson');
+    await expect(earlier.getByRole('heading', { name: 'Прежние записи' })).toBeVisible();
     expectSamePosition(initial, await readLayoutBox(views, 'states after selection'), 'states');
+    await earlier.locator('summary').first().click();
+    await expect(earlier.getByText('Текст напоминания', { exact: true }).first()).toBeVisible();
     await expectPageFitsViewport(page, 'reminder collection');
   });
 }
@@ -48,7 +52,7 @@ for (const width of [320, 390, 1440]) {
 test('switches settings in place and keeps keyboard selection visible', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await page.goto('/settings');
-  const reminders = page.locator('.settings-nav').getByText('Напоминания');
+  const reminders = page.locator('.settings-nav').getByText('Уведомления');
   await reminders.focus();
   await page.evaluate(() => window.scrollTo(0, 60));
   const before = await readLayoutBox(reminders, 'settings tab');
@@ -90,7 +94,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await filter.fill('другой заголовок');
     await page.locator('#event-note').fill('Смотрел, как на реке тает лёд.');
     await page.locator('.journal-title summary').click();
-    await page.getByRole('button', { name: /Мысль или наблюдение/ }).click();
+    await page.locator('select.journal-kind').selectOption('insight');
     await expect(page.locator('[data-mark]')).toHaveCount(0);
     await page.locator('.archive-composer .primary-button').click();
     const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Мысль добавлена' });

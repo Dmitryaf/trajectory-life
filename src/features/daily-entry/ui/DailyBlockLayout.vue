@@ -13,20 +13,15 @@ const visible = computed(() =>
 const primaryBlock = (block: DailyBlockId) => primary.value.includes(block) || (props.revealSleep && block === 'sleep');
 const main = computed(() => visible.value.filter((block) => primaryBlock(block.id)));
 const extra = computed(() => visible.value.filter((block) => !primaryBlock(block.id)));
-const summary = computed(() => extra.value.map((block) => block.label).join(' · '));
 </script>
 
 <template>
   <div v-if="main.length > 1" class="checkin-group-heading"><span>Основные разделы</span></div>
   <slot v-for="block in main" :key="block.id" :name="block.id" />
   <slot name="goal" />
-  <details v-if="summary" data-disclosure class="daily-additional-blocks">
-    <summary>
-      <span>Дополнительные разделы</span><small>{{ summary }}</small>
-    </summary>
-    <div class="daily-additional-blocks__grid">
-      <slot v-for="block in extra" :key="block.id" :name="block.id" />
-    </div>
+  <details v-for="block in extra" :key="block.id" data-disclosure class="daily-additional-blocks" :data-block="block.id">
+    <summary>{{ block.label }}</summary>
+    <slot :name="block.id" />
   </details>
 </template>
 
@@ -41,27 +36,25 @@ const summary = computed(() => extra.value.map((block) => block.label).join(' ·
   padding: 14px 4px;
   color: var(--navy);
   cursor: pointer;
-  font-weight: 750;
+  font: 400 21px/1.35 var(--desk-type);
+  list-style: none;
+  padding-inline: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-.daily-additional-blocks > summary small {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.5;
+.daily-additional-blocks > summary::after {
+  content: '+';
+  color: var(--desk-leaf);
 }
-.daily-additional-blocks__grid {
-  display: grid;
-  gap: 16px;
-  padding-top: 4px;
+.daily-additional-blocks[open] > summary::after {
+  content: '−';
 }
-@media (min-width: 980px) {
-  .daily-additional-blocks__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .daily-additional-blocks__grid > :deep(.form-card--wide) {
-    grid-column: 1 / -1;
-  }
+.daily-additional-blocks :deep(h2) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 </style>

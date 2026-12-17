@@ -15,7 +15,7 @@ test('protects the diary and opens it in an independent profile with password or
   const card = page.locator('#backup-settings');
   await card.locator('input[type=file]').setInputFiles(demoFilePath);
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
-  const baseline = JSON.parse((await download(page, 'Скачать копию')).toString());
+  const baseline = JSON.parse((await download(page, 'Скачать копию без пароля')).toString());
   await page.setViewportSize({ width: 390, height: 844 });
   await card.getByRole('button', { name: 'Создать копию с паролем' }).click();
   await expect(card.getByLabel('Пароль для копии')).toBeFocused();
@@ -47,10 +47,14 @@ test('protects the diary and opens it in an independent profile with password or
     const input = target.locator('input[type=file]');
     const file = { name: 'protected.json', mimeType: 'application/json', buffer };
     const picker = receiver.waitForEvent('filechooser');
-    await target.getByRole('button', { name: 'Проверить файл без восстановления' }).click();
+    await target.getByRole('button', { name: 'Проверить или восстановить копию' }).click();
     await (await picker).setFiles(file);
     await target.getByLabel('Пароль для копии').fill(password);
-    await target.getByRole('button', { name: 'Проверить файл', exact: true }).click();
+    receiver.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Дней —');
+      await dialog.dismiss();
+    });
+    await target.getByRole('button', { name: 'Открыть копию', exact: true }).click();
     await expect(target.getByText(/Файл открывается/)).toBeVisible();
     await input.setInputFiles(file);
     await target.getByLabel('Пароль для копии').fill('неверный пароль');
@@ -65,8 +69,8 @@ test('protects the diary and opens it in an independent profile with password or
     });
     await target.getByRole('button', { name: 'Открыть копию' }).click();
     await expect.poll(() => warning).toContain('Заменить текущие записи');
-    await target.getByRole('button', { name: 'Отмена', exact: true }).click();
-    expect(JSON.parse((await download(receiver, 'Скачать копию')).toString()).dailyEntries).toHaveLength(0);
+    await expect(target.getByText(/Файл открывается/)).toBeVisible();
+    expect(JSON.parse((await download(receiver, 'Скачать копию без пароля')).toString()).dailyEntries).toHaveLength(0);
     await input.setInputFiles(file);
     await target.getByRole('button', { name: 'Использовать код восстановления' }).click();
     await target.getByLabel('Код восстановления').fill(recoveryCode);
@@ -76,7 +80,7 @@ test('protects the diary and opens it in an independent profile with password or
     await target.getByRole('button', { name: 'Открыть копию' }).click();
     await expect(receiver.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
     await receiver.reload();
-    const restored = JSON.parse((await download(receiver, 'Скачать копию')).toString());
+    const restored = JSON.parse((await download(receiver, 'Скачать копию без пароля')).toString());
     expect(restored).toEqual({ ...baseline, exportedAt: expect.any(String) });
   } finally {
     await second.close();

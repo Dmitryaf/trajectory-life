@@ -43,7 +43,7 @@ describe('trends scenarios', () => {
     );
   }
 
-  it('offers monthly metrics after observations and before the change history', async () => {
+  it('offers monthly metrics before observations and before the change history', async () => {
     const { pinia, store } = createStore();
     store.dailyEntries = buildCoveredTrendEntries();
     store.results = [
@@ -79,11 +79,11 @@ describe('trends scenarios', () => {
     expect(wrapper.get('.review-cue__details summary').text()).toBe('Как посчитано');
     expect(wrapper.get('.review-cue__details').attributes('open')).toBeUndefined();
     expect(wrapper.get('.review-cue__details p').text()).toContain('измерений');
-    expect(wrapper.html().indexOf('dashboard-card--insights')).toBeLessThan(wrapper.html().indexOf('trends-metric-details'));
+    expect(wrapper.html().indexOf('dashboard-card--insights')).toBeGreaterThan(wrapper.html().indexOf('trends-metric-details'));
     expect(wrapper.html().indexOf('trends-metric-details')).toBeLessThan(wrapper.html().indexOf('history-timeline--featured'));
     expect(wrapper.get('.trends-metric-details summary').text()).toContain('Сон');
     expect(wrapper.findAll('.review-cue-grid--primary .review-cue strong').map((item) => item.text())).toEqual(['Повторяющееся условие']);
-    expect(wrapper.get('.trends-metric-details').attributes('open')).toBeUndefined();
+    expect(wrapper.get('.trends-metric-details').attributes('open')).toBeDefined();
     expect(wrapper.get('.trends-event-details').attributes('open')).toBeUndefined();
     expect(wrapper.find('.trends-quality-details').exists()).toBe(false);
     expect(wrapper.find('.trends-table-details').exists()).toBe(false);
@@ -92,8 +92,11 @@ describe('trends scenarios', () => {
     expect(wrapper.find('.trends-additional-details').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Показать остальные наблюдения');
     expect(wrapper.findAll('.trend-chart-description')).toHaveLength(1);
-    expect(wrapper.findAll('e-chart-panel-stub')).toHaveLength(0);
     const metrics = wrapper.get<HTMLDetailsElement>('.trends-metric-details');
+    expect(wrapper.findAll('e-chart-panel-stub')).toHaveLength(1);
+    metrics.element.open = false;
+    await metrics.trigger('toggle');
+    expect(wrapper.findAll('e-chart-panel-stub')).toHaveLength(0);
     metrics.element.open = true;
     await metrics.trigger('toggle');
     expect(wrapper.findAll('e-chart-panel-stub')).toHaveLength(1);
@@ -103,6 +106,15 @@ describe('trends scenarios', () => {
     expect(chartOption.series[0]!.tooltip.valueFormatter(undefined, 0)).toBe('— (измерений: 8)');
     expect(chartOption.series[0]!.tooltip.valueFormatter(7.5, 0)).toBe('7,5 ч (измерений: 8)');
 
+    const marker = () => {
+      const current = wrapper.getComponent({ name: 'EChartPanel' }).props('option') as {
+        series: Array<{ symbolSize: (value: number, params: { dataIndex: number }) => number }>;
+      };
+      return [0, 1, 2].map((dataIndex) => current.series[0]!.symbolSize(7, { dataIndex }));
+    };
+    expect(marker()).toEqual([8, 8, 15]);
+    await wrapper.get('[aria-label="Месяц наблюдений"]').setValue('2026-06');
+    expect(marker()).toEqual([8, 15, 8]);
     const initialPreview = wrapper.get('.analysis-export__file span').text();
     for (const label of ['3 месяца', '6 месяцев', '12 месяцев'] as const) {
       const button = wrapper.findAll('.range-tabs button').find((item) => item.text() === label);
@@ -124,7 +136,6 @@ describe('trends scenarios', () => {
     expect(wrapper.get('.review-cue-empty').text()).toContain('Пока нет наблюдений по показателям.');
     expect(wrapper.get('.trends-metric-details').attributes('open')).toBeUndefined();
     expect(wrapper.get('.trends-chart-guide').text()).toContain('Для графика пока мало записей');
-    expect(wrapper.findAll('e-chart-panel-stub')).toHaveLength(0);
   });
 
   it('keeps a long change history on pages of ten records', async () => {
@@ -168,6 +179,7 @@ describe('trends scenarios', () => {
     window.history.replaceState({ position: 4 }, '', '/trends');
     store.results = [{ id: 1, date: '2026-07-14', area: 'career', title: 'Итог', note: '', createdAt: '2026-07-14T12:00:00Z' }];
     const global = { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } };
+    store.results.push({ ...store.results[0]!, id: 2, date: '2026-07-12' });
     const first = mount(TrendsView, { global });
     await first.get('.history-timeline select').setValue('result');
     await first.get('.history-source').trigger('click');

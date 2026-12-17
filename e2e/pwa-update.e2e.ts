@@ -147,11 +147,11 @@ test('opens the first lazy journal route without reloading when the next build r
   if (await closeIntro.isVisible()) {
     await closeIntro.click();
   }
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня', exact: true }).click();
+  await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка обновления');
   await page.locator('.floating-save-button').click();
   await expect(page.locator('.floating-save-button')).toBeHidden();
-  const link = page.getByRole('link', { name: 'Записать мысль или событие' });
+  const link = page.getByRole('link', { name: 'Записать мысль' });
   const date = new URL((await link.getAttribute('href'))!, origin).searchParams.get('date')!;
   const navigations: string[] = [];
   page.on('request', (request) => {
@@ -181,7 +181,7 @@ test('keeps unsaved input on the working screen while a new worker activates', a
   if (await closeIntro.isVisible()) {
     await closeIntro.click();
   }
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня', exact: true }).click();
+  await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
   const note = page.getByLabel('Заметка дня', { exact: true });
   await note.fill('Несохранённый текст во время обновления приложения');
   await expect(page.locator('.floating-save-button')).toBeVisible();

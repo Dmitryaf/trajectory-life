@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import ClampedText from '@/shared/ui/content/ClampedText.vue';
 import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
-import ChipGroup from '@/shared/ui/forms/ChipGroup.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import FormCardHeading from '@/shared/ui/forms/FormCardHeading.vue';
 import { formatDate } from '@/services/dates';
@@ -26,7 +25,7 @@ function initialType() {
   if (recall === 'thought') {
     return 'insight';
   }
-  return recall === 'event' ? 'event' : 'change';
+  return query.get('kind') === 'thought' && query.get('create') === '1' ? 'insight' : 'event';
 }
 const editor = useJournalEditor<LifeEventRecord>({
   kind: 'event',
@@ -72,8 +71,10 @@ const visibleEvents = computed(() =>
   requestedEntry.value === null ? pagedEvents.value : recentEvents.value.filter((item) => String(item.id) === requestedEntry.value),
 );
 
-async function remove(id?: number) {
-  if (id === undefined || removingIds.value.includes(id) || !window.confirm('Удалить это событие?')) {
+async function remove(event: LifeEventRecord) {
+  const { id } = event;
+  const thought = event.type === 'insight';
+  if (id === undefined || removingIds.value.includes(id) || !window.confirm(thought ? 'Удалить эту мысль?' : 'Удалить это событие?')) {
     return;
   }
   removingIds.value.push(id);
@@ -83,7 +84,7 @@ async function remove(id?: number) {
       await drafts.discard();
       await editor.reload();
     }
-    notifyInfo('Событие удалено');
+    notifyInfo(thought ? 'Мысль удалена' : 'Событие удалено');
   } catch (error) {
     notifyUnknownError(error, 'Не удалось удалить событие');
   } finally {
@@ -123,13 +124,15 @@ function eventKey(event: LifeEventRecord) {
       <FormCardHeading icon="event" tone="amber">
         <div>
           <h2>{{ editingId === null ? 'Добавить запись' : 'Редактировать запись' }}</h2>
-          <p>Можно оставить пару слов о том, что произошло или что сейчас на уме.</p>
         </div>
       </FormCardHeading>
       <fieldset :disabled="saving" class="journal-fields">
         <label class="journal-note-label" for="event-note">{{
           recall && type === 'insight' ? 'Мысль' : recall && type === 'event' ? 'Событие' : 'Событие или мысль'
         }}</label>
+        <select v-model="type" aria-label="Тип записи" class="journal-kind">
+          <option v-for="item in lifeEventTypeOptions" :key="item.id" :value="item.id">{{ item.label }}</option>
+        </select>
         <AutoGrowTextarea
           id="event-note"
           v-model="note"
@@ -151,6 +154,7 @@ function eventKey(event: LifeEventRecord) {
           {{ editingId === null ? 'Добавить запись' : 'Сохранить запись' }}
         </ActionButton>
         <ActionButton
+          :style="{ visibility: editingId !== null || dirty ? undefined : 'hidden' }"
           variant="secondary"
           class="composer-cancel"
           type="button"
@@ -168,7 +172,7 @@ function eventKey(event: LifeEventRecord) {
           class="journal-title"
           @toggle="titleExpanded = ($event.currentTarget as HTMLDetailsElement).open"
         >
-          <summary>Название и тип записи</summary>
+          <summary>Добавить название</summary>
           <div class="event-composer__fields">
             <label for="event-title">Название (необязательно)</label>
             <input
@@ -181,8 +185,6 @@ function eventKey(event: LifeEventRecord) {
               @keydown.enter.prevent="saveEvent()"
             />
           </div>
-          <p class="journal-note-label">Тип записи</p>
-          <ChipGroup v-model="type" :options="lifeEventTypeOptions" />
         </details>
       </fieldset>
       <JournalDraftStatus
@@ -236,12 +238,17 @@ function eventKey(event: LifeEventRecord) {
           tone="event"
         />
         <template #actions>
-          <ActionButton variant="secondary" aria-label="Редактировать событие" @click="edit(event)">Редактировать</ActionButton>
+          <ActionButton
+            variant="secondary"
+            :aria-label="event.type === 'insight' ? 'Редактировать мысль' : 'Редактировать событие'"
+            @click="edit(event)"
+            >Редактировать</ActionButton
+          >
           <ActionButton
             variant="danger"
-            aria-label="Удалить событие"
+            :aria-label="event.type === 'insight' ? 'Удалить мысль' : 'Удалить событие'"
             :disabled="event.id !== undefined && removingIds.includes(event.id)"
-            @click="remove(event.id)"
+            @click="remove(event)"
             >Удалить</ActionButton
           >
         </template>
@@ -251,6 +258,12 @@ function eventKey(event: LifeEventRecord) {
 </template>
 
 <style scoped>
+.journal-kind {
+  max-width: 100%;
+  width: fit-content;
+  min-height: 44px;
+  margin-block: 4px 10px;
+}
 .event-composer__fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

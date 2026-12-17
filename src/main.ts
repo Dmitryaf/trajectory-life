@@ -45,6 +45,9 @@ function startProductPwaRuntime(): Promise<void> {
 const router = createRouter({
   history: createWebHistory(devicePath ? '/device/' : '/'),
   scrollBehavior(to, from, savedPosition) {
+    if (savedPosition && to.path === '/trends' && to.query.month) {
+      return false;
+    }
     if (to.path === '/trends' && from.path === to.path && from.query.month && to.query.month) {
       return savedPosition ?? false;
     }
@@ -109,7 +112,7 @@ const router = createRouter({
       component: () => import('./views/MoreView.vue'),
       meta: { title: 'Журнал' },
     },
-    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Напоминания себе' } },
+    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Принципы и мысли для себя' } },
     {
       path: '/settings',
       component: () => import('./views/SettingsView.vue'),

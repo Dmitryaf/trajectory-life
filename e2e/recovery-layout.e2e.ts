@@ -42,7 +42,7 @@ test('separates password recovery actions with and without a validation message'
 test('keeps the optional first review actions below the period choices', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-05T12:00:00Z'));
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await page.getByRole('textbox', { name: 'Заметка дня' }).fill('Сохранил первую заметку.');
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
   const prompt = page.getByRole('region', { name: 'Первый обзор недели' });
@@ -73,7 +73,7 @@ test('keeps the optional first review actions below the period choices', async (
 test('shows yesterday recovery and journal shortcuts before the daily note', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-05T12:00:00Z'));
   await page.goto('/today');
-  await page.getByRole('button', { name: 'Начать с сегодняшнего дня' }).click();
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await page.getByRole('textbox', { name: 'Заметка дня' }).fill('Сохранил первую заметку.');
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
   await page.getByRole('region', { name: 'Первый обзор недели' }).locator('summary').click();
@@ -94,9 +94,9 @@ test('shows yesterday recovery and journal shortcuts before the daily note', asy
     await expectPageFitsViewport(page, `restored Today order at ${width}px`);
   }
   await expect(shortcuts.getByRole('link', { name: 'Записать итог' })).toHaveAttribute('href', '/results?create=1&date=2026-10-05');
-  await expect(shortcuts.getByRole('link', { name: 'Записать мысль или событие' })).toHaveAttribute(
+  await expect(shortcuts.getByRole('link', { name: 'Записать мысль' })).toHaveAttribute(
     'href',
-    '/events?create=1&date=2026-10-05',
+    '/events?create=1&date=2026-10-05&kind=thought',
   );
   await recovery.click();
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-10-04');
