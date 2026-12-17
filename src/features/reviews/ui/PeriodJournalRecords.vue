@@ -18,6 +18,7 @@ import PeriodRecordCard from './PeriodRecordCard.vue';
 
 const props = defineProps<{
   period: ReviewPeriod;
+  canReturn?: boolean;
   results: ResultRecord[];
   events: LifeEventRecord[];
   customAreas: AppSettings['customLifeAreaOptions'];
@@ -27,6 +28,12 @@ const owner = auth.session?.user.id ?? 'local';
 const saved = takeLastRecord();
 const restore = saved?.owner === owner && saved.position === window.history.state?.position ? saved.to : '';
 
+function backToReview() {
+  const field = document.getElementById(props.period + '-impression');
+  const target = field ?? document.querySelector<HTMLElement>('#' + props.period + '-review button');
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'center' });
+}
 function remember(to: string) {
   const position = window.history.state?.position;
   if (typeof position === 'number') {
@@ -105,10 +112,20 @@ const eventItems = computed(() =>
       :restore="restore"
       @open="remember"
     />
+    <button v-if="canReturn" type="button" class="back-to-review" @click="backToReview">Вернуться к обзору ↑</button>
   </section>
 </template>
 
 <style scoped>
+.back-to-review {
+  justify-self: start;
+  min-height: 44px;
+  background: transparent;
+  color: var(--desk-leaf);
+  border: 0;
+  font-weight: 700;
+  cursor: pointer;
+}
 .period-records--featured {
   display: grid;
   gap: 12px;

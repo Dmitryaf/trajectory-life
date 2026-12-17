@@ -154,6 +154,7 @@ function eventKey(event: LifeEventRecord) {
           {{ editingId === null ? 'Добавить запись' : 'Сохранить запись' }}
         </ActionButton>
         <ActionButton
+          :style="{ visibility: editingId !== null || dirty ? undefined : 'hidden' }"
           variant="secondary"
           class="composer-cancel"
           type="button"

@@ -236,8 +236,10 @@ test('keeps separate edit drafts and requires an explicit choice before replacin
   }
   const first = page.locator('.result-item').filter({ hasText: 'Первая запись' });
   const second = page.locator('.result-item').filter({ hasText: 'Вторая запись' });
+  await first.locator('.archive-entry__actions summary').first().click();
   await first.getByLabel('Редактировать итог').click();
   await note.fill('Черновик первой записи');
+  await second.locator('.archive-entry__actions summary').first().click();
   await second.getByLabel('Редактировать итог').click();
   await note.fill('Черновик второй записи');
   await page.locator('.journal-drafts > summary').click();
@@ -304,6 +306,8 @@ for (const period of ['week', 'month'] as const) {
       await page.goto('/month');
       await expect(page.locator('.month-week-reviews')).toContainText('Вспомнил week без ежедневных отметок');
       await page.locator('.month-week-reviews a').click();
+      await expect(page.locator('.reading')).toContainText('Вспомнил week без ежедневных отметок');
+      await page.getByRole('button', { name: 'Редактировать обзор' }).click();
       await expect(field).toHaveValue('Вспомнил week без ежедневных отметок');
     }
   });

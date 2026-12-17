@@ -234,6 +234,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       retryDraft: drafts.flush,
     }),
     loadExport,
+    dirty,
     hasSavedReview,
     review,
     reviewAvailable,

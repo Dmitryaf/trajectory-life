@@ -1219,7 +1219,7 @@ test('keeps monthly results before the review and secondary context behind a dis
   const recordsBox = await records.boundingBox();
   expect(reviewBox).not.toBeNull();
   expect(recordsBox).not.toBeNull();
-  expect(recordsBox!.y).toBeLessThan(reviewBox!.y);
+  expect(reviewBox!.y).toBeLessThan(recordsBox!.y);
 
   await records.getByRole('navigation', { name: 'Страницы итогов месяца' }).getByRole('button', { name: 'Дальше' }).click();
   await expect(records.getByRole('navigation', { name: 'Страницы итогов месяца' })).toContainText('2 из');
@@ -1255,7 +1255,7 @@ test('keeps weekly facts, observations, reflection and external analysis in deci
   await expectPeriodDetailsChrome(details);
 
   const positions = await Promise.all(
-    [records, observations, details, review, externalAnalysis].map(async (locator) => (await locator.boundingBox())?.y ?? -1),
+    [review, records, observations, details, externalAnalysis].map(async (locator) => (await locator.boundingBox())?.y ?? -1),
   );
   expect(positions).toEqual([...positions].sort((left, right) => left - right));
 });

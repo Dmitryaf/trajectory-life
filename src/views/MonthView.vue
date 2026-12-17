@@ -18,7 +18,7 @@ import ArchivePagination from '@/features/journal/ui/ArchivePagination.vue';
 import PeriodJournalRecords from '@/features/reviews/ui/PeriodJournalRecords.vue';
 import PeriodAnalysisCard from '@/features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodDetails from '@/features/reviews/ui/PeriodDetails.vue';
-import ReviewHeading from '@/features/reviews/ui/ReviewPageHeading.vue';
+import ReviewHeader from '@/features/reviews/ui/ReviewHeader.vue';
 import ReviewNotice from '@/features/reviews/ui/ReviewNotice.vue';
 import MetricSwitcher from '@/features/reviews/ui/MetricSwitcher.vue';
 import { usePeriodReview } from '@/features/reviews/usePeriodReview';
@@ -26,10 +26,9 @@ import { validDate } from '@/model/normalization';
 import EChartPanel from '@/shared/ui/charts/EChartPanel.vue';
 import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
-import PeriodNavigator from '@/shared/ui/navigation/PeriodNavigator.vue';
 import Badge from '@/shared/ui/data-display/CountBadge.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
-import ReviewEmptyPeriod from '@/features/reviews/ui/ReviewEmptyPeriod.vue';
+import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { chartColors as c, chartStyles as s } from '@/shared/theme/colors';
 import {
@@ -272,6 +271,8 @@ const activeAreas = computed(() => mentionedAreas(summary.value, store.settings.
 const {
   navigation,
   loadExport,
+  savedReview,
+  dirty,
   hasSavedReview,
   review,
   reviewAvailable,
@@ -308,38 +309,27 @@ function minutesToHours(value: number | null): number | null {
 
 <template>
   <PageShell class="page--review page--month">
-    <ReviewHeading
-      title="Месяц"
-      :anchor="anchor"
-      :saved="hasSavedReview"
-      :href="reviewAvailable ? '#month-review' : undefined"
+    <ReviewHeader
       period="month"
-    />
-    <PeriodNavigator
-      :title="formatDate(start, { month: 'long', year: 'numeric' })"
-      :subtitle="start === startOfMonth(todayKey()) ? 'Текущий месяц' : ''"
+      :start="start"
+      :end="end"
+      :anchor="anchor"
+      :empty="!hasPeriodData"
       :hint="reviewHint"
-      :return-label="start !== startOfMonth(todayKey()) ? 'К текущему месяцу' : undefined"
-      v-on="navigation"
+      :available="reviewAvailable"
+      :saved="hasSavedReview"
+      :navigation="navigation"
     />
     <MonthSectionLinks :daily-notes="hasDailyNotes" :week-reviews="Boolean(savedWeeks.length)" />
 
-    <ReviewEmptyPeriod v-if="!hasPeriodData" period="month" :available="reviewAvailable" />
-
     <template v-if="hasPeriodData || reviewAvailable">
-      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
-        <strong>За этот месяц нет дневных записей</strong>
-        <p>Сохранённые обзоры, итоги и события показаны ниже. Для воспоминаний о месяце дневные измерения не обязательны.</p>
-      </ReviewNotice>
-
-      <MonthWeekComparison v-if="hasDailyData" :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount" />
-
-      <PeriodJournalRecords period="month" :results="results" :events="lifeEvents" :custom-areas="store.settings.customLifeAreaOptions" />
-
-      <MonthDailyNotes :entries="entries" />
-      <MonthWeekReviews :weeks="savedWeeks" />
-
-      <SurfaceCard v-if="reviewAvailable" id="month-review" kind="review">
+      <ReviewPaper
+        v-if="reviewAvailable"
+        :key="start"
+        period="month"
+        :saved="savedReview"
+        :dirty="dirty || actions.saving || !!actions.notice || actions.draftError"
+      >
         <SectionHeading>
           <h2>Обзор месяца</h2>
           <small>{{ formatDate(end, { day: 'numeric', month: 'long' }) }}</small>
@@ -363,8 +353,26 @@ function minutesToHours(value: number | null): number | null {
           <AutoGrowTextarea id="month-focus" v-model="review.nextFocus" :rows="2"
         /></template>
         <PeriodReviewActions :actions="actions" label="Сохранить обзор месяца" />
-      </SurfaceCard>
-      <ReviewNotice v-else id="month-review" tag="section">
+      </ReviewPaper>
+      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
+        <strong>За этот месяц нет дневных записей</strong>
+        <p>Сохранённые обзоры, итоги и события показаны ниже. Для воспоминаний о месяце дневные измерения не обязательны.</p>
+      </ReviewNotice>
+
+      <MonthWeekComparison v-if="hasDailyData" :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount" />
+
+      <PeriodJournalRecords
+        :can-return="reviewAvailable"
+        period="month"
+        :results="results"
+        :events="lifeEvents"
+        :custom-areas="store.settings.customLifeAreaOptions"
+      />
+
+      <MonthDailyNotes :entries="entries" />
+      <MonthWeekReviews :weeks="savedWeeks" />
+
+      <ReviewNotice v-if="!reviewAvailable" id="month-review" tag="section">
         <strong>Обзор появится в конце месяца</strong>
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
