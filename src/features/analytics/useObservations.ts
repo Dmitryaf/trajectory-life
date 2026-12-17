@@ -194,6 +194,7 @@ export function useObservations({
     return { label, caption, excerpt, event, month: selectedMonth.value, topicLabel };
   });
   const trendMetricOption = computed<EChartsCoreOption>(() => {
+    const selectedIndex = months.value.findIndex(({ key }) => key === selectedMonth.value);
     const metric = selectedTrendMetric.value;
     let axis: Record<string, unknown> = { scale: true, formatter: '{value}кг' };
     let color: string = chartColors.weight;
@@ -229,7 +230,8 @@ export function useObservations({
         {
           name: selectedTrendMetricInfo.value?.label,
           type: 'line',
-          symbolSize: (_: unknown, params: { dataIndex: number }) => (months.value[params.dataIndex]?.key === selectedMonth.value ? 15 : 8),
+          showAllSymbol: true,
+          symbolSize: (_: unknown, params: { dataIndex: number }) => (params.dataIndex === selectedIndex ? 15 : 8),
           data: trendMetricValues.value,
           connectNulls: false,
           lineStyle: { width: 3 },

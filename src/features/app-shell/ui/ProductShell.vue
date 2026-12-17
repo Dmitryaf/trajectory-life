@@ -220,7 +220,32 @@ async function openAuthenticatedEntry() {
   }
 }
 
+// A tab stop can be inside the viewport but underneath a fixed control.
+function keepTabStopVisible(event: KeyboardEvent) {
+  if (event.key !== 'Tab' || event.altKey || event.metaKey || event.ctrlKey) {
+    return;
+  }
+  requestAnimationFrame(() => {
+    const target = document.activeElement;
+    if (!(target instanceof HTMLElement) || !target.closest('.app-main') || target.closest('dialog,.floating-save-button')) {
+      return;
+    }
+    const box = target.getBoundingClientRect();
+    for (const panel of document.querySelectorAll<HTMLElement>('.bottom-nav,.floating-save-button')) {
+      const boundary = panel.getBoundingClientRect();
+      if (!boundary.width || box.right <= boundary.left || box.left >= boundary.right) {
+        continue;
+      }
+      const atBottom = boundary.top > window.innerHeight / 2;
+      if ((atBottom && box.bottom > boundary.top - 12) || (!atBottom && box.top < boundary.bottom + 8)) {
+        target.scrollIntoView({ block: 'center', behavior: 'instant', inline: 'nearest' });
+        return;
+      }
+    }
+  });
+}
 onMounted(async () => {
+  window.addEventListener('keydown', keepTabStopVisible);
   window.addEventListener('focus', handleWindowFocus);
   window.addEventListener('online', handleOnline);
   document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -244,6 +269,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   lockCloud();
+  window.removeEventListener('keydown', keepTabStopVisible);
   window.removeEventListener('focus', handleWindowFocus);
   window.removeEventListener('online', handleOnline);
   document.removeEventListener('visibilitychange', handleVisibilityChange);

@@ -101,6 +101,11 @@ test('keeps the selected month and topic through history and the original record
   await topic.selectOption({ index: 1 });
   const chosen = await topic.inputValue();
   const month = page.getByLabel('Месяц наблюдений');
+  const canvas = page.locator('.trend-metric-card canvas').first();
+  await expect(canvas).toBeVisible();
+  const width = await canvas.evaluate((el) => el.clientWidth);
+  await canvas.click({ position: { x: 52 + (width - 76) * 0.25, y: 100 } });
+  await expect(month).toHaveValue('2026-08');
   await month.selectOption('2026-11');
   await expect(page.locator('.trend-metric-card .echart-panel')).toBeVisible();
   await page.locator('.trend-metric-card').screenshot({ path: info.outputPath('observations.png') });

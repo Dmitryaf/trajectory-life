@@ -106,6 +106,15 @@ describe('trends scenarios', () => {
     expect(chartOption.series[0]!.tooltip.valueFormatter(undefined, 0)).toBe('— (измерений: 8)');
     expect(chartOption.series[0]!.tooltip.valueFormatter(7.5, 0)).toBe('7,5 ч (измерений: 8)');
 
+    const marker = () => {
+      const current = wrapper.getComponent({ name: 'EChartPanel' }).props('option') as {
+        series: Array<{ symbolSize: (value: number, params: { dataIndex: number }) => number }>;
+      };
+      return [0, 1, 2].map((dataIndex) => current.series[0]!.symbolSize(7, { dataIndex }));
+    };
+    expect(marker()).toEqual([8, 8, 15]);
+    await wrapper.get('[aria-label="Месяц наблюдений"]').setValue('2026-06');
+    expect(marker()).toEqual([8, 15, 8]);
     const initialPreview = wrapper.get('.analysis-export__file span').text();
     for (const label of ['3 месяца', '6 месяцев', '12 месяцев'] as const) {
       const button = wrapper.findAll('.range-tabs button').find((item) => item.text() === label);

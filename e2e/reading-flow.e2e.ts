@@ -86,3 +86,35 @@ test('keeps focus clear of the mobile navigation in both directions', async ({ p
       .toBe(true);
   }
 });
+
+test('keeps links above the bottom bar while tabbing through period materials', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Native WebKit keyboard traversal differs by OS');
+  test.slow();
+  for (const path of ['/week', '/month', '/trends']) {
+    await page.goto(path);
+    await page.locator('.period-nav,.range-tabs').first().waitFor();
+    for (let step = 0; step < 56; step++) {
+      await page.keyboard.press('Tab');
+      const state = await page.evaluate(
+        () =>
+          new Promise<string>((resolve) =>
+            requestAnimationFrame(() => {
+              const el = document.activeElement;
+              if (!el || el === document.body || el.closest('.bottom-nav')) {
+                return resolve('done');
+              }
+              const nav = document.querySelector<HTMLElement>('.bottom-nav')!;
+              const rect = el.getBoundingClientRect();
+              const behind =
+                rect.top + rect.height / 2 >= nav.getBoundingClientRect().top && getComputedStyle(nav).pointerEvents !== 'none';
+              resolve(behind ? el.tagName + ' ' + el.className : 'visible');
+            }),
+          ),
+      );
+      if (state === 'done') {
+        break;
+      }
+      expect(state, path + ' tab stop ' + step).toBe('visible');
+    }
+  }
+});

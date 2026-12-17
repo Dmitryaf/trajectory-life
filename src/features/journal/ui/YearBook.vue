@@ -230,6 +230,15 @@ small {
   font-size: 14px;
   color: var(--muted);
 }
+@media (max-width: 759px) {
+  .month-paper:has(.reading-index) .month-records h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 @media (min-width: 760px) {
   .month-paper:has(.reading-index),
   .reading-page:has(.month-course):only-child {
