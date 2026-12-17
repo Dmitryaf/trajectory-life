@@ -71,7 +71,7 @@ jobs:
     if: needs.prepare.outputs.reuse != 'true'
     name: browser-${{ matrix.project }}-${{ matrix.shard }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.project == 'webkit' && 22 || 18 }}
+    timeout-minutes: ${{ matrix.project == 'webkit' && 40 || 24 }}
     container:
       image: mcr.microsoft.com/playwright@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6
       options: --init --ipc=host --env ImageOS --env ImageVersion

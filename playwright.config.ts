@@ -1,7 +1,10 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = Boolean(process.env.CI);
-const shardMinutes = process.env.PROJECT === 'webkit' ? 18 : 10;
+// The same browser suites run on both two-core and four-core hosted runners.
+const timeScale = isCI && availableParallelism() <= 2 ? 2 : 1;
+const shardMinutes = (process.env.PROJECT === 'webkit' ? 18 : 10) * timeScale;
 const mobileWebKitTests = [
   '**/daily-entry.e2e.ts',
   '**/first-use-recovery.e2e.ts',
@@ -16,8 +19,9 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   testIgnore: '**/performance.e2e.ts',
   globalSetup: './e2e/global-setup.ts',
-  // Desktop WebKit needs more than 14 minutes for a complete shard.
-  // The CI job reserves another four minutes for setup and report upload.
+  timeout: 30_000 * timeScale,
+  expect: { timeout: 5_000 * timeScale },
+  // Reserve four more minutes in the CI job for setup and report upload.
   globalTimeout: isCI ? shardMinutes * 60_000 : undefined,
   fullyParallel: true,
   forbidOnly: isCI,

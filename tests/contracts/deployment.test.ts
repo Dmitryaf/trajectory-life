@@ -62,9 +62,9 @@ describe('deployment configuration', () => {
     expect(playwrightConfig).toContain("trace: isCI ? 'retain-on-failure' : 'off'");
   });
 
-  it('uses a pinned baked browser image and reserves extra time only for desktop WebKit', () => {
+  it('pins the browser image and bounds the slower two-core runners', () => {
     const browserJob = ciWorkflow.split('  browsers:')[1]?.split('  test-and-build:')[0];
-    expect(browserJob).toContain("timeout-minutes: ${{ matrix.project == 'webkit' && 22 || 18 }}");
+    expect(browserJob).toContain("timeout-minutes: ${{ matrix.project == 'webkit' && 40 || 24 }}");
     expect(browserJob).toContain(
       'image: mcr.microsoft.com/playwright@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6',
     );
@@ -76,7 +76,10 @@ describe('deployment configuration', () => {
     expect(browserJob).toContain('run: npm ci');
     expect(browserJob).not.toContain('apt');
     expect(browserJob).not.toContain('playwright install');
-    expect(playwrightConfig).toContain("const shardMinutes = process.env.PROJECT === 'webkit' ? 18 : 10");
+    expect(playwrightConfig).toContain("const shardMinutes = (process.env.PROJECT === 'webkit' ? 18 : 10) * timeScale");
+    expect(playwrightConfig).toContain('const timeScale = isCI && availableParallelism() <= 2 ? 2 : 1;');
+    expect(playwrightConfig).toContain('timeout: 30_000 * timeScale');
+    expect(playwrightConfig).toContain('expect: { timeout: 5_000 * timeScale }');
     expect(playwrightConfig).toContain('globalTimeout: isCI ? shardMinutes * 60_000 : undefined');
   });
 
