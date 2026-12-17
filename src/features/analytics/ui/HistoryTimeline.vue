@@ -66,7 +66,12 @@ function resetFilters() {
         <slot name="actions" />
       </div>
     </SectionHeading>
-    <div v-if="!allExperiments && hasPeriodItems" class="history-timeline__filters" role="group" aria-label="Фильтры ленты">
+    <div
+      v-if="!allExperiments && hasPeriodItems && (total > 1 || dateFrom || dateTo || filterType !== 'all')"
+      class="history-timeline__filters"
+      role="group"
+      aria-label="Фильтры ленты"
+    >
       <label class="history-timeline__type-filter">
         <span>Тип записи</span>
         <select v-model="filterType">
@@ -115,7 +120,11 @@ function resetFilters() {
         <span>{{ item.type }}</span>
         <div>
           <RouterLink :to="item.to" class="history-source" @click="$emit('openSource', item.key, $event)">{{ item.title }}</RouterLink>
-          <ClampedText v-if="item.detail" :text="item.detail" :content-id="`timeline-detail-${index}`" />
+          <ClampedText
+            v-if="item.detail && item.detail.trim() !== item.title.trim()"
+            :text="item.detail"
+            :content-id="`timeline-detail-${index}`"
+          />
           <small v-if="item.updatedDate" class="history-updated"
             >Обновлено {{ formatDate(item.updatedDate, { day: 'numeric', month: 'short', year: 'numeric' }) }}</small
           >

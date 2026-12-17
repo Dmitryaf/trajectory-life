@@ -23,7 +23,7 @@ test('returns to the filtered result and chart after reading its source', async 
   const range = page.getByRole('button', { name: '6 месяцев' });
   await range.click();
   const chart = page.locator('.trends-metric-details');
-  await chart.locator('summary').click();
+  await expect(chart).toHaveAttribute('open', '');
   const energy = chart.getByRole('button', { name: 'Энергия' });
   await energy.click();
 

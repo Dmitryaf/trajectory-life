@@ -74,7 +74,7 @@ test('links observations to their original month and keeps export collapsed acro
   await expect(page.getByRole('heading', { name: 'Динамика', exact: true })).toBeVisible();
   await expect(page.getByText('За этот период пока нет записей')).toBeVisible();
   const exportToggle = page.getByRole('button', { name: 'Подготовить разбор' });
-  await expect(exportToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(exportToggle).toHaveCount(0);
   const demo = readDemoPayload();
   const updatedAt = '2026-11-13T12:00:00Z';
   const month = {

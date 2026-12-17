@@ -577,7 +577,8 @@ describe('settings scenarios', () => {
   });
 
   it('validates an exact period before preparing external analysis', async () => {
-    const { pinia } = createStore();
+    const { pinia, store } = createStore();
+    store.dailyEntries = [{ ...emptyDailyEntry('2026-07-11'), importantFact: 'Сходил в бассейн' }];
     const wrapper = mountExternalAnalysis(pinia);
     await wrapper.get('#analysis-period').setValue('custom');
     const start = wrapper.get('[aria-label="Начало периода анализа"]');
@@ -593,13 +594,16 @@ describe('settings scenarios', () => {
     for (const button of wrapper.get('.analysis-export').findAll('button')) {
       expect(button.attributes('disabled')).toBeDefined();
     }
+    await end.setValue('2026-07-10');
+    expect(wrapper.get('.analysis-export button').attributes('disabled')).toBeDefined();
     await end.setValue('2026-07-14');
     expect(wrapper.find('#analysis-settings [role="status"]').exists()).toBe(false);
     expect(wrapper.get('.analysis-export button').attributes('disabled')).toBeUndefined();
   });
 
   it('blocks repeated external analysis copy until the current copy finishes', async () => {
-    const { pinia } = createStore();
+    const { pinia, store } = createStore();
+    store.dailyEntries = [{ ...emptyDailyEntry('2026-07-11'), importantFact: 'Сходил в бассейн' }];
     let finishCopy: () => void = () => undefined;
     vi.mocked(copyText).mockImplementation(
       () =>
@@ -627,7 +631,8 @@ describe('settings scenarios', () => {
   });
 
   it('reports a clipboard failure and releases the external analysis action', async () => {
-    const { pinia } = createStore();
+    const { pinia, store } = createStore();
+    store.dailyEntries = [{ ...emptyDailyEntry('2026-07-11'), importantFact: 'Сходил в бассейн' }];
     const clipboardError = new Error('clipboard denied');
     vi.mocked(copyText).mockRejectedValueOnce(clipboardError);
     vi.mocked(notifyUnknownError).mockClear();

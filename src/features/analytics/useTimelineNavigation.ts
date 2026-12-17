@@ -3,12 +3,14 @@ import { useAuthStore } from '@/stores/auth';
 import type { TimelineFilterType } from './reviewTimeline';
 
 export type RangeMonths = 3 | 6 | 12;
-export type TrendMetricId = 'sleep' | 'energy' | 'weight';
+export type TrendMetricId = 'sleep' | 'energy' | 'weight' | 'topic';
 
 interface TimelineControls {
   range: RangeMonths;
   selectedTrendMetric: TrendMetricId;
   chartOpen: boolean;
+  topic: string;
+  selectedMonth: string;
   timelinePage: number;
   timelineType: TimelineFilterType;
   timelineDateFrom: string;
@@ -40,7 +42,9 @@ export function useTimelineNavigation(archiveHash: Ref<string>) {
     saved?.controls ?? {
       range: 3,
       selectedTrendMetric: 'sleep',
-      chartOpen: false,
+      chartOpen: true,
+      topic: '',
+      selectedMonth: '',
       timelinePage: 1,
       timelineType: 'all',
       timelineDateFrom: '',

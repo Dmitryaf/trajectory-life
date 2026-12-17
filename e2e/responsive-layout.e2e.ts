@@ -411,7 +411,7 @@ test('separates month metric controls from the chart and keeps compact daily act
     ]) {
       if (layout.switcher === '.trend-metric-switcher') {
         await page.goto('/trends');
-        await page.locator('.trends-metric-details > summary').click();
+        await expect(page.locator('.trends-metric-details')).toHaveAttribute('open', '');
       }
 
       const switcherBox = await page.locator(layout.switcher).boundingBox();
@@ -566,7 +566,7 @@ test('keeps change history visible and one metric behind a compact mobile disclo
   const metric = page.locator('.trends-metric-details');
   await expect(insights).toBeVisible();
   await expect(history).toBeVisible();
-  await expect(metric).not.toHaveAttribute('open', '');
+  await expect(metric).toHaveAttribute('open', '');
   await expect(history.locator('.decision-timeline__item')).toHaveCount(10);
   await expect(history.locator('.archive-pagination')).toBeVisible();
   await expect(history.locator('.archive-pagination span')).toHaveText(/^1 из \d+$/);
@@ -580,7 +580,7 @@ test('keeps change history visible and one metric behind a compact mobile disclo
   expect(historyBox).not.toBeNull();
   expect(historyBox!.y).toBeGreaterThan(insightsBox!.y);
 
-  await metric.locator(':scope > summary').click();
+  await expect(page.getByLabel('Месяц наблюдений')).toBeVisible();
   await expect(metric).toHaveAttribute('open', '');
   await expect(metric.locator('.metric-switcher')).toBeVisible();
   await expect(page.locator('.trend-table')).toHaveCount(0);

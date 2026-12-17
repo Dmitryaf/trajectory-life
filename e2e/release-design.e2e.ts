@@ -61,7 +61,7 @@ test('exposes selected scales and analysis controls to assistive technology', as
   const range = page.getByRole('group', { name: 'Период динамики' });
   await range.getByRole('button', { name: '6 месяцев' }).click();
   await expect(range.getByRole('button', { pressed: true })).toHaveText('6 месяцев');
-  await page.locator('.trends-metric-details > summary').click();
+  await expect(page.locator('.trends-metric-details')).toHaveAttribute('open', '');
   const metrics = page.locator('.metric-switcher');
   await metrics.getByRole('button', { name: 'Энергия', exact: true }).click();
   await expect(metrics.getByRole('button', { pressed: true })).toHaveText('Энергия');
@@ -89,7 +89,7 @@ test('wraps a long custom activity without clipping the mobile form', async ({ p
   await page.locator('#movement-options').getByRole('button', { name: 'Добавить', exact: true }).click();
   await expect(page.getByText('Варианты активности сохранены', { exact: true })).toBeVisible();
   await page.goto('/today');
-  await page.getByText('Дополнительные разделы', { exact: true }).click();
+  await page.locator('.daily-additional-blocks[data-block="movement"] > summary').click();
   const chip = page.getByRole('button', { name: label });
   await chip.scrollIntoViewIfNeeded();
   const bounds = await chip.boundingBox();
