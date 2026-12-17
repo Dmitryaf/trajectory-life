@@ -40,8 +40,9 @@ test('hides the day note while keeping a saved note editable from the journal', 
   await expect(visibility).not.toBeChecked();
   await page.goto(entryUrl);
   await expect(note).toBeHidden();
-  await expect(page.getByLabel('Вид записи')).toBeVisible();
-  await expect(page.getByLabel('Вид записи').locator('option')).toHaveText(['Итог', 'Мысль', 'Событие']);
+  await expect(page.getByLabel('Вид записи')).toHaveCount(0);
+  await expect(page.locator('.quick-capture a')).toHaveText(['Итог', 'Мысль', 'Событие']);
+  await expect(page.locator('.quick-capture a').first()).toHaveAttribute('href', /date=2026-01-12/);
 
   await page.goto('/more');
   await page.getByRole('searchbox').fill(text);

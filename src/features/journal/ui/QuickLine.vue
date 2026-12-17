@@ -96,7 +96,8 @@ async function save() {
 }
 </script>
 <template>
-  <form class="quick-line" :class="{ 'quick-line--dirty': dirty }" @submit.prevent="save">
+  <!-- Recover earlier per-day drafts without introducing a second composer on Today. -->
+  <form v-if="!day || dirty" class="quick-line" :class="{ 'quick-line--dirty': dirty }" @submit.prevent="save">
     <div class="line-tools">
       <select v-if="!day" v-model="date" aria-label="День первой записи" :disabled="saving">
         <option v-for="d in recent" :key="d" :value="d">

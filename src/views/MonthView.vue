@@ -24,8 +24,6 @@ import MetricSwitcher from '@/features/reviews/ui/MetricSwitcher.vue';
 import { usePeriodReview } from '@/features/reviews/usePeriodReview';
 import { validDate } from '@/model/normalization';
 import EChartPanel from '@/shared/ui/charts/EChartPanel.vue';
-import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
-import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import Badge from '@/shared/ui/data-display/CountBadge.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
@@ -289,7 +287,15 @@ const {
   emptyReview: emptyMonthlyReview,
   findReview: (monthStart) => store.reviewByMonth(monthStart),
   persistReview: (draft, expected, key) => store.saveMonthlyReview(draft, expected, key),
-  hasContext: (draft) => Boolean(draft.mainPattern.trim() || draft.support.trim() || draft.obstacle.trim() || draft.courseChange.trim()),
+  hasContext: (draft) =>
+    Boolean(
+      draft.mainPattern.trim() ||
+      draft.support.trim() ||
+      draft.obstacle.trim() ||
+      draft.courseChange.trim() ||
+      draft.ifThenPlan.trim() ||
+      draft.nextFocus.trim(),
+    ),
   afterLoad: () => {
     actionPage.value = 1;
     contextPage.value = 1;
@@ -339,6 +345,7 @@ function minutesToHours(value: number | null): number | null {
         <MonthReviewContext
           v-if="reviewHasContext"
           v-model:main-pattern="review.mainPattern"
+          v-model:next-focus="review.nextFocus"
           v-model:support="review.support"
           v-model:obstacle="review.obstacle"
           v-model:course-change="review.courseChange"
@@ -347,11 +354,6 @@ function minutesToHours(value: number | null): number | null {
           @toggle="updateReviewContextOpen"
         />
         <SelfReminderReview :key="start" />
-        <p v-if="review.ifThenPlan" id="month-plan"><strong>Мой план</strong> {{ review.ifThenPlan }}</p>
-        <template v-if="previousFields.nextFocus"
-          ><FormFieldLabel for="month-focus">Прежний фокус на следующий месяц</FormFieldLabel>
-          <AutoGrowTextarea id="month-focus" v-model="review.nextFocus" :rows="2"
-        /></template>
         <PeriodReviewActions :actions="actions" label="Сохранить обзор месяца" />
       </ReviewPaper>
       <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">

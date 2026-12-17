@@ -39,12 +39,12 @@ export function monthWeekReviews(reviews: WeeklyReview[], start: string, end: st
     })
     .map((review) => {
       const fields = [
+        { label: 'Впечатление от недели', text: review.impression },
         { label: weeklyDecisionText(review) ? 'Ваше решение' : 'После обзора', text: review.nextLever },
         { label: 'Проверка прежнего решения', text: review.previousPlanOutcome },
         { label: 'Что помогало', text: review.support },
         { label: 'Что мешало', text: review.obstacle },
         { label: 'Что влияло на неделю', text: review.stateContext },
-        { label: 'Впечатление от недели', text: review.impression },
         { label: 'План на следующую неделю', text: review.ifThenPlan },
         ...review.highlights.map((text) => ({ label: 'Важное за неделю', text })),
         ...review.results.map((text) => ({ label: 'Итог', text })),

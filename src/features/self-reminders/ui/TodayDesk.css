@@ -4,9 +4,6 @@
   margin: 12px 0 14px;
   background: color-mix(in srgb, var(--desk-wash) 60%, transparent);
 }
-.today-workspace :deep(.day-journal--strip .quick-capture) {
-  margin-bottom: 2px;
-}
 .today-workspace :deep(.quick-capture a) {
   border-radius: 0;
   border: 0;

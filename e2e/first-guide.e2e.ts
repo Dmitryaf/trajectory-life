@@ -107,7 +107,9 @@ test('writes a first thought for yesterday from a restored first draft', async (
   await page.reload();
   await expect(field).toHaveValue('Надо чаще выходить гулять');
   await page.getByRole('button', { name: 'Записать', exact: true }).click();
-  await expect(page.locator('.day-record')).toContainText('Надо чаще выходить гулять');
-  await expect(page.locator('.day-record')).toContainText('Мысль');
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-07-07');
+  await expect(page.locator('.day-record')).toHaveCount(0);
+  await page.goto('/more');
+  await page.getByRole('searchbox').fill('Надо чаще выходить гулять');
+  await expect(page.locator('.journal-entry-link').first()).toContainText('Мысль');
 });

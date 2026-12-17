@@ -221,8 +221,8 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
     />
     <ReviewInvitations v-if="firstUseTakesPriority && firstScreen === 'review'" />
     <RecentDays v-if="remembering" :selected="selectedDate" :today="localToday" :recorded="recordedDays" @select="changeSelectedDate" />
-    <div v-if="!firstUseTakesPriority" class="day-spread" :class="{ 'day-spread--split': !remembering && !showDailyNote }">
-      <JournalQuickCapture :key="selectedDate" :inline="!showDailyNote" :selected-date="selectedDate" :remember="remembering" />
+    <div v-if="!firstUseTakesPriority" class="day-spread">
+      <JournalQuickCapture :key="selectedDate" :selected-date="selectedDate" :remember="remembering" />
 
       <section v-if="!firstUseTakesPriority && draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
         <div>

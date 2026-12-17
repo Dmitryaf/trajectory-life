@@ -22,10 +22,8 @@ import PeriodImpressionField from '../features/reviews/ui/PeriodImpressionField.
 import WeeklyRhythmCard from '../features/reviews/ui/WeeklyRhythmCard.vue';
 import DecisionFollowUp from '../features/reviews/ui/DecisionFollowUp.vue';
 import { buildDecisionFollowUp } from '../features/reviews/decisionFollowUp';
-import { weeklyDecisionText } from '../features/reviews/decisionText';
+import WeeklyDecisionFields from '../features/reviews/ui/WeeklyDecisionFields.vue';
 import { usePeriodReview } from '../features/reviews/usePeriodReview';
-import AutoGrowTextarea from '../shared/ui/forms/AutoGrowTextarea.vue';
-import FormFieldLabel from '../shared/ui/forms/FormFieldLabel.vue';
 import Badge from '../shared/ui/data-display/CountBadge.vue';
 import PageShell from '../shared/ui/layout/PageShell.vue';
 import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
@@ -108,7 +106,6 @@ const {
     ),
 });
 const previousReview = computed(() => store.reviewByWeek(addDays(start.value, -7)));
-const previousDecision = computed(() => weeklyDecisionText(previousReview.value));
 const decisionFollowUp = computed(() =>
   buildDecisionFollowUp(previousReview.value, savedReview.value, entries.value, results.value, lifeEvents.value),
 );
@@ -228,15 +225,12 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         </SectionHeading>
         <CourseReview :start="start" :end="end" />
         <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
-        <template v-if="previousDecision || previousReview?.ifThenPlan || savedReview?.previousPlanOutcome">
-          <div v-if="previousDecision || previousReview?.ifThenPlan" class="previous-plan">
-            <EyebrowText>Решение из прошлого обзора</EyebrowText>
-            <p v-if="previousDecision"><strong>Вы решили:</strong> {{ previousDecision }}</p>
-            <p v-if="previousReview?.ifThenPlan"><strong>План:</strong> {{ previousReview.ifThenPlan }}</p>
-          </div>
-          <FormFieldLabel for="week-outcome">Что получилось с этим решением?</FormFieldLabel>
-          <AutoGrowTextarea id="week-outcome" v-model="review.previousPlanOutcome" :rows="2" />
-        </template>
+        <WeeklyDecisionFields
+          v-model:decision="review.nextLever"
+          v-model:outcome="review.previousPlanOutcome"
+          :previous-review="previousReview"
+          :previous-fields="previousFields"
+        />
         <WeeklyReviewContext
           v-if="reviewHasContext"
           v-model:results="review.results"
@@ -250,13 +244,6 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           @toggle="updateReviewContextOpen"
         />
 
-        <FormFieldLabel for="week-decision">Что продолжить или изменить на следующей неделе?</FormFieldLabel
-        ><AutoGrowTextarea
-          id="week-decision"
-          v-model="review.nextLever"
-          :rows="2"
-          placeholder="Можно продолжить как есть или пока ничего не решать"
-        />
         <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
       </ReviewPaper>
       <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">

@@ -14,13 +14,13 @@ const fields = computed(() => {
   if (!r) {
     return [];
   }
-  const rows = [['Впечатление', r.impression]];
+  const rows = [['', r.impression]];
   if ('nextLever' in r) {
     rows.push(
+      ['Итоги', r.results.filter(Boolean).join('\n')],
+      ['Запомнилось', r.highlights.filter(Boolean).join('\n')],
       ['На следующую неделю', r.nextLever],
       ['Как вышло с прошлым решением', r.previousPlanOutcome],
-      ['Итоги', r.results.join('\n')],
-      ['Запомнилось', r.highlights.join('\n')],
       ['Состояние', r.stateContext],
     );
   } else {
@@ -39,10 +39,19 @@ async function edit() {
   <SurfaceCard :id="period + '-review'" kind="review">
     <section v-if="saved && !editing && !dirty" class="reading">
       <h2 v-if="!compact">{{ period === 'week' ? 'Мой обзор недели' : 'Мой обзор месяца' }}</h2>
-      <div v-for="[label, text] in compact ? [] : fields" :key="label">
-        <strong v-if="label !== 'Впечатление'">{{ label }}</strong>
-        <p>{{ text }}</p>
-      </div>
+      <template v-if="!compact && fields.length">
+        <div>
+          <strong v-if="fields[0][0]">{{ fields[0][0] }}</strong>
+          <p>{{ fields[0][1] }}</p>
+        </div>
+        <details v-if="fields.length > 1" data-disclosure>
+          <summary>Остальные записи обзора</summary>
+          <div v-for="[label, text] in fields.slice(1)" :key="label">
+            <strong>{{ label }}</strong>
+            <p>{{ text }}</p>
+          </div>
+        </details>
+      </template>
       <ActionButton type="button" variant="secondary" @click="edit">Редактировать обзор</ActionButton>
     </section>
     <slot v-else />
@@ -60,6 +69,19 @@ async function edit() {
   font: 1.09rem/1.6 var(--desk-type);
   margin: 0;
   max-width: 70ch;
+}
+.reading details {
+  width: 100%;
+  min-width: 0;
+}
+.reading summary {
+  cursor: pointer;
+  color: var(--desk-leaf);
+  padding: 12px 0;
+  border-top: 1px solid var(--desk-rule);
+}
+.reading details div + div {
+  margin-top: 12px;
 }
 .reading strong {
   font-size: 0.875rem;
