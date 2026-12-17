@@ -48,7 +48,7 @@ for (const width of [320, 390, 1440]) {
 test('switches settings in place and keeps keyboard selection visible', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await page.goto('/settings');
-  const reminders = page.locator('.settings-nav').getByText('Напоминания');
+  const reminders = page.locator('.settings-nav').getByText('Уведомления');
   await reminders.focus();
   await page.evaluate(() => window.scrollTo(0, 60));
   const before = await readLayoutBox(reminders, 'settings tab');

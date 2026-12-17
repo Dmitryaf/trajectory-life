@@ -447,7 +447,7 @@ test('separates analysis guidance from insights and centers period arrows', asyn
     await expect(exportPanel).toBeVisible();
     const guidanceBox = await readLayoutBox(exportPanel, `analysis guidance at ${viewport.width}px`);
     const insightsBox = await readLayoutBox(page.locator('.history-overview-card > .review-cue-grid'), `insights at ${viewport.width}px`);
-    expectVerticalSeparation(guidanceBox, insightsBox, 16, `analysis guidance before insights at ${viewport.width}px`);
+    expectVerticalSeparation(insightsBox, guidanceBox, 16, `analysis guidance after insights at ${viewport.width}px`);
 
     for (const route of ['/week', '/month']) {
       await page.goto(route);
@@ -1034,7 +1034,7 @@ for (const width of [320, 390, 1440]) {
     const header = page.locator('.journal-section-header');
     const navigation = header.getByRole('navigation', { name: 'Разделы журнала' });
     const trigger = header.locator('.journal-section-header__action button');
-    await expect(navigation.getByRole('link', { name: 'Напоминания себе' })).toHaveAttribute('aria-current', 'page');
+    await expect(navigation.getByRole('link', { name: 'Принципы и мысли для себя' })).toHaveAttribute('aria-current', 'page');
     await expect(header.getByRole('link', { name: 'Журнал', exact: true })).toHaveAttribute('href', '/more');
     for (const [route, name, action] of [
       ['/results', 'Итоги', 'Добавить итог'],
@@ -1063,7 +1063,7 @@ for (const width of [320, 390, 1440]) {
       await expect(page.locator('.archive-composer')).toBeHidden();
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     }
-    await navigation.getByRole('link', { name: 'Напоминания себе' }).click();
+    await navigation.getByRole('link', { name: 'Принципы и мысли для себя' }).click();
     await trigger.click();
     await expect(page.getByLabel('Текст записи')).toBeFocused();
     await expectPageFitsViewport(page);

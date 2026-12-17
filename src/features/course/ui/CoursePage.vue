@@ -26,7 +26,7 @@ const selected = computed(() =>
 );
 const historical = computed(() => Boolean(route.query.version || route.query.date));
 const current = computed(() => selected.value || (!historical.value ? initialCourse(store.settings) : null));
-const editing = ref<'revise' | 'correct' | null>(null);
+const editing = ref<'revise' | 'correct' | 'focus' | null>(null);
 const history = computed(() =>
   store.courses
     .map((v, i) => ({ v, heading: courseHeadline(v, store.courses[i - 1]), description: courseDescription(v, store.courses[i - 1]) }))
@@ -51,7 +51,13 @@ function close(saved: boolean) {
       <RouterLink v-else class="course-back" to="/today">Сегодня</RouterLink>
     </CabinHeading>
     <SurfaceCard kind="review" class="course-paper">
-      <CourseEditor v-if="editing" :previous="selected ?? null" :correct="editing === 'correct'" @close="close" />
+      <CourseEditor
+        v-if="editing"
+        :previous="selected ?? null"
+        :focus-only="editing === 'focus'"
+        :correct="editing === 'correct'"
+        @close="close"
+      />
       <template v-else>
         <template v-if="current && (selected || current.goal)">
           <h2>{{ selected ? dateLabel(selected.date) : 'Моя цель' }}</h2>
@@ -74,7 +80,8 @@ function close(saved: boolean) {
         >
         <p v-else>На эту дату ориентиры не записаны.</p>
         <div class="course-actions">
-          <ActionButton v-if="!historical" @click="editing = 'revise'">{{
+          <ActionButton v-if="!historical && selected && !hasDraft" @click="editing = 'focus'">Изменить текущий фокус</ActionButton>
+          <ActionButton v-if="!historical" :variant="selected && !hasDraft ? 'secondary' : 'primary'" @click="editing = 'revise'">{{
             hasDraft ? 'Продолжить черновик' : selected || current?.goal ? 'Пересмотреть ориентиры' : 'Записать ориентиры'
           }}</ActionButton>
           <ActionButton v-if="selected" variant="secondary" @click="editing = 'correct'">Исправить текст</ActionButton>

@@ -84,3 +84,21 @@ for (const width of [390, 1280]) {
     await expect(page.locator('#goal-actions')).toHaveCount(0);
   });
 }
+
+test('changes only the current focus and keeps the previous direction and goal', async ({ page }) => {
+  await page.goto('/course');
+  await page.getByRole('button', { name: 'Записать ориентиры' }).click();
+  await page.locator('#course-direction').fill('Чаще бывать с друзьями');
+  await page.locator('#course-focus').fill('Готовиться к старту');
+  await page.getByText('Конкретная цель', { exact: true }).click();
+  await page.locator('#course-goal').fill('Пробежать 5 км');
+  await page.getByRole('button', { name: 'Сохранить ориентиры' }).click();
+  await page.getByRole('button', { name: 'Изменить текущий фокус' }).click();
+  await expect(page.locator('#course-goal')).toHaveCount(0);
+  await page.locator('#course-focus').fill('Взять отпуск');
+  await page.getByRole('button', { name: 'Сохранить ориентиры' }).click();
+  await expect(page.locator('.course-line')).toHaveCount(2);
+  for (const text of ['Взять отпуск', 'Чаще бывать с друзьями', 'Пробежать 5 км']) {
+    await expect(page.locator('.course-reading')).toContainText(text);
+  }
+});

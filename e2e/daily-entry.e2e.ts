@@ -530,7 +530,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
     await page.goto('/settings#data-settings');
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Скачать копию', exact: true }).click();
+    await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
     const download = await downloadPromise;
     const backupPath = (await download.path())!;
     const backup = JSON.parse(await readFile(backupPath, 'utf8')) as ExportPayload;

@@ -112,7 +112,7 @@ const router = createRouter({
       component: () => import('./views/MoreView.vue'),
       meta: { title: 'Журнал' },
     },
-    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Напоминания себе' } },
+    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Принципы и мысли для себя' } },
     {
       path: '/settings',
       component: () => import('./views/SettingsView.vue'),

@@ -93,26 +93,29 @@ async function moveReminder(reminder: SelfReminder) {
       <h2>{{ source ? 'Редактировать запись' : 'Новая запись' }}</h2>
       <form @submit.prevent="save()">
         <label>
+          Текст записи
+          <textarea ref="reminderText" v-model="form.text" rows="4" :placeholder="placeholder" :readOnly="busy"></textarea>
+        </label>
+        <label>
           Категория
           <select v-model="form.category" :disabled="busy">
             <option v-for="category in selfReminderCategories" :key="category.value" :value="category.value">{{ category.label }}</option>
           </select>
         </label>
-        <label v-if="form.category === 'principle'">
-          Группа принципа
-          <select v-model="form.principleGroup" :disabled="busy">
-            <option value="">Без группы</option>
-            <option v-for="group in principleGroups" :key="group.value" :value="group.value">{{ group.label }}</option>
-          </select>
-        </label>
-        <label>
-          Заголовок (необязательно)
-          <input v-model="form.title" type="text" :readonly="busy" />
-        </label>
-        <label>
-          Текст записи
-          <textarea ref="reminderText" v-model="form.text" rows="4" :placeholder="placeholder" :readOnly="busy"></textarea>
-        </label>
+        <details class="record-extras" :open="!!source?.title || !!source?.principleGroup">
+          <summary>{{ form.category === 'principle' ? 'Группа и заголовок' : 'Заголовок' }}</summary>
+          <label v-if="form.category === 'principle'">
+            Группа принципа
+            <select v-model="form.principleGroup" :disabled="busy">
+              <option value="">Без группы</option>
+              <option v-for="group in principleGroups" :key="group.value" :value="group.value">{{ group.label }}</option>
+            </select>
+          </label>
+          <label>
+            Заголовок (необязательно)
+            <input v-model="form.title" type="text" :readonly="busy" />
+          </label>
+        </details>
         <div class="self-reminders__status">
           <EditorDraftNotice :notice="notice" :error="error" @retry="drafts.flush" />
         </div>
@@ -167,6 +170,12 @@ async function moveReminder(reminder: SelfReminder) {
               >
                 {{ reminder.pinned ? 'Открепить' : 'Закрепить' }}
               </ActionButton>
+              <RouterLink
+                v-if="reminder.category === 'principle' && !reminder.archived"
+                class="schedule-this"
+                :to="{ path: '/settings', hash: '#reminder-settings', state: { schedulePrinciple: reminder.id } }"
+                >Настроить уведомление</RouterLink
+              >
               <ActionButton variant="secondary" :disabled="busy" @click="moveReminder(reminder)">
                 {{ reminder.archived ? 'Вернуть из архива' : 'В архив' }}
               </ActionButton>
@@ -187,6 +196,19 @@ async function moveReminder(reminder: SelfReminder) {
 </template>
 
 <style scoped>
+.record-extras summary,
+.schedule-this {
+  padding: 10px 0;
+  min-height: 44px;
+  color: var(--desk-leaf);
+  cursor: pointer;
+  font-weight: 650;
+}
+.record-extras label {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
 .self-reminders__schedule {
   display: inline-flex;
   min-height: 44px;

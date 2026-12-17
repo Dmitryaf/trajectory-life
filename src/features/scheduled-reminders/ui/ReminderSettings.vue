@@ -36,6 +36,14 @@ function readPermission() {
 }
 
 onMounted(async () => {
+  const requested = window.history.state?.schedulePrinciple;
+  if (typeof requested === 'string' && !settings?.dirty.value && currentPrinciples.value.some((row) => row.id === requested)) {
+    draft.value.principleId = requested;
+    draft.value.schedules.principle.enabled = true;
+    const state = { ...window.history.state };
+    delete state.schedulePrinciple;
+    window.history.replaceState(state, '');
+  }
   readPermission();
   window.addEventListener('focus', readPermission);
   checking.value = true;
@@ -59,7 +67,7 @@ async function preview() {
 <template>
   <form v-if="settings" class="reminder-settings" @submit.prevent="save">
     <header>
-      <h2>Напоминания на этом устройстве</h2>
+      <h2>Уведомления на этом устройстве</h2>
       <p>Выберите, о чём и когда хотите вспоминать. Сроки рассчитываются по местному времени устройства.</p>
     </header>
     <fieldset class="reminder-settings__group" :disabled="busy">
@@ -97,7 +105,7 @@ async function preview() {
           </label>
         </div>
         <p v-if="kind === 'principle' && draft.schedules.principle.enabled && !currentPrinciples.length">
-          <RouterLink to="/self-reminders#principle">Добавьте принцип в «Напоминания себе»</RouterLink>
+          <RouterLink to="/self-reminders#principle">Добавьте принцип в «Принципы и мысли для себя»</RouterLink>
         </p>
         <p v-else-if="kind === 'principle' && principleRequired">Выберите действующий принцип, чтобы сохранить расписание.</p>
         <p v-else-if="kind === 'principle' && draft.schedules.principle.enabled">Выбранная мысль появится утром в «Сегодня».</p>

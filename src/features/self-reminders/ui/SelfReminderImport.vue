@@ -94,7 +94,7 @@ async function addReminders() {
 
 <template>
   <details data-disclosure class="reminder-import">
-    <summary>Импортировать JSON</summary>
+    <summary>Перенести записи из файла</summary>
     <div class="reminder-import__body">
       <label>
         Файл напоминаний

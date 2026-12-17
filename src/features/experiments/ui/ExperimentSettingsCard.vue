@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate } from '@/services/dates';
 import { RouterLink } from 'vue-router';
 import { computed, toRef } from 'vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -32,41 +33,49 @@ const {
   <SettingsCard id="experiment-settings" class="settings-card--experiment" :unsaved="cardDirty('experiment')">
     <header class="settings-card__heading">
       <h1>Личный эксперимент</h1>
-      <p>Попробуйте одно изменение несколько дней или недель, а потом запишите, что вы заметили.</p>
+      <div v-if="store.settings.experiment.active && store.settings.experiment.title" class="experiment-reading">
+        <strong>{{ store.settings.experiment.title }}</strong>
+        <p v-if="store.settings.experiment.hypothesis">{{ store.settings.experiment.hypothesis }}</p>
+        <p v-if="store.settings.experiment.endDate">Подвести итог — {{ formatDate(store.settings.experiment.endDate) }}</p>
+      </div>
+      <p v-else>Попробуйте одно изменение несколько дней или недель, а потом запишите, что вы заметили.</p>
     </header>
-    <label class="toggle-row"
-      ><span><strong>Включить эксперимент</strong><small>В ежедневной записи появится один дополнительный вопрос.</small></span
-      ><input v-model="experiment.active" type="checkbox"
-    /></label>
-    <FormFieldLabel for="experiment-title">Что хотите попробовать</FormFieldLabel>
-    <AutoGrowTextarea
-      id="experiment-title"
-      v-model="experiment.title"
-      :rows="5"
-      :max-length="experimentTextLimits.title"
-      :read-only="identityLocked"
-      placeholder="Не читать новости после 22:00"
-    />
-    <FormHint v-if="identityLocked">
-      Условие и дата начала зафиксированы после первой дневной записи. Дату окончания можно продлить.
-    </FormHint>
-    <FormFieldLabel for="experiment-hypothesis" optional>Что хотите узнать</FormFieldLabel>
-    <AutoGrowTextarea
-      id="experiment-hypothesis"
-      v-model="experiment.hypothesis"
-      :rows="4"
-      :max-length="experimentTextLimits.hypothesis"
-      placeholder="Например: станет ли проще засыпать и сохранять энергию утром"
-    />
-    <FormRow>
-      <label class="form-control"
-        ><FormFieldLabel tag="span">С какого дня</FormFieldLabel><DateInput v-model="experiment.startDate" :disabled="identityLocked"
+    <details :open="!store.settings.experiment.active || !store.settings.experiment.title">
+      <summary>Условия и даты</summary>
+      <label class="toggle-row"
+        ><span><strong>Включить эксперимент</strong><small>В ежедневной записи появится один дополнительный вопрос.</small></span
+        ><input v-model="experiment.active" type="checkbox"
       /></label>
-      <label class="form-control"
-        ><FormFieldLabel tag="span">До какого дня</FormFieldLabel
-        ><DateInput v-model="experiment.endDate" :min="identityLocked ? store.settings.experiment.endDate : undefined"
-      /></label>
-    </FormRow>
+      <FormFieldLabel for="experiment-title">Что хотите попробовать</FormFieldLabel>
+      <AutoGrowTextarea
+        id="experiment-title"
+        v-model="experiment.title"
+        :rows="5"
+        :max-length="experimentTextLimits.title"
+        :read-only="identityLocked"
+        placeholder="Не читать новости после 22:00"
+      />
+      <FormHint v-if="identityLocked">
+        Условие и дата начала зафиксированы после первой дневной записи. Дату окончания можно продлить.
+      </FormHint>
+      <FormFieldLabel for="experiment-hypothesis" optional>Что хотите узнать</FormFieldLabel>
+      <AutoGrowTextarea
+        id="experiment-hypothesis"
+        v-model="experiment.hypothesis"
+        :rows="4"
+        :max-length="experimentTextLimits.hypothesis"
+        placeholder="Например: станет ли проще засыпать и сохранять энергию утром"
+      />
+      <FormRow>
+        <label class="form-control"
+          ><FormFieldLabel tag="span">С какого дня</FormFieldLabel><DateInput v-model="experiment.startDate" :disabled="identityLocked"
+        /></label>
+        <label class="form-control"
+          ><FormFieldLabel tag="span">До какого дня</FormFieldLabel
+          ><DateInput v-model="experiment.endDate" :min="identityLocked ? store.settings.experiment.endDate : undefined"
+        /></label>
+      </FormRow>
+    </details>
     <FormHint v-if="canConclude">
       Можно подвести итог и завершить эксперимент раньше срока. В этом случае датой окончания станет сегодняшний день.
     </FormHint>
@@ -106,6 +115,21 @@ const {
 </template>
 
 <style scoped>
+.experiment-reading {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.experiment-reading strong {
+  font: 1.28rem/1.45 var(--desk-type);
+  color: var(--desk-ink);
+}
+summary {
+  min-height: 44px;
+  padding-block: 12px;
+  cursor: pointer;
+  color: var(--desk-leaf);
+  font-weight: 700;
+}
 .experiment-actions {
   display: flex;
   flex-wrap: wrap;
