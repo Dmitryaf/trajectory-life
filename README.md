@@ -2,6 +2,8 @@
 
 A personal journal connecting daily notes with weekly and monthly reflection. The interface is in Russian. [Open the app](https://trajectory-life.ru) · [Data policy](https://trajectory-life.ru/data-policy).
 
+[Запустить и перезапустить](docs/README.md) · [Записать задачу](docs/README.md#задачи) · [Проверить и выпустить](docs/operations/DELIVERY.md)
+
 ## Using Trajectory
 
 | Section | What you can do |
@@ -27,7 +29,6 @@ Use Node.js 22.22.2 or a later 22.x release, matching [package.json](package.jso
 
 ```sh
 npm ci
-cp .env.example .env.local
 npm run dev
 ```
 
