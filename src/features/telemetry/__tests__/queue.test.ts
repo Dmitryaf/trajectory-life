@@ -172,6 +172,20 @@ describe('consent-aware owner-bound telemetry queue', () => {
     s.queue.capture('app_opened', {})();
     expect(s.queued()).toHaveLength(0);
   });
+  it('keeps events local when a consent check fails and retries after a valid response', async () => {
+    const s = setup();
+    await s.connect();
+    s.queue.capture('week_opened', {})();
+    const before = s.queued();
+    s.request.mockClear().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce({ status: 200, body: {} });
+    await s.queue.flush();
+    await s.queue.flush();
+    expect(s.request.mock.calls.map((call) => call[1].operation)).toEqual(['status', 'status']);
+    expect(s.queued()).toEqual(before);
+    await s.queue.flush();
+    expect(s.request.mock.calls.map((call) => call[1].operation)).toEqual(['status', 'status', 'status', 'ingest']);
+    expect(s.queued()).toEqual([]);
+  });
   it('bounds the queue and batches, retains stable ids after an unknown delivery outcome, and expires old events', async () => {
     const s = setup();
     await s.connect();
