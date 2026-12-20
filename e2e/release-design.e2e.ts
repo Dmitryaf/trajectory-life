@@ -27,8 +27,11 @@ for (const period of ['week', 'month']) {
     await expect(page.locator('.period-nav__label strong')).not.toHaveText(periodTitle!);
     await page.getByRole('button', { name: 'Следующий период' }).click();
     await expect(input).toHaveValue('Собственный вывод, который ещё не сохранён');
-    await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Динамика' }).click();
+    await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Моя история' }).click();
+    await page.getByRole('link', { name: 'Наблюдения', exact: true }).click();
     await expect(page).toHaveURL(/\/trends$/);
+    await page.goBack();
+    await expect(page.locator('.page--journal')).toBeVisible();
     await page.goBack();
     await expect(input).toHaveValue('Собственный вывод, который ещё не сохранён');
     expect(dialogs).toEqual([]);
@@ -91,7 +94,7 @@ test('wraps a long custom activity without clipping the mobile form', async ({ p
   await page.locator('#movement-options').getByRole('button', { name: 'Добавить', exact: true }).click();
   await expect(page.getByText('Варианты активности сохранены', { exact: true })).toBeVisible();
   await page.goto('/today');
-  await page.locator('.daily-additional-blocks[data-block="movement"] > summary').click();
+  await expect(page.locator('#movement')).toBeVisible();
   const chip = page.getByRole('button', { name: label });
   await chip.scrollIntoViewIfNeeded();
   const bounds = await chip.boundingBox();

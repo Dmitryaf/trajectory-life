@@ -17,27 +17,30 @@ test('protects the diary and opens it in an independent profile with password or
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
   const baseline = JSON.parse((await download(page, 'Скачать копию без пароля')).toString());
   await page.setViewportSize({ width: 390, height: 844 });
-  await card.getByRole('button', { name: 'Создать копию с паролем' }).click();
-  await expect(card.getByLabel('Пароль для копии')).toBeFocused();
+  await expect(card.getByText('Отдельный файл с другим паролем')).toHaveCount(0);
+  await card.getByRole('button', { name: 'Сохранить копию' }).click();
+  await expect(card.getByLabel('Придумайте пароль для копий')).toBeFocused();
   await expectPageFitsViewport(page);
-  await card.getByLabel('Пароль для копии').fill(password);
+  await card.getByLabel('Придумайте пароль для копий').fill(password);
   await card.getByLabel('Повторите пароль').fill('другая строка');
-  await card.getByRole('button', { name: 'Зашифровать' }).click();
-  await expect(card.getByRole('alert')).toHaveText('Пароли не совпадают');
+  await card.getByRole('button', { name: 'Получить код для копий' }).click();
+  await expect(card.locator('.regular [role=status]')).toHaveText('Пароли не совпадают.');
   await card.getByLabel('Повторите пароль').fill(password);
-  await card.getByRole('button', { name: 'Зашифровать' }).click();
-  await card.getByText('Показать код восстановления').click();
+  await card.getByRole('button', { name: 'Получить код для копий' }).click();
+  await card.getByText('Показать код для копий').click();
   const recoveryCode = await card.locator('code').innerText();
   await expectPageFitsViewport(page);
-  const cardText = (await download(page, 'Скачать памятку')).toString();
+  const cardText = (await download(page, 'Скачать памятку в PDF')).toString();
+  expect(cardText.startsWith('%PDF-1.4')).toBe(true);
   expect(cardText).toContain(recoveryCode);
   expect(cardText).not.toContain(password);
   expect(cardText).not.toContain('dailyEntries');
-  const buffer = await download(page, 'Скачать защищённую копию');
+  await card.getByLabel('Код для копий', { exact: true }).fill(recoveryCode);
+  await card.getByRole('button', { name: 'Проверить код' }).click();
+  const buffer = await download(page, 'Скачать первую копию');
   for (const value of [password, recoveryCode, 'dailyEntries', 'weeklyReviews']) {
     expect(buffer.toString()).not.toContain(value);
   }
-  await card.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(card.locator('code')).toHaveCount(0);
   const second = await browser.newContext({ baseURL, colorScheme: 'dark', viewport: { width: 320, height: 740 } });
   try {

@@ -32,8 +32,6 @@ import { chartColors as c, chartStyles as s } from '@/shared/theme/colors';
 import {
   historicalActionLabel,
   buildObservations,
-  buildReviewCues,
-  selectPrimaryReviewCues,
   entriesForMonth,
   resultsForPeriod,
   specialDayLabel,
@@ -60,11 +58,6 @@ const observations = computed(() => buildObservations(entries.value, contextFact
 const results = computed(() => resultsForPeriod(store.results, start.value, end.value));
 const lifeEvents = computed(() =>
   store.lifeEvents.filter((event) => event.date >= start.value && event.date <= end.value).sort((a, b) => b.date.localeCompare(a.date)),
-);
-const primaryReviewCues = computed(() =>
-  selectPrimaryReviewCues(
-    buildReviewCues('month', entries.value, results.value, lifeEvents.value, externalCareerIds.value, contextFactorItems.value),
-  ),
 );
 const additionalObservations = computed(() =>
   observations.value.filter((observation) => !['special-days', 'context-factor'].includes(observation.id)),
@@ -329,6 +322,13 @@ function minutesToHours(value: number | null): number | null {
     <MonthSectionLinks :daily-notes="hasDailyNotes" :week-reviews="Boolean(savedWeeks.length)" />
 
     <template v-if="hasPeriodData || reviewAvailable">
+      <PeriodJournalRecords
+        :can-return="reviewAvailable"
+        period="month"
+        :results="results"
+        :events="lifeEvents"
+        :custom-areas="store.settings.customLifeAreaOptions"
+      />
       <ReviewPaper
         v-if="reviewAvailable"
         :key="start"
@@ -356,20 +356,10 @@ function minutesToHours(value: number | null): number | null {
         <SelfReminderReview :key="start" />
         <PeriodReviewActions :actions="actions" label="Сохранить обзор месяца" />
       </ReviewPaper>
-      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
-        <strong>За этот месяц нет дневных записей</strong>
-        <p>Сохранённые обзоры, итоги и события показаны ниже. Для воспоминаний о месяце дневные измерения не обязательны.</p>
-      </ReviewNotice>
 
-      <MonthWeekComparison v-if="hasDailyData" :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount" />
-
-      <PeriodJournalRecords
-        :can-return="reviewAvailable"
-        period="month"
-        :results="results"
-        :events="lifeEvents"
-        :custom-areas="store.settings.customLifeAreaOptions"
-      />
+      <PeriodDetails v-if="hasDailyData" title="Сравнить недели"
+        ><MonthWeekComparison :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount"
+      /></PeriodDetails>
 
       <MonthDailyNotes :entries="entries" />
       <MonthWeekReviews :weeks="savedWeeks" />
@@ -379,7 +369,7 @@ function minutesToHours(value: number | null): number | null {
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
 
-      <PeriodAnalysisCard v-if="hasPeriodData" title="На что обратить внимание" :cues="primaryReviewCues" :load-export="loadExport" />
+      <PeriodAnalysisCard v-if="hasPeriodData" title="Экспорт для разбора в нейросети" :load-export="loadExport" />
 
       <PeriodDetails v-if="hasDailyData" v-slot="{ expanded }" class="month-analysis-details" title="Показать графики и сравнения">
         <SurfaceCard v-if="additionalObservations.length" kind="dashboard">

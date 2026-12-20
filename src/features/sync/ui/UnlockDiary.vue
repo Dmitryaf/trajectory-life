@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { trustedGeneration } from '@/services/deviceTrust';
+import { confirmDevice } from '../trustedAccess';
+import { nextTick, ref, onBeforeUnmount } from 'vue';
 import AuthPaper from '@/features/auth/ui/AuthPaper.vue';
 import RecoveryHelp from '@/features/auth/ui/RecoveryHelp.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -13,6 +15,23 @@ const field = ref<HTMLInputElement>();
 const busy = ref(false);
 const error = ref('');
 
+const trust = import.meta.env.VITE_ENABLE_DIARY_PROTECTION === 'true' && trustedGeneration(props.owner);
+const controller = new AbortController();
+onBeforeUnmount(() => controller.abort());
+async function recover() {
+  if (busy.value) {
+    return;
+  }
+  error.value = '';
+  busy.value = true;
+  try {
+    await confirmDevice(props.owner, controller.signal, true);
+  } catch {
+    error.value = 'Устройство не подтверждено. Проверьте сеть или используйте пароль и код.';
+  } finally {
+    busy.value = false;
+  }
+}
 async function open() {
   if (busy.value) {
     return;
@@ -62,6 +81,7 @@ function toggle() {
         <ActionButton type="button" variant="secondary" :disabled="busy" @click="emit('exit')">Выйти</ActionButton>
       </div>
     </form>
+    <ActionButton v-if="trust" :disabled="busy" variant="secondary" @click="recover">Подтвердить на этом устройстве</ActionButton>
     <RecoveryHelp />
   </AuthPaper>
 </template>

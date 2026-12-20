@@ -49,6 +49,7 @@ export function landingBuild(): Plugin {
           '@type': 'WebApplication',
           name: 'Траектория',
           alternateName: 'Trajectory Life',
+          description: 'Личный дневник с записями дня, ориентирами, обзорами недели и месяца и поиском по истории.',
           url: 'https://trajectory-life.ru/',
           applicationCategory: 'LifestyleApplication',
           operatingSystem: 'Web',

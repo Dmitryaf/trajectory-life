@@ -50,13 +50,16 @@ test('keeps the public landing independent from authentication and product stora
   await expect(page.getByRole('heading', { name: 'Для дневника не нужно ждать особенного дня' })).toBeInViewport();
   await page.getByRole('link', { name: 'Все возможности', exact: false }).click();
   await expect(page.locator('#features')).toBeInViewport();
-  for (const name of ['Записи дня', 'Неделя и месяц', 'Динамика', 'Мои ориентиры и эксперименты', 'Журнал', 'Копии и внешний анализ']) {
+  for (const name of ['Записи дня', 'Неделя и месяц', 'Моя история', 'Мои ориентиры и эксперименты', 'Копии и внешний анализ']) {
     await expect(page.locator('#features').getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Политика конфиденциальности', exact: true })).toHaveAttribute('href', '/data-policy');
   await expect(page.getByRole('link', { name: 'Условия использования', exact: true })).toHaveAttribute('href', '/terms');
   await expect(page).toHaveTitle('Траектория — личный дневник онлайн с обзорами недели и месяца');
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /недели и месяцы целиком/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /личный дневник на русском языке.*мысли, события и итоги дня.*сравнивайте недели и месяцы/,
+  );
 
   const databases = await page.evaluate(async () =>
     typeof indexedDB.databases === 'function' ? (await indexedDB.databases()).map((database) => database.name) : [],
@@ -150,7 +153,9 @@ test('keeps the landing readable and accessible across supported widths', async 
     const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
     await preview.scrollIntoViewIfNeeded();
     await expect(preview).toHaveJSProperty('naturalWidth', 316);
-    await expect(preview).toHaveJSProperty('naturalHeight', 186);
+    await expect(preview).toHaveJSProperty('naturalHeight', 260);
+    await expect(preview).toHaveAttribute('width', '316');
+    await expect(preview).toHaveAttribute('height', '260');
     if (width === 390 || width === 1440) {
       await page.getByRole('button', { name: 'Март', exact: true }).click();
       await expect(page.locator('.story-book')).toContainText('Полгода спустя');
@@ -198,7 +203,7 @@ test('keeps the landing readable and accessible across supported widths', async 
 test('lets visitors browse every example with the keyboard without registering', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Сегодня', exact: true }).focus();
-  for (const title of ['Неделя', 'Месяц', 'Динамика', 'Журнал', 'Настройки', 'Сегодня']) {
+  for (const title of ['Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки', 'Сегодня']) {
     await page.keyboard.press('ArrowRight');
     const tab = page.getByRole('tab', { name: title, exact: true });
     await expect(tab).toBeFocused();
@@ -219,7 +224,7 @@ for (const width of [390, 1440]) {
   test(`loads all diary gallery images at ${width}px`, async ({ page }) => {
     await page.goto('/');
     await page.setViewportSize({ width, height: 900 });
-    for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Динамика', 'Журнал', 'Настройки']) {
+    for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки']) {
       await page.getByRole('tab', { name: title, exact: true }).click();
       const image = page.getByRole('tabpanel').getByRole('img');
       await expect(image).toHaveJSProperty('complete', true);

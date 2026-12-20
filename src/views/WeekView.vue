@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
 import CourseReview from '@/features/course/ui/CourseReview.vue';
 import PeriodReviewActions from '@/features/reviews/ui/PeriodReviewActions.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -30,8 +31,6 @@ import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
 import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
 import {
   historicalActionLabel,
-  buildReviewCues,
-  selectPrimaryReviewCues,
   contextFactorLabel,
   entriesForWeek,
   hasArea,
@@ -73,11 +72,6 @@ const experimentCards = computed(() =>
     activeExperiment: store.settings.experiment,
     experimentHistory: store.settings.experimentHistory,
   }),
-);
-const primaryReviewCues = computed(() =>
-  selectPrimaryReviewCues(
-    buildReviewCues('week', entries.value, results.value, lifeEvents.value, externalCareerIds.value, contextFactorItems.value),
-  ),
 );
 const {
   navigation,
@@ -193,6 +187,10 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
     </ReviewNotice>
 
     <template v-if="hasPeriodData || reviewAvailable">
+      <SectionIntro topic="reviews" title="Как прошла эта неделя?"
+        >Перечитайте записи. Что занимало ваши мысли? Удалось ли уделить время тому, что вы считали важным? Запишите, как вы сами оцениваете
+        эту неделю и что хотелось бы изменить.</SectionIntro
+      >
       <article v-if="showRecoveredOverview && savedReview" id="first-use-overview" class="restored-week-overview">
         <div class="restored-week-overview__heading">
           <div>
@@ -211,6 +209,13 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <ActionButton :as="Link" variant="secondary" to="/today?first-use=edit">Исправить ответы</ActionButton>
         </div>
       </article>
+      <PeriodJournalRecords
+        :can-return="reviewAvailable && !showRecoveredOverview"
+        period="week"
+        :results="results"
+        :events="lifeEvents"
+        :custom-areas="store.settings.customLifeAreaOptions"
+      />
       <ReviewPaper
         v-if="reviewAvailable"
         :key="start"
@@ -224,13 +229,14 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
         </SectionHeading>
         <CourseReview :start="start" :end="end" />
-        <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
         <WeeklyDecisionFields
           v-model:decision="review.nextLever"
           v-model:outcome="review.previousPlanOutcome"
-          :previous-review="previousReview"
-          :previous-fields="previousFields"
-        />
+          :previous-review
+          :previous-fields
+        >
+          <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
+        </WeeklyDecisionFields>
         <WeeklyReviewContext
           v-if="reviewHasContext"
           v-model:results="review.results"
@@ -246,27 +252,10 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
 
         <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
       </ReviewPaper>
-      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
-        <strong>{{ experimentCards.length ? 'Есть только отметки эксперимента' : 'За эту неделю нет дневных записей' }}</strong>
-        <p>
-          {{ experimentCards.length ? 'Отметки эксперимента показаны ниже.' : 'Итоги, события и сохранённый обзор показаны ниже.' }} Данных
-          для сравнения сна, состояния и действий пока нет.
-        </p>
-      </ReviewNotice>
 
       <PeriodDetails v-if="hasDailyData" title="Сводка записей недели"
         ><Insight>{{ summaryText }}</Insight></PeriodDetails
       >
-
-      <PeriodJournalRecords
-        :can-return="reviewAvailable && !showRecoveredOverview"
-        period="week"
-        :results="results"
-        :events="lifeEvents"
-        :custom-areas="store.settings.customLifeAreaOptions"
-      />
-
-      <PeriodAnalysisCard v-if="hasDailyData || hasJournalData" content="cues" title="На что обратить внимание" :cues="primaryReviewCues" />
 
       <DecisionFollowUp v-if="decisionFollowUp" :follow-up="decisionFollowUp" />
 
@@ -373,14 +362,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
 
-      <PeriodAnalysisCard
-        v-if="hasPeriodData"
-        section-id="ai-analysis"
-        content="external"
-        title="Внешний разбор недели"
-        :cues="primaryReviewCues"
-        :load-export="loadExport"
-      />
+      <PeriodAnalysisCard v-if="hasPeriodData" section-id="ai-analysis" title="Внешний разбор недели" :load-export="loadExport" />
     </template>
   </PageShell>
 </template>

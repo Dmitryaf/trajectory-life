@@ -7,7 +7,7 @@ interface DatedArchiveItem {
 
 interface ArchiveListOptions<T> {
   getSearchText: (item: T) => string;
-  getCategory: (item: T) => string;
+  getCategory: (item: T, filter: string) => string;
   include?: (item: T, filtering: boolean) => boolean;
   pageSize?: number;
   initialDateFrom?: string;
@@ -30,7 +30,7 @@ export function useArchiveList<T extends DatedArchiveItem>(items: ComputedRef<T[
       (item) =>
         (options.include?.(item, filtering) ?? true) &&
         (!query || options.getSearchText(item).toLocaleLowerCase('ru-RU').includes(query)) &&
-        (filterCategory.value === 'all' || options.getCategory(item) === filterCategory.value) &&
+        (filterCategory.value === 'all' || options.getCategory(item, filterCategory.value) === filterCategory.value) &&
         (!dateFrom.value || item.date >= dateFrom.value) &&
         (!dateTo.value || item.date <= dateTo.value),
     );

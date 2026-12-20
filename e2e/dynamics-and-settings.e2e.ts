@@ -25,12 +25,8 @@ test('configures an activity from Today and preserves its recorded history after
   const start = page.getByRole('button', { name: 'Пока пропустить' });
   await expect(start).toBeVisible();
   await start.click();
-  const disclosure = page.locator('.daily-additional-blocks[data-block="movement"]');
   const openBlocks = async () => {
-    await expect(disclosure).toBeVisible();
-    if (!(await disclosure.evaluate((node: HTMLDetailsElement) => node.open))) {
-      await disclosure.locator('summary').click();
-    }
+    await expect(page.getByRole('heading', { name: 'Физическая активность' })).toBeVisible();
   };
   await openBlocks();
   const activity = page.locator('#movement');
@@ -38,8 +34,8 @@ test('configures an activity from Today and preserves its recorded history after
   await expect(page).toHaveURL(/\/settings#movement-options$/);
   const options = page.locator('#movement-options-panel');
   await expect(options).toBeVisible();
-  const visibility = page.getByRole('switch', { name: /Физическая активность/ });
-  await expect(visibility).toHaveAttribute('aria-checked', 'true');
+  const visibility = page.getByRole('combobox', { name: /Сегодня.*Физическая активность/ });
+  await expect(visibility).toHaveValue('show');
   await options.getByLabel('Добавить свой вариант').fill('Плавание');
   await options.getByRole('button', { name: 'Добавить', exact: true }).click();
   await expect(page.getByText('Варианты активности сохранены', { exact: true })).toBeVisible();
@@ -53,11 +49,12 @@ test('configures an activity from Today and preserves its recorded history after
   await activity.getByRole('link', { name: 'Настроить' }).click();
   await options.getByRole('button', { name: 'Убрать Плавание из ежедневной записи' }).click();
   await expect(options.getByRole('button', { name: 'Вернуть Плавание в ежедневную запись' })).toBeVisible();
-  await visibility.click();
-  await expect(visibility).toHaveAttribute('aria-checked', 'false');
+  await expect(visibility).toBeEnabled();
+  await visibility.selectOption('hide');
+  await expect(visibility).toHaveValue('hide');
   await expectPageFitsViewport(page);
   await page.reload();
-  await expect(visibility).toHaveAttribute('aria-checked', 'false');
+  await expect(visibility).toHaveValue('hide');
   await page.getByRole('button', { name: 'Данные', exact: true }).click();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
@@ -71,7 +68,7 @@ test('configures an activity from Today and preserves its recorded history after
 test('links observations to their original month and keeps export collapsed across periods', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
   await page.goto('/trends');
-  await expect(page.getByRole('heading', { name: 'Динамика', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Моя история', exact: true })).toBeVisible();
   await expect(page.getByText('За этот период пока нет записей')).toBeVisible();
   const exportToggle = page.getByRole('button', { name: 'Подготовить разбор' });
   await expect(exportToggle).toHaveCount(0);
@@ -113,7 +110,7 @@ test('links observations to their original month and keeps export collapsed acro
   await expect(page.locator('.history-timeline__item--decision')).toHaveCount(0);
   await expect(exportToggle).toHaveAttribute('aria-expanded', 'false');
   await exportToggle.click();
-  await expect(page.locator('#analysis-period option:checked')).toHaveText('Период «Динамики» (12 мес.)');
+  await expect(page.locator('#analysis-period option:checked')).toHaveText('Период наблюдений (12 мес.)');
   await row.getByRole('link', { name: month.mainPattern }).click();
   await expect(page).toHaveURL(/\/month\?month=2026-04-01#month-review$/);
 });
@@ -203,6 +200,6 @@ test('combines timeline filters and returns to the first page when they change',
   await expect(timeline).not.toContainText('Событие до выбранного периода');
   await page.getByRole('button', { name: 'Подготовить разбор' }).click();
   await expect(page.locator('#analysis-period')).toHaveValue('current');
-  await expect(page.locator('#analysis-period option:checked')).toHaveText('Период «Динамики» (3 мес.)');
+  await expect(page.locator('#analysis-period option:checked')).toHaveText('Период наблюдений (3 мес.)');
   await expectPageFitsViewport(page);
 });

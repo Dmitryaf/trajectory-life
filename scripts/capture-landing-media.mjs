@@ -23,8 +23,8 @@ const exampleEntry = fixture.dailyEntries.find((entry) => entry.date === example
 if (!exampleEntry) {
   throw new Error('Example day is missing from the synthetic fixture');
 }
-exampleEntry.importantFact = example.day;
-exampleEntry.lifeAreas = ['friends', 'rest'];
+exampleEntry.importantFact = '';
+exampleEntry.lifeAreas = [];
 exampleEntry.sleepNote = 'Проснулся до будильника. Ещё полчаса лежал, пытался уснуть.';
 exampleEntry.contextFactors = [];
 exampleEntry.contextFactorsRecorded = false;
@@ -34,13 +34,34 @@ exampleEntry.specialDayNote = '';
 exampleEntry.recordedFields = exampleEntry.recordedFields.filter(
   (field) => !['contextFactors', 'contextNote', 'specialDay'].includes(field),
 );
+fixture.results = fixture.results.filter((item) => item.date !== exampleDate);
+fixture.lifeEvents = fixture.lifeEvents.filter((item) => item.date !== exampleDate);
+fixture.results.push({ date: exampleDate, area: 'friends', title: example.day, note: '', createdAt: exampleDate + 'T20:00:00Z' });
 fixture.lifeEvents.push({
   date: exampleDate,
-  type: 'event',
-  title: 'Долгая прогулка после работы',
+  type: 'insight',
+  title: 'Если договориться заранее, проще уйти с работы вовремя.',
   note: '',
-  createdAt: `${exampleDate}T20:00:00Z`,
+  createdAt: exampleDate + 'T19:00:00Z',
 });
+fixture.courses = [
+  {
+    id: 'example-august',
+    date: exampleMonth,
+    createdAt: exampleMonth + 'T12:00:00Z',
+    updatedAt: exampleMonth + 'T12:00:00Z',
+    direction: 'Чаще видеться с друзьями',
+    character: '',
+    focus: 'Оставлять хотя бы один вечер в неделю свободным.',
+    protect: 'Не засиживаться на работе до ночи.',
+    goal: '',
+    goalId: '',
+    criterion: '',
+    reviewDate: '',
+    reason: '',
+    closedGoal: null,
+  },
+];
 const previousWeek = fixture.weeklyReviews.find((review) => review.weekStart === '2026-08-17');
 if (previousWeek) {
   previousWeek.nextLever = '';
@@ -86,7 +107,7 @@ try {
       route: '/today',
       selector: '.page--today',
       file: 'today.webp',
-      field: 'textarea[aria-label="Заметка дня"]',
+      field: '.today-lines a:first-child span',
       value: example.day,
     },
     {
@@ -114,7 +135,7 @@ try {
       chart: true,
       scroll: '.trends-metric-details',
     },
-    { route: '/more', selector: '.page--journal', file: 'journal.webp' },
+    { route: '/more', selector: '.page--journal', file: 'journal.webp', scroll: '#journal-feed-title' },
     { route: '/settings', selector: '#daily-blocks', file: 'settings.webp' },
   ];
 
@@ -142,6 +163,16 @@ try {
         await dismiss.click();
         await page.locator('.ai-analysis-nudge').waitFor({ state: 'hidden' });
       }
+      if (capture.file === 'month.webp') {
+        await page.locator('#month-review .course-review > details > summary').click();
+        await page.locator('#month-review .course-review article').first().waitFor();
+      }
+      if (capture.file === 'journal.webp') {
+        const search = page.getByRole('searchbox');
+        await search.fill('после работы');
+        await search.blur();
+        await page.locator('.journal-entry-link').first().waitFor();
+      }
       if (capture.chart) {
         await page.locator('.trends-metric-details .echart-panel canvas').first().waitFor();
       }
@@ -153,6 +184,12 @@ try {
       if (capture.scroll) {
         await page.locator(capture.scroll).evaluate((element) => element.scrollIntoView({ block: 'start' }));
         await page.evaluate((offset) => window.scrollBy(0, -offset), viewport.width > 720 ? 96 : 16);
+      }
+      if (capture.file === 'today.webp' && viewport.width === 390) {
+        await page
+          .locator('.cabin-scene')
+          .first()
+          .evaluate((element) => element.scrollIntoView({ block: 'start' }));
       }
       const png = await page.screenshot({ type: 'png', animations: 'disabled', caret: 'hide' });
       const filename = viewport.width === 390 ? capture.file : capture.file.replace('.webp', '-desktop.webp');
@@ -185,7 +222,7 @@ async function writeWebp(page, png, filename, quality) {
       canvas.height = image.naturalHeight;
       canvas.getContext('2d')?.drawImage(image, 0, 0);
       // Preserve the full viewport and favour text clarity within the landing screen budget.
-      const maxBytes = filename === 'settings-desktop.webp' ? 34 * 1024 : 40 * 1024;
+      const maxBytes = filename === 'settings-desktop.webp' ? 34 * 1024 : 38 * 1024;
       const prefix = 'data:image/webp;base64,';
       for (let percent = Math.round(quality * 100); percent >= 30; percent -= 3) {
         const encoded = canvas.toDataURL('image/webp', percent / 100);

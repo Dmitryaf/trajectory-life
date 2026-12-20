@@ -51,7 +51,7 @@ describe('weekly review journal links', () => {
       title: 'Закончил черновик',
       note: '',
     });
-    expect(result.text()).toContain('Уже есть в Журнале');
+    expect(result.text()).toContain('Уже есть в истории');
 
     await event.get('input[type="date"]').setValue('2026-07-30');
     await event.get('select').setValue('event');
@@ -63,7 +63,7 @@ describe('weekly review journal links', () => {
       title: 'Состоялся важный разговор',
       note: '',
     });
-    expect(event.text()).toContain('Уже есть в Журнале');
+    expect(event.text()).toContain('Уже есть в истории');
   });
 
   it('does not offer dates after an incomplete review boundary', async () => {
@@ -96,7 +96,7 @@ describe('weekly review journal links', () => {
     expect((result.get('input[type="date"]').element as HTMLInputElement).value).toBe('2026-07-29');
     expect((result.get('select').element as HTMLSelectElement).value).toBe('career');
     expect(result.get('button').attributes('disabled')).toBeDefined();
-    expect(result.text()).toContain('Уже есть в Журнале');
+    expect(result.text()).toContain('Уже есть в истории');
     await result.get('button').trigger('click');
     expect(store.addResult).not.toHaveBeenCalled();
   });
@@ -116,6 +116,6 @@ describe('weekly review journal links', () => {
     expect(result.get('button').attributes('disabled')).toBeUndefined();
 
     await result.get('button').trigger('click');
-    await vi.waitFor(() => expect(result.text()).toContain('Уже есть в Журнале'));
+    await vi.waitFor(() => expect(result.text()).toContain('Уже есть в истории'));
   });
 });

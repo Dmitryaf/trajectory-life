@@ -40,6 +40,7 @@ test('finds saved reflections and experiment conclusions, then restores the sele
   const search = page.getByRole('searchbox', { name: 'Поиск по всем записям' });
   await search.fill('сияние');
   await expect(page.locator('.journal-entry-link')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   for (const [type, field, text] of [
     ['week', '#week-impression', 'Видели северное сияние'],
     ['month', '#month-support', 'Сияние над рекой'],
@@ -105,7 +106,7 @@ for (const [period, date, label] of [
     await expect(entry).toHaveAttribute('open', '');
     await expect(entry.locator('p')).toHaveText('Название места 1');
     await expectPageFitsViewport(page);
-    const source = entry.getByRole('link', { name: 'Открыть в журнале' });
+    const source = entry.getByRole('link', { name: 'Открыть запись' });
     await source.click();
     await expect(page).toHaveURL(/\/results\?entry=1$/);
     await page.goBack();

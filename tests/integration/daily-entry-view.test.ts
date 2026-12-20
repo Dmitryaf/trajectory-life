@@ -39,10 +39,13 @@ describe('daily entry scenario', () => {
       entry,
       updatedAt: '2026-07-21T12:30:01.000Z',
     }));
-    const wrapper = mount(TodayView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
+      global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
+    });
     const note = wrapper.get<HTMLTextAreaElement>('[aria-label="Заметка дня"]');
     await note.setValue('До сохранения');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await note.setValue('Введено во время сохранения');
     complete();
     await flushPromises();
@@ -58,9 +61,12 @@ describe('daily entry scenario', () => {
     const { pinia, store } = createStore();
     store.cloudSyncStatus = status;
     vi.spyOn(store, 'saveEntry').mockResolvedValue(emptyDailyEntry('2026-07-21'));
-    const wrapper = mount(TodayView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
+      global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
+    });
     await wrapper.get('[aria-label="Заметка дня"]').setValue('Только локальный результат');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
     expect(notifySaved).toHaveBeenCalledWith('День сохранён на устройстве');
     expect(store.cloudSyncStatus).toBe(status);
@@ -75,12 +81,15 @@ describe('daily entry scenario', () => {
           complete = () => resolve(entry);
         }),
     );
-    const wrapper = mount(TodayView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
+      global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
+    });
     const card = wrapper.findAll('.form-card').find((item) => item.find('h2').text() === 'Заметка дня')!;
     await card.get('textarea').setValue('PRIVATE DAILY CANARY');
     await flushPromises();
     expect(emittedTelemetry).not.toHaveBeenCalled();
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     expect(emittedTelemetry).not.toHaveBeenCalled();
     expect(document.body.querySelector('.day-seal')).toBeNull();
     complete();
@@ -101,18 +110,18 @@ describe('daily entry scenario', () => {
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
 
-    const note = wrapper.get('.form-card--daily-summary');
-    expect(note.text()).toContain('Что сегодня произошло или что вы заметили');
-    expect(note.get('a').attributes('href')).toBe('/settings#daily-blocks');
-    expect(wrapper.text()).toContain('Настроить блоки');
+    const note = wrapper.get('.today-writing');
+    expect(note.text()).toContain('Что хочется записать?');
+    expect(wrapper.get('[aria-label="Настроить главную"]').attributes('href')).toBe('/settings#daily-blocks');
+    expect(wrapper.find('#day-note').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Зачем это заполнять?');
     expect(wrapper.text()).not.toContain('Вчера без записи');
-    expect(wrapper.find('.quick-capture').exists()).toBe(true);
+    expect(wrapper.findAll('.type-picker button')).toHaveLength(3);
     expect(note.text()).toContain('Не знаю, о чём написать');
     expect(wrapper.text()).not.toContain('Если хотите отмечать шаги к ней');
     expect(wrapper.find('.current-goal-summary').exists()).toBe(false);
     expect(wrapper.find('#goal-actions').exists()).toBe(false);
-    expect(wrapper.text()).toContain('Мои ориентиры');
+    expect(wrapper.find('.today-header-tools a[href="/course"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Конкретное действие');
   });
 
@@ -127,10 +136,10 @@ describe('daily entry scenario', () => {
     expect(wrapper.findAll('[aria-label="Настроить главную"]')).toHaveLength(1);
     expect(wrapper.text()).not.toContain('С чего начать');
     expect(wrapper.find('#sleep').exists()).toBe(true);
-    expect(wrapper.text()).toContain('Мои ориентиры');
-    expect(wrapper.findAll('.daily-additional-blocks > summary').map((item) => item.text())).toContain('Физическая активность');
-    expect(wrapper.get('.daily-additional-blocks').attributes('open')).toBeUndefined();
-    expect(wrapper.text()).toContain('Заметка дня');
+    expect(wrapper.find('.today-header-tools a[href="/course"]').exists()).toBe(false);
+    expect(wrapper.findAll('.form-card h2').map((item) => item.text())).toContain('Физическая активность');
+    expect(wrapper.find('.daily-additional-blocks').exists()).toBe(false);
+    expect(wrapper.text()).toContain('Что хочется записать?');
     expect(wrapper.text()).not.toContain('Сон перед этой датой и сколько сил было в этот день.');
   });
 
@@ -173,6 +182,7 @@ describe('daily entry scenario', () => {
     store.settings.activeFocusTitle = 'Подготовить доклад';
     store.settings.focusOutcomeCriterion = 'Провести репетицию';
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
     const workCard = wrapper.get('#career');
@@ -251,6 +261,7 @@ describe('daily entry scenario', () => {
     store.dailyEntries = [{ ...emptyDailyEntry('2026-07-20'), importantFact: 'Обычная запись' }];
     store.weeklyReviews = [{ ...emptyWeeklyReview('2026-07-13'), ifThenPlan: 'Если застряну, выйду на короткую прогулку' }];
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
 
@@ -268,7 +279,10 @@ describe('daily entry scenario', () => {
     const { pinia, store } = createStore();
     store.settings.aiAnalysisNudgeDismissed = true;
     store.dailyEntries = [{ ...emptyDailyEntry(addDays(todayKey(), -1)), importantFact: 'Вчерашняя запись' }];
-    const wrapper = mount(TodayView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
+      global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
+    });
     expect(wrapper.find('[aria-label="Пульс недели"]').exists()).toBe(false);
     expect(wrapper.get('.checkin-grid').element.firstElementChild).toBe(wrapper.get('.form-card--daily-summary').element);
     await wrapper.get('[aria-label="Заметка дня"]').setValue('Новый черновик');
@@ -289,6 +303,7 @@ describe('daily entry scenario', () => {
       return entry;
     });
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
 
@@ -314,7 +329,7 @@ describe('daily entry scenario', () => {
     await wrapper.get('#sleep-hours').setValue('9');
     await flushPromises();
     expect(document.body.querySelector('.floating-save-button')?.textContent).toContain('Сохранить день');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
 
     expect(wrapper.get('[role="alert"]').text()).toBe('Время сна не может быть больше времени в кровати.');
     expect(saveEntry).not.toHaveBeenCalled();
@@ -323,7 +338,7 @@ describe('daily entry scenario', () => {
     const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
     expect(factCard).toBeDefined();
     await factCard!.get('textarea').setValue('Завершил важный разговор');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
 
     expect(saveEntry).toHaveBeenCalledTimes(1);
@@ -364,7 +379,7 @@ describe('daily entry scenario', () => {
     await flushPromises();
 
     expect(document.body.querySelector('.floating-save-button')?.textContent).toContain('Сохранить изменения');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
 
     expect(saveEntry).toHaveBeenCalledTimes(1);
@@ -389,18 +404,18 @@ describe('daily entry scenario', () => {
     });
     const experimentCard = wrapper.get('#experiment');
     const note = experimentCard.get('#experiment-note');
-    const additionalBlocks = wrapper.get('.daily-additional-blocks');
+    const additionalBlocks = wrapper.find('.daily-additional-blocks');
 
     expect(experimentCard.text()).toContain('Период: 20 июля — 27 июля 2026 г.');
-    expect(additionalBlocks.attributes('open')).toBeUndefined();
+    expect(additionalBlocks.exists()).toBe(false);
 
     expect(note.attributes('maxlength')).toBe('500');
     await note.setValue('x'.repeat(501));
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
     expect(saveEntry).not.toHaveBeenCalled();
     expect(wrapper.get('[role="alert"]').text()).toContain('Заметка к эксперименту длиннее 500 символов');
-    expect(additionalBlocks.attributes('open')).toBeUndefined();
+    expect(additionalBlocks.exists()).toBe(false);
     expect(document.activeElement).toBe(note.element);
 
     await note.setValue('Заранее убрал телефон, но поздний звонок сбил план');
@@ -408,7 +423,7 @@ describe('daily entry scenario', () => {
       .findAll('button')
       .find((button) => button.text() === 'Нет')!
       .trigger('click');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
 
     expect(saveEntry).toHaveBeenCalledWith(
@@ -452,7 +467,7 @@ describe('daily entry scenario', () => {
     const actionNone = wrapper.findAll('button').find((button) => button.text() === 'Шага по цели не было');
     await careerNone!.trigger('click');
     expect(actionNone).toBeUndefined();
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
 
     expect(saveEntry).toHaveBeenCalledWith(
@@ -527,7 +542,7 @@ describe('daily entry scenario', () => {
       const chip = wrapper.findAll('.chip').find((item) => item.text().includes(label));
       expect(chip?.attributes('aria-pressed')).toBe('true');
     }
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
     expect(saveEntry).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -605,7 +620,7 @@ describe('daily entry scenario', () => {
 
     const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
     await factCard!.get('textarea').setValue('Обновил только общий факт');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
 
     expect(saveEntry).toHaveBeenCalledWith(
@@ -688,6 +703,7 @@ describe('daily entry scenario', () => {
     ];
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
     const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
@@ -717,6 +733,7 @@ describe('daily entry scenario', () => {
       return draft;
     });
     const firstWrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
     const firstFact = firstWrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
@@ -768,14 +785,14 @@ describe('daily entry scenario', () => {
     expect(wrapper.get('.form-card--daily-summary textarea').element).toHaveProperty('value', 'Локальный черновик');
     expect(document.body.querySelector<HTMLButtonElement>('.floating-save-button')?.disabled).toBe(true);
 
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     expect(saveEntry).not.toHaveBeenCalled();
     expect(notifyError).toHaveBeenCalledWith('Сначала выберите, какую версию записи оставить.');
 
     const useDraft = wrapper.findAll('.draft-conflict-notice button').find((button) => button.text() === 'Продолжить с черновиком');
     await useDraft!.trigger('click');
     expect(wrapper.find('.draft-conflict-notice').exists()).toBe(false);
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
     expect(saveEntry).toHaveBeenCalledWith(expect.objectContaining({ importantFact: 'Локальный черновик' }), '2026-07-21T12:00:00.000Z');
   });
@@ -828,12 +845,13 @@ describe('daily entry scenario', () => {
     const quotaError = new LocalStorageQuotaError();
     const saveEntry = vi.spyOn(store, 'saveEntry').mockRejectedValue(quotaError);
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
     const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
     await factCard!.get('textarea').setValue('Не потерять эту запись');
     expect(document.body.querySelector('.floating-save-button')).not.toBeNull();
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
 
     expect(saveEntry).toHaveBeenCalledOnce();
@@ -872,7 +890,7 @@ describe('daily entry scenario', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/today', component: TodayView },
+        { path: '/today', component: TodayView, props: { initialHash: '#day-note' } },
         { path: '/next', component: { template: '<div>Следующая страница</div>' } },
       ],
     });

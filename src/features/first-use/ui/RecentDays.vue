@@ -29,6 +29,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
       <h2 id="recent-title" ref="heading" tabindex="-1">Что запомнилось?</h2>
       <RouterLink to="/today?first-use=day">К сегодняшнему дню</RouterLink>
     </div>
+    <p>Начните с того, что помните. Заполнять каждый день не нужно.</p>
     <div class="recent-head">
       <span>{{ range }}</span>
       <button v-if="days[20] !== today" type="button" @click="$emit('select', today)">Последние дни</button>

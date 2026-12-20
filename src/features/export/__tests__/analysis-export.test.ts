@@ -50,11 +50,39 @@ describe('complete AI analysis export', () => {
     const data = source({ courses, entries: [{ ...emptyDailyEntry('2026-09-08'), actionDirection: 'preparation', focusTitle: 'Ремонт' }] });
     const report = buildAiReportCustomRangePayload('2026-09-01', '2026-09-30', data);
     expect(report.courses.map((v) => v.reason)).toEqual(['', 'Причина 2']);
+    expect(report.coursePeriods).toEqual([
+      { from: '2026-09-01', to: '2026-09-09', versionIds: ['2026-08-31'] },
+      { from: '2026-09-10', to: '2026-09-30', versionIds: ['2026-09-10'] },
+    ]);
     expect(report.settingsSnapshot.activeFocusTitle).toBe('Цель 2');
     expect(JSON.stringify(report)).not.toContain('Цель 3');
     expect(report.entries[0]).toMatchObject({ actionDirection: 'preparation', focusTitle: 'Ремонт' });
     expect(report.summary).not.toHaveProperty('preparationDays');
     expect(analysisRecordCounts(report).courses).toBe(2);
+  });
+
+  it('limits experiment measurements and incomplete weeks to the selected days', () => {
+    const data = source({
+      entries: ['2026-09-01', '2026-09-07', '2026-09-09', '2026-09-13'].map((date) => ({
+        ...emptyDailyEntry(date),
+        energy: 3,
+        experimentId: 'walk',
+        experimentCompleted: true,
+      })),
+      reviews: [normalizeWeeklyReview({ weekStart: '2026-09-07', coveredThrough: '2026-09-08', nextLever: 'До начала периода' })],
+    });
+    data.settings.experiment = { ...data.settings.experiment, active: true, id: 'walk', startDate: '2026-09-07', endDate: '2026-09-13' };
+    const report = buildAiReportCustomRangePayload('2026-09-09', '2026-09-10', data);
+    expect(report.experimentSummary).toMatchObject({
+      adherenceMarkedDays: 1,
+      adherenceUnmarkedDays: 1,
+      experimentStart: '2026-09-09',
+      experimentEnd: '2026-09-10',
+    });
+    expect(report.experimentSummary?.metrics).toContainEqual(
+      expect.objectContaining({ id: 'energy', baselineSamples: 0, experimentSamples: 1 }),
+    );
+    expect(report.weeklyReviews).toEqual([]);
   });
 
   it('exports overlapping reviews across entry points without duplicates or private impressions', () => {

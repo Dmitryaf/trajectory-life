@@ -94,7 +94,26 @@ test('opens standalone impressions without any daily measurements', async ({ pag
 test('keeps the selected month and topic through history and the original record', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-  await openHistory(page, buildDemoPayload(anchor));
+  const course = (date: string, focus: string) => ({
+    id: date,
+    date,
+    createdAt: date + 'T12:00:00Z',
+    updatedAt: date + 'T12:00:00Z',
+    direction: '',
+    character: '',
+    focus,
+    protect: '',
+    goal: '',
+    criterion: '',
+    reviewDate: '',
+    reason: '',
+    goalId: '',
+    closedGoal: null,
+  });
+  await openHistory(page, {
+    ...buildDemoPayload(anchor),
+    courses: [course('2026-10-19', 'Закончить ремонт'), course('2026-11-12', 'Переехать'), course('2026-12-01', 'Вернуться к плаванию')],
+  });
   await page.getByRole('button', { name: '6 месяцев' }).click();
   await page.getByRole('button', { name: 'Темы записей' }).click();
   const topic = page.getByLabel('Тема записей');
@@ -106,13 +125,40 @@ test('keeps the selected month and topic through history and the original record
   const width = await canvas.evaluate((el) => el.clientWidth);
   await canvas.click({ position: { x: 52 + (width - 76) * 0.25, y: 100 } });
   await expect(month).toHaveValue('2026-08');
+  await expect(page.locator('.extract strong')).toHaveText('Нет отметок');
+  await expect(page.locator('.observation-priorities')).toHaveCount(0);
   await month.selectOption('2026-11');
+  const directions = page.locator('.observation-priorities');
+  await directions.locator('summary').press('Enter');
+  await expect(directions.locator('a')).toHaveCount(2);
+  await expect(directions).toContainText('1–11 ноября');
+  await expect(directions).toContainText('12–30 ноября');
+  await expect(directions).not.toContainText('Вернуться к плаванию');
+  await expect(page.locator('.previous-month')).toContainText('октябрь');
+  await expect(page.locator('.previous-month')).toContainText('0 из 13');
+  await expect(page.locator('.extract strong')).toHaveText('1 из 18');
+  await directions.screenshot({ path: info.outputPath('focus.png'), animations: 'disabled' });
+
   await expect(page.locator('.trend-metric-card .echart-panel')).toBeVisible();
   await page.locator('.trend-metric-card').screenshot({ path: info.outputPath('observations.png') });
+  await directions.getByRole('link', { name: /Переехать/ }).click();
+  await expect(page.locator('.course-reading')).toContainText('Переехать');
+  await page.goBack();
+  await expect(month).toHaveValue('2026-11');
+  await expect(topic).toHaveValue(chosen);
   await page.getByRole('link', { name: /Читать месяц/ }).click();
   await expect(page).toHaveURL(/month=2026-11/);
+  await expect(page.locator('.month-course')).toContainText('1–11 ноября');
+  await expect(page.locator('.month-course')).toContainText('12–30 ноября');
   const index = page.getByLabel('Неделя или обзор');
   await index.selectOption({ index: 1 });
+  await expect(page.locator('.month-course')).toContainText('Закончить ремонт');
+  await expect(page.locator('.month-course')).not.toContainText('Переехать');
+  await page.getByRole('link', { name: 'Записи месяца' }).click();
+  await expect(page.getByLabel('С даты', { exact: true })).toHaveValue('2026-11-02');
+  await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('2026-11-08');
+  await page.goBack();
+  await expect(index).toHaveValue('2026-11-02');
   const link = page.locator('.month-records a').first();
   await link.click();
   await expect(page).not.toHaveURL(/trends/);

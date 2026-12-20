@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { expect, test } from './fixtures';
 import { expectPageFitsViewport, expectVerticalSeparation, readLayoutBox } from './layout-assertions';
 
@@ -43,8 +44,11 @@ test('keeps the optional first review actions below the period choices', async (
   await page.clock.setFixedTime(new Date('2026-10-05T12:00:00Z'));
   await page.goto('/today');
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
+  await openLegacyNote(page);
   await page.getByRole('textbox', { name: 'Заметка дня' }).fill('Сохранил первую заметку.');
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
+  await expect(page.locator('.floating-save-button')).toBeHidden();
+  await page.goto('/today');
   const prompt = page.getByRole('region', { name: 'Первый обзор недели' });
   await expect(prompt).toBeVisible();
   await prompt.locator('summary').click();
@@ -74,18 +78,21 @@ test('shows yesterday recovery and journal shortcuts before the daily note', asy
   await page.clock.setFixedTime(new Date('2026-10-05T12:00:00Z'));
   await page.goto('/today');
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
+  await openLegacyNote(page);
   await page.getByRole('textbox', { name: 'Заметка дня' }).fill('Сохранил первую заметку.');
   await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
+  await expect(page.locator('.floating-save-button')).toBeHidden();
+  await page.goto('/today');
   await page.getByRole('region', { name: 'Первый обзор недели' }).locator('summary').click();
   await page.getByRole('region', { name: 'Первый обзор недели' }).getByRole('button', { name: 'Больше не показывать' }).click();
   const recovery = page.getByRole('button', { name: 'Добавить запись за вчера' });
-  const shortcuts = page.getByRole('navigation', { name: 'Быстрые записи' });
+  const shortcuts = page.getByRole('region', { name: 'Быстрые записи' });
   await expect(recovery).toBeVisible();
   for (const width of [390, 768, 980, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const recoveryBox = await readLayoutBox(recovery, 'yesterday recovery');
     const headingBox = await readLayoutBox(page.locator('.page--today > .page-heading'), 'Today heading');
-    const shortcutsBox = await readLayoutBox(shortcuts, 'journal shortcuts');
+    const shortcutsBox = await readLayoutBox(shortcuts.locator('form'), 'journal input');
     const noteBox = await readLayoutBox(page.locator('.form-card--daily-summary'), 'daily note');
     expect(recoveryBox.y).toBeGreaterThanOrEqual(headingBox.y);
     expect(recoveryBox.y + recoveryBox.height).toBeLessThanOrEqual(headingBox.y + headingBox.height);
@@ -93,11 +100,7 @@ test('shows yesterday recovery and journal shortcuts before the daily note', asy
     expectVerticalSeparation(shortcutsBox, noteBox, 12, 'journal before daily note');
     await expectPageFitsViewport(page, `restored Today order at ${width}px`);
   }
-  await expect(shortcuts.getByRole('link', { name: 'Записать итог' })).toHaveAttribute('href', '/results?create=1&date=2026-10-05');
-  await expect(shortcuts.getByRole('link', { name: 'Записать мысль' })).toHaveAttribute(
-    'href',
-    '/events?create=1&date=2026-10-05&kind=thought',
-  );
+  await expect(shortcuts.locator('.type-picker button')).toHaveText(['Итог', 'Мысль', 'Событие']);
   await recovery.click();
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-10-04');
 });

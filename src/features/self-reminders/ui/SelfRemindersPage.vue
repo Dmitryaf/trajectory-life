@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
 import { computed, nextTick, useTemplateRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import {
@@ -12,10 +13,12 @@ import {
 import { useAppStore } from '@/stores/app';
 import EditorDraftNotice from '@/features/editor-drafts/EditorDraftNotice.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import JournalSectionHeader from '@/features/journal/ui/JournalSectionHeader.vue';
+import DirectionTabs from '@/features/course/ui/DirectionTabs.vue';
+import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import { useSelfReminderEditor } from '../useSelfReminderEditor';
+import QuestionAnswers from './QuestionAnswers.vue';
 import SelfReminderImport from './SelfReminderImport.vue';
 import SelfReminderList from './SelfReminderList.vue';
 
@@ -76,27 +79,52 @@ async function moveReminder(reminder: SelfReminder) {
 </script>
 
 <template>
-  <PageShell inner class="self-reminders">
-    <JournalSectionHeader section="self-reminders" description="Принципы и вопросы, к которым хочется возвращаться.">
-      <template #action>
-        <div v-if="!open" class="self-reminders__actions">
-          <ActionButton :disabled="busy" @click="start(null)"><span aria-hidden="true">+</span>Добавить запись</ActionButton>
-          <RouterLink
-            class="self-reminders__schedule"
-            :class="{
-              'self-reminders__schedule--hidden': archived || entryId || activeCategory !== 'principle' || !categoryEntries.length,
-            }"
-            aria-label="Настроить напоминание о принципе"
-            to="/settings#reminder-settings"
-          >
-            Напоминание
-          </RouterLink>
-        </div>
-      </template>
-    </JournalSectionHeader>
+  <PageShell class="self-reminders">
+    <CabinHeading title="Мои ориентиры" compact />
+    <DirectionTabs />
+
+    <div v-if="!open" class="self-reminders__actions">
+      <ActionButton :disabled="busy" @click="start(null)"
+        ><span aria-hidden="true">＋ </span>{{ activeCategory === 'question' ? 'Добавить вопрос' : 'Добавить принцип' }}</ActionButton
+      >
+      <RouterLink
+        class="self-reminders__schedule"
+        :class="{
+          'self-reminders__schedule--hidden': archived || entryId || activeCategory !== 'principle' || !categoryEntries.length,
+        }"
+        aria-label="Настроить напоминание о принципе"
+        to="/settings#reminder-settings"
+      >
+        Напоминание
+      </RouterLink>
+    </div>
+
     <p v-if="entryId && !requestedEntry" role="status">Эта запись больше недоступна.</p>
     <SurfaceCard v-if="open" kind="form" class="self-reminders__editor">
       <h2>{{ source ? 'Редактировать запись' : 'Новая запись' }}</h2>
+      <details v-if="!source && form.category !== 'lesson'" class="writing-example">
+        <summary>{{ form.category === 'question' ? 'Примеры вопросов к себе' : 'Примеры принципов' }}</summary>
+        <template v-if="form.category === 'question'">
+          <p>
+            <strong>Работа.</strong> С чем ко мне обращаются коллеги? Что из этого я год назад ещё не умел? Чему мне пора научиться, даже
+            если на нынешней работе это пока не нужно?
+          </p>
+          <p>
+            <strong>Близкие.</strong> С кем я в последнее время говорю только о делах? Знаю ли я, что этого человека сейчас радует или
+            беспокоит?
+          </p>
+        </template>
+        <template v-else>
+          <p>
+            <strong>Когда ошибся.</strong> Из-за одной ошибки я могу весь вечер ругать себя и так и не позвонить человеку, которого подвёл.
+            Вспомни, как ты разговариваешь с другом в такой ситуации. Скажи себе то же самое и сделай этот звонок.
+          </p>
+          <p>
+            <strong>Когда злишься.</strong> Прежде чем отвечать, перечитай сообщение. Что человек действительно сказал? Что ты за него
+            додумал?
+          </p>
+        </template>
+      </details>
       <form @submit.prevent="save()">
         <label>
           Текст записи
@@ -148,8 +176,9 @@ async function moveReminder(reminder: SelfReminder) {
       </form>
     </SurfaceCard>
 
-    <SurfaceCard v-if="store.selfReminders.length" class="self-reminders__collection">
+    <SurfaceCard class="self-reminders__collection">
       <div
+        v-if="store.selfReminders.length"
         ref="viewButtons"
         class="self-reminders__views"
         :class="{ 'is-archived': archived }"
@@ -164,13 +193,62 @@ async function moveReminder(reminder: SelfReminder) {
           v-for="category in editableCategories"
           :key="category.value"
           :to="collectionRoute(category.value, archived)"
-          :aria-current="activeCategory === category.value ? 'page' : undefined"
+          :aria-current="activeCategory === category.value ? 'page' : 'false'"
           >{{ category.label }}</RouterLink
         >
       </nav>
+      <template v-if="!archived && !open">
+        <SectionIntro
+          v-if="activeCategory === 'principle'"
+          key="principles"
+          topic="principles"
+          title="Чем я руководствуюсь, когда принимаю решения?"
+        >
+          Вспомните случай, после которого вы решили поступать иначе. Что вы тогда поняли? Сформулируйте для себя принцип, о котором хочется
+          помнить в похожей ситуации.
+        </SectionIntro>
+        <SectionIntro v-else key="questions" topic="questions" title="Какие вопросы стоит задавать себе время от времени?">
+          О чём вы редко задумываетесь в повседневных делах? Сформулируйте свой вопрос и ответьте на него сейчас. Через несколько месяцев
+          попробуйте ответить снова. Сравните, в чём вы по-прежнему уверены, а в чём изменили мнение и почему.
+        </SectionIntro>
+        <details class="writing-example">
+          <summary>Посмотреть примеры</summary>
+          <template v-if="activeCategory === 'question'">
+            <p>
+              <strong>Профессиональное развитие.</strong> Что изменилось в моей профессии за последний год? Насколько востребованы мои
+              знания? Чему я учусь на нынешней работе?
+            </p>
+            <p>
+              <strong>Убеждения.</strong> Какие мои взгляды основаны на собственном опыте? Когда я в последний раз менял мнение о чём-то
+              важном? Что меня убедило?
+            </p>
+            <p>
+              <strong>Действия и решения.</strong> Делаю ли я то, что считаю важным? Не затягиваю ли я подготовку, потому что боюсь
+              попробовать?
+            </p>
+            <p><strong>Отношение к себе.</strong> От чего зависит моё отношение к себе? Что произойдёт, если я этого лишусь?</p>
+            <p><strong>Жизнь в целом.</strong> Если следующие пять лет пройдут так же, как последний год, меня это устроит?</p>
+          </template>
+          <template v-else>
+            <p>
+              <strong>Не суди о своей жизни по одному дню.</strong> После неудачного разговора мне иногда кажется, что я вообще ни с чем не
+              справляюсь. Прежде чем делать выводы, вспомни, как прошёл месяц.
+            </p>
+            <p>
+              <strong>Не откладывай жизнь на потом.</strong> Я всё жду, когда будет больше денег и свободного времени. Что из того, что я
+              давно хочу, мне уже по силам?
+            </p>
+            <p>
+              <strong>Действуй, даже когда сомневаешься.</strong> Я могу неделями думать, получится ли у меня. Иногда проще один раз
+              попробовать.
+            </p>
+          </template>
+        </details>
+      </template>
       <div :key="`${activeCategory}-${archived}`" class="self-reminders__results">
         <SelfReminderList v-if="categoryEntries.length" :reminders="categoryEntries" editable :selected-id="entryId">
           <template #actions="{ reminder }">
+            <QuestionAnswers v-if="!open && reminder.category === 'question'" :key="reminder.id" :question="reminder" />
             <div v-if="!open" class="self-reminders__record-actions">
               <ActionButton variant="secondary" :disabled="busy" @click="start(reminder)">Редактировать</ActionButton>
               <ActionButton
@@ -212,6 +290,20 @@ async function moveReminder(reminder: SelfReminder) {
 </template>
 
 <style scoped>
+.writing-example {
+  max-width: 62ch;
+}
+.writing-example summary {
+  padding: 12px 0;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.writing-example p {
+  line-height: 1.55;
+  margin-block: 0.65rem;
+}
+
 .record-extras summary,
 .schedule-this {
   padding: 10px 0;
@@ -312,7 +404,7 @@ async function moveReminder(reminder: SelfReminder) {
   background: var(--surface-soft);
   border-color: var(--line-success);
 }
-.self-reminders__categories a[aria-current] {
+.self-reminders__categories a[aria-current='page'] {
   background: var(--chip-selected-surface);
   border-color: var(--chip-selected-border);
   color: var(--chip-selected-text);
@@ -406,6 +498,9 @@ async function moveReminder(reminder: SelfReminder) {
   margin: 4px 0 0;
   color: var(--desk-ink);
   font: 400 1.14rem / 1.5 var(--desk-type);
+}
+.self-reminders > .self-reminders__actions {
+  margin-block: 14px;
 }
 .self-reminders__actions,
 .self-reminders__record-actions {

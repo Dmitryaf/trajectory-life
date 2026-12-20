@@ -1,53 +1,55 @@
 <script setup lang="ts">
 import { useAuthStore } from '@/stores/auth';
-import { computed } from 'vue';
-import { dailyBlockOptions, type DailyBlockId } from '@/types';
-import { useDailyLayout } from '@/features/daily-entry/dailyLayout';
+import type { DailyBlockId } from '@/types';
 
+const props = defineProps<{
+  primary: DailyBlockId[];
+  toggle: (id: DailyBlockId) => void;
+  id: DailyBlockId;
+  label: string;
+  active: boolean;
+  saving: boolean;
+  change: (id: DailyBlockId) => Promise<boolean>;
+}>();
 const auth = useAuthStore();
-const props = defineProps<{ active: DailyBlockId[] }>();
-const options = computed(() => dailyBlockOptions.filter((block) => props.active.includes(block.id)));
-const { primary, toggle } = useDailyLayout(() => auth.session?.user.id ?? 'local');
+const owner = () => auth.session?.user.id ?? 'local';
+
+function mode() {
+  if (!props.active) {
+    return 'hide';
+  }
+  return props.primary.includes(props.id) ? 'show' : 'fold';
+}
+async function select(input: HTMLSelectElement) {
+  const previousOwner = owner();
+  const next = input.value;
+  const was = mode();
+  input.value = was;
+  if ((next !== 'hide') !== props.active && !(await props.change(props.id))) {
+    return;
+  }
+  if (owner() === previousOwner && next !== 'hide' && props.primary.includes(props.id) !== (next === 'show')) {
+    props.toggle(props.id);
+  }
+}
 </script>
-
 <template>
-  <details v-if="options.length" data-disclosure class="layout-settings">
-    <summary>Показывать сразу</summary>
-    <p>Выберите основные разделы на этом устройстве. Остальные будут в «Дополнительных разделах».</p>
-    <label v-for="block in options" :key="block.id">
-      <input type="checkbox" :checked="primary.includes(block.id)" @change="toggle(block.id)" />
-      {{ block.label }}
-    </label>
-  </details>
+  <select
+    :value="mode()"
+    :aria-label="'На странице «Сегодня» · ' + label"
+    :disabled="saving"
+    @change="select($event.target as HTMLSelectElement)"
+  >
+    <option value="show">Сразу</option>
+    <option value="fold">Свёрнуто</option>
+    <option value="hide">Скрыть</option>
+  </select>
 </template>
-
 <style scoped>
-.layout-settings {
-  border-top: 1px solid var(--line);
-  padding-block: 4px;
-}
-.layout-settings summary {
-  padding-block: 12px;
-  color: var(--brand-strong);
-  font-weight: 700;
-  cursor: pointer;
-}
-.layout-settings p {
-  color: var(--muted);
-  font-size: 0.875rem;
-  margin: 0 0 8px;
-  max-width: 62ch;
-}
-.layout-settings label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+select {
+  width: auto;
   min-height: 44px;
+  padding: 8px 12px;
   cursor: pointer;
-}
-.layout-settings input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent-dark);
 }
 </style>

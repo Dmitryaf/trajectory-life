@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 });
 test('keeps the original month, page and keyboard position when returning from a record', async ({ page }) => {
   await page.goto('/trends');
-  await page.getByRole('link', { name: 'Моя история' }).click();
+  await page.getByRole('link', { name: 'По месяцам' }).click();
   await page.getByRole('button', { name: 'Предыдущий месяц' }).click();
   const weeks = page.getByLabel('Неделя или обзор');
   await expect(weeks).toBeVisible();
@@ -31,13 +31,28 @@ test('keeps the original month, page and keyboard position when returning from a
   await expect(first).toHaveAttribute('href', dest!);
   await expect(first).toBeFocused();
 });
+test('a new thought does not take over a pending event draft', async ({ page }) => {
+  await page.goto('/events?create=1');
+  await page.locator('#event-note').fill('Незаконченная запись о встрече');
+  await page.locator('#event-note').blur();
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).press('Enter');
+  await expect(page.locator('.today-writing')).toBeVisible();
+  await page.goto('/events?create=1&kind=thought');
+  await expect(page.locator('select.journal-kind')).toHaveValue('insight');
+  await expect(page.locator('#event-note')).toBeEmpty();
+  await page.goto('/events?create=1');
+  await expect(page.locator('#event-note')).toHaveValue('Незаконченная запись о встрече');
+});
+
 test('a quick thought remains a thought when opened from the journal', async ({ page }) => {
   await page.goto('/today');
-  await page.getByRole('link', { name: 'Записать мысль', exact: true }).click();
-  await expect(page.locator('#event-note')).toBeVisible();
-  await expect(page.locator('select.journal-kind')).toHaveValue('insight');
-  await page.locator('#event-note').fill('Думаю сменить маршрут на работу');
-  await page.getByRole('button', { name: 'Добавить запись', exact: true }).click();
+  const input = page.locator('.today-writing');
+  await input.getByRole('button', { name: 'Мысль', exact: true }).click();
+  await input.locator('textarea').fill('Думаю сменить маршрут на работу');
+  await expect(input.getByRole('status')).toContainText('Черновик сохранён');
+  await page.reload();
+  await expect(input.getByRole('button', { name: 'Мысль', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await input.locator('button[type=submit]').click();
   await expect(page.getByText('Мысль добавлена', { exact: true })).toBeVisible();
   await page.goto('/more');
   await page.getByRole('searchbox').fill('Думаю сменить маршрут');

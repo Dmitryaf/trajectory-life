@@ -16,9 +16,8 @@ import { useMemoryPreference } from '@/features/journal/memory';
 import type { DailyBlockId } from '@/types';
 import { settingsGroupForHash, settingsGroups, type SettingsGroup } from '../navigation';
 import { useSettingsForm } from '../useSettingsForm';
-import { deviceDiary } from '@/services/deviceDiary';
 import BackupActions from './BackupActions.vue';
-import RegularBackupSettings from '@/features/backup/ui/RegularBackupSettings.vue';
+import { useDailyLayout } from '@/features/daily-entry/dailyLayout';
 import DailyLayoutSettings from './DailyLayoutSettings.vue';
 import SettingsBlockRow from './SettingsBlockRow.vue';
 import SettingsCard from './SettingsCard.vue';
@@ -26,6 +25,7 @@ import SettingsOptionAction from './SettingsOptionAction.vue';
 
 const props = withDefaults(defineProps<{ initialHash?: string }>(), { initialHash: '' });
 const auth = useAuthStore();
+const { primary, toggle } = useDailyLayout(() => auth.session?.user.id ?? 'local');
 const memory = useMemoryPreference(() => auth.session?.user.id ?? (auth.requiresAuth ? '' : 'local'));
 const activeSettingsGroup = ref<SettingsGroup>('daily');
 const openSections = ref<string[]>([]);
@@ -102,9 +102,13 @@ const {
   replaceSettingsFromStore,
 } = useSettingsForm();
 
-function toggleDailyNote() {
-  const showDailyNote = !settings.showDailyNote;
-  return save(showDailyNote ? 'Заметка дня показана' : 'Заметка дня скрыта', 'daily-note', { ...settings, showDailyNote });
+const visibilityOptions = [
+  { field: 'showCourseFocus', label: 'Текущий фокус' },
+  { field: 'showWeeklyDecision', label: 'Решение на неделю' },
+  { field: 'showDailyNote', label: 'Прежние заметки дня' },
+] as const;
+function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
+  return save('Вид страницы «Сегодня» сохранён', field, { ...settings, [field]: !settings[field] });
 }
 </script>
 
@@ -130,14 +134,18 @@ function toggleDailyNote() {
               <h2>Ежедневная запись</h2>
               <p>Выберите, что показывать в «Сегодня». Отметки из скрытых блоков остаются в истории.</p>
             </div>
-            <div class="settings-block">
+            <div v-for="item in visibilityOptions" :key="item.field" class="settings-block">
               <SettingsBlockRow
-                label="Заметка дня"
-                :active="settings.showDailyNote"
-                :saving="isSaving('daily-note')"
-                @toggle="toggleDailyNote"
+                :label="item.label"
+                :active="settings[item.field]"
+                :saving="isSaving(item.field)"
+                @toggle="toggleVisibility(item.field)"
               />
             </div>
+            <p>
+              Свёрнутые блоки открываются в «Дополнительных разделах» на этом устройстве. Скрытые блоки отключаются на всех устройствах
+              дневника.
+            </p>
             <div v-for="block in dailyBlockOptions" :id="optionPanelIds[block.id]" :key="block.id" class="settings-block">
               <SettingsBlockRow
                 :label="block.label"
@@ -145,9 +153,22 @@ function toggleDailyNote() {
                 :saving="isSaving('daily-blocks')"
                 :options-id="optionPanelIds[block.id] && `${optionPanelIds[block.id]}-panel`"
                 :expanded="openSections.includes(optionPanelIds[block.id] ?? '')"
-                @toggle="toggleDailyBlock(block.id)"
                 @disclose="toggleSection(optionPanelIds[block.id] ?? '')"
-              />
+              >
+                <DailyLayoutSettings
+                  :id="block.id"
+                  :primary="primary"
+                  :toggle="toggle"
+                  :label="block.label"
+                  :active="settings.activeDailyBlocks.includes(block.id)"
+                  :saving="
+                    isSaving('daily-blocks') ||
+                    (block.id === 'movement' && isSaving('activity')) ||
+                    (block.id === 'career' && isSaving('career'))
+                  "
+                  :change="toggleDailyBlock"
+                />
+              </SettingsBlockRow>
               <div
                 v-if="block.id === 'movement'"
                 v-show="openSections.includes('movement-options')"
@@ -292,7 +313,6 @@ function toggleDailyNote() {
               />
               <p v-if="memory.failed.value" role="alert">Изменение действует до закрытия страницы.</p>
             </div>
-            <DailyLayoutSettings v-if="activeSettingsGroup === 'daily'" :active="settings.activeDailyBlocks" />
           </div>
 
           <div id="life-areas" class="settings-panel settings-card--areas">
@@ -365,20 +385,19 @@ function toggleDailyNote() {
           <ReminderSettings />
         </section>
         <section v-show="activeSettingsGroup === 'data'" id="data-settings" class="settings-group" aria-label="Данные и синхронизация">
-          <CloudSyncSettingsCard :active="activeSettingsGroup === 'data'" @resolved="replaceSettingsFromStore" />
+          <CloudSyncSettingsCard :active="activeSettingsGroup === 'data'" @resolved="replaceSettingsFromStore">
+            <template #storage>
+              <div role="status">
+                <strong>{{ storageProtectionTitle }}</strong>
+                <p>{{ storageProtectionText }}</p>
+              </div>
+            </template>
+          </CloudSyncSettingsCard>
 
           <SettingsCard id="backup-settings" class="settings-card--backup">
             <header class="settings-card__heading">
-              <h2>Сохранность дневника</h2>
-              <p v-if="deviceDiary">
-                Записи хранятся в этом браузере. После входа откроется дневник аккаунта. Местные записи останутся здесь.
-              </p>
+              <h2>Копирование и восстановление</h2>
             </header>
-            <div class="cloud-sync-note" role="status">
-              <strong>{{ storageProtectionTitle }}</strong>
-              <p>{{ storageProtectionText }}</p>
-            </div>
-            <RegularBackupSettings v-if="activeSettingsGroup === 'data'" />
             <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" /> </SettingsCard
           ><SettingsCard class="erase-diary">
             <div class="danger-zone">

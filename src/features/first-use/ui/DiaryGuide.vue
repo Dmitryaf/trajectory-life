@@ -2,45 +2,37 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAppStore } from '@/stores/app';
-import { todayKey } from '@/services/dates';
+
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 
 const router = useRouter();
 const store = useAppStore();
 const steps = [
   {
-    title: 'Как прошёл ваш день?',
-    text: 'Можно написать, что ели на ужин или как спалось. Одной строчки достаточно.',
-    save: 'saveEntry',
-    action: 'Открыть заметку',
+    title: 'Из чего складывается ваша жизнь?',
+    text: 'Вспомните, чем вы жили полгода назад. Что вас беспокоило, чем вы увлекались, что тогда казалось важным? Записи помогают вспомнить эти подробности и заметить перемены.',
     path: '/today',
+    action: 'Перейти к записи',
   },
   {
-    title: 'Что получилось?',
-    text: 'Починили кран, дочитали книгу или наконец отдохнули? В «Итогах» можно сохранить и такие вещи.',
+    title: 'А если ничего не произошло?',
+    text: 'Весь день работали, вечером вышли за продуктами или провели выходные дома. Из таких дней тоже складывается жизнь. Запишите то, что хочется запомнить. Пропускать дни нормально.',
+    path: '/today',
+    action: 'Записать пару слов',
+  },
+  {
+    title: 'Что хочется сохранить?',
+    text: 'Итог — что вы сделали. Событие — что произошло. Мысль — что вы заметили или поняли. Выберите вид записи под полем и посмотрите на примеры.',
+    path: '/today',
+    action: 'Попробовать',
     save: 'addResult',
-    action: 'Открыть итоги',
-    path: '/results',
   },
   {
-    title: 'Что хочется запомнить?',
-    text: 'Встреча по дороге домой — событие. То, о чём вы потом думали, можно записать как мысль.',
-    save: 'addLifeEvent',
-    action: 'Открыть события и мысли',
-    path: '/events',
-  },
-  {
-    title: 'Что вам сейчас важно?',
-    text: 'В «Моих ориентирах» можно написать, как хочется жить. Например, оставлять вечер пятницы свободным. К этому можно вернуться в любой момент.',
-    save: 'saveCourse',
-    action: 'Открыть мои ориентиры',
-    path: '/course',
-  },
-  {
-    title: 'Каким запомнилось это время?',
-    text: 'В обзорах можно перечитать записи рядом с тем, что тогда было важно. Пропущенные дни можно оставить пустыми. Иногда достаточно просто вспомнить неделю.',
-    action: 'Посмотреть неделю',
-    path: '/week',
+    title: 'Как вы себя чувствуете?',
+    text: 'Иногда полезно сравнить, как вы спали и сколько было сил в разные дни. Выберите, за чем вам интересно наблюдать.',
+    path: '/settings',
+    hash: '#daily-blocks',
+    action: 'Выбрать блоки дня',
   },
 ];
 const index = ref(-1);
@@ -81,31 +73,33 @@ function close() {
   folded.value = false;
 }
 async function open() {
-  const path = step.value.path;
-  if (path === '/week') {
+  const { path, hash } = step.value;
+  if (path === '/settings') {
     close();
   } else {
     folded.value = true;
   }
   if (path === '/today') {
-    await router.push({ path, query: route.value.query['first-use'] === 'day' ? { 'first-use': 'day' } : {}, hash: '#day-note' });
+    await router.push({ path, query: route.value.query['first-use'] === 'day' ? { 'first-use': 'day' } : {}, hash: '#write-today' });
     await nextTick();
-    document.querySelector<HTMLTextAreaElement>('#day-note textarea')?.focus();
-  } else if (path === '/events' || path === '/results') {
-    await router.push({ path, query: { create: '1', date: todayKey() } });
+    document.querySelector<HTMLTextAreaElement>('#write-today textarea')?.focus();
   } else {
-    await router.push(path);
+    await router.push({ path, hash });
   }
 }
 // Import, sync and draft updates must never advance a person's tour.
 store.$onAction(({ name, after }) => {
   const current = step.value;
-  if (!current || current.save !== name || current.path !== route.value.path) {
+  if (
+    !current ||
+    (current.save !== name && !(current.path === '/today' && ['addLifeEvent', 'addResult'].includes(name))) ||
+    current.path !== route.value.path
+  ) {
     return;
   }
   after(() => {
     if (step.value === current && route.value.path === current.path) {
-      void show(index.value + 1);
+      void show(steps.length - 1);
     }
   });
 });

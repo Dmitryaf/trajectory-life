@@ -54,6 +54,29 @@ function createServices(
 beforeEach(() => vi.clearAllMocks());
 
 describe('startup cloud reconciliation', () => {
+  it('does not replace a more recent confirmed local save with a late cloud read', async () => {
+    const store = createStore();
+    const snapshot = { payload: store.exportData(), userId: 'user-1', revision: 3, updatedAt: '2026-09-20T11:00:00Z' };
+    const meta = { lastCloudRevision: 3 };
+    const services = createServices(snapshot, meta);
+    const read = reconcileCloudSnapshotAfterResume(store, 'user-1', services);
+    store.dailyEntries = [emptyDailyEntry('2026-09-21')];
+    meta.lastCloudRevision = 4;
+    services.loadBase.mockResolvedValue({ revision: 4, snapshot: store.exportData() });
+    await read;
+    expect(store.importLocalData).not.toHaveBeenCalled();
+    expect(services.markSynced).not.toHaveBeenCalled();
+    expect(store.syncCloudSnapshot).not.toHaveBeenCalled();
+  });
+  it('does not replace an in-flight save status after a background read fails', async () => {
+    const store = createStore();
+    const services = createServices(null);
+    services.loadSnapshot.mockRejectedValue(new TypeError('Failed to fetch'));
+    const read = reconcileCloudSnapshotAfterResume(store, 'user-1', services);
+    store.cloudSyncStatus = 'syncing';
+    await read;
+    expect(store.setCloudSyncState).not.toHaveBeenCalled();
+  });
   it('compares supported cloud formats by data and detects newly saved self-reminders', () => {
     const current = createStore().exportData();
     const old = { ...current, version: 11, selfReminders: undefined };

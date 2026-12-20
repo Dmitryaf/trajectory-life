@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { expect, test } from './fixtures';
 import type { Locator } from '@playwright/test';
 import { buildDemoPayload } from '../scripts/generate-test-user-data.mjs';
@@ -81,9 +82,10 @@ test('uses one heading size for peer cards in weekly and monthly reviews', async
       await page.goto(route);
       const records = page.locator('.period-records--featured');
       await expect(records.locator('h2')).toHaveCount(2);
+      await records.locator('.review-records > summary').click();
       const headings = page.locator('.period-record-card h2:visible, .dashboard-card h2:visible, .review-card h2:visible');
       const peerSize = await page
-        .locator('.period-analysis-card h2')
+        .locator('.period-record-card h2')
         .first()
         .evaluate((element) => getComputedStyle(element).fontSize);
       for (const heading of await headings.all()) {
@@ -123,6 +125,7 @@ test('groups weekly and monthly reviews under one primary navigation item', asyn
     const primaryNavigation = page.getByRole('navigation', { name: 'Основная навигация' });
     const overviewLink = primaryNavigation.getByRole('link', { name: 'Обзоры', exact: true });
     await expect(primaryNavigation.getByRole('link')).toHaveCount(4);
+    await expect(primaryNavigation.getByRole('link', { name: 'Ориентиры', exact: true })).toBeVisible();
     await expect(primaryNavigation.getByRole('link', { name: 'Неделя', exact: true })).toHaveCount(0);
     await expect(primaryNavigation.getByRole('link', { name: 'Месяц', exact: true })).toHaveCount(0);
 
@@ -301,7 +304,7 @@ test('keeps the Journal and archive chrome compact at pilot widths', async ({ pa
     const journalTitleSize = await page
       .locator('.page--journal h1')
       .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-    const collections = page.getByRole('navigation', { name: 'Разделы журнала' });
+    const collections = page.getByRole('navigation', { name: 'Моя история', exact: true });
     await expect(collections.getByRole('link')).toHaveCount(3);
     const collectionBox = await readLayoutBox(collections, `Journal collections at ${width}px`);
     const searchBox = await readLayoutBox(page.getByRole('searchbox', { name: 'Поиск по всем записям' }), `Journal search at ${width}px`);
@@ -387,8 +390,8 @@ test('keeps mobile form controls inside their cards', async ({ page }) => {
     );
     expect(overflow, `form controls should stay inside cards at ${width}px`).toEqual([]);
 
-    const quickCaptureBox = await page.locator('.quick-capture').boundingBox();
-    const dailyNoteBox = await page.locator('.form-card--daily-summary').boundingBox();
+    const quickCaptureBox = await page.locator('.today-writing').boundingBox();
+    const dailyNoteBox = await page.locator('.checkin-grid').boundingBox();
     expect(quickCaptureBox).not.toBeNull();
     expect(dailyNoteBox).not.toBeNull();
     expectVerticalSeparation(quickCaptureBox!, dailyNoteBox!, 12, `quick actions before the daily note at ${width}px`);
@@ -426,7 +429,7 @@ test('separates month metric controls from the chart and keeps compact daily act
 
   await page.goto('/today');
   const settingsAction = page.getByRole('link', { name: 'Настроить главную', exact: true });
-  const goalAction = page.getByRole('link', { name: 'Мои ориентиры' });
+  const goalAction = page.getByRole('link', { name: 'Ориентиры', exact: true });
   await expect(settingsAction).toBeVisible();
   await expect(goalAction).toBeVisible();
   await expect(goalAction).toHaveAttribute('href', '/course');
@@ -447,7 +450,7 @@ test('separates analysis guidance from insights and centers period arrows', asyn
     await expect(exportPanel).toBeVisible();
     const guidanceBox = await readLayoutBox(exportPanel, `analysis guidance at ${viewport.width}px`);
     const insightsBox = await readLayoutBox(page.locator('.history-overview-card > .review-cue-grid'), `insights at ${viewport.width}px`);
-    expectVerticalSeparation(insightsBox, guidanceBox, 16, `analysis guidance after insights at ${viewport.width}px`);
+    expectVerticalSeparation(guidanceBox, insightsBox, 16, `analysis guidance before insights at ${viewport.width}px`);
 
     for (const route of ['/week', '/month']) {
       await page.goto(route);
@@ -882,6 +885,7 @@ for (const width of [320, 361, 390, 480, 719, 720, 721]) {
 }
 
 test('keeps header daily layout settings before collapsed and expanded additional sections', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('trajectory:daily-layout:local', '["sleep"]'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/today');
   await page.getByLabel('Дата записи', { exact: true }).evaluate((input, value) => {
@@ -930,6 +934,7 @@ test('keeps header daily layout settings before collapsed and expanded additiona
 });
 
 test('keeps the returning daily form compact and visibly grouped', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('trajectory:daily-layout:local', '["sleep"]'));
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/today');
 
@@ -940,18 +945,18 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   await expect(page.getByRole('heading', { name: 'Сон и состояние' })).toBeVisible();
   await expect(page.locator('#goal-actions')).toHaveCount(0);
   await expect(page.locator('.daily-additional-blocks[data-block="movement"] > summary')).toBeVisible();
-  await expect(page.getByText('Заметка дня', { exact: true })).toBeVisible();
+  await expect(page.getByText('Что хочется записать?', { exact: true })).toBeVisible();
   await expect(page.getByText('Сон перед этой датой и сколько сил было в этот день.', { exact: true })).toBeHidden();
 
   const additionalBlocks = page.locator('.daily-additional-blocks[data-block="career"]');
   const workCard = page.locator('#career');
-  const quickCaptureBox = await page.locator('.quick-capture').boundingBox();
+  const quickCaptureBox = await page.locator('.today-writing').boundingBox();
   const additionalBlocksBox = await additionalBlocks.boundingBox();
   expect(quickCaptureBox).not.toBeNull();
   expect(additionalBlocksBox).not.toBeNull();
-  const summaryBox = await readLayoutBox(page.locator('.form-card--daily-summary'), 'daily note');
+  const summaryBox = await readLayoutBox(page.locator('.today-writing textarea'), 'daily input');
   expect(summaryBox.y + summaryBox.height).toBeLessThan(650);
-  expectVerticalSeparation(quickCaptureBox!, summaryBox, 12, 'quick capture before daily note');
+  expect(summaryBox.y).toBeGreaterThan(quickCaptureBox!.y);
   expect(summaryBox.y).toBeLessThan(additionalBlocksBox!.y);
   await expect(additionalBlocks).not.toHaveAttribute('open', '');
   await additionalBlocks.locator('summary').click();
@@ -961,12 +966,13 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   expect(summaryBox.y).toBeLessThan(workBox!.y);
   await expect(workCard.locator('textarea')).toHaveCount(0);
 
-  const dailySummaryHeadingBox = await page.getByText('Заметка дня', { exact: true }).boundingBox();
-  const dailySummaryCardBox = await page.locator('.form-card--daily-summary').boundingBox();
+  const dailySummaryHeadingBox = await page.getByText('Что хочется записать?', { exact: true }).boundingBox();
+  const dailySummaryCardBox = await page.locator('.today-writing').boundingBox();
   expect(dailySummaryHeadingBox).not.toBeNull();
   expect(dailySummaryCardBox).not.toBeNull();
   expect(dailySummaryHeadingBox!.y).toBeGreaterThan(dailySummaryCardBox!.y);
 
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка fixed-сохранения');
   const floatingSave = page.locator('.floating-save-button');
   await expect(floatingSave).toBeVisible();
@@ -980,6 +986,7 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
 test('keeps the save action above tablet bottom navigation', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('/today');
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка сохранения на планшете');
 
   const floatingSave = page.locator('.floating-save-button');
@@ -993,8 +1000,7 @@ test('keeps the save action above tablet bottom navigation', async ({ page }) =>
 });
 
 test('keeps result details editable when Backspace clears the field', async ({ page }) => {
-  await page.goto('/results');
-  await page.locator('.journal-section-header__action button').click();
+  await page.goto('/results?create=1');
   const details = page.locator('.result-composer textarea');
 
   await expect(details).toBeVisible();
@@ -1004,12 +1010,11 @@ test('keeps result details editable when Backspace clears the field', async ({ p
   await expect(details).toHaveValue('');
   await expect(details).toBeFocused();
   await details.press('Backspace');
-  await expect(page).toHaveURL(/\/results$/);
+  await expect(page).toHaveURL(/\/results\?create=1$/);
   await expect(details).toBeVisible();
   await expect(page.locator('.result-composer .journal-title')).not.toHaveAttribute('open', '');
 
-  await page.goto('/events');
-  await page.locator('.journal-section-header__action button').click();
+  await page.goto('/events?create=1');
   await expect(page.locator('.result-composer textarea')).toBeVisible();
   await expect(page.locator('.result-composer textarea')).toHaveAttribute('rows', '4');
 });
@@ -1031,40 +1036,15 @@ for (const width of [320, 390, 1440]) {
     await page.locator('.page-heading').screenshot({ path: testInfo.outputPath(`home-settings-original-${width}.png`) });
 
     await page.goto('/self-reminders');
-    const header = page.locator('.journal-section-header');
-    const navigation = header.getByRole('navigation', { name: 'Разделы журнала' });
-    const trigger = header.locator('.journal-section-header__action button');
-    await expect(navigation.getByRole('link', { name: 'Принципы и мысли для себя' })).toHaveAttribute('aria-current', 'page');
-    await expect(header.getByRole('link', { name: 'Журнал', exact: true })).toHaveAttribute('href', '/more');
-    for (const [route, name, action] of [
-      ['/results', 'Итоги', 'Добавить итог'],
-      ['/events', 'События и мысли', 'Добавить событие или мысль'],
-    ]) {
-      await navigation.getByRole('link', { name }).click();
-      await expect(page).toHaveURL(new RegExp(`${route}$`));
-      await expect(navigation.locator('[aria-current="page"]')).toHaveText(name);
-      await expect(trigger).toHaveAccessibleName(action);
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      const heading = await readLayoutBox(header.getByRole('heading', { name, exact: true }), 'journal title');
-      const actions = await readLayoutBox(trigger, 'journal creator');
-      const links = await readLayoutBox(navigation, 'journal section links');
-      if (width <= 720) {
-        expectVerticalSeparation(links, actions, 0, 'mobile section links before the creator');
-      } else {
-        expectHorizontalSeparation(heading, actions, 0, 'desktop title beside the creator');
-        expectVerticalSeparation(actions, links, 0, 'desktop creator above the section links');
-      }
+    const header = page.locator('.direction-tools');
+    await expect(header.getByRole('link', { name: 'Принципы и вопросы' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.journal-section-header')).toHaveCount(0);
+    for (const name of ['Направление', 'Эксперименты', 'Принципы и вопросы']) {
+      await header.getByRole('link', { name }).press('Enter');
+      await expect(header.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
       await expectPageFitsViewport(page);
-      await header.screenshot({ path: testInfo.outputPath(`journal-header-${route.slice(1)}-${width}.png`), animations: 'disabled' });
-      await trigger.press('Enter');
-      await expect(page.locator('.archive-composer textarea')).toBeFocused();
-      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-      await trigger.click();
-      await expect(page.locator('.archive-composer')).toBeHidden();
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     }
-    await navigation.getByRole('link', { name: 'Принципы и мысли для себя' }).click();
-    await trigger.click();
+    await page.getByRole('button', { name: /Добавить (вопрос|принцип)$/ }).click();
     await expect(page.getByLabel('Текст записи')).toBeFocused();
     await expectPageFitsViewport(page);
     await header.screenshot({ path: testInfo.outputPath(`journal-header-reminders-${width}.png`), animations: 'disabled' });
@@ -1209,6 +1189,7 @@ test('keeps monthly results before the review and secondary context behind a dis
   await expectPeriodDetailsChrome(page.locator('.month-analysis-details'));
 
   const records = page.locator('.period-records--featured');
+  await records.locator('.review-records > summary').click();
   await expect(records.getByText('Итоги месяца', { exact: true })).toBeVisible();
   await expect(records.getByText('События месяца', { exact: true })).toBeVisible();
   await expect(records.locator('.period-record-preview').first().locator('li')).toHaveCount(5);
@@ -1220,7 +1201,7 @@ test('keeps monthly results before the review and secondary context behind a dis
   const recordsBox = await records.boundingBox();
   expect(reviewBox).not.toBeNull();
   expect(recordsBox).not.toBeNull();
-  expect(reviewBox!.y).toBeLessThan(recordsBox!.y);
+  expect(recordsBox!.y).toBeLessThan(reviewBox!.y);
 
   await records.getByRole('navigation', { name: 'Страницы итогов месяца' }).getByRole('button', { name: 'Дальше' }).click();
   await expect(records.getByRole('navigation', { name: 'Страницы итогов месяца' })).toContainText('2 из');
@@ -1238,6 +1219,7 @@ test('keeps weekly facts, observations, reflection and external analysis in deci
   await expect(page.locator('input[type="file"]')).toHaveValue('');
   await page.goto('/week?week=2026-08-17');
   const records = page.locator('.period-records--featured');
+  await records.locator('.review-records > summary').click();
   await expect(records.getByText('Итоги недели', { exact: true })).toBeVisible();
   await expect(records.getByText('События недели', { exact: true })).toBeVisible();
   await expect(records.getByRole('link', { name: 'Открыть все итоги' })).toHaveCount(0);
@@ -1246,7 +1228,7 @@ test('keeps weekly facts, observations, reflection and external analysis in deci
   const review = page.locator('#week-review');
   const externalAnalysis = page.locator('#ai-analysis');
   const details = page.locator('.week-data-details');
-  await expect(observations.locator('.review-cue-grid')).toBeVisible();
+  await expect(observations).toHaveCount(0);
   await expect(observations.locator('.analysis-export')).toHaveCount(0);
   await expect(externalAnalysis.locator('details')).not.toHaveAttribute('open', '');
   await externalAnalysis.locator('summary').click();
@@ -1256,7 +1238,7 @@ test('keeps weekly facts, observations, reflection and external analysis in deci
   await expectPeriodDetailsChrome(details);
 
   const positions = await Promise.all(
-    [review, records, observations, details, externalAnalysis].map(async (locator) => (await locator.boundingBox())?.y ?? -1),
+    [records, review, details, externalAnalysis].map(async (locator) => (await locator.boundingBox())?.y ?? -1),
   );
   expect(positions).toEqual([...positions].sort((left, right) => left - right));
 });

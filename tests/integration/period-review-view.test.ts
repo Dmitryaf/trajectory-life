@@ -110,7 +110,11 @@ describe('period review navigation', () => {
     for (const view of [WeekView, MonthView, TrendsView]) {
       const wrapper = mount(view, { global });
       expect(wrapper.findAll('.review-cue')).toHaveLength(0);
-      expect(wrapper.get('.review-cue-empty').text()).toContain('Пока нет наблюдений по показателям.');
+      if (view === TrendsView) {
+        expect(wrapper.get('.review-cue-empty').text()).toContain('Пока нет наблюдений по показателям.');
+      } else {
+        expect(wrapper.find('.review-cue-empty').exists()).toBe(false);
+      }
       expect(wrapper.text()).not.toContain('Данных пока мало');
       expect(wrapper.text()).not.toContain('Записей для сравнения пока мало');
     }
@@ -565,18 +569,13 @@ describe('period review navigation', () => {
     const review = wrapper.get('#week-review');
     const details = wrapper.get('details.week-data-details');
     const records = wrapper.get('.period-records--featured');
-    const observations = wrapper.get('.period-analysis-card:not(#ai-analysis)');
     const externalAnalysis = wrapper.get('#ai-analysis');
-    expect(records.element.compareDocumentPosition(observations.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(observations.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(records.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(review.element.compareDocumentPosition(externalAnalysis.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(observations.element.compareDocumentPosition(details.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(details.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(observations.find('.analysis-export').exists()).toBe(false);
+    expect(wrapper.find('.period-analysis-card:not(#ai-analysis)').exists()).toBe(false);
     expect(externalAnalysis.find('.review-cue-grid').exists()).toBe(false);
-    expect(wrapper.findAll('.review-cue-grid--primary .review-cue strong').map((item) => item.text())).toEqual([
-      'Были дни со сном меньше 7 часов',
-    ]);
+    expect(wrapper.find('.review-cue-grid--primary').exists()).toBe(false);
     expect(wrapper.find('.review-cue-grid--additional').exists()).toBe(false);
     expect(review.find('.review-context-details').exists()).toBe(false);
     expect((review.get('#week-decision').element as HTMLTextAreaElement).value).toBe('');
@@ -641,11 +640,9 @@ describe('period review navigation', () => {
     const analysis = wrapper.get('details.month-analysis-details');
     const records = wrapper.get('.period-records--featured');
     expect(review.element.compareDocumentPosition(analysis.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(records.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(records.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(wrapper.findAll('.month-week-overview .month-week-story > article').length).toBeGreaterThanOrEqual(2);
-    expect(wrapper.findAll('.review-cue-grid--primary .review-cue strong').map((item) => item.text())).toEqual([
-      'Были дни со сном меньше 7 часов',
-    ]);
+    expect(wrapper.find('.review-cue-grid--primary').exists()).toBe(false);
     expect(wrapper.find('.month-featured-events').exists()).toBe(false);
     expect(records.text()).toContain('Событие, которое изменило месяц');
     expect(review.find('.month-review-context').exists()).toBe(false);
@@ -798,7 +795,7 @@ describe('period review navigation', () => {
 
     for (const wrapper of [week, month]) {
       expect(wrapper.find('.period-empty-guide').exists()).toBe(false);
-      expect(wrapper.get('.period-data-guide').text()).toContain('нет дневных записей');
+      expect(wrapper.find('.period-data-guide').exists()).toBe(false);
       expect(wrapper.find('.metrics-grid').exists()).toBe(false);
       expect(wrapper.text()).toContain('Завершённый итог без дневной записи');
       expect(wrapper.text()).toContain('Важное событие без дневной записи');
@@ -839,7 +836,7 @@ describe('period review navigation', () => {
 
     for (const wrapper of [week, month]) {
       expect(wrapper.find('.period-empty-guide').exists()).toBe(false);
-      expect(wrapper.find('.period-data-guide').exists()).toBe(true);
+      expect(wrapper.find('.period-data-guide').exists()).toBe(false);
       expect(wrapper.find('.metrics-grid').exists()).toBe(false);
       expect(wrapper.find('.review-card').exists()).toBe(true);
       expect(wrapper.find('.period-details:not(.review-context-details):not(.month-review-context)').exists()).toBe(false);

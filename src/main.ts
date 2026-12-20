@@ -56,7 +56,9 @@ const router = createRouter({
     }
     if (to.hash) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      return { el: to.hash, top: 88, behavior: reduced ? 'instant' : 'smooth' };
+      // A focused editor must not keep scrolling under the caret while the user types.
+      const editor = to.path === '/today' && ['#day-note', '#sleep-note', '#write-today'].includes(to.hash);
+      return { el: to.hash, top: 88, behavior: reduced || editor ? 'instant' : 'smooth' };
     }
     return { top: 0 };
   },
@@ -105,14 +107,14 @@ const router = createRouter({
       path: '/trends',
       component: () => import('./views/TrendsView.vue'),
       props: (route) => ({ initialHash: route.hash, month: typeof route.query.month === 'string' ? route.query.month : '' }),
-      meta: { title: 'Динамика' },
+      meta: { title: 'Наблюдения' },
     },
     {
       path: '/more',
       component: () => import('./views/MoreView.vue'),
-      meta: { title: 'Журнал' },
+      meta: { title: 'Моя история' },
     },
-    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Принципы и мысли для себя' } },
+    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Принципы и вопросы' } },
     {
       path: '/settings',
       component: () => import('./views/SettingsView.vue'),

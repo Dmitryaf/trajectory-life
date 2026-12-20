@@ -64,7 +64,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('carries the outgoing Sunday plan into Monday and supports a text-only review', async ({ page }) => {
+test('carries the outgoing Sunday plan into Monday and supports a text-only review', async ({ page }, info) => {
   await page.clock.setFixedTime(new Date('2026-08-23T12:00:00.000Z'));
   const payload = readDemoPayload(visualDemoFilePath);
   payload.dailyEntries = [{ date: '2026-08-23', importantFact: 'Запомнился разговор' }];
@@ -81,7 +81,7 @@ test('carries the outgoing Sunday plan into Monday and supports a text-only revi
   await page.getByRole('link', { name: /Вспомнить неделю/ }).click();
   await expect(page).toHaveURL(/week\?week=2026-08-17/);
   await expect(page.locator('.review-cue')).toHaveCount(0);
-  await expect(page.locator('.review-cue-empty')).toContainText('Пока нет наблюдений по показателям.');
+  await expect(page.locator('.review-cue-empty')).toHaveCount(0);
   await expect(page.locator('#week-context, #week-plan')).toHaveCount(0);
   await page.getByText('Решение на следующую неделю', { exact: true }).click();
   await page.getByLabel('Что продолжить или изменить на следующей неделе?').fill('Если устану, выйду на прогулку');
@@ -95,6 +95,18 @@ test('carries the outgoing Sunday plan into Monday and supports a text-only revi
   await expect(plan).toContainText('24 авг.');
   await plan.getByRole('link', { name: 'Из обзора прошлой недели' }).click();
   await expect(page).toHaveURL(/week\?week=2026-08-17#week-review/);
+  await page.clock.setFixedTime(new Date('2026-08-30T12:00:00Z'));
+  await page.goto('/week?week=2026-08-24');
+  const previous = page.locator('.previous-plan');
+  await expect(previous).toBeVisible();
+  await expect(previous).toContainText('Если устану, выйду на прогулку');
+  await expect(page.locator('#week-decision')).toBeHidden();
+  await page.locator('#week-impression').fill('Вечерами гулял, а в выходные отсыпался.');
+  await page.locator('#week-review').screenshot({ path: info.outputPath('week-writing.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Сохранить обзор', exact: true }).click();
+  await expect(page.getByText('Обзор недели сохранён', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#week-review')).toContainText('Вечерами гулял');
 });
 test('keeps a boundary week, its monthly focus and its draft across scale changes, Back and reload', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));

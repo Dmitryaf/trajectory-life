@@ -5,7 +5,9 @@ import { SETTINGS_VERSION } from '@/model/dataVersions';
 
 describe('settings migrations', () => {
   it('keeps the day note visible when older settings have no visibility preference', () => {
-    expect(normalizeSettings({}).showDailyNote).toBe(true);
+    expect(normalizeSettings({})).toMatchObject({ showDailyNote: true, showCourseFocus: true, showWeeklyDecision: true });
+    const hidden = { showCourseFocus: false, showWeeklyDecision: false };
+    expect(normalizeSettings(hidden)).toMatchObject(hidden);
     expect(normalizeSettings({ showDailyNote: false }).showDailyNote).toBe(false);
   });
 

@@ -24,7 +24,7 @@ test('keeps unsaved schedules while switching sections and creating the first pr
   await enabled.check();
   await expect(save).toBeDisabled();
   await form.getByRole('link', { name: /Добавьте принцип/ }).click();
-  await page.getByRole('button', { name: 'Добавить запись' }).click();
+  await page.getByRole('button', { name: /Добавить (вопрос|принцип)$/ }).click();
   await page.getByLabel('Текст записи').fill('Сначала перечитать');
   // The navigation must not intercept pointerup as the textarea loses focus.
   await page.getByRole('button', { name: 'Сохранить запись' }).click({ delay: 220 });
@@ -81,7 +81,7 @@ test('reads an active pin without expanding its group on Today', async ({ page }
 
 test('opens the selected principle in a schedule without saving it automatically', async ({ page }) => {
   await page.goto('/self-reminders#principle');
-  await page.getByRole('button', { name: 'Добавить запись' }).click();
+  await page.getByRole('button', { name: /Добавить (вопрос|принцип)$/ }).click();
   await page.getByLabel('Текст записи').fill('Отложить ответ до утра');
   await page.getByRole('button', { name: 'Сохранить запись' }).click();
   await page.getByText('Отложить ответ до утра', { exact: true }).click();

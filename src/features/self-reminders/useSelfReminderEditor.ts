@@ -134,7 +134,11 @@ export function useSelfReminderEditor() {
   }
 
   async function remove(reminder: SelfReminder) {
-    if (busy.value || !window.confirm('Удалить это напоминание?')) {
+    const answered = reminder.category === 'question' && store.lifeEvents.some((item) => item.question?.id === reminder.id);
+    if (
+      busy.value ||
+      !window.confirm(answered ? 'Удалить вопрос? Ваши ответы вместе с текстом вопроса останутся в мыслях.' : 'Удалить это напоминание?')
+    ) {
       return;
     }
     busy.value = true;

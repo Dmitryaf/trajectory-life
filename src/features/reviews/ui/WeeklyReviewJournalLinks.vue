@@ -139,7 +139,7 @@ async function saveToJournal(item: JournalItem) {
 
 <template>
   <details v-if="items.length" data-disclosure class="weekly-review-journal">
-    <summary>Добавить точные даты в Журнал</summary>
+    <summary>Добавить точные даты в историю</summary>
     <div class="weekly-review-journal__content">
       <p>
         Здесь можно выбрать дату только из периода обзора: {{ weekLabel }}. Если пункт относится к другому времени, оставьте его в обзоре
@@ -169,14 +169,14 @@ async function saveToJournal(item: JournalItem) {
               variant="secondary"
               type="button"
               :disabled="!canSave(item)"
-              :aria-label="`Сохранить в Журнале: ${item.title}`"
+              :aria-label="`Сохранить в истории: ${item.title}`"
               :busy="savingKey === item.key"
               busy-label="Сохраняем…"
               @click="saveToJournal(item)"
               >Сохранить</ActionButton
             >
           </div>
-          <p v-if="isAlreadySaved(item)" class="weekly-review-journal__status">Уже есть в Журнале</p>
+          <p v-if="isAlreadySaved(item)" class="weekly-review-journal__status">Уже есть в истории</p>
           <p v-else-if="saveErrors[item.key]" class="weekly-review-journal__error" role="alert">{{ saveErrors[item.key] }}</p>
         </article>
       </div>

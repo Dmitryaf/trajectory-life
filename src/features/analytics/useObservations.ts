@@ -1,5 +1,6 @@
 import { computed, watch, type Ref } from 'vue';
 import { lifeAreaOptions, type DailyEntry, type ResultRecord, type LifeEventRecord, type CareerState } from '@/types';
+import { monthCourseRows } from '@/services/coursePeriods';
 import { topicDays, topicCount } from './topicDays';
 import type { EChartsCoreOption } from 'echarts/core';
 import type { TrendMetricId } from './useTimelineNavigation';
@@ -164,19 +165,43 @@ export function useObservations({
     }
     return summary?.weightSamples ?? 0;
   }
+  function monthValue(index: number) {
+    const metric = selectedTrendMetric.value;
+    const value = trendMetricValues.value[index] ?? null;
+    if (value === null) {
+      return metric === 'topic' ? 'Нет отметок' : 'Нет измерений';
+    }
+    if (metric === 'topic') {
+      return value + ' из ' + trendMetricSamples(index);
+    }
+    const sleep = monthRows.value[index]?.summary.averageSleep;
+    if (metric === 'sleep' && sleep != null) {
+      return formatMinutes(Math.round(sleep));
+    }
+    return formatTrendTooltipValue(metric, value);
+  }
+  function previousMonth(index: number) {
+    if (index <= 0) {
+      return '';
+    }
+    const samples = trendMetricSamples(index - 1);
+    const count = selectedTrendMetric.value !== 'topic' && samples ? 'измерений ' + samples : '';
+    return [months.value[index - 1].label, monthValue(index - 1), count].filter(Boolean).join(' · ');
+  }
   const selection = computed(() => {
     const index = months.value.findIndex((m) => m.key === selectedMonth.value);
     const metric = selectedTrendMetric.value;
-    const sleep = monthRows.value[index]?.summary.averageSleep;
-    const value = trendMetricValues.value[index] ?? null;
-    let label = metric === 'sleep' && sleep != null ? formatMinutes(Math.round(sleep)) : formatTrendTooltipValue(metric, value);
+    const label = monthValue(index);
+    const previous = previousMonth(index);
+    const from = monthRows.value[index]?.monthStart;
+    const priorities = from
+      ? monthCourseRows(store.courses, from, endOfMonth(from) < end.value ? endOfMonth(from) : end.value).map(
+          ({ version, when, focus }) => ({ id: version.id, date: version.date, when, text: focus }),
+        )
+      : [];
     const samples = trendMetricSamples(index);
-    if (value === null) {
-      label = metric === 'topic' ? 'Нет отметок' : 'Нет измерений';
-    }
     const topicLabel = topics.value.find((t) => t.id === topic.value)?.label ?? '';
-    const caption =
-      metric === 'topic' ? `Дней с темой «${topicLabel}» из ${samples} с отмеченными темами` : `Измерений за месяц — ${samples}`;
+    const caption = metric === 'topic' ? `Дни с темой «${topicLabel}» среди дней с отметками` : `Измерений за месяц — ${samples}`;
     const notes = entries.value.filter((e) => e.date.startsWith(selectedMonth.value)).sort((a, b) => b.date.localeCompare(a.date));
     const sleepNote = metric === 'sleep' ? notes.find((e) => e.sleepNote?.trim()) : undefined;
     const matches = (a: string) => metric !== 'topic' || a === topic.value;
@@ -191,7 +216,7 @@ export function useObservations({
       date: source.date,
       text: 'importantFact' in source ? sleepNote?.sleepNote || source.importantFact : source.note || source.title,
     };
-    return { label, caption, excerpt, event, month: selectedMonth.value, topicLabel };
+    return { label, caption, previous, priorities, excerpt, event, month: selectedMonth.value, topicLabel };
   });
   const trendMetricOption = computed<EChartsCoreOption>(() => {
     const selectedIndex = months.value.findIndex(({ key }) => key === selectedMonth.value);

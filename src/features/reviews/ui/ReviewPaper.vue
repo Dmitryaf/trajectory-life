@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, nextTick } from 'vue';
+import CourseReview from '@/features/course/ui/CourseReview.vue';
+import { endOfMonth, endOfWeek } from '@/services/dates';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import type { WeeklyReview, MonthlyReview } from '@/types';
@@ -9,6 +11,15 @@ const prefix = '#' + props.period + '-';
 const editing = ref(
   !props.saved || (window.location.hash.startsWith(prefix) && !['review', 'journal'].includes(window.location.hash.slice(prefix.length))),
 );
+const savedPeriod = computed(() => {
+  const saved = props.saved;
+  if (!saved) {
+    return null;
+  }
+  return 'weekStart' in saved
+    ? { start: saved.weekStart, end: saved.coveredThrough || endOfWeek(saved.weekStart) }
+    : { start: saved.monthStart, end: endOfMonth(saved.monthStart) };
+});
 const fields = computed(() => {
   const r = props.saved;
   if (!r) {
@@ -52,6 +63,7 @@ async function edit() {
           </div>
         </details>
       </template>
+      <CourseReview v-if="savedPeriod && !compact" v-bind="savedPeriod" reading />
       <ActionButton type="button" variant="secondary" @click="edit">Редактировать обзор</ActionButton>
     </section>
     <slot v-else />

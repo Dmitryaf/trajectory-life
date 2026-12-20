@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { usesProtectedCloud, linkCloudBackups } from '@/services/cloudProtection';
+import { linkMatchesSession, usesProtectedCloud, linkCloudBackups } from '@/services/cloudProtection';
 import RecoveryCard from '@/features/backup/ui/RecoveryCard.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { checkBackupCode, prepareBackupSeries } from '@/services/diaryProtection';
@@ -8,6 +8,7 @@ import type { BackupInterval } from '@/services/backupPlan';
 import { canPickDirectory, nextBackup, pickDirectory } from '../regular';
 import { useRegularBackups } from '../useRegularBackups';
 
+const emit = defineEmits<{ configuring: [value: boolean] }>();
 const backup = useRegularBackups();
 const plan = backup?.plan;
 const linked = computed(() => usesProtectedCloud(backup?.identity.value ?? ''));
@@ -15,7 +16,7 @@ const canChoose = canPickDirectory();
 const password = ref('');
 const repeat = ref('');
 const code = ref('');
-const interval = ref<BackupInterval>(7);
+const interval = ref<BackupInterval | 0>(0);
 const step = ref<'idle' | 'password' | 'confirm' | 'destination' | 'verify' | 'disable'>('idle');
 const prepared = shallowRef<Awaited<ReturnType<typeof prepareBackupSeries>>>();
 const message = ref('');
@@ -32,6 +33,7 @@ function date(value: number) {
   return new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 function reset() {
+  interval.value = 0;
   generation++;
   prepared.value = undefined;
   password.value = repeat.value = code.value = message.value = '';
@@ -39,6 +41,7 @@ function reset() {
   step.value = 'idle';
 }
 watch(() => backup?.identity.value, reset, { flush: 'sync' });
+watch(step, (value) => emit('configuring', value !== 'idle'), { flush: 'sync' });
 onBeforeUnmount(reset);
 async function show(value: typeof step.value) {
   step.value = value;
@@ -47,8 +50,8 @@ async function show(value: typeof step.value) {
   panel.value?.querySelector<HTMLElement>('[data-first]')?.focus();
 }
 function setIntervalDays(event: Event) {
-  const days = (event.target as HTMLSelectElement).value === '7' ? 7 : 14;
-  void backup?.update((p) => ({ ...p, interval: days }));
+  const value = (event.target as HTMLSelectElement).value;
+  void backup?.update((p) => ({ ...p, interval: value === '14' ? 14 : 7, manualOnly: value === '0' }));
 }
 function cancel() {
   reset();
@@ -56,7 +59,7 @@ function cancel() {
 }
 function validationMessage() {
   if (step.value !== 'password') {
-    return 'Код не подошёл. Вставьте код для регулярных копий целиком.';
+    return 'Код не подошёл. Вставьте код для копий целиком.';
   }
   return linked.value
     ? 'Проверьте пароль дневника и код восстановления облачной копии.'
@@ -143,14 +146,23 @@ async function start(folder: boolean) {
         id: crypto.randomUUID(),
         series: prepared.value.series,
         linked: linked.value,
-        interval: interval.value,
+        interval: interval.value || 7,
+        manualOnly: !interval.value,
         directory,
         codeCheckedAt: Date.now(),
-        remindCode: true,
+        remindCode: Boolean(interval.value),
       });
     } else if (directory) {
       await backup.update(
-        (p) => ({ ...p, directory, lastFile: undefined, checkedAt: undefined, verifiedAt: undefined, digest: undefined }),
+        (p) => ({
+          ...p,
+          directory,
+          manualOnly: false,
+          lastFile: undefined,
+          checkedAt: undefined,
+          verifiedAt: undefined,
+          digest: undefined,
+        }),
         true,
       );
     }
@@ -171,23 +183,31 @@ async function start(folder: boolean) {
 
 <template>
   <section v-if="backup" ref="panel" class="regular" aria-labelledby="regular-title">
-    <h3 id="regular-title">Регулярные копии</h3>
+    <h3 id="regular-title">Резервная копия дневника</h3>
     <template v-if="step === 'idle' && !plan && backup.loaded.value">
       <p>
+        Если потеряете устройство или очистите браузер, из файла можно будет восстановить записи и настройки. Сохраните его ещё и в другом
+        месте.
+      </p>
+      <p>
         {{
-          canChoose
-            ? 'Дневник может сохранять зашифрованные файлы в выбранную папку на этом устройстве.'
-            : 'Здесь браузер не даёт выбрать папку. Дневник напомнит скачать зашифрованный файл.'
+          linked
+            ? 'Подойдут пароль и код восстановления дневника.'
+            : 'Задайте пароль один раз. Следующие копии в этом браузере будут открываться тем же паролем или кодом.'
         }}
       </p>
-      <ActionButton variant="secondary" data-first :disabled="busy" @click="show('password')">Настроить копии</ActionButton>
+      <ActionButton data-first :disabled="busy" @click="show('password')">Сохранить копию</ActionButton>
     </template>
     <template v-else-if="step === 'idle' && plan">
-      <p v-if="plan.linked">Для этих файлов подходят пароль и код восстановления дневника.</p>
+      <p v-if="plan.linked && !linkMatchesSession(plan.owner, plan.series.writer.salt)" role="alert">
+        Защита дневника изменилась. Сбросьте настройки копий и настройте их заново. Прежние файлы сохранятся.
+      </p>
+      <p v-else-if="plan.linked">Для этих файлов подходят пароль и код восстановления дневника.</p>
+      <p v-else>Новые копии откроются тем же паролем или кодом.</p>
       <dl>
         <div>
-          <dt>Куда</dt>
-          <dd>{{ plan.directory?.name || 'Скачивание вручную' }}</dd>
+          <dt>Сохранение</dt>
+          <dd>{{ plan.directory?.name || 'Вручную' }}</dd>
         </div>
         <div v-if="plan.verifiedAt">
           <dt>Файл проверен</dt>
@@ -210,35 +230,46 @@ async function start(folder: boolean) {
           <dd>{{ date(plan.codeCheckedAt) }}</dd>
         </div>
       </dl>
+      <p v-if="backup.waitingForNetwork.value" role="status">
+        Для этой копии нужно сверить ключ с облаком. Продолжим после подключения к сети.
+      </p>
       <p v-if="plan.failure" role="alert">{{ errors[plan.failure] }}</p>
-      <p v-if="!plan.directory">Проверьте, что файл появился в загрузках. Браузер не даёт проверить его автоматически.</p>
+      <p v-if="!plan.directory">Проверьте, что файл JSON появился в загрузках.</p>
       <p v-if="message" role="status">{{ message }}</p>
       <div class="regular-buttons">
         <ActionButton data-first :disabled="busy" @click="backup.create">{{
           plan.directory ? 'Создать сейчас' : 'Скачать защищённую копию'
         }}</ActionButton>
+        <ActionButton variant="secondary" :disabled="busy" @click="show('verify')">Проверить код</ActionButton>
+      </div>
+      <details>
+        <summary>{{ canChoose ? 'Папка и напоминания' : 'Напоминания и настройки' }}</summary>
+        <p v-if="canChoose && !plan.directory">
+          Если выберете папку, при открытии дневника он будет сохранять изменения в новый файл
+          {{ plan.interval === 7 ? 'раз в неделю' : 'раз в две недели' }}.
+        </p>
         <ActionButton v-if="canChoose" variant="secondary" :disabled="busy" @click="start(true)">{{
           plan.directory ? 'Изменить папку' : 'Выбрать папку'
         }}</ActionButton>
-        <ActionButton variant="secondary" :disabled="busy" @click="show('verify')">Проверить код</ActionButton>
-      </div>
-      <label
-        >Как часто
-        <select :value="plan.interval" :disabled="busy" @change="setIntervalDays">
-          <option value="7">Раз в неделю</option>
-          <option value="14">Раз в две недели</option>
-        </select>
-      </label>
-      <label class="code-reminder"
-        ><input
-          type="checkbox"
-          :checked="plan.remindCode"
-          :disabled="busy"
-          @change="backup.update((p) => ({ ...p, remindCode: !p.remindCode }))"
-        />
-        Напомнить проверить код через 90 дней</label
-      >
-      <button class="regular-link" type="button" :disabled="busy" @click="show('disable')">Отключить регулярные копии</button>
+        <label
+          >{{ plan.directory ? 'Как часто сохранять в папку' : 'Как часто напоминать о скачивании' }}
+          <select :value="plan.manualOnly ? 0 : plan.interval" :disabled="busy" @change="setIntervalDays">
+            <option v-if="!plan.directory" value="0">Не напоминать</option>
+            <option value="7">Раз в неделю</option>
+            <option value="14">Раз в две недели</option>
+          </select>
+        </label>
+        <label class="code-reminder"
+          ><input
+            type="checkbox"
+            :checked="plan.remindCode"
+            :disabled="busy"
+            @change="backup.update((p) => ({ ...p, remindCode: !p.remindCode }))"
+          />
+          Напомнить проверить код через 90 дней</label
+        >
+        <button class="regular-link" type="button" :disabled="busy" @click="show('disable')">Сбросить настройки копий</button>
+      </details>
     </template>
     <template v-else-if="step === 'disable'">
       <p>
@@ -246,38 +277,46 @@ async function start(folder: boolean) {
         файлов.
       </p>
       <div class="regular-buttons">
-        <ActionButton variant="secondary" data-first :disabled="busy" @click="cancel">Оставить включёнными</ActionButton>
-        <ActionButton variant="danger" :disabled="busy" @click="backup.disable().then(cancel)">Отключить</ActionButton>
+        <ActionButton variant="secondary" data-first :disabled="busy" @click="cancel">Оставить как есть</ActionButton>
+        <ActionButton variant="danger" :disabled="busy" @click="backup.disable().then(cancel)">Сбросить</ActionButton>
       </div>
     </template>
     <template v-else-if="step === 'destination'">
-      <p>Первая копия сохранится сейчас. Дальше проверим, есть ли изменения, когда вы откроете дневник. Старые файлы останутся на месте.</p>
-      <p v-if="canChoose">
-        Выберите отдельную папку. Если она синхронизируется с другим устройством, копии останутся доступны и при потере этого устройства.
+      <p>Первая копия — файл JSON с записями. Храните его отдельно от памятки с кодом.</p>
+      <label
+        >Как часто делать копию
+        <select v-model.number="interval" data-first>
+          <option :value="0">Вручную, без напоминаний</option>
+          <option :value="7">Раз в неделю</option>
+          <option :value="14">Раз в две недели</option>
+        </select>
+      </label>
+      <p v-if="interval">Скачайте файл сейчас. Когда придёт время, в дневнике появится напоминание скачать следующий.</p>
+      <p v-if="interval && canChoose">
+        Можно выбрать папку. Тогда при открытии дневника он сам сохранит изменения в новый файл, если срок уже подошёл.
       </p>
       <div class="regular-buttons">
-        <ActionButton v-if="canChoose" data-first :disabled="busy" @click="start(true)">Выбрать папку и включить</ActionButton>
-        <ActionButton data-first variant="secondary" :disabled="busy" @click="start(false)">Скачать и включить напоминания</ActionButton>
+        <ActionButton :disabled="busy" @click="start(false)">{{
+          interval ? 'Скачать и включить напоминания' : 'Скачать первую копию'
+        }}</ActionButton>
+        <ActionButton v-if="interval && canChoose" variant="secondary" :disabled="busy" @click="start(true)"
+          >Выбрать папку и включить</ActionButton
+        >
         <ActionButton variant="secondary" :disabled="busy" @click="cancel">Отмена</ActionButton>
       </div>
     </template>
     <form v-else-if="step !== 'idle'" @submit.prevent="submit">
       <template v-if="step === 'password'">
-        <p>В копию попадут сохранённые записи и настройки. Черновики останутся на устройстве.</p>
-        <label
-          >Как часто<select v-model.number="interval">
-            <option :value="7">Раз в неделю</option>
-            <option :value="14">Раз в две недели</option>
-          </select></label
-        >
+        <p>В файл попадут сохранённые записи и настройки. Черновики останутся на устройстве.</p>
         <template v-if="linked">
+          <p>Для создания связанных файлов нужна сеть, чтобы проверить актуальность защиты. Скачанные файлы открываются без сети.</p>
           <p>Свяжите новые копии с защитой дневника. Пароль и код проверяются в этом браузере.</p>
           <label>Пароль дневника<input v-model="password" type="password" autocomplete="current-password" data-first required /></label>
           <label>Код восстановления дневника<input v-model="code" type="password" autocomplete="off" required /></label>
         </template>
         <template v-else>
           <label
-            >Пароль для регулярных копий<input
+            >Придумайте пароль для копий<input
               v-model="password"
               data-first
               required
@@ -292,16 +331,18 @@ async function start(folder: boolean) {
       <template v-else>
         <template v-if="step === 'confirm' && prepared">
           <p>
-            Один код откроет все файлы этой серии. Сохраните его отдельно, например в менеджере паролей. Показать его повторно не получится.
+            <strong>Сохраните код сейчас.</strong> Если забудете пароль и потеряете код, открыть эти файлы не получится. Мы не сможем выдать
+            код повторно.
           </p>
+          <p>Скачайте памятку, распечатайте её или перепишите код. Затем введите его ниже для проверки.</p>
+          <RecoveryCard :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
           <details>
             <summary data-first>Показать код для копий</summary>
             <code>{{ prepared.recoveryCode }}</code>
-            <RecoveryCard :code="prepared.recoveryCode" purpose="Регулярные копии" />
           </details>
         </template>
-        <p v-else>Введите код, который вы сохранили при настройке регулярных копий.</p>
-        <label>Код для регулярных копий<input v-model="code" data-first type="password" required autocomplete="off" /></label>
+        <p v-else>Введите код, который вы сохранили при создании первой копии.</p>
+        <label>Код для копий<input v-model="code" data-first type="password" required autocomplete="off" /></label>
       </template>
       <div class="regular-buttons">
         <ActionButton type="submit" :busy="busy" busy-label="Проверяю…">{{

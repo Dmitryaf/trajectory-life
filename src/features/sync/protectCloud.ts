@@ -1,6 +1,7 @@
 import type { useAppStore } from '@/stores/app';
 import { getCloudSyncMeta, getSupabaseClient, getVerifiedCloudSession, loadCloudSnapshot, markCloudSyncSynced } from '@/services/cloudSync';
-import { protectDiary, unlockDiary } from '@/services/diaryProtection';
+import { verifyCurrentSecret } from '@/services/cloudProtection';
+import { protectDiary, unlockDiary, prepareDiaryRotation, type UnlockSecret } from '@/services/diaryProtection';
 import { commitProtectedSnapshot } from '@/services/protectionTransition';
 import { hasUnsavedSyncEditors } from './editing';
 import { hasLocalUserData, samePayloadData } from './startup';
@@ -48,12 +49,14 @@ async function deviceSnapshot(store: Store, scope: CloudOperationScope) {
 
 // The confirmation may stay open for minutes. Recheck the account, version and every
 // collection when submitting, not just when generating the recovery code.
-export async function prepareProtection(store: Store, password: string, transfer = false) {
+export async function prepareProtection(store: Store, password: string, transfer = false, previous?: UnlockSecret) {
   const scope = store.createCloudOperationScope();
   const owner = scope.userId;
   if (!owner) {
     throw new Error('Сначала войдите в аккаунт.');
   }
+  const previousSalt = previous ? await verifyCurrentSecret(owner, previous) : undefined;
+  scope.assertCurrent();
   const revision = getCloudSyncMeta(owner).lastCloudRevision;
   assertReady(store, owner, revision);
   const remote = await loadCloudSnapshot(scope);
@@ -71,12 +74,17 @@ export async function prepareProtection(store: Store, password: string, transfer
   const baseline = store.exportData();
   const snapshot = transfer ? await deviceSnapshot(store, scope) : baseline;
   const context = { purpose: 'cloud', owner, revision: revision + 1 } as const;
-  const { file, recoveryCode } = await protectDiary(snapshot, password, context);
+  const protectedCopy = previousSalt
+    ? await prepareDiaryRotation(snapshot, password, context)
+    : await protectDiary(snapshot, password, context);
+  const { file, recoveryCode } = protectedCopy;
   if (!samePayloadData(snapshot, await unlockDiary(file, { password }, context))) {
     throw new Error('Не удалось проверить копию.');
   }
   scope.assertCurrent();
 
+  const freshBackup = 'freshBackup' in protectedCopy ? protectedCopy.freshBackup : undefined;
+  scope.assertCurrent();
   const confirm = async (code: string) => {
     if (code.trim() !== recoveryCode) {
       throw new Error('Код не совпадает. Вставьте сохранённый код полностью.');
@@ -97,7 +105,7 @@ export async function prepareProtection(store: Store, password: string, transfer
       }
       const current = (data: unknown) => samePayloadData(data, snapshot) && samePayloadData(baseline, store.exportData());
       try {
-        const saved = await commitProtectedSnapshot(getSupabaseClient(), scope, revision, file, code.trim(), current);
+        const saved = await commitProtectedSnapshot(getSupabaseClient(), scope, revision, file, code.trim(), current, previousSalt);
         scope.assertCurrent();
         if (transfer) {
           await store.importLocalData(saved.payload, { requireEmpty: true }, scope);
@@ -120,6 +128,7 @@ export async function prepareProtection(store: Store, password: string, transfer
   };
   return {
     recoveryCode,
+    freshBackup,
     confirm,
     days: snapshot.dailyEntries.length,
     results: snapshot.results.length,

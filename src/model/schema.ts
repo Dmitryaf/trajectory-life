@@ -105,6 +105,7 @@ export type ResultRecord = {
 };
 
 export type LifeEventRecord = {
+  question?: { id: string; text: string };
   id?: number;
   date: string;
   type: LifeEventType;
@@ -181,6 +182,8 @@ export type AppSettings = {
   firstUse: FirstUseState;
   activeDailyBlocks: DailyBlockId[];
   showDailyNote: boolean;
+  showCourseFocus: boolean;
+  showWeeklyDecision: boolean;
   activeLifeAreas: LifeAreaId[];
   customActivityOptions: Option<ActivityId>[];
   hiddenActivityIds: ActivityId[];

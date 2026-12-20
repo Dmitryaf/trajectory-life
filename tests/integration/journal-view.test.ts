@@ -66,7 +66,7 @@ describe('journal scenarios', () => {
     expect(wrapper.get('.journal-entry-link').attributes('href')).toBe('/month?month=2026-07-01#month-plan');
   });
 
-  it('finds all four entry types by their text and links to the original records', async () => {
+  it('finds dated records by text without mixing principles into the feed', async () => {
     const { pinia, store } = createStore();
     const date = '2026-07-19';
     const createdAt = '2026-07-19T09:00:00Z';
@@ -81,10 +81,10 @@ describe('journal scenarios', () => {
         .findAll('.journal-entry-link')
         .map((link) => link.attributes('href'))
         .sort(),
-    ).toEqual(['/events?entry=8', '/results?entry=5', '/self-reminders?entry=note%2F1', '/today?date=2026-07-19#day-note']);
-    await wrapper.get('select').setValue('reminder');
+    ).toEqual(['/events?entry=8', '/results?entry=5', '/today?date=2026-07-19#day-note']);
+    await wrapper.get('select').setValue('event');
     expect(wrapper.get('[role="status"]').text()).toContain('1');
-    expect(wrapper.get('.journal-entry-link').text()).toContain('Подготовка к созвону');
+    expect(wrapper.get('.journal-entry-link').text()).toContain('Организовал созвон');
     await wrapper.get('input[type="search"]').setValue('Отсутствующая запись');
     expect(wrapper.findAll('.journal-entry-link')).toHaveLength(0);
   });

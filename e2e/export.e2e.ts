@@ -69,6 +69,8 @@ test('previews the weekly JSON and copies instructions that refer to the downloa
 
   expect(download.suggestedFilename()).toMatch(/^trajectory-analysis-week-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.json$/);
   expect(payload.period).toBe('week');
+  expect(payload).toHaveProperty('coursePeriods', expect.any(Array));
+  expect(instruction).toContain('coursePeriods');
   expect(payload).toHaveProperty('generatedAt');
   expect(payload).toHaveProperty('entries');
   expect(payload).toHaveProperty('settingsSnapshot');

@@ -4,7 +4,14 @@ import { existsSync, readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { git } from './runtime.mjs';
-import { acceptsProof, browserCounts, checkUnchangedSettings, requireProductionInputs } from './local-policy.mjs';
+import {
+  attachReleaseSource,
+  supportedNode,
+  acceptsProof,
+  browserCounts,
+  checkUnchangedSettings,
+  requireProductionInputs,
+} from './local-policy.mjs';
 import { deploy } from './deploy.mjs';
 import { prebuiltArgs, releaseTargets } from './release-policy.mjs';
 import { assertPublishedBackend, publishedJavaScript } from './smoke.mjs';
@@ -28,7 +35,11 @@ async function isolated(tree, run) {
     process.chdir(app);
     // Never inherit a developer's backend, release secrets or alternate Playwright selection.
     for (const key of Object.keys(process.env)) {
-      if (/^(VITE_|VERCEL_|SUPABASE_|PLAYWRIGHT_JSON_|GIT_INDEX_FILE$|GIT_DIR$|GIT_WORK_TREE$|CI$)/i.test(key)) {
+      if (
+        /^(VITE_|VERCEL_|SUPABASE_|PLAYWRIGHT_JSON_|GIT_INDEX_FILE$|GIT_DIR$|GIT_WORK_TREE$|GIT_COMMON_DIR$|GIT_OBJECT_DIRECTORY$|GIT_NAMESPACE$|CI$)/i.test(
+          key,
+        )
+      ) {
         delete process.env[key];
       }
     }
@@ -89,6 +100,7 @@ async function publish(branch, sha, identity) {
   }
   assertCurrent();
   await isolated(tree, async () => {
+    attachReleaseSource({ root, branch, sha, tree }, git);
     mkdirSync('.vercel');
     writeFileSync('.vercel/project.json', JSON.stringify({ orgId, projectId, projectName }));
     npm('ci', '--no-audit', '--no-fund');
@@ -165,9 +177,52 @@ async function publish(branch, sha, identity) {
   });
 }
 
+function identityFor(tree) {
+  return { tree, platform: process.platform, arch: process.arch, node: process.version, npm: process.env.npm_config_user_agent };
+}
+
+function reportStatus(identity, sha) {
+  const branch = git('branch', '--show-current');
+  const changes = git('--no-optional-locks', 'status', '--porcelain', '--untracked-files=normal');
+  const valid = acceptsProof(proof(), identity);
+  const linked = existsSync('.vercel/project.json');
+  const runtime = supportedNode(identity.node);
+  console.log('Локальная проверка без сети и публикации. Ветка', branch || '(отделённый HEAD)', sha.slice(0, 10));
+  console.log(runtime ? 'Node.js ' + identity.node : 'Нужна Node.js 22.22.2 или новее в пределах 22.x. Сейчас ' + identity.node);
+  console.log(changes ? 'Есть локальные изменения. В поставку войдёт только HEAD. Проверьте git status -sb.' : 'Локальных изменений нет.');
+  console.log(
+    linked
+      ? 'Есть файл связи с Vercel. Доступ и проект проверяются при поставке.'
+      : 'Нет привязки Vercel. См. docs/operations/DELIVERY.md.',
+  );
+  console.log(
+    valid ? 'Проверка HEAD действует.' : 'Нет действующей проверки HEAD. После подготовки окружения выполните npm run release:verify.',
+  );
+  for (const target of ['develop', 'main']) {
+    const file = join(storage, target + '.json');
+    if (!existsSync(file)) {
+      continue;
+    }
+    const receipt = json(file);
+    const matches = receipt.branch === target && receipt.tree === identity.tree && receipt.status === 'promoted-and-verified';
+    console.log(target, matches ? '— есть отчёт об успешном выпуске этого дерева.' : '— отчёт не подтверждает выпуск этого дерева.');
+  }
+  console.log('Состояние GitHub, доменов и резервной копии не проверялось.');
+  if (!runtime || !valid || !linked || changes) {
+    process.exitCode = 1;
+  }
+}
+
 async function main() {
   assert.ok(!process.env.GITHUB_ACTIONS, 'Local release cannot run in GitHub Actions');
-  assert.ok(/^v22\./.test(process.version), 'Use Node 22');
+  if (command === 'status') {
+    return reportStatus(identityFor(git('rev-parse', 'HEAD^{tree}')), git('rev-parse', 'HEAD'));
+  }
+  if (!supportedNode(process.version)) {
+    console.error('Нужна Node.js 22.22.2 или новее в пределах 22.x. Сейчас ' + process.version + '. См. docs/README.md.');
+    process.exitCode = 1;
+    return;
+  }
   const verifyOnly = command === 'verify';
   if (!verifyOnly) {
     console.log('Checking local proof, remote branch and access for', command);
@@ -180,8 +235,12 @@ async function main() {
   );
   const sha = git('rev-parse', 'HEAD');
   const tree = args.includes('--staged') ? git('write-tree') : git('rev-parse', 'HEAD^{tree}');
-  git('diff', '--quiet', tree, '--', 'package.json', 'scripts/ci');
-  const identity = { tree, platform: process.platform, arch: process.arch, node: process.version, npm: process.env.npm_config_user_agent };
+  if (git('diff', '--name-only', tree, '--', 'package.json', 'scripts/ci')) {
+    console.error('Команды поставки изменены относительно выбранного дерева. Проверьте git status -sb и согласуйте версию.');
+    process.exitCode = 1;
+    return;
+  }
+  const identity = identityFor(tree);
   mkdirSync(storage, { recursive: true });
   if (verifyOnly) {
     await verify(identity);
@@ -192,8 +251,14 @@ async function main() {
 
 main().catch((error) => {
   // Do not leak provider responses or secret-bearing assertion details.
-  console.error(
-    command === 'verify' ? error.message : 'Release stopped. Verify the local proof, branch, Vercel access and environment receipts.',
-  );
+  if (command === 'verify') {
+    console.error(error.message);
+  } else if (command === 'status') {
+    console.error('Проверьте корень Git и формат отчётов в qa/local-release. См. docs/operations/DELIVERY.md.');
+  } else {
+    console.error(
+      'Выпуск остановлен. Сверьте фактическую версию на домене и отчёт поставки, затем npm run release:status и docs/operations/DELIVERY.md.',
+    );
+  }
   process.exitCode = 1;
 });

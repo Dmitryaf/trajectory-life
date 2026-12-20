@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import ExternalAnalysisRange from '@/features/analysis/ui/ExternalAnalysisRange.vue';
+import HistoryTabs from './HistoryTabs.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
-import { formatDate } from '@/services/dates';
+import { formatDate, todayKey, endOfWeek } from '@/services/dates';
 import { useAppStore } from '@/stores/app';
 import { useMonthReading } from '../useMonthReading';
 import MonthRibbon from './MonthRibbon.vue';
@@ -17,10 +19,21 @@ const title = computed(() => {
   const month = formatDate(start.value, { month: 'long' });
   return month.charAt(0).toUpperCase() + month.slice(1) + ' ' + props.month.slice(0, 4);
 });
-const page = computed(() => monthPage(store, start.value));
+const page = computed(() => monthPage(store, start.value, todayKey()));
 const recorded = computed(() => monthsWithEntries(store));
 const sheet = ref<HTMLElement>();
 const { sections, current, shown, select, first, offset, remember, size } = useMonthReading(start, page, sheet);
+const selectedWeek = computed(() => (current.value && current.value.key !== 'overview' ? current.value.key : ''));
+const journalPeriod = computed(() => {
+  const week = selectedWeek.value;
+  const from = week > start.value ? week : start.value;
+  const to = week ? endOfWeek(week) : page.value.end;
+  return { from, to: to < page.value.end ? to : page.value.end };
+});
+const visibleCourses = computed(() => {
+  const { from, to } = journalPeriod.value;
+  return page.value.courses.filter((course) => course.from <= to && course.through >= from);
+});
 function rememberRecord(key: string, event: MouseEvent) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) {
     return;
@@ -65,9 +78,11 @@ onBeforeUnmount(() => {
 <template>
   <PageShell class="year-book">
     <CabinHeading :date="start" :title="title">
-      <RouterLink to="/more">Открыть журнал</RouterLink>
+      <RouterLink :to="{ path: '/more', query: journalPeriod }" @click="rememberRecord('journal', $event)">Записи месяца</RouterLink>
     </CabinHeading>
+    <HistoryTabs calendar :month="month" />
     <MonthRibbon :month="month" :recorded="recorded" />
+    <ExternalAnalysisRange :key="month" :range-months="1" :dates="{ from: start, to: page.end }" />
     <span class="sr-only" role="status">{{ title }}</span>
     <article ref="sheet" :aria-label="title" class="month-paper">
       <nav v-if="current" class="reading-index" aria-label="Страницы месяца">
@@ -86,21 +101,17 @@ onBeforeUnmount(() => {
         </button>
       </nav>
       <div class="reading-page">
-        <section
-          v-if="page.courses.length && (!current || current.key === 'overview')"
-          class="month-course"
-          aria-label="Ориентиры в этом месяце"
-        >
+        <section v-if="visibleCourses.length" class="month-course" aria-label="Ориентиры в этом месяце">
           <h2>Что было важно</h2>
           <RouterLink
-            v-for="version in page.courses"
+            v-for="version in visibleCourses"
             :key="version.id"
             :to="version.to"
             :data-key="'course:' + version.id"
             @click="rememberRecord('course:' + version.id, $event)"
           >
-            <small>{{ version.date || version.title }}</small>
-            <span>{{ version.text || version.title }}</span>
+            <small>{{ version.date }}</small>
+            <span>{{ selectedWeek ? version.focus || version.title : version.text || version.title }}</span>
           </RouterLink>
         </section>
         <section aria-label="Записи месяца" class="month-records">

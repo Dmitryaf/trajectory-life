@@ -34,6 +34,19 @@ import {
 import { assetSignature, smokePublic } from './smoke.mjs';
 import { git, summary, writeJson } from './runtime.mjs';
 
+// The CLI can emit a URL, a deployment, or a non-interactive response envelope.
+export function candidateDeploymentUrl(output) {
+  const value = output.trim();
+  if (!value.startsWith('{')) {
+    return deploymentUrl(value);
+  }
+  const { url, deployment } = JSON.parse(value);
+  if (deployment && url) {
+    assert.equal(deploymentUrl(deployment.url), deploymentUrl(url));
+  }
+  return deploymentUrl(deployment?.url ?? url);
+}
+
 export function assertDevelopmentRollbackGraph({ branch, deploymentId, previousId, aliasId, aliasGraph, previousGraph }) {
   assert.equal(branch, 'develop', 'Canonical predecessor graph is only valid for development rollback');
   assert.match(previousId, /^dpl_[a-zA-Z0-9]+$/, 'Captured predecessor identity is required');
@@ -179,9 +192,7 @@ export async function deploy({ branch, sha, tree, projectId, source, vercel, ver
       ],
       true,
     );
-    // The pinned CLI supports structured output or documented URL-only stdout.
-    const candidateUrl = output.startsWith('{') ? JSON.parse(output).url : output;
-    const candidate = await inspect(deploymentUrl(candidateUrl));
+    const candidate = await inspect(candidateDeploymentUrl(output));
     assertDeployment(candidate, projectId, sha);
     if (local) {
       assert.equal(candidate.meta?.sourceTree, tree);

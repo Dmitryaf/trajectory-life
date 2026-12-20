@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { acceptsProof, browserCounts, checkUnchangedSettings, projects, requireProductionInputs } from './local-policy.mjs';
+import {
+  attachReleaseSource,
+  supportedNode,
+  acceptsProof,
+  browserCounts,
+  checkUnchangedSettings,
+  projects,
+  requireProductionInputs,
+} from './local-policy.mjs';
 import { prebuiltArgs, releaseTargets } from './release-policy.mjs';
 
 const now = Date.now();
@@ -67,4 +75,43 @@ test('local candidates cannot change backend, registration or telemetry or imper
   const args = prebuiltArgs('main', identity.tree);
   assert.ok(args.includes('--skip-domain'));
   assert.ok(!args.some((a) => a.startsWith('ciRun=') || a.startsWith('githubDeployment=')));
+});
+
+test('runtime follows the project Node range even before installation', () => {
+  for (const version of ['v22.22.2', 'v22.24.0']) {
+    assert.ok(supportedNode(version));
+  }
+  for (const version of ['v22.17.0', 'v22.22.1', 'v24.20.0']) {
+    assert.ok(!supportedNode(version));
+  }
+});
+
+test('release uses the source branch and origin in the isolated copy and refuses a different tree or unsafe URL', () => {
+  const source = { root: '/source', branch: 'develop', sha: 'b'.repeat(40), tree: identity.tree };
+  const origin = 'https://github.com/Dmitryaf/trajectory-life.git';
+  const calls = [];
+  function fake(overrides = {}) {
+    return (...args) => {
+      calls.push(args);
+      return {
+        '-C /source config --get remote.origin.url': origin,
+        'branch --show-current': 'develop',
+        'rev-parse HEAD': source.sha,
+        'rev-parse HEAD^{tree}': source.tree,
+        ...overrides,
+      }[args.join(' ')];
+    };
+  }
+  attachReleaseSource(source, fake());
+  assert.ok(calls.some((args) => args.join(' ') === 'init --quiet --initial-branch=develop'));
+  assert.ok(calls.some((args) => args.join(' ') === 'remote add origin ' + origin));
+  assert.ok(calls.some((args) => args.join(' ') === 'fetch --quiet --depth=1 --no-tags /source ' + source.sha));
+  for (const delta of [
+    { 'rev-parse HEAD^{tree}': 'c'.repeat(40) },
+    { 'rev-parse HEAD': 'c'.repeat(40) },
+    { 'branch --show-current': 'main' },
+    { '-C /source config --get remote.origin.url': 'https://user@example.com/other.git' },
+  ]) {
+    assert.throws(() => attachReleaseSource(source, fake(delta)));
+  }
 });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { Toaster } from 'vue-sonner';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
@@ -14,6 +14,7 @@ import { clearFirstUseFunnel } from '@/features/first-use/funnel';
 import { useProductTelemetry } from '@/features/telemetry/useProductTelemetry';
 import DiaryGuide from '@/features/first-use/ui/DiaryGuide.vue';
 import { firstUseScreen } from '@/features/first-use/priority';
+import { cloudConnection } from '@/features/sync/connection';
 import { createResumeCloudRefresh } from '@/features/sync/resume';
 import { prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '@/features/sync/startup';
 import { hasUnsavedSyncEditors, onUnsavedSyncEditorsChange } from '@/features/sync/editing';
@@ -117,7 +118,32 @@ const firstUseOwnsToday = computed(
     (router.currentRoute.value.query['first-use'] === 'remember' ||
       firstUseScreen(store, router.currentRoute.value.query['first-use']) !== 'day'),
 );
-type SyncBanner = { status: 'pending' | 'conflict' | 'error'; message: string };
+const online = ref(navigator.onLine !== false);
+const readingCloud = ref(false);
+provide(cloudConnection, { online, checking: readingCloud, retry: () => requestAutomaticCloudRefresh(true) });
+const syncBusy = computed(() => online.value && (store.cloudSyncStatus === 'syncing' || readingCloud.value));
+const cloudLabel = computed(() => {
+  if (!online.value) {
+    return 'Без сети';
+  }
+  if (syncBusy.value) {
+    return 'Синхронизация';
+  }
+  if (store.cloudSyncStatus === 'pending') {
+    return 'Ждём связи';
+  }
+  if (store.cloudSyncStatus === 'synced') {
+    return 'В облаке';
+  }
+  if (store.cloudSyncStatus === 'conflict') {
+    return 'Две версии';
+  }
+  if (store.cloudSyncStatus === 'error') {
+    return 'Ошибка связи';
+  }
+  return 'Облако';
+});
+type SyncBanner = { status: 'conflict' | 'error'; message: string };
 const syncBanner = ref<SyncBanner | null>(null);
 watch(
   () => [auth.session?.user.id ?? '', store.cloudSyncStatus, store.cloudSyncMessage] as const,
@@ -126,7 +152,7 @@ watch(
       syncBanner.value = null;
       return;
     }
-    if (status === 'pending' || status === 'conflict' || status === 'error') {
+    if (status === 'conflict' || status === 'error') {
       syncBanner.value = { status, message };
     } else if (status !== 'syncing') {
       syncBanner.value = null;
@@ -144,7 +170,15 @@ const stopErrorMonitoring = configureErrorMonitoring(
   !deviceDiary && import.meta.env.VITE_ERROR_MONITORING_ENABLED === 'true',
 );
 const refreshCloudAfterResume = createResumeCloudRefresh(async () => {
-  await reconcileCloudSnapshotAfterResume(store, auth.requiresAuth ? auth.session?.user.id : null);
+  const timer = window.setTimeout(() => {
+    readingCloud.value = true;
+  }, 700);
+  try {
+    await reconcileCloudSnapshotAfterResume(store, auth.requiresAuth ? auth.session?.user.id : null);
+  } finally {
+    window.clearTimeout(timer);
+    readingCloud.value = false;
+  }
 });
 
 function currentCloudRefreshState() {
@@ -156,6 +190,9 @@ function currentCloudRefreshState() {
 }
 
 function requestAutomaticCloudRefresh(force = false) {
+  if (!online.value) {
+    return;
+  }
   flushProductTelemetry();
   if (hasUnsavedSyncEditors()) {
     cloudRefreshDeferred = true;
@@ -175,7 +212,12 @@ function handleVisibilityChange() {
   }
 }
 
+function handleOffline() {
+  online.value = false;
+}
+
 function handleOnline() {
+  online.value = true;
   requestAutomaticCloudRefresh(true);
 }
 
@@ -225,6 +267,9 @@ function keepTabStopVisible(event: KeyboardEvent) {
   if (event.key !== 'Tab' || event.altKey || event.metaKey || event.ctrlKey) {
     return;
   }
+  revealFocusedControl();
+}
+function revealFocusedControl() {
   requestAnimationFrame(() => {
     const target = document.activeElement;
     if (!(target instanceof HTMLElement) || !target.closest('.app-main') || target.closest('dialog,.floating-save-button')) {
@@ -246,8 +291,10 @@ function keepTabStopVisible(event: KeyboardEvent) {
 }
 onMounted(async () => {
   window.addEventListener('keydown', keepTabStopVisible);
+  window.addEventListener('resize', revealFocusedControl);
   window.addEventListener('focus', handleWindowFocus);
   window.addEventListener('online', handleOnline);
+  window.addEventListener('offline', handleOffline);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   stopEditingSubscription = onUnsavedSyncEditorsChange((dirty) => {
     if (!dirty && cloudRefreshDeferred) {
@@ -270,8 +317,10 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   lockCloud();
   window.removeEventListener('keydown', keepTabStopVisible);
+  window.removeEventListener('resize', revealFocusedControl);
   window.removeEventListener('focus', handleWindowFocus);
   window.removeEventListener('online', handleOnline);
+  window.removeEventListener('offline', handleOffline);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   stopErrorMonitoring();
   stopCloudSubscription?.();
@@ -392,10 +441,10 @@ async function signOut() {
 type PrimaryNavigationItem = { to: string; label: string; icon: UiIconName; activePaths: string[] };
 
 const navItems: PrimaryNavigationItem[] = [
-  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today', '/today/experiment', '/course'] },
+  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today'] },
+  { to: '/course', label: 'Ориентиры', icon: 'goal', activePaths: ['/course', '/today/experiment', '/self-reminders'] },
   { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
-  { to: '/trends', label: 'Динамика', icon: 'history', activePaths: ['/trends'] },
-  { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events', '/self-reminders'] },
+  { to: '/more', label: 'Моя история', icon: 'history', activePaths: ['/more', '/trends', '/results', '/events'] },
 ];
 
 usePageTurn(router, (path) => navItems.find((item) => isPrimaryNavigationItemActive(item, path))?.to);
@@ -416,7 +465,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           :aria-label="canOpenApp ? 'Траектория — сегодня' : 'Траектория — на главную'"
         >
           <BrandMark />
-          <span><strong>Траектория</strong><small v-if="!deviceDiary || !canOpenApp">личный дневник</small></span>
+          <span><strong>Траектория</strong><small v-if="!canOpenApp || (!deviceDiary && !auth.session)">личный дневник</small></span>
         </RouterLink>
         <RouterLink
           v-if="deviceDiary && canOpenApp"
@@ -425,6 +474,15 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           aria-label="В браузере — хранение и резервные копии"
           >В браузере</RouterLink
         >
+        <RouterLink
+          v-else-if="auth.session && canOpenApp && !locked && appDataReady && store.loaded && !effectiveLoadError"
+          class="local-status cloud-status"
+          to="/settings#cloud-settings"
+          :aria-label="cloudLabel + '. Настройки синхронизации'"
+          :title="online ? store.cloudSyncMessage : 'Без сети. Сверим записи после подключения.'"
+        >
+          <span v-if="syncBusy" class="cloud-spinner" aria-hidden="true"></span>{{ cloudLabel }}
+        </RouterLink>
       </div>
       <RouterLink v-if="!canOpenApp && auth.initialized" class="auth-home" to="/">На главную</RouterLink>
       <div v-if="!locked && canOpenApp && appDataReady && store.loaded && !effectiveLoadError" class="header-actions">
@@ -504,7 +562,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         <section v-if="syncBanner" class="sync-banner" :class="`sync-banner--${syncBanner.status}`">
           <span class="sync-banner__mark"><UiIcon name="sync" /></span>
           <div>
-            <strong>Облако не обновлено</strong>
+            <strong>{{ syncBanner.status === 'conflict' ? 'Нужно выбрать версию дневника' : 'Не удалось обновить облако' }}</strong>
             <p>{{ syncBanner.message }}</p>
           </div>
           <ActionButton :as="RouterLink" variant="secondary" to="/settings#cloud-settings">Настройки синхронизации</ActionButton>
@@ -568,6 +626,31 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
   text-underline-offset: 3px;
 }
 
+.brand .cloud-status {
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.cloud-spinner {
+  display: inline-block;
+  vertical-align: middle;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-spinner {
+    animation: cloud-turn 1s linear infinite;
+  }
+  @keyframes cloud-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
 .orbit-access {
   grid-column: 1 / -1;
   min-width: 0;

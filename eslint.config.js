@@ -14,6 +14,8 @@ export default tseslint.config(
   {
     ignores: [
       '.agents/**',
+      'docs/work/**',
+      'scripts/tasks.mjs',
       '.local/**',
       '.codex/**',
       '.vercel/**',

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CloudOperationScope } from './cloudOperation';
-import { activateVerifiedCloud, usesProtectedCloud } from './cloudProtection';
+import { activateVerifiedCloud, usesProtectedCloud, linkMatchesSession } from './cloudProtection';
 import { isProtectedDiary, openDiarySession, type ProtectedDiary } from './diaryProtection';
 
 const prefix = 'trajectory:protecting:';
@@ -58,9 +58,12 @@ export async function commitProtectedSnapshot(
   file: ProtectedDiary,
   recoveryCode: string,
   check: (data: unknown) => boolean,
+  previousSalt?: string,
 ) {
   const owner = scope.userId;
-  if (!owner || usesProtectedCloud(owner)) {
+  const eligible = () =>
+    owner && (previousSalt ? linkMatchesSession(owner, previousSalt) && file.keys.salt !== previousSalt : !usesProtectedCloud(owner));
+  if (!owner || !eligible()) {
     throw new Error('Проверьте аккаунт и статус дневника.');
   }
   scope.assertCurrent();
@@ -75,23 +78,11 @@ export async function commitProtectedSnapshot(
     if (!check(payload)) {
       throw new Error('Записи изменились. Подготовьте защиту заново.');
     }
-    if (localStorage.getItem(prefix + owner) || usesProtectedCloud(owner)) {
+    if (localStorage.getItem(prefix + owner) || !eligible()) {
       throw new Error(uncertain);
     }
     localStorage.setItem(prefix + owner, ticket);
-    try {
-      const response = await client.rpc('protect_diary_snapshot', {
-        p_owner: owner,
-        p_revision: revision,
-        p_snapshot: file,
-        p_ticket: ticket,
-      });
-      if (response.error || Number(response.data) !== revision + 1) {
-        throw new Error(uncertain);
-      }
-    } catch {
-      await cancelTicket(client, owner, ticket);
-    }
+    await sendTransition(client, owner, ticket, revision, file, previousSalt);
     scope.assertCurrent();
     const { data, error } = await client
       .from('trajectory_snapshots')
@@ -109,6 +100,10 @@ export async function commitProtectedSnapshot(
       release(owner, ticket);
       throw new Error('Снимок не обновился. Проверьте другие входы и синхронизацию.');
     }
+    if (previousSalt && Number(data.revision) === revision && data.payload.keys.salt === previousSalt) {
+      release(owner, ticket);
+      throw new Error('Смена не завершилась. Действуют прежний пароль и код.');
+    }
     if (Number(data.revision) !== revision + 1) {
       throw new Error(uncertain);
     }
@@ -122,5 +117,29 @@ export async function commitProtectedSnapshot(
     return { revision: revision + 1, payload: confirmed, updatedAt: String(data.updated_at), userId: owner };
   } finally {
     inFlight.delete(owner);
+  }
+}
+
+async function sendTransition(
+  client: SupabaseClient,
+  owner: string,
+  ticket: string,
+  revision: number,
+  file: ProtectedDiary,
+  previousSalt?: string,
+) {
+  try {
+    const response = await client.rpc(previousSalt ? 'rotate_diary_snapshot' : 'protect_diary_snapshot', {
+      ...(previousSalt ? { p_previous_salt: previousSalt } : {}),
+      p_owner: owner,
+      p_revision: revision,
+      p_snapshot: file,
+      p_ticket: ticket,
+    });
+    if (response.error || Number(response.data) !== revision + 1) {
+      throw new Error(uncertain);
+    }
+  } catch {
+    await cancelTicket(client, owner, ticket);
   }
 }

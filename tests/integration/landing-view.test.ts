@@ -31,6 +31,8 @@ describe('public landing', () => {
     expect(wrapper.get('.landing-example').text()).toContain('Вымышленный пример записей');
     expect(wrapper.findAll('.landing-example__steps > li')).toHaveLength(4);
     expect(wrapper.text()).toContain('В месяце видны выводы недель');
+    expect(wrapper.text()).toContain('Запишите итог, мысль или событие прямо на «Сегодня»');
+    expect(wrapper.text()).not.toContain('В заметке можно выбрать несколько тем');
     expect(wrapper.text()).toContain('Можно писать по одной строчке. Можно пропускать дни.');
     expect(wrapper.text()).not.toContain('Пропуски остаются пропусками');
     expect(wrapper.text()).toContain('Траектория сама не отправляет ваши записи в нейросети');

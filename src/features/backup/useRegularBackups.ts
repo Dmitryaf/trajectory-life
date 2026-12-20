@@ -2,6 +2,7 @@ import { computed, inject, onBeforeUnmount, onMounted, provide, ref, shallowRef,
 import type { useAppStore } from '@/stores/app';
 import { readBackupPlan, saveBackupPlan, removeBackupPlan, withBackupLock, type BackupPlan } from '@/services/backupPlan';
 import { recordDeviceUse, dismissBackupOffer } from '@/services/deviceDiary';
+import { loadCloudSnapshot } from '@/services/cloudSync';
 import { linkMatchesSession } from '@/services/cloudProtection';
 import { notifyInfo } from '@/services/notifications';
 import { afterDays, copyDiary, nextBackup } from './regular';
@@ -16,6 +17,11 @@ export function provideRegularBackups(store: Store, owner: Readonly<Ref<string>>
   const busy = ref(false);
   const loaded = ref(false);
   const now = ref(Date.now());
+  const online = ref(navigator.onLine !== false);
+  const waitingForNetwork = computed(() => {
+    const p = plan.value;
+    return !!p?.linked && !!p.directory && !p.failure && !online.value && nextBackup(p) <= now.value;
+  });
   const identity = computed(() => (ready.value ? owner.value : ''));
   const due = computed(() => {
     const p = plan.value;
@@ -25,7 +31,7 @@ export function provideRegularBackups(store: Store, owner: Readonly<Ref<string>>
     if (p.failure) {
       return 'failure';
     }
-    if (!p.directory && nextBackup(p) <= now.value) {
+    if (!p.directory && !p.manualOnly && nextBackup(p) <= now.value) {
       return 'download';
     }
     if (p.remindCode && afterDays(p.codeCheckedAt, 90) <= now.value) {
@@ -91,6 +97,13 @@ export function provideRegularBackups(store: Store, owner: Readonly<Ref<string>>
       }
     };
     check();
+    if (p.linked) {
+      // A stale device must check the current cloud key before writing a linked file.
+      if (!navigator.onLine || !(await loadCloudSnapshot(store.createCloudOperationScope()))) {
+        throw new Error('Для связанных копий нужна сверка с облаком.');
+      }
+      check();
+    }
     const updated = await copyDiary(p, store.exportData(), force, check);
     check();
     await saveBackupPlan(updated, p.id);
@@ -112,7 +125,13 @@ export function provideRegularBackups(store: Store, owner: Readonly<Ref<string>>
       withBackupLock(user, async () => {
         const p = await readBackupPlan(user);
         guard();
-        if (!p?.directory || p.failure || nextBackup(p) > Date.now() || store.cloudSyncStatus === 'conflict') {
+        if (
+          !p?.directory ||
+          p.failure ||
+          nextBackup(p) > Date.now() ||
+          store.cloudSyncStatus === 'conflict' ||
+          (p.linked && !navigator.onLine)
+        ) {
           return p;
         }
         return write(p, false, guard);
@@ -201,13 +220,27 @@ export function provideRegularBackups(store: Store, owner: Readonly<Ref<string>>
       });
     }
   });
-  onMounted(() => document.addEventListener('visibilitychange', refresh));
+  function updateConnection() {
+    online.value = navigator.onLine !== false;
+    now.value = Date.now();
+    const p = plan.value;
+    if (online.value && p?.linked && p.directory && !p.failure && nextBackup(p) <= now.value) {
+      refresh();
+    }
+  }
+  onMounted(() => {
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', updateConnection);
+    window.addEventListener('offline', updateConnection);
+  });
   onBeforeUnmount(() => {
     generation++;
     window.clearTimeout(timer);
     document.removeEventListener('visibilitychange', refresh);
+    window.removeEventListener('online', updateConnection);
+    window.removeEventListener('offline', updateConnection);
   });
-  const result = { plan, error, busy, loaded, identity, due, enable, update, disable, create, later, refresh };
+  const result = { plan, error, busy, loaded, waitingForNetwork, identity, due, enable, update, disable, create, later, refresh };
   provide(key, result);
   return result;
 }

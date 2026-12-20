@@ -9,6 +9,22 @@ function firstUse(status: FirstUseState['status']): FirstUseState {
 }
 
 describe('first-use priority', () => {
+  it('lets a returning writer resume an old review or restart the guide explicitly', () => {
+    const store = useAppStore(createPinia());
+    store.settings.firstUse = {
+      ...firstUse('in_progress'),
+      periodEnd: '2026-07-12',
+      weekStart: '2026-07-06',
+      updatedAt: '2026-07-12T10:00:00Z',
+      lastStep: 'results',
+    };
+    expect(firstUseScreen(store, '', '2026-07-18')).toBe('review');
+    expect(firstUseScreen(store, '', '2026-07-19')).toBe('day');
+    expect(firstUseScreen(store, 'resume', '2026-07-19')).toBe('review');
+    expect(firstUseScreen(store, 'start', '2026-07-19')).toBe('choice');
+    store.settings.firstUse.updatedAt = '2026-07-18T10:00:00Z';
+    expect(firstUseScreen(store, '', '2026-07-19')).toBe('review');
+  });
   it.each(['not_started', 'available'] as const)('waits for verified empty cloud data for %s', (status) => {
     const store = useAppStore(createPinia());
     store.settings.firstUse = firstUse(status);
