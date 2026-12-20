@@ -28,4 +28,4 @@
 
 [Тесты согласия Orbit](../../src/features/app-shell/__tests__/orbitSummary.test.ts) проверяют состав ответа и канал. В [приёмке API-1](../../openspec/changes/orbit-weekly-access/tasks.md) зафиксированы версия публичного клиента и граница проверки.
 
-[app-startup.test.ts](../../tests/integration/app-startup.test.ts), [startup.e2e.ts](../../e2e/startup.e2e.ts), [storage-failure.e2e.ts](../../e2e/storage-failure.e2e.ts) и [responsive-layout.e2e.ts](../../e2e/responsive-layout.e2e.ts) проверяют разные этапы. Для изменения общей навигации нужен полный E2E.
+[app-startup.test.ts](../../tests/integration/app-startup.test.ts), [startup.e2e.ts](../../e2e/startup.e2e.ts), [storage-failure.e2e.ts](../../e2e/storage-failure.e2e.ts) и [responsive-layout.e2e.ts](../../e2e/responsive-layout.e2e.ts) проверяют разные этапы. Для навигации проверьте затронутые переходы, старые ссылки, возврат, фокус и нужные размеры экрана по [правилам выбора проверок](../README.md#выбор-проверок).

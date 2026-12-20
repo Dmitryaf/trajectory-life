@@ -9,12 +9,11 @@
 ## Как устроен дневник
 
 - **Сегодня.** Запишите итог, мысль или событие. По желанию добавьте заметку о сне, отметьте энергию или тренировку.
-- **Ориентиры.** Запишите, как хотите жить и что требует внимания сейчас. Здесь же можно вернуться к принципам, вопросам к себе и экспериментам.
+- **Ориентиры.** Запишите, как хотите жить и что требует внимания сейчас. Сформулируйте принципы и вопросы к себе. Сравните, как меняются ваши ответы. Здесь же можно начать эксперимент.
 - **Обзоры.** Перечитайте неделю или месяц рядом с планами того времени. Для обзора достаточно одного впечатления.
-- **Динамика.** Листайте месяцы в «Моей истории», сравнивайте сон, энергию и темы записей в «Наблюдениях».
-- **Журнал.** Найдите запись по словам, датам, области или виду и откройте исходный текст.
+- **Моя история.** Листайте месяцы в «Записях», сравнивайте сон, энергию и темы записей в «Наблюдениях». Найдите запись по словам, датам, области или виду и откройте исходный текст.
 
-| Неделя | Наблюдения | Журнал |
+| Неделя | Наблюдения | Записи |
 | --- | --- | --- |
 | ![Обзор недели](src/features/landing/assets/week.webp) | ![Сравнение месяцев](src/features/landing/assets/history.webp) | ![История записей](src/features/landing/assets/journal.webp) |
 
@@ -35,10 +34,12 @@ npm run dev
 
 The supplied environment defaults to local browser storage without mandatory authentication. Cloud sync requires a configured Supabase-compatible backend, migrations and Edge Functions. Keep privileged credentials out of all `VITE_*` values. Signup, feedback, error monitoring and product telemetry have separate configuration gates.
 
+During development, run the tests for the behavior you changed and its direct dependencies. For example, to check backup downloads in Chromium, run the following commands.
+
 ```sh
-npm run check
-npx playwright install chromium webkit
-npm run test:e2e
+npm test -- src/features/backup/__tests__/regular.test.ts
+npx playwright install chromium
+npm run test:e2e -- e2e/regular-backup.e2e.ts --project=chromium
 ```
 
 Built with Vue 3, TypeScript, Pinia, Vue Router, Dexie, Supabase, ECharts and Vite. `npm run storybook` opens the component catalogue; `npm run landing:capture` refreshes screenshots using synthetic data.
