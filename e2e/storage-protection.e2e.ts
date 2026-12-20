@@ -26,7 +26,7 @@ test('requests persistent storage after a meaningful mobile action and reports a
   }
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
 
-  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('link', { name: 'Ориентиры', exact: true }).click();
   await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   await page.locator('#course-goal').fill('Проверить сохранность записей');

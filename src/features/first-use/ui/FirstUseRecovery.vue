@@ -400,7 +400,7 @@ async function completeRecovery() {
   <section v-else-if="isChoice" class="first-use-card first-use-card--choice" aria-labelledby="first-use-choice-title">
     <div>
       <h2 id="first-use-choice-title">{{ repeat ? 'С чего начнём?' : 'Что запомнилось за последние дни?' }}</h2>
-      <p v-if="!repeat">Подойдёт и обычный день. Одной фразы хватит.</p>
+      <p v-if="!repeat">Подойдёт и обычный день. Можно писать, когда хочется.</p>
       <QuickLine v-if="!repeat" @busy="saving = $event">
         <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">Пока пропустить</button>
       </QuickLine>

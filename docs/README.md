@@ -40,6 +40,7 @@ node scripts/tasks.mjs add "Проверить возврат к чернови�
 | --- | --- | --- |
 | Загрузка приложения | [Запуск](../src/features/app-shell/startup.ts) | [Интеграционный тест](../tests/integration/app-startup.test.ts) |
 | Недельная сводка | [Разрешения и данные](../src/features/app-shell/orbitSummary.ts) | [Поля ответа](../src/features/app-shell/__tests__/orbitSummary.test.ts) |
+| [Многолетний архив](development/ARCHIVE_CHECK.md) | [Загрузка](../src/stores/app.ts) | [Проверка восстановления](../e2e/archive.performance.ts) |
 | Установка PWA | [Экран установки](../src/views/InstallView.vue) | [Инструкция](../src/features/pwa/__tests__/PwaInstallGuide.test.ts) |
 | Напоминания | [Коллекция](../src/features/self-reminders/collection.ts) | [Настройки](../tests/integration/reminder-settings.test.ts) |
 

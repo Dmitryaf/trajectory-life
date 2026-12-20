@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { expect, test } from './fixtures';
 import type { Locator } from '@playwright/test';
 import { buildDemoPayload } from '../scripts/generate-test-user-data.mjs';
@@ -122,7 +123,8 @@ test('groups weekly and monthly reviews under one primary navigation item', asyn
 
     const primaryNavigation = page.getByRole('navigation', { name: 'Основная навигация' });
     const overviewLink = primaryNavigation.getByRole('link', { name: 'Обзоры', exact: true });
-    await expect(primaryNavigation.getByRole('link')).toHaveCount(4);
+    await expect(primaryNavigation.getByRole('link')).toHaveCount(5);
+    await expect(primaryNavigation.getByRole('link', { name: 'Ориентиры', exact: true })).toBeVisible();
     await expect(primaryNavigation.getByRole('link', { name: 'Неделя', exact: true })).toHaveCount(0);
     await expect(primaryNavigation.getByRole('link', { name: 'Месяц', exact: true })).toHaveCount(0);
 
@@ -387,8 +389,8 @@ test('keeps mobile form controls inside their cards', async ({ page }) => {
     );
     expect(overflow, `form controls should stay inside cards at ${width}px`).toEqual([]);
 
-    const quickCaptureBox = await page.locator('.quick-capture').boundingBox();
-    const dailyNoteBox = await page.locator('.form-card--daily-summary').boundingBox();
+    const quickCaptureBox = await page.locator('.today-writing').boundingBox();
+    const dailyNoteBox = await page.locator('.checkin-grid').boundingBox();
     expect(quickCaptureBox).not.toBeNull();
     expect(dailyNoteBox).not.toBeNull();
     expectVerticalSeparation(quickCaptureBox!, dailyNoteBox!, 12, `quick actions before the daily note at ${width}px`);
@@ -426,7 +428,7 @@ test('separates month metric controls from the chart and keeps compact daily act
 
   await page.goto('/today');
   const settingsAction = page.getByRole('link', { name: 'Настроить главную', exact: true });
-  const goalAction = page.getByRole('link', { name: 'Мои ориентиры' });
+  const goalAction = page.getByRole('link', { name: 'Ориентиры', exact: true });
   await expect(settingsAction).toBeVisible();
   await expect(goalAction).toBeVisible();
   await expect(goalAction).toHaveAttribute('href', '/course');
@@ -940,18 +942,18 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   await expect(page.getByRole('heading', { name: 'Сон и состояние' })).toBeVisible();
   await expect(page.locator('#goal-actions')).toHaveCount(0);
   await expect(page.locator('.daily-additional-blocks[data-block="movement"] > summary')).toBeVisible();
-  await expect(page.getByText('Заметка дня', { exact: true })).toBeVisible();
+  await expect(page.getByText('Что хочется записать?', { exact: true })).toBeVisible();
   await expect(page.getByText('Сон перед этой датой и сколько сил было в этот день.', { exact: true })).toBeHidden();
 
   const additionalBlocks = page.locator('.daily-additional-blocks[data-block="career"]');
   const workCard = page.locator('#career');
-  const quickCaptureBox = await page.locator('.quick-capture').boundingBox();
+  const quickCaptureBox = await page.locator('.today-writing').boundingBox();
   const additionalBlocksBox = await additionalBlocks.boundingBox();
   expect(quickCaptureBox).not.toBeNull();
   expect(additionalBlocksBox).not.toBeNull();
-  const summaryBox = await readLayoutBox(page.locator('.form-card--daily-summary'), 'daily note');
+  const summaryBox = await readLayoutBox(page.locator('.today-writing textarea'), 'daily input');
   expect(summaryBox.y + summaryBox.height).toBeLessThan(650);
-  expectVerticalSeparation(quickCaptureBox!, summaryBox, 12, 'quick capture before daily note');
+  expect(summaryBox.y).toBeGreaterThan(quickCaptureBox!.y);
   expect(summaryBox.y).toBeLessThan(additionalBlocksBox!.y);
   await expect(additionalBlocks).not.toHaveAttribute('open', '');
   await additionalBlocks.locator('summary').click();
@@ -961,12 +963,13 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
   expect(summaryBox.y).toBeLessThan(workBox!.y);
   await expect(workCard.locator('textarea')).toHaveCount(0);
 
-  const dailySummaryHeadingBox = await page.getByText('Заметка дня', { exact: true }).boundingBox();
-  const dailySummaryCardBox = await page.locator('.form-card--daily-summary').boundingBox();
+  const dailySummaryHeadingBox = await page.getByText('Что хочется записать?', { exact: true }).boundingBox();
+  const dailySummaryCardBox = await page.locator('.today-writing').boundingBox();
   expect(dailySummaryHeadingBox).not.toBeNull();
   expect(dailySummaryCardBox).not.toBeNull();
   expect(dailySummaryHeadingBox!.y).toBeGreaterThan(dailySummaryCardBox!.y);
 
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка fixed-сохранения');
   const floatingSave = page.locator('.floating-save-button');
   await expect(floatingSave).toBeVisible();
@@ -980,6 +983,7 @@ test('keeps the returning daily form compact and visibly grouped', async ({ page
 test('keeps the save action above tablet bottom navigation', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('/today');
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка сохранения на планшете');
 
   const floatingSave = page.locator('.floating-save-button');

@@ -8,7 +8,7 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import { useAppStore } from '@/stores/app';
 import { courseAt, courseHeadline, courseDescription, initialCourse } from '@/model/course';
-import { formatDate, todayKey } from '@/services/dates';
+import { addDays, formatDate, todayKey } from '@/services/dates';
 import { editorDraftKey } from '@/model/editorDraft';
 import { notifySaved } from '@/services/notifications';
 import CourseEditor from './CourseEditor.vue';
@@ -32,6 +32,15 @@ const history = computed(() =>
     .map((v, i) => ({ v, heading: courseHeadline(v, store.courses[i - 1]), description: courseDescription(v, store.courses[i - 1]) }))
     .reverse(),
 );
+const period = computed(() => {
+  const start = selected.value?.date;
+  if (!start) {
+    return null;
+  }
+  const next = store.courses.find((item) => item.date > start);
+  // Diary entries are dated by day, so revisions on the same day share its records.
+  return { from: start, to: next ? addDays(next.date, -1) : todayKey() };
+});
 const dateLabel = (d: string) => formatDate(d, { day: 'numeric', month: 'long', year: 'numeric' });
 const hasDraft = computed(() => Boolean(store.editorDraftByKey(editorDraftKey('course:revise'))));
 function close(saved: boolean) {
@@ -50,6 +59,9 @@ function close(saved: boolean) {
       <RouterLink v-if="historical" class="course-back" to="/course">К текущим ориентирам</RouterLink>
       <RouterLink v-else class="course-back" to="/today">Сегодня</RouterLink>
     </CabinHeading>
+    <nav class="direction-tools" aria-label="Ориентиры">
+      <RouterLink to="/self-reminders">Принципы и вопросы</RouterLink><RouterLink to="/today/experiment">Эксперименты</RouterLink>
+    </nav>
     <SurfaceCard kind="review" class="course-paper">
       <CourseEditor
         v-if="editing"
@@ -62,6 +74,7 @@ function close(saved: boolean) {
         <template v-if="current && (selected || current.goal)">
           <h2>{{ selected ? dateLabel(selected.date) : 'Моя цель' }}</h2>
           <CourseReading :course="current" />
+          <RouterLink v-if="historical && period" :to="{ path: '/more', query: period }">Записи за этот период</RouterLink>
           <p v-if="selected?.closedGoal">
             {{
               selected.closedGoal.outcome === 'achieved'
@@ -114,6 +127,18 @@ function close(saved: boolean) {
   </PageShell>
 </template>
 <style scoped>
+.direction-tools {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.direction-tools a {
+  color: var(--desk-leaf);
+  padding: 10px 0;
+  font-weight: 650;
+}
+
 .course-page {
   max-width: 820px;
   margin-inline: auto;

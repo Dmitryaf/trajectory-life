@@ -1,4 +1,5 @@
-import { courseInPeriod, type CourseVersion } from '@/model/course';
+import type { CourseVersion } from '@/model/course';
+import { coursePeriods } from '@/services/coursePeriods';
 import { buildObservations, factorSummaries } from '@/features/analytics/observations';
 import { entriesForPeriod, resultsForPeriod, summarize } from '@/features/analytics/periodSummary';
 import { buildExperimentSummary, type ExperimentSummary } from '../analytics/experimentComparison';
@@ -46,6 +47,7 @@ export type AiReportPayload = {
   experimentSummary: ExperimentSummary | null;
   experimentHistory: Array<{ record: ExperimentRecord; summary: ExperimentSummary | null }>;
   courses: CourseVersion[];
+  coursePeriods: Array<{ from: string; to: string; versionIds: string[] }>;
   entries: DailyEntry[];
   results: ResultRecord[];
   lifeEvents: LifeEventRecord[];
@@ -127,9 +129,8 @@ function buildPayload(
   source: AiReportSourceData,
   extra: Partial<AiReportPayload>,
 ): AiReportPayload {
-  const courses = courseInPeriod(source.courses ?? [], start, dataThrough).map((v) =>
-    v.date < start ? { ...v, reason: '', closedGoal: null } : v,
-  );
+  const periods = coursePeriods(source.courses ?? [], start, dataThrough);
+  const courses = periods.flatMap((period) => period.versions).map((v) => (v.date < start ? { ...v, reason: '', closedGoal: null } : v));
   const last = courses.at(-1);
   const entries = dataThrough >= start ? entriesForPeriod(source.entries, start, dataThrough) : [];
   const factorItems = [...contextFactorOptions, ...source.settings.customContextFactorOptions];
@@ -148,11 +149,14 @@ function buildPayload(
     summary: summarize(entries, externalCareerIds),
     observations: buildObservations(entries, factorItems),
     factorSummaries: factorSummaries(entries, factorItems),
-    experimentSummary: activeExperimentOverlaps ? buildExperimentSummary(source.entries, source.settings.experiment) : null,
+    experimentSummary: activeExperimentOverlaps
+      ? buildExperimentSummary(entries, source.settings.experiment, { start, end: dataThrough })
+      : null,
     experimentHistory: source.settings.experimentHistory
       .filter((record) => experimentOverlapsRange(record, start, dataThrough))
-      .map((record) => ({ record: { ...record }, summary: buildExperimentSummary(source.entries, record) })),
+      .map((record) => ({ record: { ...record }, summary: buildExperimentSummary(entries, record, { start, end: dataThrough }) })),
     courses,
+    coursePeriods: periods.map(({ from, to, versions }) => ({ from, to, versionIds: versions.map((v) => v.id) })),
     entries,
     results: dataThrough >= start ? resultsForPeriod(source.results, start, dataThrough) : [],
     lifeEvents: source.lifeEvents
@@ -163,7 +167,7 @@ function buildPayload(
         (review) =>
           dataThrough >= start &&
           review.weekStart !== extra.weeklyReview?.weekStart &&
-          addDays(review.weekStart, 6) >= start &&
+          (review.coveredThrough || addDays(review.weekStart, 6)) >= start &&
           review.weekStart <= dataThrough,
       )
       .sort((a, b) => a.weekStart.localeCompare(b.weekStart))

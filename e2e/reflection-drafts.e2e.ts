@@ -170,8 +170,7 @@ for (const [route, other, table, saved] of [
 
   test(`protects a text-only ${route} draft across navigation and reload, then clears it atomically`, async ({ page }) => {
     await seed(page, [{ date: '2026-11-12', importantFact: 'Предыдущая дневная запись' }]);
-    await page.goto('/today');
-    await page.locator(`.quick-capture a[href^="/${route}?create=1&date="]:not([href*="kind=thought"])`).click();
+    await page.goto(`/${route}?create=1&date=2026-11-14`);
     await expect(page.locator('.archive-add')).toBeVisible();
     const note = page.locator('.archive-composer textarea');
     await note.fill('Текст без отдельного названия. '.repeat(12));
@@ -219,8 +218,7 @@ for (const [route, other, table, saved] of [
     await expect(page.locator('.archive-add')).toBeHidden();
     await expect(page.getByText(/Восстановлен черновик/)).toHaveCount(0);
     // The quick action must open an editor even after the archive has records.
-    await page.goto('/today');
-    await page.locator(`.quick-capture a[href^="/${route}?create=1&date="]:not([href*="kind=thought"])`).click();
+    await page.goto(`/${route}?create=1&date=2026-11-14`);
     await expect(note).toBeVisible();
   });
 }

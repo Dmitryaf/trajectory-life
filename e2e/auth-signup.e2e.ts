@@ -50,7 +50,8 @@ test('registers without an invitation and keeps confirmation and retry paths usa
     const requestsBefore = signupRequests;
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/`);
-    await page.getByRole('link', { name: 'Начать вести дневник' }).click();
+    await expect(page.locator('#privacy')).toContainText('Без регистрации записи остаются в этом браузере');
+    await page.getByRole('link', { name: 'Начать без регистрации' }).click();
     await expect(page.getByText(/очистить данные браузера/)).toBeVisible();
     await page.getByRole('link', { name: 'Создать аккаунт', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Создайте аккаунт', exact: true })).toBeVisible();

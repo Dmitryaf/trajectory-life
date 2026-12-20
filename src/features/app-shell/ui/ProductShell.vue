@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { Toaster } from 'vue-sonner';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
@@ -14,6 +14,7 @@ import { clearFirstUseFunnel } from '@/features/first-use/funnel';
 import { useProductTelemetry } from '@/features/telemetry/useProductTelemetry';
 import DiaryGuide from '@/features/first-use/ui/DiaryGuide.vue';
 import { firstUseScreen } from '@/features/first-use/priority';
+import { cloudConnection } from '@/features/sync/connection';
 import { createResumeCloudRefresh } from '@/features/sync/resume';
 import { prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '@/features/sync/startup';
 import { hasUnsavedSyncEditors, onUnsavedSyncEditorsChange } from '@/features/sync/editing';
@@ -117,9 +118,14 @@ const firstUseOwnsToday = computed(
     (router.currentRoute.value.query['first-use'] === 'remember' ||
       firstUseScreen(store, router.currentRoute.value.query['first-use']) !== 'day'),
 );
+const online = ref(navigator.onLine !== false);
 const readingCloud = ref(false);
-const syncBusy = computed(() => store.cloudSyncStatus === 'syncing' || readingCloud.value);
+provide(cloudConnection, { online, checking: readingCloud, retry: () => requestAutomaticCloudRefresh(true) });
+const syncBusy = computed(() => online.value && (store.cloudSyncStatus === 'syncing' || readingCloud.value));
 const cloudLabel = computed(() => {
+  if (!online.value) {
+    return 'Без сети';
+  }
   if (syncBusy.value) {
     return 'Синхронизация';
   }
@@ -184,6 +190,9 @@ function currentCloudRefreshState() {
 }
 
 function requestAutomaticCloudRefresh(force = false) {
+  if (!online.value) {
+    return;
+  }
   flushProductTelemetry();
   if (hasUnsavedSyncEditors()) {
     cloudRefreshDeferred = true;
@@ -203,7 +212,12 @@ function handleVisibilityChange() {
   }
 }
 
+function handleOffline() {
+  online.value = false;
+}
+
 function handleOnline() {
+  online.value = true;
   requestAutomaticCloudRefresh(true);
 }
 
@@ -253,6 +267,9 @@ function keepTabStopVisible(event: KeyboardEvent) {
   if (event.key !== 'Tab' || event.altKey || event.metaKey || event.ctrlKey) {
     return;
   }
+  revealFocusedControl();
+}
+function revealFocusedControl() {
   requestAnimationFrame(() => {
     const target = document.activeElement;
     if (!(target instanceof HTMLElement) || !target.closest('.app-main') || target.closest('dialog,.floating-save-button')) {
@@ -274,8 +291,10 @@ function keepTabStopVisible(event: KeyboardEvent) {
 }
 onMounted(async () => {
   window.addEventListener('keydown', keepTabStopVisible);
+  window.addEventListener('resize', revealFocusedControl);
   window.addEventListener('focus', handleWindowFocus);
   window.addEventListener('online', handleOnline);
+  window.addEventListener('offline', handleOffline);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   stopEditingSubscription = onUnsavedSyncEditorsChange((dirty) => {
     if (!dirty && cloudRefreshDeferred) {
@@ -298,8 +317,10 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   lockCloud();
   window.removeEventListener('keydown', keepTabStopVisible);
+  window.removeEventListener('resize', revealFocusedControl);
   window.removeEventListener('focus', handleWindowFocus);
   window.removeEventListener('online', handleOnline);
+  window.removeEventListener('offline', handleOffline);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   stopErrorMonitoring();
   stopCloudSubscription?.();
@@ -420,10 +441,11 @@ async function signOut() {
 type PrimaryNavigationItem = { to: string; label: string; icon: UiIconName; activePaths: string[] };
 
 const navItems: PrimaryNavigationItem[] = [
-  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today', '/today/experiment', '/course'] },
+  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today'] },
+  { to: '/course', label: 'Ориентиры', icon: 'goal', activePaths: ['/course', '/today/experiment', '/self-reminders'] },
   { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
   { to: '/trends', label: 'Динамика', icon: 'history', activePaths: ['/trends'] },
-  { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events', '/self-reminders'] },
+  { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events'] },
 ];
 
 usePageTurn(router, (path) => navItems.find((item) => isPrimaryNavigationItemActive(item, path))?.to);
@@ -458,7 +480,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           class="local-status cloud-status"
           to="/settings#cloud-settings"
           :aria-label="cloudLabel + '. Настройки синхронизации'"
-          :title="store.cloudSyncMessage"
+          :title="online ? store.cloudSyncMessage : 'Без сети. Сверим записи после подключения.'"
         >
           <span v-if="syncBusy" class="cloud-spinner" aria-hidden="true"></span>{{ cloudLabel }}
         </RouterLink>

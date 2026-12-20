@@ -213,6 +213,9 @@ async function start(folder: boolean) {
           <dd>{{ date(plan.codeCheckedAt) }}</dd>
         </div>
       </dl>
+      <p v-if="backup.waitingForNetwork.value" role="status">
+        Для этой копии нужно сверить ключ с облаком. Продолжим после подключения к сети.
+      </p>
       <p v-if="plan.failure" role="alert">{{ errors[plan.failure] }}</p>
       <p v-if="!plan.directory">Проверьте, что файл появился в загрузках. Браузер не даёт проверить его автоматически.</p>
       <p v-if="message" role="status">{{ message }}</p>

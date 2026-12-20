@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { expect, test } from './fixtures';
 import { visualDemoAnchor, visualDemoFilePath } from './demo-data';
 
@@ -39,7 +40,8 @@ test('cabin follows the record date without changing the saved note workflow', a
   await expect(page.locator('.cabin-heading h1')).toContainText('февраля');
   await expect.poll(() => pixels(artwork)).not.toBe(summer);
   const winter = await pixels(artwork);
-  await page.locator('textarea').first().fill('Синтетическая запись для проверки');
+  await openLegacyNote(page);
+  await page.locator('#day-note textarea').fill('Синтетическая запись для проверки');
   expect(await pixels(artwork)).toBe(winter);
   await expect(page.locator('.floating-save-button')).toBeVisible();
 });
@@ -70,7 +72,8 @@ test('the themed routes fit a narrow screen and navigation gives the focused not
   const form = (await page.locator('.checkin-grid').boundingBox())!;
   expect(form.y + form.height).toBeLessThanOrEqual(navY);
   await page.setViewportSize({ width: 320, height: 465 });
-  const note = page.locator('textarea').first();
+  await openLegacyNote(page);
+  const note = page.locator('#day-note textarea');
   await note.fill('Первая строка.\nПоследняя строка демонстрационной записи.');
   await expect(nav).toHaveCSS('opacity', '0');
   await expect(nav).toHaveCSS('pointer-events', 'none');
@@ -97,10 +100,10 @@ test('panorama stays outside the notebook, shifts on scroll and rests while writ
   const initial = await shift();
   await page.evaluate(() => window.scrollTo(0, 320));
   await expect.poll(shift).not.toBe(initial);
-  await page.locator('#day-note textarea').focus();
+  await page.locator('.today-writing textarea').focus();
   await expect(backdrop).toHaveAttribute('data-paused', 'true');
   await expect(backdrop.locator('.glow').first()).toHaveCSS('animation-play-state', 'paused');
-  await page.locator('#day-note textarea').blur();
+  await page.locator('.today-writing textarea').blur();
   await expect(backdrop).toHaveAttribute('data-paused', 'false');
   await page.getByRole('link', { name: 'Журнал', exact: true }).click();
   await expect(page.locator('.page--journal')).toBeVisible();

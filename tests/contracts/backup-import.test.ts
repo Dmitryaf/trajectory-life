@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { normalizeSnapshot } from '@/features/backup/snapshot';
 import { BACKUP_VERSION, SETTINGS_VERSION } from '@/model/dataVersions';
@@ -18,6 +18,28 @@ afterAll(async () => {
 });
 
 describe('backup import', () => {
+  it('only writes changed days on startup and leaves the migrated archive alone on reload', async () => {
+    const store = useAppStore();
+    const saved = await store.saveEntry({ ...emptyDailyEntry('2026-07-20'), energy: 3 });
+    const old = { ...emptyDailyEntry('2026-07-21'), importantFact: 'Прогулка', recordedFields: [] };
+    await db.dailyEntries.put(old);
+    const writes = vi.spyOn(db.dailyEntries, 'bulkPut');
+    try {
+      await store.load();
+      expect(writes).toHaveBeenCalledTimes(1);
+      expect(writes.mock.calls[0]?.[0]).toEqual([
+        expect.objectContaining({ date: old.date, recordedFields: expect.arrayContaining(['importantFact']) }),
+      ]);
+      expect(await db.dailyEntries.get(saved.date)).toEqual(saved);
+      expect(await db.dailyEntries.get(old.date)).toEqual(store.entryByDate(old.date));
+      writes.mockClear();
+      await store.load();
+      expect(writes).not.toHaveBeenCalled();
+    } finally {
+      writes.mockRestore();
+    }
+  });
+
   it('preserves saved result areas and leaves uncategorized results unassigned after restore', async () => {
     const store = useAppStore();
     const record = { date: '2026-08-12', title: 'Синтетическая запись' };

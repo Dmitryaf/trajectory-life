@@ -14,7 +14,14 @@ import EChartPanel from '@/shared/ui/charts/EChartPanel.vue';
 const props = defineProps<{
   topics: Array<{ id: string; label: string }>;
   months: Array<{ key: string; label: string }>;
-  selection: { label: string; caption: string; excerpt?: { date: string; text?: string }; event?: LifeEventRecord };
+  selection: {
+    priorities: Array<{ id: string; date: string; when: string; text: string }>;
+    previous: string;
+    label: string;
+    caption: string;
+    excerpt?: { date: string; text?: string };
+    event?: LifeEventRecord;
+  };
 
   options: Array<{ id: string; label: string; samples: number }>;
   modelValue: string;
@@ -32,7 +39,7 @@ function choose(i: number) {
     selectedMonth.value = month.key;
   }
 }
-defineEmits<{ compare: [LifeEventRecord]; 'update:modelValue': [value: string] }>();
+defineEmits<{ read: []; compare: [LifeEventRecord]; 'update:modelValue': [value: string] }>();
 const open = defineModel<boolean>('open');
 
 function syncOpen(event: Event) {
@@ -84,6 +91,7 @@ function syncOpen(event: Event) {
         <div aria-live="polite" aria-atomic="true">
           <strong>{{ selection.label }}</strong
           ><small>{{ selection.caption }}</small>
+          <div v-if="selection.previous" class="previous-month">{{ selection.previous }}</div>
           <p v-if="selection.excerpt?.text">
             <time>{{ formatDate(selection.excerpt.date, { day: 'numeric', month: 'long' }) }}</time
             >{{ selection.excerpt.text }}
@@ -95,6 +103,18 @@ function syncOpen(event: Event) {
           </p>
           <button type="button" class="compare" @click="$emit('compare', selection.event)">До и после события</button></template
         >
+        <details v-if="selection.priorities.length" :key="selectedMonth" class="observation-priorities">
+          <summary>Что было важно в этом месяце</summary>
+          <RouterLink
+            v-for="item in selection.priorities"
+            :key="item.id"
+            :to="{ path: '/course', query: { version: item.id, date: item.date } }"
+            @click.exact="$emit('read')"
+          >
+            <small>{{ item.when }}</small
+            ><span>{{ item.text || 'Открыть ориентиры' }}</span>
+          </RouterLink>
+        </details>
         <RouterLink :to="{ path: '/trends', query: { month: selectedMonth } }">Читать месяц в «Моей истории» →</RouterLink>
       </div>
     </section>
@@ -130,6 +150,32 @@ function syncOpen(event: Event) {
   color: var(--desk-ink);
   overflow-wrap: anywhere;
 }
+.previous-month {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+  padding-block: 6px;
+}
+.observation-priorities summary,
+.observation-priorities a {
+  padding-block: 12px;
+  cursor: pointer;
+  color: var(--desk-leaf);
+}
+.observation-priorities a {
+  display: grid;
+  gap: 4px;
+  min-height: 44px;
+  text-decoration: none;
+  border-top: 1px solid var(--desk-rule);
+}
+.observation-priorities span {
+  font: 400 1.05rem/1.45 var(--desk-type);
+  color: var(--desk-ink);
+}
+.observation-priorities a:hover span {
+  text-decoration: underline;
+}
 .extract strong {
   font: 600 1.65rem var(--desk-type, Georgia, serif);
   display: block;
@@ -160,7 +206,7 @@ select {
   min-height: 44px;
 }
 .extract button,
-.extract a {
+.extract > a {
   display: flex;
   align-items: center;
   min-height: 44px;

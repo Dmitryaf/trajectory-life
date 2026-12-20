@@ -28,21 +28,20 @@ test('hides the day note while keeping a saved note editable from the journal', 
   const text = 'Синтетическая заметка за выбранную дату';
   const editedText = 'Уточнённая заметка за выбранную дату';
   const note = page.getByRole('textbox', { name: 'Заметка дня', exact: true });
-  await page.goto(entryUrl);
+  await page.goto(entryUrl + '#day-note');
   await note.fill(text);
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
 
   await page.goto('/settings#daily-blocks');
-  const visibility = page.getByRole('switch', { name: /Заметка дня/ });
+  const visibility = page.getByRole('switch', { name: /Прежние заметки дня/ });
   await expect(visibility).toBeChecked();
   await visibility.click();
   await expect(visibility).not.toBeChecked();
   await page.goto(entryUrl);
   await expect(note).toBeHidden();
-  await expect(page.getByLabel('Вид записи')).toHaveCount(0);
-  await expect(page.locator('.quick-capture a')).toHaveText(['Итог', 'Мысль', 'Событие']);
-  await expect(page.locator('.quick-capture a').first()).toHaveAttribute('href', /date=2026-01-12/);
+  await expect(page.locator('.type-picker button')).toHaveText(['Итог', 'Мысль', 'Событие']);
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
 
   await page.goto('/more');
   await page.getByRole('searchbox').fill(text);
@@ -72,16 +71,17 @@ test('keeps the selected historical day for quick capture and finds the saved so
   // Exercises two independent saves, search, Back navigation and a fresh app load.
   test.slow();
   const day = '2026-01-12';
-  for (const [path, label, saved] of [
-    ['results', 'Дата итога', 'Добавить итог'],
-    ['events', 'Дата события', 'Добавить запись'],
-  ] as const) {
+  for (const [path, label] of [
+    ['results', 'Итог'],
+    ['events', 'Событие'],
+  ]) {
     await page.goto(`/today?date=${day}`);
-    await page.locator(`.quick-capture a[href^="/${path}?"]:not([href*="kind=thought"])`).click();
-    await expect(page.getByLabel(label)).toHaveValue(day);
-    await page.locator('.archive-composer textarea').fill(`Контрольная запись журнала ${path}`);
-    await page.getByRole('button', { name: saved, exact: true }).click();
-    await expect(page.locator('.archive-composer textarea')).toHaveValue('');
+    const input = page.locator('.today-writing');
+    await input.getByRole('button', { name: label, exact: true }).click();
+    await input.locator('textarea').fill(`Контрольная запись журнала ${path}`);
+    await input.locator('button[type=submit]').click();
+    await expect(input.locator('textarea')).toHaveValue('');
+    await expect(page.locator('.today-lines')).toContainText('Контрольная запись журнала ' + path);
   }
   await page.goto('/more');
   const search = page.getByRole('searchbox', { name: 'Поиск по всем записям' });

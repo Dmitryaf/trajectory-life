@@ -56,7 +56,10 @@ test('keeps the public landing independent from authentication and product stora
   await expect(page.getByRole('link', { name: 'Политика конфиденциальности', exact: true })).toHaveAttribute('href', '/data-policy');
   await expect(page.getByRole('link', { name: 'Условия использования', exact: true })).toHaveAttribute('href', '/terms');
   await expect(page).toHaveTitle('Траектория — личный дневник онлайн с обзорами недели и месяца');
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /недели и месяцы целиком/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /личный дневник на русском языке.*мысли, события и итоги дня.*сравнивайте недели и месяцы/,
+  );
 
   const databases = await page.evaluate(async () =>
     typeof indexedDB.databases === 'function' ? (await indexedDB.databases()).map((database) => database.name) : [],
@@ -150,7 +153,9 @@ test('keeps the landing readable and accessible across supported widths', async 
     const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
     await preview.scrollIntoViewIfNeeded();
     await expect(preview).toHaveJSProperty('naturalWidth', 316);
-    await expect(preview).toHaveJSProperty('naturalHeight', 186);
+    await expect(preview).toHaveJSProperty('naturalHeight', 260);
+    await expect(preview).toHaveAttribute('width', '316');
+    await expect(preview).toHaveAttribute('height', '260');
     if (width === 390 || width === 1440) {
       await page.getByRole('button', { name: 'Март', exact: true }).click();
       await expect(page.locator('.story-book')).toContainText('Полгода спустя');
