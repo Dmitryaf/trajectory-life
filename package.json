@@ -80,5 +80,10 @@
     "vite-plugin-pwa": "^1.0.3",
     "vitest": "^4.1.12",
     "vue-tsc": "^3.0.8"
+  },
+  "overrides": {
+    "skills@1.9.1": {
+      "tar": "8.1.8"
+    }
   }
 }
