@@ -97,6 +97,29 @@ async function moveReminder(reminder: SelfReminder) {
     <p v-if="entryId && !requestedEntry" role="status">Эта запись больше недоступна.</p>
     <SurfaceCard v-if="open" kind="form" class="self-reminders__editor">
       <h2>{{ source ? 'Редактировать запись' : 'Новая запись' }}</h2>
+      <details v-if="!source && form.category !== 'lesson'" class="writing-example">
+        <summary>{{ form.category === 'question' ? 'Примеры вопросов к себе' : 'Примеры принципов' }}</summary>
+        <template v-if="form.category === 'question'">
+          <p>
+            <strong>Работа.</strong> С чем ко мне обращаются коллеги? Что из этого я год назад ещё не умел? Чему мне пора научиться, даже
+            если на нынешней работе это пока не нужно?
+          </p>
+          <p>
+            <strong>Близкие.</strong> С кем я в последнее время говорю только о делах? Знаю ли я, что этого человека сейчас радует или
+            беспокоит?
+          </p>
+        </template>
+        <template v-else>
+          <p>
+            <strong>Когда ошибся.</strong> Из-за одной ошибки я могу весь вечер ругать себя и так и не позвонить человеку, которого подвёл.
+            Вспомни, как ты разговариваешь с другом в такой ситуации. Скажи себе то же самое и сделай этот звонок.
+          </p>
+          <p>
+            <strong>Когда злишься.</strong> Прежде чем отвечать, перечитай сообщение. Что человек действительно сказал? Что ты за него
+            додумал?
+          </p>
+        </template>
+      </details>
       <form @submit.prevent="save()">
         <label>
           Текст записи
@@ -212,6 +235,18 @@ async function moveReminder(reminder: SelfReminder) {
 </template>
 
 <style scoped>
+.writing-example {
+  max-width: 62ch;
+}
+.writing-example summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.writing-example p {
+  line-height: 1.55;
+  margin-block: 0.65rem;
+}
+
 .record-extras summary,
 .schedule-this {
   padding: 10px 0;
