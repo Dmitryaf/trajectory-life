@@ -96,7 +96,7 @@ function createLocation(path: string, kind: string) {
   position: relative;
   display: grid;
   gap: 5px;
-  padding: 14px 42px 14px 0;
+  padding: 16px 46px 16px clamp(14px, 2vw, 22px);
   background: linear-gradient(100deg, var(--desk-wash), transparent);
   border-block: 1px solid var(--desk-rule);
   text-decoration: none;

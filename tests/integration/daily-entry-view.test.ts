@@ -137,8 +137,8 @@ describe('daily entry scenario', () => {
     expect(wrapper.text()).not.toContain('С чего начать');
     expect(wrapper.find('#sleep').exists()).toBe(true);
     expect(wrapper.find('.today-header-tools a[href="/course"]').exists()).toBe(false);
-    expect(wrapper.findAll('.daily-additional-blocks > summary').map((item) => item.text())).toContain('Физическая активность');
-    expect(wrapper.get('.daily-additional-blocks').attributes('open')).toBeUndefined();
+    expect(wrapper.findAll('.form-card h2').map((item) => item.text())).toContain('Физическая активность');
+    expect(wrapper.find('.daily-additional-blocks').exists()).toBe(false);
     expect(wrapper.text()).toContain('Что хочется записать?');
     expect(wrapper.text()).not.toContain('Сон перед этой датой и сколько сил было в этот день.');
   });
@@ -404,10 +404,10 @@ describe('daily entry scenario', () => {
     });
     const experimentCard = wrapper.get('#experiment');
     const note = experimentCard.get('#experiment-note');
-    const additionalBlocks = wrapper.get('.daily-additional-blocks');
+    const additionalBlocks = wrapper.find('.daily-additional-blocks');
 
     expect(experimentCard.text()).toContain('Период: 20 июля — 27 июля 2026 г.');
-    expect(additionalBlocks.attributes('open')).toBeUndefined();
+    expect(additionalBlocks.exists()).toBe(false);
 
     expect(note.attributes('maxlength')).toBe('500');
     await note.setValue('x'.repeat(501));
@@ -415,7 +415,7 @@ describe('daily entry scenario', () => {
     await flushPromises();
     expect(saveEntry).not.toHaveBeenCalled();
     expect(wrapper.get('[role="alert"]').text()).toContain('Заметка к эксперименту длиннее 500 символов');
-    expect(additionalBlocks.attributes('open')).toBeUndefined();
+    expect(additionalBlocks.exists()).toBe(false);
     expect(document.activeElement).toBe(note.element);
 
     await note.setValue('Заранее убрал телефон, но поздний звонок сбил план');

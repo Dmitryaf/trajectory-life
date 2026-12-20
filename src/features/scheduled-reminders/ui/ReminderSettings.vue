@@ -105,7 +105,7 @@ async function preview() {
           </label>
         </div>
         <p v-if="kind === 'principle' && draft.schedules.principle.enabled && !currentPrinciples.length">
-          <RouterLink to="/self-reminders#principle">Добавьте принцип в «Принципы и мысли для себя»</RouterLink>
+          <RouterLink to="/self-reminders#principle">Добавьте принцип в «Мои ориентиры»</RouterLink>
         </p>
         <p v-else-if="kind === 'principle' && principleRequired">Выберите действующий принцип, чтобы сохранить расписание.</p>
         <p v-else-if="kind === 'principle' && draft.schedules.principle.enabled">Выбранная мысль появится утром в «Сегодня».</p>

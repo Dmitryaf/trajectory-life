@@ -33,8 +33,8 @@
 | `/today/experiment` | [Эксперимент](modules/EXPERIMENTS.md)         | [ExperimentView](../src/views/ExperimentView.vue)       |
 | `/week`             | [Неделя](modules/REVIEWS.md)                  | [WeekView](../src/views/WeekView.vue)                   |
 | `/month`            | [Месяц](modules/REVIEWS.md)                   | [MonthView](../src/views/MonthView.vue)                 |
-| `/trends`           | [Динамика](modules/ANALYTICS.md)              | [TrendsView](../src/views/TrendsView.vue)               |
-| `/more`             | [Журнал и поиск](modules/JOURNAL.md)          | [MoreView](../src/views/MoreView.vue)                   |
+| `/trends`           | [Наблюдения](modules/ANALYTICS.md)              | [TrendsView](../src/views/TrendsView.vue)               |
+| `/more`             | [История и поиск](modules/JOURNAL.md)          | [MoreView](../src/views/MoreView.vue)                   |
 | `/events`           | [События и мысли](modules/JOURNAL.md)         | [EventsView](../src/views/EventsView.vue)               |
 | `/results`          | [Итоги](modules/JOURNAL.md)                   | [ResultsView](../src/views/ResultsView.vue)             |
 | `/self-reminders`   | [Напоминания себе](modules/SELF_REMINDERS.md) | [SelfRemindersView](../src/views/SelfRemindersView.vue) |
@@ -51,11 +51,11 @@ flowchart LR
   A[Сегодня] --> B[Неделя]
   A --> C[Месяц]
   B --> C
-  A --> D[Динамика]
+  A --> D[Наблюдения]
   B --> D
   C --> D
   A -->|Быстрый ввод| E[События и итоги]
-  J[Журнал] -->|Поиск| E
+  J[Моя история] -->|Поиск| E
   J -->|Поиск| B
   J --> F[Напоминания себе]
   F -->|Принципы| A
@@ -94,7 +94,7 @@ flowchart LR
 
 ## Общие границы
 
-- [Атмосфера дневника](modules/ATMOSPHERE.md) описывает оформление «Сегодня», обзоров, журнала и динамики, а также проверку тем, движения и узкого экрана.
+- [Атмосфера дневника](modules/ATMOSPHERE.md) описывает оформление «Сегодня», обзоров, истории и наблюдений, а также проверку тем, движения и узкого экрана.
 - Форма передаёт команду [store](../src/stores/app.ts), затем следуют транзакция [IndexedDB](../src/db.ts), обновление состояния и облачная очередь. Черновики остаются локальными.
 - [Модель](../src/model/) нужна при изменении полей, трактовки пропусков и совместимости. [Общие компоненты](../src/shared/ui/) и [токены](../src/styles/tokens.css) проверяйте до локального изменения повторяющегося интерфейса.
 - [API](../api/) принимает обращения и технические ошибки. [Миграции](../supabase/migrations/) и [Edge Functions](../supabase/functions/) определяют серверную сторону. Перед проверками прочитайте [условия проверки](README.md).

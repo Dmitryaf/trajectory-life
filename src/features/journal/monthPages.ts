@@ -8,9 +8,7 @@ type Data = Parameters<typeof journalFeed>[0];
 export function monthsWithEntries(data: Data) {
   const keys = new Set(data.dailyEntries.map((entry) => entry.date.slice(0, 7)));
   for (const item of journalFeed(data)) {
-    if (!item.archived) {
-      keys.add(item.date.slice(0, 7));
-    }
+    keys.add(item.date.slice(0, 7));
   }
   return keys;
 }
@@ -18,7 +16,7 @@ export function monthsWithEntries(data: Data) {
 export function monthPage(data: Data, start: string, through = endOfMonth(start)) {
   const end = through < endOfMonth(start) ? through : endOfMonth(start);
   const items = journalFeed(data)
-    .filter((row) => row.type !== 'course' && !row.archived && row.date >= start && row.date <= end)
+    .filter((row) => row.type !== 'course' && row.date >= start && row.date <= end)
     .reverse()
     .map((row) => journalPreview(row, ''));
   const versions = monthCourseRows(data.courses ?? [], start, end);

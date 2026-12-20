@@ -52,7 +52,6 @@ export function memoryForDay(data: History, today: string) {
     dailyEntries: data.dailyEntries.filter(matches),
     results: data.results.filter(matches),
     lifeEvents: data.lifeEvents.filter(matches),
-    selfReminders: [],
     weeklyReviews: [],
     monthlyReviews: [],
     settings: { experimentHistory: [] },

@@ -1,15 +1,14 @@
 import { courseHeadline, type CourseVersion } from '@/model/course';
 import type { AppSettings, DailyEntry, LifeEventRecord, MonthlyReview, ResultRecord, WeeklyReview } from '@/types';
-import { selfReminderCategories, type SelfReminder } from '@/model/selfReminder';
-import { endOfWeek, formatDate, startOfWeek, toDateKey } from '@/services/dates';
+import { endOfWeek, formatDate, startOfWeek } from '@/services/dates';
 
 export const journalTypes = [
   { id: 'course', label: 'Мои ориентиры' },
   { id: 'sleep', label: 'Заметки о сне' },
   { id: 'day', label: 'Заметки дня' },
   { id: 'result', label: 'Итоги' },
-  { id: 'event', label: 'События и мысли' },
-  { id: 'reminder', label: 'Принципы и мысли для себя' },
+  { id: 'event', label: 'События' },
+  { id: 'thought', label: 'Мысли' },
   { id: 'week', label: 'Обзоры недели' },
   { id: 'month', label: 'Обзоры месяца' },
   { id: 'experiment', label: 'Завершённые эксперименты' },
@@ -28,7 +27,6 @@ type JournalItem = {
   to: string;
   reviewFields?: ReviewField[];
   coveredThrough?: string;
-  archived?: boolean;
   areas?: string[];
 };
 
@@ -58,7 +56,6 @@ export function journalFeed(data: {
   dailyEntries: readonly DailyEntry[];
   results: readonly ResultRecord[];
   lifeEvents: readonly LifeEventRecord[];
-  selfReminders: readonly SelfReminder[];
   weeklyReviews: readonly WeeklyReview[];
   monthlyReviews: readonly MonthlyReview[];
   settings: Pick<AppSettings, 'experimentHistory'>;
@@ -110,7 +107,7 @@ export function journalFeed(data: {
     for (const record of records) {
       items.push({
         key: `${type}:${record.id ?? record.createdAt}`,
-        type,
+        type: 'type' in record && record.type === 'insight' ? 'thought' : type,
         label: 'type' in record && record.type === 'insight' ? 'Мысль' : label,
         date: record.date,
         timestamp: record.createdAt,
@@ -179,19 +176,6 @@ export function journalFeed(data: {
       title: experiment.title,
       text: experiment.conclusion,
       to: `/week?week=${startOfWeek(experiment.endDate)}#experiment-${encodeURIComponent(experiment.id)}`,
-    });
-  }
-  for (const reminder of data.selfReminders) {
-    items.push({
-      key: `reminder:${reminder.id}`,
-      type: 'reminder',
-      label: selfReminderCategories.find((category) => category.value === reminder.category)!.label,
-      date: toDateKey(new Date(reminder.createdAt)),
-      timestamp: reminder.createdAt,
-      title: reminder.title || reminder.text,
-      text: reminder.text,
-      to: `/self-reminders?entry=${encodeURIComponent(reminder.id)}`,
-      archived: reminder.archived,
     });
   }
   return items.sort(

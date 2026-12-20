@@ -107,14 +107,14 @@ const router = createRouter({
       path: '/trends',
       component: () => import('./views/TrendsView.vue'),
       props: (route) => ({ initialHash: route.hash, month: typeof route.query.month === 'string' ? route.query.month : '' }),
-      meta: { title: 'Динамика' },
+      meta: { title: 'Наблюдения' },
     },
     {
       path: '/more',
       component: () => import('./views/MoreView.vue'),
-      meta: { title: 'Журнал' },
+      meta: { title: 'Моя история' },
     },
-    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Принципы и мысли для себя' } },
+    { path: '/self-reminders', component: () => import('./views/SelfRemindersView.vue'), meta: { title: 'Принципы и вопросы' } },
     {
       path: '/settings',
       component: () => import('./views/SettingsView.vue'),

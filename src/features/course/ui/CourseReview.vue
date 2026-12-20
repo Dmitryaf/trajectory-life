@@ -30,8 +30,8 @@ function toggle(event: Event) {
           >
           <RouterLink
             :to="{ path: '/more', query: { from: group.from, to: group.to } }"
-            :aria-label="'В журнал за период с ' + shortDate(group.from) + ' по ' + shortDate(group.to)"
-            >В журнал →</RouterLink
+            :aria-label="'К записям за период с ' + shortDate(group.from) + ' по ' + shortDate(group.to)"
+            >К записям →</RouterLink
           >
         </header>
         <div v-for="v in group.versions" :key="v.id" class="intention">

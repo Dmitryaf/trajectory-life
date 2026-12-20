@@ -8,9 +8,14 @@ import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import { ref, watch } from 'vue';
 import { useExternalAnalysis } from '../useExternalAnalysis';
 
-const props = defineProps<{ rangeMonths: number; open?: boolean }>();
+const props = defineProps<{ rangeMonths: number; open?: boolean; dates?: { from: string; to: string } }>();
 const expanded = ref(false);
 const { end, maxDate, payload, period, rangeError, start } = useExternalAnalysis(() => props.rangeMonths);
+if (props.dates) {
+  period.value = 'custom';
+  start.value = props.dates.from;
+  end.value = props.dates.to > maxDate ? maxDate : props.dates.to;
+}
 watch(
   () => props.open,
   (open) => {
@@ -43,7 +48,7 @@ watch(
         <div class="analysis-period">
           <FormFieldLabel for="analysis-period">Период анализа</FormFieldLabel>
           <select id="analysis-period" v-model="period">
-            <option value="current">Период «Динамики» ({{ rangeMonths }} мес.)</option>
+            <option value="current">Период наблюдений ({{ rangeMonths }} мес.)</option>
             <option value="week">Текущая неделя</option>
             <option value="month">Текущий месяц</option>
             <option value="custom">Свои даты</option>
@@ -68,6 +73,7 @@ watch(
 
 <style scoped>
 .analysis-tools {
+  margin-top: 12px;
   margin-bottom: 22px;
 }
 .analysis-tools__bar {

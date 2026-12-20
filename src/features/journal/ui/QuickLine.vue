@@ -8,16 +8,18 @@ import { todayKey, formatDate, addDays } from '@/services/dates';
 import { unassignedResultArea, resultAreaOptions, type ResultRecord } from '@/types';
 import { useEditorDraft } from '@/features/editor-drafts/useEditorDraft';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import AreaMenu from './AreaMenu.vue';
 import { notifyJournalAdded } from '../notifyJournalAdded';
 import { notifyUnknownError } from '@/services/notifications';
 
-const props = defineProps<{ day?: string; returning?: boolean }>();
-const emit = defineEmits<{ busy: [boolean] }>();
+const props = defineProps<{ day?: string; returning?: boolean; question?: { id: string; text: string } }>();
+const emit = defineEmits<{ busy: [boolean]; saved: [] }>();
 const store = useAppStore();
 const today = todayKey();
+const originalQuestion = ref(props.question?.text);
 const date = ref(props.day || today);
 const note = ref('');
-const kind = ref<'result' | 'thought' | 'event'>('result');
+const kind = ref<'result' | 'thought' | 'event'>(props.question ? 'thought' : 'result');
 const area = ref<ResultRecord['area']>(unassignedResultArea);
 const examples = {
   result: 'Например, после работы поужинал и лёг спать.',
@@ -41,28 +43,33 @@ const recent = computed(() => {
   }
   return dates;
 });
-const key = computed(() => editorDraftKey('line:' + (props.day || 'first')));
+const key = computed(() => editorDraftKey(props.question ? 'answer:' + props.question.id : 'line:' + (props.day || 'first')));
 const dirty = computed(() => Boolean(note.value));
 function reset() {
+  originalQuestion.value = props.question?.text;
   note.value = '';
   area.value = unassignedResultArea;
-  kind.value = 'result';
+  kind.value = props.question ? 'thought' : 'result';
   date.value = props.day || today;
 }
 const drafts = useEditorDraft({
   key,
   dirty,
   reset,
-  value: () => JSON.stringify({ note: note.value, date: date.value, kind: kind.value, area: area.value }),
+  value: () =>
+    JSON.stringify({ questionText: originalQuestion.value, note: note.value, date: date.value, kind: kind.value, area: area.value }),
   baseline: () => '',
   restore(value) {
     const row = JSON.parse(value);
     if (typeof row.note !== 'string' || !['result', 'thought', 'event'].includes(row.kind) || typeof row.date !== 'string') {
       throw new Error('Invalid entry');
     }
+    if (props.question && typeof row.questionText === 'string') {
+      originalQuestion.value = row.questionText;
+    }
     note.value = row.note;
     date.value = row.date;
-    kind.value = row.kind;
+    kind.value = props.question ? 'thought' : row.kind;
     area.value =
       resultAreaOptions.some((item) => item.id === row.area) || store.settings.customLifeAreaOptions.some((item) => item.id === row.area)
         ? row.area
@@ -95,13 +102,21 @@ async function save() {
     const id =
       selected === 'result'
         ? await store.addResult({ ...record, area: area.value }, key.value)
-        : await store.addLifeEvent({ ...record, type: selected === 'thought' ? 'insight' : 'event' }, key.value);
+        : await store.addLifeEvent(
+            {
+              ...record,
+              question: props.question ? { id: props.question.id, text: originalQuestion.value ?? props.question.text } : undefined,
+              type: selected === 'thought' ? 'insight' : 'event',
+            },
+            key.value,
+          );
     if (!drafts.currentOwner()) {
       return;
     }
     reset();
     drafts.saved();
     notifyJournalAdded(selected, day, id);
+    emit('saved');
     if (!props.day && router && router.currentRoute.value === origin) {
       drafts.suspended.value = false;
       await router.replace({ path: '/today', query: { date: day } });
@@ -116,8 +131,18 @@ async function save() {
 }
 </script>
 <template>
-  <form class="quick-line" :class="{ 'quick-line--dirty': dirty, 'quick-line--first': !day }" @submit.prevent="save">
-    <h2 v-if="day">{{ returning ? 'Как прошёл сегодняшний день?' : 'Что хочется записать?' }}</h2>
+  <form
+    class="quick-line"
+    :data-answer="question ? true : undefined"
+    :class="{ 'quick-line--dirty': dirty, 'quick-line--first': !day }"
+    @submit.prevent="save"
+  >
+    <small v-if="question"
+      >Ответ сохранится в мыслях вместе с текстом вопроса.<span v-if="question.text !== originalQuestion">
+        Формулировка из черновика — {{ originalQuestion }}</span
+      ></small
+    >
+    <h2 v-else-if="day">{{ returning ? 'Как прошёл сегодняшний день?' : 'Что хочется записать?' }}</h2>
     <div v-else class="first-date">
       <select v-model="date" aria-label="День первой записи" :disabled="saving">
         <option v-for="d in recent" :key="d" :value="d">
@@ -131,10 +156,10 @@ async function save() {
       :aria-describedby="!day && !dirty ? 'first-example' : undefined"
       maxlength="2000"
       rows="3"
-      aria-label="Текст записи"
-      :placeholder="day ? 'Пара слов об этом дне…' : examples[kind]"
+      :aria-label="question ? 'Ответ на вопрос' : 'Текст записи'"
+      :placeholder="question ? 'Что я думаю об этом сейчас?' : day && kind === 'result' ? 'Пара слов об этом дне…' : examples[kind]"
     ></textarea>
-    <div class="type-picker" role="group" aria-label="Вид записи">
+    <div v-if="!question" class="type-picker" role="group" aria-label="Вид записи">
       <button
         v-for="item in kinds"
         :key="item.id"
@@ -148,15 +173,13 @@ async function save() {
     </div>
     <span v-if="!day && !dirty" id="first-example" class="example-hint" role="status">{{ examples[kind] }}</span>
     <div class="line-tools">
-      <select v-if="day && kind === 'result'" v-model="area" aria-label="Область жизни" :disabled="saving">
-        <option v-for="opt in areas" :key="opt.id" :value="opt.id">{{ opt.id === unassignedResultArea ? '＋ Область' : opt.label }}</option>
-      </select>
+      <AreaMenu v-if="day && kind === 'result'" v-model="area" :options="areas" :disabled="saving" />
       <slot v-if="!dirty" /><small v-else-if="!day" role="status">{{ drafts.notice.value }}</small>
-      <ActionButton type="submit" variant="primary" :disabled="!note.trim() || saving" :busy="saving" busy-label="Записываю…"
-        >Записать</ActionButton
-      >
+      <ActionButton type="submit" variant="primary" :disabled="!note.trim() || saving" :busy="saving" busy-label="Записываю…">{{
+        question ? 'Сохранить ответ' : 'Записать'
+      }}</ActionButton>
     </div>
-    <details v-if="day && !store.results.length && !store.lifeEvents.length" class="note-ideas">
+    <details v-if="day && !question && !store.results.length && !store.lifeEvents.length" class="note-ideas">
       <summary>Не знаю, о чём написать</summary>
       <ul>
         <li>Как прошёл ваш день?</li>
@@ -170,6 +193,17 @@ async function save() {
   </form>
 </template>
 <style scoped>
+.quick-line[data-answer] > * {
+  grid-column: 1/-1;
+}
+.quick-line[data-answer] .line-tools {
+  display: flex;
+  justify-content: flex-end;
+}
+.quick-line[data-answer] {
+  width: 100%;
+  margin-block: 8px;
+}
 .note-ideas {
   grid-column: 1/-1;
   font-size: 0.875rem;
@@ -245,6 +279,27 @@ h2 {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
+}
+.type-picker button:enabled {
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.18s ease;
+}
+.type-picker button:enabled:is(:hover, :focus-visible) {
+  color: var(--desk-ink);
+  background: var(--surface-soft);
+  border-radius: 8px 8px 0 0;
+  border-color: var(--desk-leaf);
+}
+.type-picker button:enabled:active {
+  background: var(--desk-rule);
+}
+@media (prefers-reduced-motion: reduce) {
+  .type-picker button:enabled {
+    transition: none;
+  }
 }
 .type-picker button {
   min-height: 44px;

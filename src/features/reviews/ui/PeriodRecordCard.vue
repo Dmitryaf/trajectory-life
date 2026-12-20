@@ -86,7 +86,7 @@ watch(pageCount, (count) => {
             {{ item.title }}<small>{{ item.dateLabel }}</small>
           </summary>
           <p>{{ item.note }}</p>
-          <RouterLink :to="item.to" @click="$emit('open', item.to)">Открыть в журнале</RouterLink>
+          <RouterLink :to="item.to" @click="$emit('open', item.to)">Открыть запись</RouterLink>
         </details>
         <RouterLink v-else :to="item.to" @click="$emit('open', item.to)"
           >{{ item.title }}<small>{{ item.dateLabel }}</small></RouterLink
