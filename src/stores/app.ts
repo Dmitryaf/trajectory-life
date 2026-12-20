@@ -226,8 +226,10 @@ export const useAppStore = defineStore('app', {
                 editorDrafts.push(draft);
               }
             }
+            // Normalization and legacy linking preserve row order. Compare the same JSON shape as plainCopy.
+            const changedDays = linkedEntries.filter((entry, i) => JSON.stringify(entry) !== JSON.stringify(dailyEntries[i]));
             await Promise.all([
-              linkedEntries.length ? db.dailyEntries.bulkPut(plainCopy(linkedEntries)) : Promise.resolve(),
+              changedDays.length ? db.dailyEntries.bulkPut(plainCopy(changedDays)) : Promise.resolve(),
               linkedDrafts.length ? db.dailyEntryDrafts.bulkPut(plainCopy(linkedDrafts)) : Promise.resolve(),
               db.settings.put(plainCopy(activeSettings)),
             ]);
