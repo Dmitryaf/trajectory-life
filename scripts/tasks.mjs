@@ -97,7 +97,9 @@ function save(data, contract) {
   check(states.inbox && f.assignee, 'Обновите стандарт проекта перед записью.');
   const adding = data.action === 'add';
   check(adding || data.action === 'edit', 'Неизвестное действие.');
-  const file = adding ? target : data.file;
+  // A personal capture destination is selected by the trusted server and scoped by versions.
+  const personal = !cli && fs.existsSync(join(root, '.owner-only'));
+  const file = adding && !personal ? target : data.file;
   if (!cli) check(data.revision === request.versions[file], 'Обновите план.');
   check(
     typeof file === 'string' && (!request || Object.hasOwn(request.versions, file)),
@@ -145,16 +147,17 @@ function save(data, contract) {
       );
       for (const key of ['next', 'acceptance', 'assignee', 'evidence']) {
         if (data[key] === undefined) continue;
-        if (fields.get(f[key])?.length > 480)
+        const limit = key === 'evidence' ? 2048 : 480;
+        if (fields.get(f[key])?.length > limit)
           check(data[key] === fields.get(f[key]), 'Для длинного поля откройте файл в редакторе.');
         if (data[key] === fields.get(f[key])) continue;
         if (data[key] === '') fields.delete(f[key]);
-        else fields.set(f[key], field(data[key]));
+        else fields.set(f[key], field(data[key], limit));
       }
       if (state === states.active) {
         const owner = fields.get(f.assignee)?.toLowerCase();
         check(owner, 'Укажите ответственного.');
-        for (const other of paths)
+        for (const other of paths.filter((p) => !personal || Object.hasOwn(request.versions, p)))
           for (const task of rows(read(other)).items) {
             if (other === file && task.id === id) continue;
             check(
