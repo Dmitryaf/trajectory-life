@@ -224,13 +224,14 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
         </SectionHeading>
         <CourseReview :start="start" :end="end" />
-        <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
         <WeeklyDecisionFields
           v-model:decision="review.nextLever"
           v-model:outcome="review.previousPlanOutcome"
-          :previous-review="previousReview"
-          :previous-fields="previousFields"
-        />
+          :previous-review
+          :previous-fields
+        >
+          <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
+        </WeeklyDecisionFields>
         <WeeklyReviewContext
           v-if="reviewHasContext"
           v-model:results="review.results"

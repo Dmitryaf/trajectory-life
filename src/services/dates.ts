@@ -71,6 +71,10 @@ export function formatDate(key: string, options: Intl.DateTimeFormatOptions = { 
   return new Intl.DateTimeFormat('ru-RU', options).format(fromDateKey(key));
 }
 
+export function formatMonthInterval(from: string, to: string) {
+  return (from === to ? '' : Number(from.slice(-2)) + '–') + formatDate(to, { day: 'numeric', month: 'long' });
+}
+
 export function formatMinutes(value: number | null): string {
   if (value === null) {
     return '—';

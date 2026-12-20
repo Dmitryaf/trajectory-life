@@ -14,8 +14,11 @@ for (const width of [390, 1280]) {
       weeklyReviews: [],
       monthlyReviews: [],
       dailyEntries: [],
-      results: [],
-      lifeEvents: [],
+      results: [{ date: '2026-08-11', area: 'sport', title: 'Пробежал пять километров', note: '', createdAt: '2026-08-11T18:00:00Z' }],
+      lifeEvents: [
+        { date: '2026-08-12', type: 'event', title: 'Получил ключи', note: '', createdAt: '2026-08-12T10:00:00Z' },
+        { date: '2026-08-20', type: 'insight', title: 'На работу удобнее ездить на автобусе', note: '', createdAt: '2026-08-20T10:00:00Z' },
+      ],
       settings: { ...demo.settings, activeFocusTitle: '', focusReviewDate: '', focusOutcomeCriterion: '' },
     };
     await page.goto('/settings');
@@ -75,7 +78,31 @@ for (const width of [390, 1280]) {
     await page.goto('/month?month=2026-08-01');
     await page.getByText('Что было для меня важно').click();
     await expect(page.locator('.course-review article')).toHaveCount(3);
+    const periods = page.locator('.course-review article');
+    await expect(periods.first()).toContainText('Пробежал пять километров');
+    await expect(periods.first()).not.toContainText('Получил ключи');
+    await expect(periods.nth(1)).toContainText('Получил ключи');
+    await expect(periods.nth(1)).toContainText('На работу удобнее');
+    await expect(periods.last()).not.toContainText('Получил ключи');
+    await expectPageFitsViewport(page);
+    await page.locator('.course-review').screenshot({ path: testInfo.outputPath('month-focus.png') });
+    await page.locator('#month-impression').fill('Весь месяц ушёл на переезд');
+    await periods
+      .nth(1)
+      .getByRole('link', { name: /В журнал/ })
+      .click();
+    await expect(page.getByLabel('С даты', { exact: true })).toHaveValue('2026-08-12');
+    await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('2026-08-29');
+    await page.goBack();
+    await expect(page.locator('#month-impression')).toHaveValue('Весь месяц ушёл на переезд');
     await expect(page.locator('#month-focus, .month-review-context')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Сохранить обзор месяца', exact: true }).click();
+    await expect(page.getByText('Итог месяца сохранён', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Редактировать обзор' })).toBeVisible();
+    await page.locator('#month-review .course-review > details > summary').press('Enter');
+    await expect(periods.nth(1)).toContainText('Получил ключи');
+    await expect(page.locator('#month-impression')).toHaveCount(0);
     await page.goto('/trends');
     await page.locator('.history-timeline__type-filter select').selectOption('course');
     await expect(page.locator('.history-timeline__item--course')).toHaveCount(3);

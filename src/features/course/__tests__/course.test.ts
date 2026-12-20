@@ -1,3 +1,4 @@
+import { recordsForReview } from '../reviewPeriods';
 import { it, expect } from 'vitest';
 import { initialCourse, courseHeadline } from '@/model/course';
 import { defaultSettings } from '@/types';
@@ -30,4 +31,28 @@ it('records a deliberate ending and refuses empty revisions', () => {
     expect(v.closedGoal?.title).toBe(original.goal);
     expect(v.goal).toBe(change === 'replaced' ? 'Новая цель' : '');
   }
+});
+
+it('shares a day between revisions and limits the preview to the actual review dates', () => {
+  const base = reviseCourse({ ...input, focus: 'Сдать пробный тест' }, null, original, false, '2026-03-01');
+  const change = { ...base, focus: 'Взять отпуск', id: 'a', date: '2026-03-12', createdAt: '2026-03-12T12:00:00Z' };
+  const later = { ...change, focus: 'Выспаться перед экзаменом', id: 'b', createdAt: '2026-03-12T21:00:00Z' };
+  const result = (date: string) => ({ date, title: date, note: '', area: 'sport' as const, createdAt: date + 'T12:00:00Z' });
+  const groups = recordsForReview(
+    [later, base, change],
+    '2026-03-09',
+    '2026-03-15',
+    ['2026-03-16', '2026-03-12', '2026-03-08', '2026-03-10', '2026-03-11'].map(result),
+    [],
+  );
+  expect(groups).toEqual([
+    { from: '2026-03-09', to: '2026-03-11', versions: [base], preview: [{ date: '2026-03-11', label: 'Итог', text: '2026-03-11' }] },
+    {
+      from: '2026-03-12',
+      to: '2026-03-15',
+      versions: [change, later],
+      preview: [{ date: '2026-03-12', label: 'Итог', text: '2026-03-12' }],
+    },
+  ]);
+  expect(recordsForReview([change], '2026-03-01', '2026-03-10', [], [])).toEqual([]);
 });
