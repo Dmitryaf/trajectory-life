@@ -8,17 +8,26 @@ const password = 'Тест только для вымышленного днев
 async function setup(page: Page) {
   await page.goto('/settings#backup-settings');
   const panel = page.locator('.regular');
-  await panel.getByRole('button', { name: 'Настроить копии' }).click();
-  await panel.getByLabel('Пароль для регулярных копий').fill(password);
+  await panel.getByRole('button', { name: 'Сохранить копию' }).click();
+  await panel.getByLabel('Придумайте пароль для копий').fill(password);
   await panel.getByLabel('Повторите пароль для копий').fill(password);
   await panel.getByRole('button', { name: 'Получить код для копий' }).click();
   await panel.getByText('Показать код для копий', { exact: true }).click();
   const code = await panel.locator('code').innerText();
+  const pdf = page.waitForEvent('download');
+  await panel.getByRole('button', { name: 'Скачать памятку в PDF' }).click();
+  const sheet = await pdf;
+  expect(sheet.suggestedFilename()).toMatch(/^trajectory-recovery-backups-.*[.]pdf$/);
+  const bytes = await readFile(await sheet.path());
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(bytes.includes(code)).toBe(true);
+  expect(bytes.includes(password)).toBe(false);
   await panel.getByText('Показать код для копий', { exact: true }).click();
-  await panel.getByLabel('Код для регулярных копий').fill('другой код');
+  await panel.screenshot({ path: test.info().outputPath('code-instructions.png') });
+  await panel.getByLabel('Код для копий', { exact: true }).fill('другой код');
   await panel.getByRole('button', { name: 'Проверить код' }).click();
   await expect(panel.getByRole('status')).toContainText('Код не подошёл');
-  await panel.getByLabel('Код для регулярных копий').fill(code);
+  await panel.getByLabel('Код для копий', { exact: true }).fill(code);
   await panel.getByRole('button', { name: 'Проверить код' }).click();
   await expect(panel.getByText('Первая копия', { exact: false })).toBeVisible();
   return code;
@@ -30,6 +39,7 @@ test('reminds about downloads and checks the same code after a restart', async (
   await page.clock.setFixedTime(new Date('2026-07-08T12:00:00Z'));
   await page.addInitScript(() => Object.defineProperty(window, 'showDirectoryPicker', { value: undefined }));
   const recoveryCode = await setup(page);
+  await page.getByLabel('Как часто делать копию').selectOption('7');
   const panel = page.locator('.regular');
   const file = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Скачать и включить напоминания' }).click();
@@ -46,9 +56,10 @@ test('reminds about downloads and checks the same code after a restart', async (
   await page.screenshot({ path: info.outputPath('protection.png') });
   await page.reload();
   await panel.getByRole('button', { name: 'Проверить код' }).click();
-  await panel.getByLabel('Код для регулярных копий').fill(recoveryCode);
+  await panel.getByLabel('Код для копий', { exact: true }).fill(recoveryCode);
   await panel.getByRole('button', { name: 'Проверить код' }).click();
   await expect(panel.getByRole('status')).toContainText('Код подходит');
+  await panel.getByText(/Папка и напоминания|Напоминания и настройки/).click();
   await panel.getByLabel('Как часто').selectOption('14');
   await expect(panel).toContainText('22 июля');
   await expectPageFitsViewport(page);
@@ -64,9 +75,10 @@ test('reminds about downloads and checks the same code after a restart', async (
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await expect(page.locator('.backup-notice')).toHaveCount(0);
   await page.goto('/settings#backup-settings');
-  await panel.getByRole('button', { name: 'Отключить регулярные копии' }).click();
-  await panel.getByRole('button', { name: 'Отключить', exact: true }).click();
-  await expect(panel.getByRole('button', { name: 'Настроить копии' })).toBeVisible();
+  await panel.getByText(/Папка и напоминания|Напоминания и настройки/).click();
+  await panel.getByRole('button', { name: 'Сбросить настройки копий' }).click();
+  await panel.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Сохранить копию' })).toBeVisible();
 });
 
 test('writes verified independent files in an isolated browser directory without duplicates', async ({
@@ -87,6 +99,7 @@ test('writes verified independent files in an isolated browser directory without
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await expect(page.locator('.today-writing textarea')).toBeVisible();
   const recoveryCode = await setup(page);
+  await page.getByLabel('Как часто делать копию').selectOption('7');
   const panel = page.locator('.regular');
   await panel.getByRole('button', { name: 'Выбрать папку и включить' }).click();
   await expect(panel.getByText('Файл проверен')).toBeVisible();
@@ -134,10 +147,40 @@ test('writes verified independent files in an isolated browser directory without
   await page.goto('/today');
   await expect(page.locator('.backup-notice')).toContainText('код восстановления');
   await page.locator('.backup-notice a').click();
+  await panel.getByText(/Папка и напоминания|Напоминания и настройки/).click();
   await panel.getByLabel('Напомнить проверить код').uncheck();
   await expect(panel.getByLabel('Напомнить проверить код')).not.toBeChecked();
   await expect(panel.getByRole('button', { name: 'Создать сейчас' })).toBeEnabled();
   await page.goto('/today');
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
+  await expect(page.locator('.backup-notice')).toHaveCount(0);
+});
+
+test('downloads again after reopening without another password, code or schedule', async ({ page }, info) => {
+  test.slow();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.clock.setFixedTime(new Date('2026-07-08T12:00:00Z'));
+  const code = await setup(page);
+  const panel = page.locator('.regular');
+  await expect(panel.getByLabel('Как часто делать копию')).toHaveValue('0');
+  for (const name of ['Скачать первую копию', 'Скачать защищённую копию']) {
+    const download = page.waitForEvent('download');
+    await panel.getByRole('button', { name, exact: true }).click();
+    const file = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+    for (const key of [{ password }, { recoveryCode: code }]) {
+      await expect(unlockDiary(file, key, { purpose: 'backup' })).resolves.toMatchObject({ dailyEntries: [] });
+    }
+    await expect(panel.getByText('Скачивание начато')).toBeVisible();
+    await page.reload();
+    await expect(panel.getByLabel('Как часто напоминать')).toHaveValue('0');
+    await expect(page.locator('#backup-settings input[type=password],#backup-settings code')).toHaveCount(0);
+    await expect(page.getByText('Отдельный файл с другим паролем')).toHaveCount(0);
+  }
+  await expectPageFitsViewport(page);
+  await panel.screenshot({ path: info.outputPath('manual.png') });
+  await page.clock.setFixedTime(new Date('2026-11-08T12:00:00Z'));
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
   await expect(page.locator('.today-writing textarea')).toBeVisible();
   await expect(page.locator('.backup-notice')).toHaveCount(0);
 });

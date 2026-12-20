@@ -17,6 +17,7 @@ test('protects the diary and opens it in an independent profile with password or
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
   const baseline = JSON.parse((await download(page, 'Скачать копию без пароля')).toString());
   await page.setViewportSize({ width: 390, height: 844 });
+  await card.getByText('Отдельный файл с другим паролем').click();
   await card.getByRole('button', { name: 'Создать копию с паролем' }).click();
   await expect(card.getByLabel('Пароль для копии')).toBeFocused();
   await expectPageFitsViewport(page);
@@ -29,7 +30,8 @@ test('protects the diary and opens it in an independent profile with password or
   await card.getByText('Показать код восстановления').click();
   const recoveryCode = await card.locator('code').innerText();
   await expectPageFitsViewport(page);
-  const cardText = (await download(page, 'Скачать памятку')).toString();
+  const cardText = (await download(page, 'Скачать памятку в PDF')).toString();
+  expect(cardText.startsWith('%PDF-1.4')).toBe(true);
   expect(cardText).toContain(recoveryCode);
   expect(cardText).not.toContain(password);
   expect(cardText).not.toContain('dailyEntries');

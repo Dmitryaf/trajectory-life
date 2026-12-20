@@ -94,6 +94,7 @@ for (const years of [1, 5, 10]) {
     for (const key of ['dailyEntries', 'results', 'lifeEvents'] as const) {
       expect(baseline[key]).toHaveLength(data[key].length);
     }
+    await card.getByText('Отдельный файл с другим паролем').click();
     await card.getByRole('button', { name: 'Создать копию с паролем' }).click();
     const secret = 'Временная строка для испытаний';
     await card.getByLabel('Пароль для копии').fill(secret);

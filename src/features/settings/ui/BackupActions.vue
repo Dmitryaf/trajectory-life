@@ -11,6 +11,10 @@ import { isProtectedDiary, protectDiary, unlockDiary, type ProtectedDiary } from
 import { confirmBackupImport, downloadBackup } from '@/features/backup/browser';
 import { downloadJson } from '@/features/export/browser';
 
+import { useRegularBackups } from '@/features/backup/useRegularBackups';
+import RegularBackupSettings from '@/features/backup/ui/RegularBackupSettings.vue';
+const configuring = ref(false);
+const backup = useRegularBackups();
 const props = defineProps<{ active: boolean }>();
 const emit = defineEmits<{ restored: [] }>();
 const store = useAppStore();
@@ -172,22 +176,32 @@ async function submit() {
 <template>
   <div ref="start" class="backup-actions">
     <template v-if="mode === 'idle'">
-      <div class="data-actions">
-        <ActionButton :disabled="busy" @click="promptFor('create')">Создать копию с паролем</ActionButton>
-        <ActionButton variant="secondary" :busy="busy" busy-label="Открываю…" @click="chooseFile"
-          >Проверить или восстановить копию</ActionButton
+      <RegularBackupSettings v-if="active" @configuring="configuring = $event" />
+      <template v-if="!configuring">
+        <div class="data-actions">
+          <ActionButton variant="secondary" :busy="busy" busy-label="Открываю…" @click="chooseFile"
+            >Проверить или восстановить копию</ActionButton
+          >
+        </div>
+        <p v-if="!verified">Перед заменой вы увидите состав файла. Для проверки выберите «Отмена».</p>
+        <p v-if="verified" role="status">Файл открывается. Записи и черновики не изменились.</p>
+        <p id="plain-backup-warning">Файл JSON без пароля может прочитать любой, у кого он есть.</p>
+        <ActionButton variant="secondary" aria-describedby="plain-backup-warning" :disabled="busy" @click="download"
+          >Скачать копию без пароля</ActionButton
         >
-      </div>
-      <p v-if="!verified">Перед заменой вы увидите состав файла. Для проверки выберите «Отмена».</p>
-      <p v-if="verified" role="status">Файл открывается. Записи и черновики не изменились.</p>
-      <p id="plain-backup-warning">Файл JSON без пароля может прочитать любой, у кого он есть.</p>
-      <ActionButton variant="secondary" aria-describedby="plain-backup-warning" :disabled="busy" @click="download"
-        >Скачать копию без пароля</ActionButton
-      >
+        <details v-if="!backup || (backup.loaded.value && !backup.plan.value)">
+          <summary>Отдельный файл с другим паролем</summary>
+          <p>Только для этого файла придётся придумать отдельный пароль и сохранить новый код.</p>
+          <ActionButton variant="secondary" :disabled="busy" @click="promptFor('create')">Создать копию с паролем</ActionButton>
+        </details>
+      </template>
     </template>
     <template v-else-if="mode === 'ready' && prepared">
       <strong role="status">Копия зашифрована</strong>
-      <p>Если забудете пароль, этот файл можно открыть кодом восстановления. Сохраните код отдельно от файла.</p>
+      <p>
+        <strong>Сохраните код сейчас.</strong> Скачайте памятку, распечатайте её или перепишите код. Если потеряете и пароль, и код, этот
+        файл открыть не получится.
+      </p>
       <details>
         <summary>Показать код восстановления</summary>
         <code>{{ prepared.recoveryCode }}</code>
@@ -199,7 +213,7 @@ async function submit() {
       </div>
     </template>
     <form v-else @submit.prevent="submit">
-      <p v-if="mode === 'create'">Это отдельная копия со своим паролем. Для нескольких файлов с одним кодом настройте регулярные копии.</p>
+      <p v-if="mode === 'create'">Этот пароль и код подойдут только к одному файлу.</p>
 
       <p v-else>Открыть файл «{{ selected?.name }}»? Перед заменой записей мы спросим ещё раз.</p>
       <label>
@@ -257,6 +271,9 @@ async function submit() {
   padding: 12px;
   user-select: all;
   background: var(--surface);
+}
+.backup-actions summary {
+  padding-block: 14px;
 }
 .backup-actions summary,
 .switch-secret {

@@ -96,7 +96,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expect(page.locator('#cloud-settings')).not.toContainText('Защита в облаке');
     await expectPageFitsViewport(page);
     await page.screenshot({ path: info.outputPath('local-protection.png') });
-    await expect(page.getByRole('button', { name: 'Настроить копии' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Сохранить копию' })).toBeVisible();
     await page.getByRole('button', { name: 'Аккаунт', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Открыть аккаунт' })).toHaveAttribute('href', '/login');
     expect(requests).toEqual([]);
@@ -172,6 +172,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expect(account.getByLabel('Заметка дня', { exact: true })).toHaveValue(note);
     await page.goto(origin + '/device/settings#backup-settings');
     const backup = page.locator('#backup-settings');
+    await backup.getByText('Отдельный файл с другим паролем').click();
     await backup.getByRole('button', { name: 'Создать копию с паролем' }).click();
     const password = 'Тест переноса в другой профиль';
     await backup.getByLabel('Пароль для копии').fill(password);

@@ -8,6 +8,7 @@ export interface BackupPlan {
   series: BackupSeries;
   linked?: boolean;
   interval: BackupInterval;
+  manualOnly?: boolean;
   directory?: FileSystemDirectoryHandle;
   verifiedAt?: number;
   downloadedAt?: number;

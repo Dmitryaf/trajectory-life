@@ -357,10 +357,10 @@ describe('settings scenarios', () => {
     });
     const saveSettings = vi.spyOn(store, 'saveSettings').mockReturnValueOnce(firstSave).mockResolvedValueOnce(undefined);
     const wrapper = mountSettings(pinia);
-    const saveButton = wrapper.get('#daily-blocks [role="switch"][aria-checked="false"]');
+    const saveButton = wrapper.get('#daily-blocks select[aria-label$="Работа"]');
 
-    await saveButton.trigger('click');
-    await saveButton.trigger('click');
+    await saveButton.setValue('show');
+    await saveButton.setValue('show');
     expect(saveSettings).toHaveBeenCalledOnce();
     expect(saveButton.attributes('disabled')).toBeDefined();
 
@@ -368,9 +368,9 @@ describe('settings scenarios', () => {
     await flushPromises();
     expect(notifyUnknownError).toHaveBeenCalledWith(expect.any(Error), 'Не удалось сохранить настройки');
     expect(saveButton.attributes('disabled')).toBeUndefined();
-    expect(saveButton.attributes('aria-checked')).toBe('false');
+    expect((saveButton.element as HTMLSelectElement).value).toBe('hide');
 
-    await saveButton.trigger('click');
+    await saveButton.setValue('show');
     await flushPromises();
     expect(saveSettings).toHaveBeenCalledTimes(2);
     expect(notifySaved).toHaveBeenCalledWith('Блок показан');
@@ -487,12 +487,12 @@ describe('settings scenarios', () => {
     const { pinia, store } = createStore();
     const saveSettings = trackSettingsSave(store);
     const wrapper = mountSettings(pinia);
-    const career = wrapper.get('#daily-blocks [role="switch"][aria-label$="Работа"]');
+    const career = wrapper.get('#daily-blocks select[aria-label$="Работа"]');
 
-    expect(career.attributes('aria-checked')).toBe('false');
-    await career.trigger('click');
+    expect((career.element as HTMLSelectElement).value).toBe('hide');
+    await career.setValue('show');
     await flushPromises();
-    expect(career.attributes('aria-checked')).toBe('true');
+    expect((career.element as HTMLSelectElement).value).toBe('show');
 
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -510,7 +510,7 @@ describe('settings scenarios', () => {
     const wrapper = mountSettings(pinia);
     expect(wrapper.find('.settings-card--context').exists()).toBe(false);
     expect(wrapper.get('#daily-blocks').text()).not.toContain('Условия дня');
-    await wrapper.get('#daily-blocks [role="switch"][aria-label$="Работа"]').trigger('click');
+    await wrapper.get('#daily-blocks select[aria-label$="Работа"]').setValue('show');
     await flushPromises();
     expect(saveSettings).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -657,7 +657,7 @@ describe('settings scenarios', () => {
     const experimentTitle =
       'В течение недели после 22:00 оставлять телефон заряжаться в другой комнате и вместо новостей читать бумажную книгу не меньше десяти минут.';
 
-    expect(wrapper.get('h1').text()).toBe('Личный эксперимент');
+    expect(wrapper.get('h1').text()).toBe('Мои ориентиры');
 
     await card.get('input[type="checkbox"]').setValue(true);
     expect(card.get('#experiment-title').attributes('maxlength')).toBe('800');

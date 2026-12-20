@@ -76,9 +76,10 @@ export function useSettingsForm() {
     return 'Если на устройстве закончится место, можно потерять записи. Сохраните копию отдельно.';
   });
   async function toggleDailyBlock(id: DailyBlockId) {
-    const active = settings.activeDailyBlocks.includes(id);
-    const activeDailyBlocks = active ? settings.activeDailyBlocks.filter((block) => block !== id) : [...settings.activeDailyBlocks, id];
-    await save(active ? 'Блок скрыт' : 'Блок показан', 'daily-blocks', { ...settings, activeDailyBlocks });
+    const blocks = settings.activeDailyBlocks;
+    const active = blocks.includes(id);
+    const activeDailyBlocks = active ? blocks.filter((block) => block !== id) : [...blocks, id];
+    return save(active ? 'Блок скрыт' : 'Блок показан', 'daily-blocks', { ...settings, activeDailyBlocks });
   }
 
   async function selectLifeAreas(value: LifeAreaId | LifeAreaId[] | null) {
