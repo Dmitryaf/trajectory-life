@@ -18,6 +18,23 @@ afterAll(async () => {
 });
 
 describe('backup import', () => {
+  it('retains the exact question across IndexedDB, editing, snapshots, JSON without the source question', async () => {
+    const store = useAppStore();
+    const question = { id: 'q-7', text: 'Какие взгляды я пересмотрел?' };
+    const answer = { date: '2026-07-14', type: 'insight' as const, title: 'Мысль', note: 'Изменил мнение после разговора', question };
+    await store.addLifeEvent(answer);
+    await store.load();
+    const saved = store.lifeEvents[0]!;
+    expect(saved.question).toEqual(question);
+    await store.updateLifeEvent({ ...saved, note: 'Новый ответ' }, saved);
+    const copy = JSON.parse(JSON.stringify(store.exportData()));
+    const snapshot = normalizeSnapshot(copy);
+    expect(snapshot.lifeEvents).toMatchObject([{ question, note: 'Новый ответ' }]);
+    await store.importData(snapshot);
+    expect((await db.lifeEvents.toArray())[0]?.question).toEqual(question);
+    expect(normalizeSnapshot(validBackup({ lifeEvents: [{ ...answer, type: 'event' }] })).lifeEvents?.[0]).not.toHaveProperty('question');
+  });
+
   it('only writes changed days on startup and leaves the migrated archive alone on reload', async () => {
     const store = useAppStore();
     const saved = await store.saveEntry({ ...emptyDailyEntry('2026-07-20'), energy: 3 });

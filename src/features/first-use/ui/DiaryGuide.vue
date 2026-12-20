@@ -2,76 +2,37 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAppStore } from '@/stores/app';
-import { todayKey } from '@/services/dates';
+
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 
 const router = useRouter();
 const store = useAppStore();
 const steps = [
   {
-    title: 'Что оставить на «Сегодня»?',
-    text: 'В настройках можно выбрать, что записывать каждый день. Например, оставить сон и энергию, а питание и вес скрыть. Вернуть их можно в любой момент.',
-    action: 'Выбрать блоки дня',
+    title: 'Из чего складывается ваша жизнь?',
+    text: 'Вспомните, чем вы жили полгода назад. Что вас беспокоило, чем вы увлекались, что тогда казалось важным? Записи помогают вспомнить эти подробности и заметить перемены.',
+    path: '/today',
+    action: 'Перейти к записи',
+  },
+  {
+    title: 'А если ничего не произошло?',
+    text: 'Весь день работали, вечером вышли за продуктами или провели выходные дома. Из таких дней тоже складывается жизнь. Запишите то, что хочется запомнить. Пропускать дни нормально.',
+    path: '/today',
+    action: 'Записать пару слов',
+  },
+  {
+    title: 'Что хочется сохранить?',
+    text: 'Итог — что вы сделали. Событие — что произошло. Мысль — что вы заметили или поняли. Выберите вид записи под полем и посмотрите на примеры.',
+    path: '/today',
+    action: 'Попробовать',
+    save: 'addResult',
+  },
+  {
+    title: 'Как вы себя чувствуете?',
+    text: 'Иногда полезно сравнить, как вы спали и сколько было сил в разные дни. Выберите, за чем вам интересно наблюдать.',
     path: '/settings',
     hash: '#daily-blocks',
-  },
-  {
-    title: 'Как прошёл ваш день?',
-    text: 'Начните с одной фразы. Например, «После работы ненадолго вышел во двор». Потом эту запись можно найти в журнале.',
-    save: 'addResult',
-    action: 'Начать запись',
-    path: '/today',
-  },
-  {
-    title: 'Что получилось?',
-    text: 'Починили кран, дочитали книгу или наконец отдохнули? В «Итогах» можно сохранить и такие вещи.',
-    save: 'addResult',
-    action: 'Открыть итоги',
-    path: '/results',
-  },
-  {
-    title: 'Что хочется запомнить?',
-    text: 'Встреча по дороге домой — событие. То, о чём вы потом думали, можно записать как мысль.',
-    save: 'addLifeEvent',
-    action: 'Открыть события и мысли',
-    path: '/events',
-  },
-  {
-    title: 'Что вам сейчас важно?',
-    text: 'В «Моих ориентирах» можно написать, как хочется жить. Например, оставлять вечер пятницы свободным. К этому можно вернуться в любой момент.',
-    save: 'saveCourse',
-    action: 'Открыть мои ориентиры',
-    path: '/course',
-  },
-  {
-    title: 'Где найти свои записи?',
-    text: 'В журнале собраны итоги, события и мысли. Введите имя или пару слов, чтобы найти запись и вернуться к тому дню.',
-    action: 'Открыть журнал',
-    path: '/more',
-  },
-  {
-    title: 'К чему хочется возвращаться?',
-    text: 'Принцип — «Сначала выслушаю, потом отвечу». Вопрос к себе — «Чему мне пора научиться, чтобы оставаться востребованным в своей профессии?»',
-    action: 'Посмотреть принципы и вопросы',
-    path: '/self-reminders',
-  },
-  {
-    title: 'Что изменилось со временем?',
-    text: 'В «Динамике» можно посмотреть, как менялись сон и энергия, а в «Моей истории» — перечитать записи любого месяца.',
-    action: 'Открыть динамику',
-    path: '/trends',
-  },
-  {
-    title: 'Что попробовать?',
-    text: 'В экспериментах можно проверить идею. Например, неделю выходить на прогулку после работы и потом вспомнить, как спалось.',
-    action: 'Посмотреть эксперименты',
-    path: '/today/experiment',
-  },
-  {
-    title: 'Каким запомнилось это время?',
-    text: 'В конце недели или месяца перечитайте записи и напишите, как прошёл этот период. Достаточно пары фраз. Пропущенные дни заполнять не нужно.',
-    action: 'Посмотреть неделю',
-    path: '/week',
+    action: 'Выбрать блоки дня',
   },
 ];
 const index = ref(-1);
@@ -113,7 +74,7 @@ function close() {
 }
 async function open() {
   const { path, hash } = step.value;
-  if (path === '/week') {
+  if (path === '/settings') {
     close();
   } else {
     folded.value = true;
@@ -122,8 +83,6 @@ async function open() {
     await router.push({ path, query: route.value.query['first-use'] === 'day' ? { 'first-use': 'day' } : {}, hash: '#write-today' });
     await nextTick();
     document.querySelector<HTMLTextAreaElement>('#write-today textarea')?.focus();
-  } else if (path === '/events' || path === '/results') {
-    await router.push({ path, query: { create: '1', date: todayKey() } });
   } else {
     await router.push({ path, hash });
   }
@@ -131,12 +90,16 @@ async function open() {
 // Import, sync and draft updates must never advance a person's tour.
 store.$onAction(({ name, after }) => {
   const current = step.value;
-  if (!current || (current.save !== name && !(current.path === '/today' && name === 'addLifeEvent')) || current.path !== route.value.path) {
+  if (
+    !current ||
+    (current.save !== name && !(current.path === '/today' && ['addLifeEvent', 'addResult'].includes(name))) ||
+    current.path !== route.value.path
+  ) {
     return;
   }
   after(() => {
     if (step.value === current && route.value.path === current.path) {
-      void show(index.value + 1);
+      void show(steps.length - 1);
     }
   });
 });

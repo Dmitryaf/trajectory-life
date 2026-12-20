@@ -5,6 +5,7 @@ let previousSearch:
   | {
       from: string;
       until: string;
+      expanded: boolean;
       position: number;
       owner: string;
       text: string;
@@ -22,13 +23,16 @@ function takePreviousSearch() {
 </script>
 
 <script setup lang="ts">
+import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { lifeAreaOptions } from '@/types';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
+import { formatDate } from '@/services/dates';
 import { validDate } from '@/model/normalization';
 import { RouterLink, useRoute } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
+import HistoryTabs from './HistoryTabs.vue';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
@@ -42,6 +46,15 @@ const owner = auth.session?.user.id ?? 'local';
 const position = window.history.state?.position;
 const route = useRoute();
 const area = ref('all');
+const expanded = ref(Boolean(validDate(route?.query.from) || validDate(route?.query.to)));
+const basic = [
+  ['all', 'Все'],
+  ['result', 'Итоги'],
+  ['thought', 'Мысли'],
+  ['event', 'События'],
+  ['reviews', 'Обзоры'],
+] as const;
+const initialKind = typeof route?.query.kind === 'string' ? route.query.kind : 'all';
 const areas = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
 const entries = computed(() => {
   const labels = new Map(areas.value.map((option) => [option.id, option.label]));
@@ -69,9 +82,11 @@ const {
   initialDateFrom: validDate(route?.query.from),
   initialDateTo: validDate(route?.query.to),
   getSearchText: (item) => `${item.title}\n${item.text}\n${item.areaText}`,
-  getCategory: (item) => item.type,
-  include: (item, filtering) => filtering || !item.archived,
+  getCategory: (item, filter) => (filter === 'reviews' && (item.type === 'week' || item.type === 'month') ? 'reviews' : item.type),
 });
+if (basic.some(([id]) => id === initialKind)) {
+  filterCategory.value = initialKind;
+}
 const dateFilter = computed(() => Boolean(from.value || until.value));
 const reversed = computed(() => Boolean(from.value && until.value && from.value > until.value));
 function clearPeriod() {
@@ -89,6 +104,7 @@ if (saved?.owner === owner && saved.position === position) {
   filterText.value = saved.text;
   filterCategory.value = saved.category;
   area.value = saved.area;
+  expanded.value = saved.expanded;
   from.value = saved.from;
   until.value = saved.until;
   void nextTick(() => (currentPage.value = Math.min(saved.page, pageCount.value)));
@@ -105,6 +121,7 @@ function rememberSearch(key: string) {
   if (typeof position === 'number') {
     previousSearch = {
       owner,
+      expanded: expanded.value,
       position,
       text: filterText.value,
       category: filterCategory.value,
@@ -128,48 +145,66 @@ function excerpt(text: string) {
 
 <template>
   <PageShell class="page--journal">
-    <CabinHeading title="Журнал" compact />
-    <nav class="journal-collections" aria-label="Разделы журнала">
-      <RouterLink to="/results" class="more-card"><UiIcon name="result" />Итоги</RouterLink>
-      <RouterLink to="/events" class="more-card"><UiIcon name="event" />События и мысли</RouterLink>
-      <RouterLink to="/self-reminders"><UiIcon name="note" />Принципы и мысли для себя</RouterLink>
-    </nav>
+    <CabinHeading title="Моя история" compact />
+    <HistoryTabs />
     <section class="journal-feed" aria-labelledby="journal-feed-title">
       <h2 id="journal-feed-title">{{ filtered ? 'Найденные записи' : 'Последние записи' }}</h2>
-      <div class="journal-filters">
-        <label>Поиск по всем записям<input v-model="filterText" type="search" placeholder="Слово или фраза" /></label>
-        <label
-          >Тип записи<select v-model="filterCategory">
-            <option value="all">Все записи</option>
-            <option v-for="type in journalTypes" :key="type.id" :value="type.id">{{ type.label }}</option>
-          </select></label
-        >
-        <label
-          >Область<select v-model="area" @change="currentPage = 1">
-            <option value="all">Все области</option>
-            <option v-for="option in areas" :key="option.id" :value="option.id">{{ option.label }}</option>
-          </select></label
-        >
+      <div class="feed-search">
+        <label><input v-model="filterText" aria-label="Поиск по всем записям" type="search" placeholder="Найти запись…" /></label>
+        <button type="button" aria-controls="feed-options" :aria-expanded="expanded" @click="expanded = !expanded">
+          Фильтры{{ area !== 'all' || dateFilter ? ' · выбраны' : '' }}
+        </button>
       </div>
-      <details class="journal-period" :open="dateFilter">
-        <summary>Период записей{{ dateFilter ? ' · выбран' : '' }}</summary>
-        <div>
-          <label>С даты<DateInput v-model="from" /></label>
-          <label>По дату<DateInput v-model="until" /></label>
-          <button v-if="dateFilter" type="button" @click="clearPeriod">Все даты</button>
-          <RouterLink v-if="from && !reversed" :to="{ path: '/today', query: { date: from } }">Открыть первый день</RouterLink>
+      <div class="feed-types" role="group" aria-label="Показать записи">
+        <button v-for="[id, label] in basic" :key="id" type="button" :aria-pressed="filterCategory === id" @click="filterCategory = id">
+          {{ label }}
+        </button>
+      </div>
+      <SectionIntro v-if="!filtered && !expanded" topic="history" title="Чем вы жили несколько месяцев назад?"
+        >Найдите запись по паре слов или выберите месяц. В «Наблюдениях» можно сравнить сон, энергию и темы записей за разные
+        периоды.</SectionIntro
+      >
+      <div v-show="expanded" id="feed-options">
+        <div class="journal-filters">
+          <label
+            >Тип записи<select v-model="filterCategory">
+              <option value="all">Все записи</option>
+              <option value="reviews">Обзоры</option>
+              <option v-for="type in journalTypes" :key="type.id" :value="type.id">
+                {{ type.label }}
+              </option>
+            </select></label
+          >
+          <label
+            >Область<select v-model="area" @change="currentPage = 1">
+              <option value="all">Все области</option>
+              <option v-for="option in areas" :key="option.id" :value="option.id">{{ option.label }}</option>
+            </select></label
+          >
         </div>
-      </details>
+        <div class="journal-period">
+          <div>
+            <label>С даты<DateInput v-model="from" /></label>
+            <label>По дату<DateInput v-model="until" /></label>
+            <button v-if="dateFilter" type="button" @click="clearPeriod">Все даты</button>
+            <RouterLink v-if="from && !reversed" :to="{ path: '/today', query: { date: from } }">Открыть первый день</RouterLink>
+          </div>
+        </div>
+      </div>
       <p v-if="reversed" role="alert">Начало периода должно быть раньше окончания или в тот же день.</p>
       <p v-else-if="filtered" role="status" class="journal-meta">Найдено записей: {{ filteredItems.length }}</p>
       <ul v-if="previews.length" ref="results">
-        <li v-for="item in previews" :key="item.key">
+        <li v-for="(item, index) in previews" :key="item.key">
+          <h3 v-if="index === 0 || previews[index - 1]?.date !== item.date" class="entry-day">
+            <RouterLink :to="{ path: '/today', query: { date: item.date } }">{{
+              formatDate(item.date, { day: 'numeric', month: 'long', year: 'numeric' })
+            }}</RouterLink>
+          </h3>
           <RouterLink class="journal-entry-link" :data-key="item.key" :to="item.to" @click="rememberSearch(item.key)">
             <div>
               <small
-                >{{ item.label }} ·
-                <template v-if="item.archived">В архиве · </template>
-                <time :datetime="item.date">{{ journalItemDate(item) }}</time></small
+                >{{ item.label }}
+                <time v-if="item.coveredThrough || item.type === 'month'" :datetime="item.date">{{ journalItemDate(item) }}</time></small
               >
               <strong>{{ excerpt(item.title || item.areaText) }}</strong>
               <small v-if="item.title && item.areaText">{{ item.areaText }}</small>
@@ -186,7 +221,7 @@ function excerpt(text: string) {
             : 'Здесь можно перечитать заметки, мысли и итоги, увидеть изменения ориентиров и найти запись по паре слов.'
         }}
       </p>
-      <ArchivePagination v-model:page="currentPage" :page-count="pageCount" context-label="журнала" />
+      <ArchivePagination v-model:page="currentPage" :page-count="pageCount" context-label="истории" />
     </section>
     <RouterLink to="/settings" class="journal-settings-card"><UiIcon name="settings" />Настройки</RouterLink>
   </PageShell>

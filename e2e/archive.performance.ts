@@ -94,15 +94,18 @@ for (const years of [1, 5, 10]) {
     for (const key of ['dailyEntries', 'results', 'lifeEvents'] as const) {
       expect(baseline[key]).toHaveLength(data[key].length);
     }
-    await card.getByRole('button', { name: 'Создать копию с паролем' }).click();
+    await expect(card.getByText('Отдельный файл с другим паролем')).toHaveCount(0);
+    await card.getByRole('button', { name: 'Сохранить копию' }).click();
     const secret = 'Временная строка для испытаний';
-    await card.getByLabel('Пароль для копии').fill(secret);
+    await card.getByLabel('Придумайте пароль для копий').fill(secret);
     await card.getByLabel('Повторите пароль').fill(secret);
     start = performance.now();
-    await card.getByRole('button', { name: 'Зашифровать' }).click();
-    await card.getByText('Показать код восстановления').click();
+    await card.getByRole('button', { name: 'Получить код для копий' }).click();
+    await card.getByText('Показать код для копий').click();
     const code = await card.locator('code').innerText();
-    const encrypted = await download(page, 'Скачать защищённую копию');
+    await card.getByLabel('Код для копий', { exact: true }).fill(code);
+    await card.getByRole('button', { name: 'Проверить код' }).click();
+    const encrypted = await download(page, 'Скачать первую копию');
     mark('protect');
     const context = await browser.newContext({ ...devices['Pixel 5'], baseURL });
     try {

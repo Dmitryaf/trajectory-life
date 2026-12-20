@@ -23,6 +23,13 @@ export function normalizeLifeEvent(event: Partial<LifeEventRecord> & { date: str
   return {
     date: event.date,
     type,
+    ...(type === 'insight' &&
+    typeof event.question?.id === 'string' &&
+    event.question.id.trim() &&
+    typeof event.question.text === 'string' &&
+    event.question.text.trim()
+      ? { question: { id: event.question.id, text: event.question.text } }
+      : {}),
     title: typeof event.title === 'string' ? event.title : '',
     note: typeof event.note === 'string' ? event.note : '',
     createdAt: typeof event.createdAt === 'string' ? event.createdAt : '',

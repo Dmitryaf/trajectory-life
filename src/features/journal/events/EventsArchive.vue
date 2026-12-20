@@ -35,6 +35,7 @@ const editor = useJournalEditor<LifeEventRecord>({
     title: '',
     note: '',
     type: initialType(),
+    question: undefined,
     createdAt: '',
   }),
   records: () => store.lifeEvents,
@@ -130,7 +131,12 @@ function eventKey(event: LifeEventRecord) {
         <label class="journal-note-label" for="event-note">{{
           recall && type === 'insight' ? 'Мысль' : recall && type === 'event' ? 'Событие' : 'Событие или мысль'
         }}</label>
-        <select v-model="type" aria-label="Тип записи" class="journal-kind">
+        <select
+          v-model="type"
+          :disabled="!!store.lifeEvents.find((item) => item.id === editingId)?.question"
+          aria-label="Тип записи"
+          class="journal-kind"
+        >
           <option v-for="item in lifeEventTypeOptions" :key="item.id" :value="item.id">{{ item.label }}</option>
         </select>
         <AutoGrowTextarea
@@ -230,6 +236,7 @@ function eventKey(event: LifeEventRecord) {
         :title="event.title"
         :metadata="`${eventMeta(event.type).label} · ${formatDate(event.date, { day: 'numeric', month: 'short', year: 'numeric' })}`"
       >
+        <p v-if="event.question" class="answer-context">Вопрос на день ответа · {{ event.question.text }}</p>
         <ClampedText
           v-if="event.note && event.note !== event.title"
           :text="event.note"

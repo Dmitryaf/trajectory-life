@@ -7,15 +7,15 @@ test.use({ confirmBackupImports: false });
 test('saves a personal reminder offline and rereads it while reviewing a month without daily entries', async ({ page, context }, info) => {
   await page.clock.setFixedTime(new Date('2026-10-31T12:00:00.000Z'));
   await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto('/more');
-  await page.getByRole('link', { name: /Принципы и мысли для себя/ }).click();
-  await expect(page.getByRole('heading', { name: 'Принципы и мысли для себя' })).toBeVisible();
+  await page.goto('/course');
+  await page.getByRole('link', { name: 'Принципы и вопросы' }).click();
+  await expect(page.getByRole('heading', { name: 'Мои ориентиры' })).toBeVisible();
   const principle = 'Не оценивай свою жизнь по отдельным дням.';
   const question = 'Насколько востребованы мои знания и в каком направлении мне стоит развиваться?';
   const examples = page.locator('.self-reminders__empty');
   await expect(examples).toContainText(principle);
   await expect(examples).toContainText(question);
-  await page.getByRole('button', { name: 'Добавить запись' }).click();
+  await page.getByRole('button', { name: /Добавить (вопрос|принцип)$/ }).click();
   await page.getByText('Примеры принципов', { exact: true }).click();
   await expect(page.getByText(/Вспомни, как ты разговариваешь/)).toBeVisible();
   const field = page.getByLabel('Текст записи');
@@ -58,8 +58,8 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await expect(nextStep).toHaveValue('В четверг назначу разговор');
   await nextStep.blur();
 
-  await page.getByRole('link', { name: 'Журнал', exact: true }).click();
-  await page.getByRole('link', { name: /Принципы и мысли для себя/ }).click();
+  await page.getByRole('link', { name: 'Ориентиры', exact: true }).click();
+  await page.getByRole('link', { name: 'Принципы и вопросы' }).click();
   await page.getByText(firstText, { exact: true }).click();
   await page.getByRole('button', { name: 'Редактировать' }).click();
   await expect(page.getByLabel('Категория').locator('option')).toHaveText(['Принципы', 'Вопросы к себе']);
@@ -67,8 +67,8 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await page.getByLabel('Заголовок').fill('Проверка идеи');
   const editedText = 'После разговора стало понятнее, что проверить дальше.';
   await page.getByLabel('Текст записи').fill(editedText);
-  await page.locator('.journal-section-header__back').click();
-  await page.getByRole('link', { name: /Принципы и мысли для себя/ }).click();
+  await page.getByRole('link', { name: 'Направление', exact: true }).click();
+  await page.getByRole('link', { name: 'Принципы и вопросы' }).click();
   await expect(page.getByLabel('Текст записи')).toHaveValue(editedText);
   await expect(page.getByLabel('Заголовок')).toHaveValue('Проверка идеи');
   await page.getByRole('button', { name: 'Сохранить запись' }).click();
@@ -192,7 +192,7 @@ test('keeps all principles on wide Today and shows the same optional topics acro
   }
 });
 
-test('previews a reminders file, imports once and finds archived entries through Journal', async ({ page }, info) => {
+test('previews a reminders file, imports once and finds archived entries in principles', async ({ page }, info) => {
   const createdAt = '2026-10-19T13:00:00.000Z';
   const file = (items: unknown[]) => ({
     name: 'sample-self-reminders.json',
@@ -248,8 +248,8 @@ test('previews a reminders file, imports once and finds archived entries through
   await page.getByLabel('Группа принципа').selectOption('foresight');
   await page.getByLabel('Текст записи').fill(foundation.text + '\nЧерновик');
   await expect(input).toBeDisabled();
-  await page.locator('.journal-section-header__back').click();
-  await page.getByRole('link', { name: 'Принципы и мысли для себя' }).click();
+  await page.getByRole('link', { name: 'Направление', exact: true }).click();
+  await page.getByRole('link', { name: 'Принципы и вопросы' }).click();
   await expect(page.getByLabel('Группа принципа')).toHaveValue('foresight');
   await expect(page.getByLabel('Текст записи')).toHaveValue(foundation.text + '\nЧерновик');
   page.once('dialog', (dialog) => dialog.accept());
@@ -275,16 +275,20 @@ test('previews a reminders file, imports once and finds archived entries through
   await expect(page.getByText('Уже есть: 2')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Добавить напоминания' })).toBeDisabled();
   await page.getByRole('button', { name: 'Отменить импорт' }).click();
-  await page.locator('.journal-section-header__back').click();
-  await page.getByRole('searchbox').fill(foundation.title);
-  await page.getByRole('link', { name: /В архиве.*Гулять после обеда/ }).click();
+  await page.getByRole('link', { name: 'Направление', exact: true }).click();
+  await page.getByRole('link', { name: 'Принципы и вопросы' }).click();
+  await page.getByRole('button', { name: 'Архив', exact: true }).click();
+  await record.locator('summary').press('Enter');
   await expect(page.getByRole('button', { name: 'Архив', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(record.locator('summary')).toBeFocused();
   await expect(record.getByText(foundation.text, { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 900 });
-  await expectPageFitsViewport(page, 'archived reminder reached from Journal');
+  await expectPageFitsViewport(page, 'archived reminder in principles');
   await page.screenshot({ path: info.outputPath('reminders-archived.png'), animations: 'disabled' });
   await record.getByRole('button', { name: 'Вернуть из архива' }).click();
+  await expect(record).toHaveCount(0);
+  await page.getByRole('button', { name: 'Актуальные', exact: true }).click();
+  await record.locator('summary').press('Enter');
   await expect(record.getByRole('button', { name: 'Открепить', exact: true })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expectPageFitsViewport(page, 'grouped active reminders');
@@ -336,4 +340,46 @@ test('returns to a weekly decision, a due goal and an ended experiment from the 
   await expect(page.getByRole('heading', { name: /20 августа/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Подвести итог эксперимента' })).toHaveCount(0);
   await expect(page.getByText('Выделить вечер на чтение')).toHaveCount(0);
+});
+
+test('keeps the original question with a thought across draft recovery and archive reading', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/self-reminders#question');
+  await page.getByRole('button', { name: /Добавить (вопрос|принцип)$/ }).click();
+  const question = 'Какие из моих убеждений основаны на опыте?';
+  await page.getByLabel('Текст записи').fill(question);
+  await page.getByRole('button', { name: 'Сохранить запись' }).click();
+  const answer = 'Раньше я считал, что мне тяжело говорить перед людьми. За месяц провёл три встречи.';
+  const write = async () => {
+    const row = page.locator('.reminder-reading-list > li > details').filter({ hasText: question });
+    if (!(await row.evaluate((node: HTMLDetailsElement) => node.open))) {
+      await row.locator(':scope > summary').click();
+    }
+    await expect(row).toHaveAttribute('open', '');
+    await page.getByText('Ответить на вопрос', { exact: true }).click();
+  };
+  await write();
+  const field = page.getByLabel('Ответ на вопрос');
+  await field.fill(answer);
+  await expect(page.locator('.answers')).toContainText('Черновик сохранён');
+  await page.reload();
+  await page.getByText(question, { exact: true }).first().waitFor();
+  await write();
+  await expect(field).toHaveValue(answer);
+  await page.getByRole('button', { name: 'Сохранить ответ' }).click();
+  await expect(page.getByText('Мои ответы · 1')).toBeVisible();
+  await expect(page.locator('.answers a')).toContainText(answer);
+  await expect(page.getByLabel('Ответ на вопрос')).toHaveCount(0);
+  await expect(page.getByText('Мысль добавлена', { exact: true })).toBeHidden({ timeout: 10000 });
+  await page.locator('.answers').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('answers.png') });
+  await page.locator('.answers a').click();
+  await expect(page.locator('.answer-context')).toContainText(question);
+  await page.goto('/more');
+  await page.getByRole('searchbox').fill('провёл три встречи');
+  await expect(page.locator('.journal-entry-link')).toHaveCount(1);
+  await expect(page.locator('.journal-entry-link')).toContainText('Мысль');
+  await page.getByRole('searchbox').blur();
+  await page.screenshot({ path: info.outputPath('history.png') });
+  await expectPageFitsViewport(page);
 });

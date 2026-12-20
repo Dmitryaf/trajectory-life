@@ -28,7 +28,7 @@ const props = defineProps<{
 }>();
 const composer = ref<HTMLElement | null>(null);
 const filtersOpen = ref(false);
-const composerOpen = ref(props.editingId !== null || props.emptyArchive || Boolean(props.openComposer));
+const composerOpen = ref(props.editingId !== null || Boolean(props.openComposer));
 
 async function toggleComposer() {
   composerOpen.value = !composerOpen.value;
@@ -51,7 +51,7 @@ watch(
   () => props.editingId,
   async (id, previousId) => {
     if (id === null) {
-      composerOpen.value = props.emptyArchive || Boolean(props.openComposer);
+      composerOpen.value = Boolean(props.openComposer);
       if (previousId !== null && returnFocus?.isConnected) {
         const target = returnFocus;
         await nextTick();
@@ -79,7 +79,7 @@ watch(
     <JournalSectionHeader :section="tone" :description="headingDescription">
       <template #action>
         <ActionButton
-          v-if="!selectedEntry || editingId !== null"
+          v-if="editingId !== null || (openComposer && !selectedEntry)"
           :variant="composerOpen ? 'secondary' : 'primary'"
           :aria-expanded="composerOpen"
           :aria-controls="`archive-editor-${tone}`"
@@ -126,9 +126,12 @@ watch(
         <h3>{{ selectedEntry ? 'Запись не найдена' : emptyTitle }}</h3>
         <p>{{ selectedEntry ? 'Возможно, её уже удалили.' : emptyDescription }}</p>
       </div>
-      <RouterLink v-if="selectedEntry" class="archive-show-all" :to="tone === 'results' ? '/results' : '/events'">
-        {{ tone === 'results' ? 'Все итоги' : 'Все события и мысли' }}
-      </RouterLink>
+      <RouterLink
+        v-if="selectedEntry"
+        class="archive-show-all"
+        :to="{ path: '/more', query: { kind: tone === 'results' ? 'result' : 'event' } }"
+        >{{ tone === 'results' ? 'Все итоги' : 'Все события' }}</RouterLink
+      >
     </section>
   </PageShell>
 </template>

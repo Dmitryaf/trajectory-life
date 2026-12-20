@@ -71,7 +71,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     const help = page.locator('.recovery-help');
     await help.locator('summary').click();
     await help.locator('select').selectOption({ label: 'Потерял пароль и код' });
-    await expect(help).toContainText('поддержка не сможет');
+    await expect(help).toContainText('поддержка не сможет восстановить доступ к защищённым записям');
     await expect(help.getByRole('link')).toHaveAttribute('href', /^mailto:trajectory-life@mail.ru/);
     await page.getByRole('link', { name: 'Вести дневник без регистрации' }).click();
     await expect(page.getByText(/очистить данные браузера/)).toBeVisible();
@@ -96,7 +96,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expect(page.locator('#cloud-settings')).not.toContainText('Защита в облаке');
     await expectPageFitsViewport(page);
     await page.screenshot({ path: info.outputPath('local-protection.png') });
-    await expect(page.getByRole('button', { name: 'Настроить копии' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Сохранить копию' })).toBeVisible();
     await page.getByRole('button', { name: 'Аккаунт', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Открыть аккаунт' })).toHaveAttribute('href', '/login');
     expect(requests).toEqual([]);
@@ -172,13 +172,18 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expect(account.getByLabel('Заметка дня', { exact: true })).toHaveValue(note);
     await page.goto(origin + '/device/settings#backup-settings');
     const backup = page.locator('#backup-settings');
-    await backup.getByRole('button', { name: 'Создать копию с паролем' }).click();
+    await expect(backup.getByText('Отдельный файл с другим паролем')).toHaveCount(0);
+    await backup.getByRole('button', { name: 'Сохранить копию' }).click();
     const password = 'Тест переноса в другой профиль';
-    await backup.getByLabel('Пароль для копии').fill(password);
+    await backup.getByLabel('Придумайте пароль для копий').fill(password);
     await backup.getByLabel('Повторите пароль').fill(password);
-    await backup.getByRole('button', { name: 'Зашифровать' }).click();
+    await backup.getByRole('button', { name: 'Получить код для копий' }).click();
     const download = page.waitForEvent('download');
-    await backup.getByRole('button', { name: 'Скачать защищённую копию' }).click();
+    await backup.getByText('Показать код для копий').click();
+    const code = await backup.locator('code').innerText();
+    await backup.getByLabel('Код для копий', { exact: true }).fill(code);
+    await backup.getByRole('button', { name: 'Проверить код' }).click();
+    await backup.getByRole('button', { name: 'Скачать первую копию' }).click();
     const buffer = await readFile(await (await download).path());
     const clean = await browser.newContext();
     try {

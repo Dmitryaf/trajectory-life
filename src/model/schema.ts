@@ -105,6 +105,7 @@ export type ResultRecord = {
 };
 
 export type LifeEventRecord = {
+  question?: { id: string; text: string };
   id?: number;
   date: string;
   type: LifeEventType;

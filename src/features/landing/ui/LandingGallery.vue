@@ -33,13 +33,13 @@ const screens = [
     desktop: monthDesktop,
   },
   {
-    title: 'Динамика',
+    title: 'Наблюдения',
     heading: 'Проследите изменения со временем',
     image: history,
     desktop: historyDesktop,
   },
   {
-    title: 'Журнал',
+    title: 'Записи',
     heading: 'Найдите свою запись',
     image: journal,
     desktop: journalDesktop,

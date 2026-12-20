@@ -154,7 +154,7 @@ test('keeps the selected month and topic through history and the original record
   await index.selectOption({ index: 1 });
   await expect(page.locator('.month-course')).toContainText('Закончить ремонт');
   await expect(page.locator('.month-course')).not.toContainText('Переехать');
-  await page.getByRole('link', { name: 'Открыть журнал' }).click();
+  await page.getByRole('link', { name: 'Записи месяца' }).click();
   await expect(page.getByLabel('С даты', { exact: true })).toHaveValue('2026-11-02');
   await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('2026-11-08');
   await page.goBack();

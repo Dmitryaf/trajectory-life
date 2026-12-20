@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import ExternalAnalysisRange from '@/features/analysis/ui/ExternalAnalysisRange.vue';
+import HistoryTabs from './HistoryTabs.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import { formatDate, todayKey, endOfWeek } from '@/services/dates';
@@ -76,9 +78,11 @@ onBeforeUnmount(() => {
 <template>
   <PageShell class="year-book">
     <CabinHeading :date="start" :title="title">
-      <RouterLink :to="{ path: '/more', query: journalPeriod }" @click="rememberRecord('journal', $event)">Открыть журнал</RouterLink>
+      <RouterLink :to="{ path: '/more', query: journalPeriod }" @click="rememberRecord('journal', $event)">Записи месяца</RouterLink>
     </CabinHeading>
+    <HistoryTabs calendar :month="month" />
     <MonthRibbon :month="month" :recorded="recorded" />
+    <ExternalAnalysisRange :key="month" :range-months="1" :dates="{ from: start, to: page.end }" />
     <span class="sr-only" role="status">{{ title }}</span>
     <article ref="sheet" :aria-label="title" class="month-paper">
       <nav v-if="current" class="reading-index" aria-label="Страницы месяца">

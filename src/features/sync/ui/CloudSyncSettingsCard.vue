@@ -40,7 +40,7 @@ const copyStatus = computed(() => {
   }
   const plan = backup.plan.value;
   if (!plan) {
-    return 'Регулярные копии не настроены';
+    return 'Сохранение в файл не настроено';
   }
   if (plan.failure) {
     return 'Не удалось сохранить файл';

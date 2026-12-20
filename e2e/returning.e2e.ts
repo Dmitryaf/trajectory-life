@@ -94,7 +94,7 @@ test('sets an old first review aside without discarding the draft', async ({ pag
   await page.getByRole('button', { name: 'Начать обзор' }).click();
   const field = page.getByLabel('По одному пункту в строке');
   await field.fill('Наконец сдал отчёт');
-  await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Журнал' }).click();
+  await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Моя история' }).click();
   await expect(page.locator('#journal-feed-title')).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-10-12T12:00:00Z'));
   await page.goto('/today');

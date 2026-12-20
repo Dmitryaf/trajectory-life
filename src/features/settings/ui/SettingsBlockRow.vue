@@ -24,25 +24,38 @@ defineEmits<{ toggle: []; disclose: [] }>();
     >
       {{ expanded ? 'Свернуть' : 'Настроить' }}
     </button>
-    <button
-      type="button"
-      role="switch"
-      class="settings-block-row__switch"
-      :aria-label="`Показывать в ежедневной записи: ${label}`"
-      :aria-checked="active"
-      :disabled="saving"
-      @click="$emit('toggle')"
-    >
-      <span aria-hidden="true"></span>
-    </button>
+    <slot
+      ><button
+        type="button"
+        role="switch"
+        class="settings-block-row__switch"
+        :aria-label="`Показывать в ежедневной записи: ${label}`"
+        :aria-checked="active"
+        :disabled="saving"
+        @click="$emit('toggle')"
+      >
+        <span aria-hidden="true"></span></button
+    ></slot>
   </div>
 </template>
 
 <style scoped>
+.settings-block-row :deep(select) {
+  grid-column: 3;
+}
+@media (max-width: 540px) {
+  .settings-block-row:has(select) {
+    grid-template-columns: 1fr auto;
+  }
+  .settings-block-row :deep(select) {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+}
 .settings-block-row {
   display: grid;
   min-height: 60px;
-  grid-template-columns: minmax(0, 1fr) auto 48px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   padding-block: 4px;

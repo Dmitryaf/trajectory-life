@@ -13,7 +13,7 @@ defineProps<{ saveAction: { dirty: boolean; saving: boolean; disabled: boolean; 
       aria-describedby="recall-status"
       >{{ saveAction.label }}</ActionButton
     >
-    <RouterLink class="card-settings-link" to="/more">Открыть журнал</RouterLink>
+    <RouterLink class="card-settings-link" to="/more">Открыть мою историю</RouterLink>
     <small id="recall-status" role="status">{{ saveAction.notice }}</small>
   </div>
 </template>

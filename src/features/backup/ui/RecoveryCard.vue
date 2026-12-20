@@ -1,31 +1,27 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { downloadFile } from '@/features/export/browser';
+import { copyText, downloadFile } from '@/features/export/browser';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-const props = defineProps<{ code: string; purpose: string }>();
+import { recoveryPdf, type RecoveryPurpose } from '../recoveryPdf';
+const props = defineProps<{ code: string; purpose: RecoveryPurpose }>();
 const status = ref('');
+async function copy() {
+  try {
+    await copyText(props.code);
+    status.value = 'Код скопирован. Сохраните его отдельно от файлов дневника.';
+  } catch {
+    status.value = 'Скопируйте код вручную.';
+  }
+}
 function save() {
-  const date = new Date().toLocaleDateString('ru-RU');
-  const content = [
-    'Траектория',
-    props.purpose,
-    date,
-    location.origin,
-    '',
-    'Код восстановления',
-    props.code,
-    '',
-    'Храните этот лист отдельно от копий. Никому не отправляйте код.',
-    'Для облака войдите в аккаунт и выберите «Использовать код восстановления».',
-    'Для файла выберите «Восстановить из копии» в настройках данных и откройте нужный файл кодом.',
-    'Код не содержит записей и не заменяет резервную копию.',
-  ].join('\r\n');
+  const now = new Date();
+  const kind = { 'Защищённый облачный дневник': 'diary', 'Резервные копии дневника': 'backups' }[props.purpose];
   try {
     downloadFile(
-      new Blob(['\uFEFF', content], { type: 'text/plain;charset=utf-8' }),
-      'trajectory-recovery-' + new Date().toISOString().slice(0, 10) + '.txt',
+      recoveryPdf(props.code, props.purpose, now),
+      'trajectory-recovery-' + kind + '-' + now.toISOString().slice(0, 10) + '.pdf',
     );
-    status.value = 'Скачивание начато. Проверьте файл и уберите его в безопасное место.';
+    status.value = 'Проверьте, что PDF скачался и код в нём читается.';
   } catch {
     status.value = 'Не удалось скачать памятку. Перепишите код и сохраните отдельно.';
   }
@@ -33,28 +29,26 @@ function save() {
 </script>
 <template>
   <div class="recovery-card">
-    <p>Памятка содержит код в открытом виде. Храните её отдельно от копий. Можно распечатать.</p>
-    <ActionButton type="button" variant="secondary" @click="save">Скачать памятку</ActionButton>
-    <p role="status">{{ status }}</p>
-    <details>
-      <summary>Как сохранить код на устройстве?</summary>
-      <p>
-        На iPhone откройте «Пароли». В Chrome откройте настройки, затем «Google Менеджер паролей». Найдите нужную запись и сохраните код в
-        защищённом примечании, если оно доступно.
-      </p>
-      <p>Оставьте ещё один экземпляр там, где найдёте его даже при потере телефона. Поддержка никогда не попросит код.</p>
-    </details>
+    <ActionButton type="button" @click="save">Скачать памятку в PDF</ActionButton>
+    <ActionButton v-if="purpose !== 'Защищённый облачный дневник'" type="button" variant="secondary" @click="copy"
+      >Скопировать код</ActionButton
+    >
+    <p aria-live="polite">{{ status }}</p>
+    <p>В PDF виден код. Храните памятку отдельно от копий и никому её не отправляйте. В ней нет записей дневника.</p>
   </div>
 </template>
 <style scoped>
 .recovery-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 14px;
   line-height: 1.55;
   color: var(--navy);
   margin-block: 12px;
 }
-summary {
-  cursor: pointer;
-  padding-block: 10px;
+.recovery-card p {
+  flex-basis: 100%;
+  margin: 0;
 }
 </style>

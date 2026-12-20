@@ -11,7 +11,7 @@ const dates = computed(() => dateRange(props.start, props.end).filter((day) => d
 <template>
   <PeriodEmptyGuide>
     <strong>{{ period === 'week' ? 'За эту неделю пока нет записей' : 'За этот месяц пока нет записей' }}</strong>
-    <p>Здесь соберутся дневные записи, итоги и события из Журнала.</p>
+    <p>Здесь соберутся дневные записи, итоги и события за этот период.</p>
     <p v-if="available">Можно записать обзор по памяти — ежедневные записи для этого не нужны.</p>
     <ActionButton v-if="dates.includes(todayKey())" :as="RouterLink" variant="secondary" to="/today">Перейти к записи за день</ActionButton>
     <template v-else-if="dates.length">

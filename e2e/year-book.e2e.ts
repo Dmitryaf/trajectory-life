@@ -52,7 +52,7 @@ async function seedMonth(page: Page) {
     .setInputFiles({ name: 'year.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
   await page.goto('/trends');
-  await page.getByRole('link', { name: 'Моя история' }).click();
+  await page.getByRole('link', { name: 'По месяцам' }).click();
   await expect(page).toHaveURL(/trends\?month=2026-07/);
   await expect(page.getByRole('heading', { name: 'Июль 2026' })).toBeVisible();
 }
@@ -109,7 +109,7 @@ for (const width of [320, 820, 1280]) {
     if (reduce) {
       expect(await page.locator('.month-paper').evaluate((el) => el.getAnimations().length)).toBe(0);
     }
-    await page.getByRole('link', { name: 'Открыть журнал' }).click();
+    await page.getByRole('link', { name: 'Записи месяца' }).click();
     await expect(page.locator('#journal-feed-title')).toBeVisible();
   });
 }
@@ -139,4 +139,49 @@ test('stops a running page turn when hidden', async ({ page }) => {
   });
   await expect.poll(running).toBe(0);
   await expect(page.locator('.cabin-horizon')).toHaveAttribute('data-paused', 'true');
+});
+
+test('shows only three recent changes and compares the selected version across the year boundary', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const data = readDemoPayload(visualDemoFilePath);
+  const courses = Array.from({ length: 11 }, (_, i) => {
+    const date = i === 0 ? '2025-12-24' : '2026-01-' + String(i).padStart(2, '0');
+    return {
+      id: date,
+      date,
+      createdAt: date + 'T12:00:00Z',
+      updatedAt: date + 'T12:00:00Z',
+      direction: '',
+      character: '',
+      focus: i === 0 ? 'Освоить новую профессию' : 'Разобрать тему ' + i,
+      protect: '',
+      goal: '',
+      criterion: '',
+      reviewDate: '',
+      reason: '',
+      goalId: '',
+      closedGoal: null,
+    };
+  });
+  await page.goto('/settings');
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'course.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...data, courses })) });
+  await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
+  await page.goto('/course');
+  await expect(page.locator('.course-line')).toHaveCount(3);
+  await page.getByRole('link', { name: /Вся история/ }).click();
+  await expect(page.locator('.course-line')).toHaveCount(8);
+  await page.getByRole('link', { name: /Раньше/ }).click();
+  await expect(page.locator('.course-line')).toHaveCount(3);
+  await page.getByRole('combobox', { name: 'Год', exact: true }).selectOption('2025');
+  await expect(page.locator('.course-line')).toHaveCount(1);
+  await page.getByRole('combobox', { name: 'Год', exact: true }).selectOption('2026');
+  await page.getByRole('link', { name: /Раньше/ }).click();
+  await page.locator('.course-line').last().click();
+  await page.locator('.compare-course summary').click();
+  await expect(page.locator('.compare-course')).toContainText('Освоить новую профессию');
+  await expect(page.locator('.compare-course')).toContainText('Разобрать тему 1');
+  await expectPageFitsViewport(page);
+  await page.screenshot({ path: info.outputPath('comparison.png') });
 });

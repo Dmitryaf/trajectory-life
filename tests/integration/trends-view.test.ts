@@ -75,7 +75,7 @@ describe('trends scenarios', () => {
     const exportPeriod = wrapper.get<HTMLSelectElement>('#analysis-period');
     expect(exportPeriod.element.value).toBe('current');
     expect(wrapper.findAll('.analysis-export')).toHaveLength(1);
-    expect(wrapper.get('h1').text()).toBe('Динамика');
+    expect(wrapper.get('h1').text()).toBe('Моя история');
     expect(wrapper.get('.review-cue__details summary').text()).toBe('Как посчитано');
     expect(wrapper.get('.review-cue__details').attributes('open')).toBeUndefined();
     expect(wrapper.get('.review-cue__details p').text()).toContain('измерений');

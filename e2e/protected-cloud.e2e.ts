@@ -256,12 +256,12 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
     }
     const regular = page.locator('.regular');
-    await regular.getByRole('button', { name: 'Настроить копии' }).click();
+    await regular.getByRole('button', { name: 'Сохранить копию' }).click();
     await regular.getByLabel('Пароль дневника', { exact: true }).fill(password);
     await regular.getByLabel('Код восстановления дневника').fill(recoveryCode);
     await regular.getByRole('button', { name: 'Связать копии' }).click();
     const files = [];
-    for (const name of ['Скачать и включить напоминания', 'Скачать защищённую копию']) {
+    for (const name of ['Скачать первую копию', 'Скачать защищённую копию']) {
       const download = page.waitForEvent('download');
       await regular.getByRole('button', { name, exact: true }).click();
       const encrypted = JSON.parse(await readFile(await (await download).path(), 'utf8'));
@@ -320,7 +320,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await expect(note).toHaveValue(marker);
     await page.locator('.floating-save-button').click();
     await expect(page.getByText(/Запись за .* обновлена на устройстве|День сохранён на устройстве/)).toBeVisible();
-    await nav.getByRole('link', { name: 'Журнал' }).click();
+    await nav.getByRole('link', { name: 'Моя история' }).click();
     await page.getByRole('searchbox', { name: 'Поиск по всем записям' }).fill(marker);
     await expect(page.locator('.journal-entry-link')).toHaveCount(1);
     for (const secret of [marker, password, recoveryCode, 'dailyEntries', 'weeklyReviews', 'reminder_push_devices']) {

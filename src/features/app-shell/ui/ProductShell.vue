@@ -444,8 +444,7 @@ const navItems: PrimaryNavigationItem[] = [
   { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today'] },
   { to: '/course', label: 'Ориентиры', icon: 'goal', activePaths: ['/course', '/today/experiment', '/self-reminders'] },
   { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
-  { to: '/trends', label: 'Динамика', icon: 'history', activePaths: ['/trends'] },
-  { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events'] },
+  { to: '/more', label: 'Моя история', icon: 'history', activePaths: ['/more', '/trends', '/results', '/events'] },
 ];
 
 usePageTurn(router, (path) => navItems.find((item) => isPrimaryNavigationItemActive(item, path))?.to);

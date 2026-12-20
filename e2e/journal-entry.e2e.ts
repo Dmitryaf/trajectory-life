@@ -5,6 +5,12 @@ import { demoFilePath } from './demo-data';
 import { expectPageFitsViewport, expectVerticalSeparation, readLayoutBox } from './layout-assertions';
 
 async function openComposer(page: Page) {
+  await page.locator('.page--archive').waitFor();
+  if (!(await page.locator('.journal-section-header__action button').count())) {
+    const url = new URL(page.url());
+    url.searchParams.set('create', '1');
+    await page.goto(url.href);
+  }
   const trigger = page.locator('.journal-section-header__action button');
   if ((await trigger.getAttribute('aria-expanded')) === 'false') {
     await trigger.click();
@@ -87,6 +93,7 @@ test('keeps the selected historical day for quick capture and finds the saved so
   const search = page.getByRole('searchbox', { name: 'Поиск по всем записям' });
   await search.fill('Контрольная запись журнала');
   await expect(page.locator('.journal-entry-link')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   await page.getByLabel('Тип записи').selectOption('result');
   const result = page.locator('.journal-entry-link');
   await expect(result).toHaveCount(1);
@@ -102,44 +109,27 @@ test('keeps the selected historical day for quick capture and finds the saved so
   await page.reload();
   await expect(page.locator('.archive-entry')).toContainText('Контрольная запись журнала results');
   await page.getByRole('link', { name: 'Все итоги' }).click();
-  await expect(page.getByRole('searchbox', { name: 'Поиск по итогам' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Итоги', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/events?entry=999999999');
   await expect(page.getByRole('heading', { name: 'Запись не найдена' })).toBeVisible();
 });
 
-test('adds both journal entry types through their direct section links', async ({ page }) => {
+test('reads existing entries and filters by kind without another composer', async ({ page }) => {
   await page.goto('/more');
-  await expect(page.getByRole('button', { name: 'Добавить запись' })).toHaveCount(0);
-  await expect(page.getByRole('dialog', { name: 'Что хотите сохранить?' })).toHaveCount(0);
-  await expect(page.locator('.journal-guide-card')).toHaveCount(0);
-
-  const resultsLink = page.locator('a.more-card[href="/results"]');
-  await resultsLink.focus();
-  await expect(resultsLink).toBeFocused();
-  await resultsLink.press('Enter');
-  await expect(page).toHaveURL(/\/results$/);
-  await openComposer(page);
-  const resultTitle = page.getByPlaceholder('Что вы сделали или какой результат получили');
-  await resultTitle.fill('Завершил проверку прямого добавления');
-  await page.locator('#result-note').fill('Проверен прямой путь из Журнала');
-  await page.getByRole('button', { name: 'Добавить итог' }).click();
-  await expect(page.getByText('Итог добавлен', { exact: true })).toBeVisible();
-  await expect(page.locator('.result-item').filter({ hasText: 'Завершил проверку прямого добавления' })).toBeVisible();
-
-  await page.goto('/more');
-  const eventsLink = page.locator('a.more-card[href="/events"]');
-  await eventsLink.focus();
-  await expect(eventsLink).toBeFocused();
-  await eventsLink.press('Enter');
-  await expect(page).toHaveURL(/\/events$/);
-  await openComposer(page);
-  const eventTitle = page.getByPlaceholder('Короткое название');
-  await page.locator('select.journal-kind').selectOption('insight');
-  await eventTitle.fill('Заметил прямой путь к новой записи');
-  await page.locator('#event-note').fill('Тип выбирается в форме раздела');
-  await page.locator('.result-composer .primary-button').click();
-  await expect(page.getByText('Мысль добавлена', { exact: true })).toBeVisible();
-  await expect(page.locator('.timeline-item').filter({ hasText: 'Заметил прямой путь к новой записи' })).toBeVisible();
+  await expect(page.locator('.journal-collections,.result-composer')).toHaveCount(0);
+  for (const [name, label] of [
+    ['Итоги', 'Итог'],
+    ['События', 'Событие'],
+  ]) {
+    const filter = page.getByRole('button', { name, exact: true });
+    await filter.press('Enter');
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.journal-entry-link').first()).toContainText(label);
+  }
+  await page.locator('.journal-entry-link').first().click();
+  await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
+  await page.locator('.archive-entry summary').last().click();
+  await expect(page.getByRole('button', { name: /Редактировать событие/ })).toBeVisible();
 });
 
 test('places both composer actions below focused notes with the same spacing', async ({ page }) => {
@@ -187,14 +177,14 @@ test('places both composer actions below focused notes with the same spacing', a
 
 test('does not revive the removed journal modal or composer return from legacy queries', async ({ page }) => {
   await page.goto('/more?add=1');
-  await expect(page.locator('a.more-card[href="/results"]')).toBeVisible();
-  await expect(page.locator('a.more-card[href="/events"]')).toBeVisible();
+  await expect(page.locator('a.more-card[href="/results"]')).toHaveCount(0);
+  await expect(page.locator('a.more-card[href="/events"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Добавить запись' })).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Что хотите сохранить?' })).toHaveCount(0);
 
   for (const route of ['/results?compose=journal', '/events?compose=journal']) {
     await page.goto(route);
-    await expect(page.locator('.journal-section-header__action button')).toBeVisible();
+    await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
     await openComposer(page);
     await expect(page.locator('.archive-composer')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Отменить добавление' })).toHaveCount(0);

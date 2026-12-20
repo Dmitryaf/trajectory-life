@@ -111,10 +111,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await filter.clear();
     await expect(page.locator('.timeline-item')).toHaveCount(1);
     await expect(page.locator('.timeline-item [data-mark]')).toHaveCount(0);
-    const results = page.locator('.archive-navigation a[href="/results"]');
+    const results = page.locator('.journal-section-header__back');
     await results.focus();
     await results.press('Enter');
-    await expect(page.locator('.archive-navigation [aria-current="page"] [data-bookmark="/results"]')).toBeVisible();
+    await expect(page.locator('.bottom-nav [aria-current="page"] [data-bookmark="/more"]')).toBeVisible();
     await expectPageFitsViewport(page, 'journal bookmark');
   });
 }

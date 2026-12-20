@@ -4,6 +4,23 @@ import type { SelfReminder } from '@/model/selfReminder';
 
 const props = defineProps<{ reminders: readonly SelfReminder[]; compact?: boolean; editable?: boolean; selectedId?: string }>();
 
+function revealQuestion(event: Event) {
+  const row = event.currentTarget as HTMLDetailsElement;
+  if (!row.open || !props.editable) {
+    return;
+  }
+  const action = row.querySelector<HTMLElement>('.answers summary');
+  if (!action) {
+    return;
+  }
+  const nav = document.querySelector('.bottom-nav')?.getBoundingClientRect();
+  const limit = nav && nav.top > window.innerHeight / 2 ? nav.top : window.innerHeight;
+  const box = action.getBoundingClientRect();
+  if (box.bottom > limit && box.top < window.innerHeight) {
+    action.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+}
+
 function shortText(text: string) {
   const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
   return firstLine.length > 100 ? `${firstLine.slice(0, 100).trimEnd()}…` : firstLine;
@@ -33,7 +50,7 @@ watch(
 <template>
   <ul class="reminder-reading-list">
     <li v-for="{ reminder, label, expandable } in rows" :id="editable ? `reminder-entry-${reminder.id}` : undefined" :key="reminder.id">
-      <details v-if="expandable" data-disclosure :open="selectedId === reminder.id">
+      <details v-if="expandable" data-disclosure :open="selectedId === reminder.id" @toggle="revealQuestion">
         <summary>{{ label }}</summary>
         <p v-if="label !== reminder.text">{{ reminder.text }}</p>
         <slot name="actions" :reminder="reminder" />

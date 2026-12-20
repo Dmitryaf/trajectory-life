@@ -169,3 +169,11 @@ textarea {
   font: 400 1.125rem / 1.6 var(--desk-type);
   border-radius: 5px;
 }
+
+select:enabled {
+  cursor: pointer;
+}
+select option {
+  background: var(--surface);
+  color: var(--text);
+}

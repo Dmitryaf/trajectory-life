@@ -81,7 +81,7 @@ test('carries the outgoing Sunday plan into Monday and supports a text-only revi
   await page.getByRole('link', { name: /Вспомнить неделю/ }).click();
   await expect(page).toHaveURL(/week\?week=2026-08-17/);
   await expect(page.locator('.review-cue')).toHaveCount(0);
-  await expect(page.locator('.review-cue-empty')).toContainText('Пока нет наблюдений по показателям.');
+  await expect(page.locator('.review-cue-empty')).toHaveCount(0);
   await expect(page.locator('#week-context, #week-plan')).toHaveCount(0);
   await page.getByText('Решение на следующую неделю', { exact: true }).click();
   await page.getByLabel('Что продолжить или изменить на следующей неделе?').fill('Если устану, выйду на прогулку');

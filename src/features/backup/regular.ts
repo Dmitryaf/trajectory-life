@@ -22,6 +22,9 @@ export function afterDays(time: number, days: number) {
 }
 
 export function nextBackup(plan: BackupPlan) {
+  if (plan.manualOnly && !plan.directory) {
+    return 0;
+  }
   const last = Math.max(plan.checkedAt ?? 0, plan.verifiedAt ?? 0, plan.downloadedAt ?? 0);
   return last ? afterDays(last, plan.interval) : 0;
 }

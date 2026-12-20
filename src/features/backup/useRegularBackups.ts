@@ -31,7 +31,7 @@ export function provideRegularBackups(store: Store, owner: Readonly<Ref<string>>
     if (p.failure) {
       return 'failure';
     }
-    if (!p.directory && nextBackup(p) <= now.value) {
+    if (!p.directory && !p.manualOnly && nextBackup(p) <= now.value) {
       return 'download';
     }
     if (p.remindCode && afterDays(p.codeCheckedAt, 90) <= now.value) {

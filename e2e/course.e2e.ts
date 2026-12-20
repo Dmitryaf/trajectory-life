@@ -89,7 +89,7 @@ for (const width of [390, 1280]) {
     await page.locator('#month-impression').fill('Весь месяц ушёл на переезд');
     await periods
       .nth(1)
-      .getByRole('link', { name: /В журнал/ })
+      .getByRole('link', { name: /К записям за период/ })
       .click();
     await expect(page.getByLabel('С даты', { exact: true })).toHaveValue('2026-08-12');
     await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('2026-08-29');

@@ -96,7 +96,7 @@ const {
       <ChipGroup v-model="experiment.decision" :options="experimentDecisionOptions" allow-clear />
     </template>
     <FormHint v-else-if="experiment.endDate">
-      После начала здесь можно записать, что вы заметили, и завершить эксперимент. Он появится в разделе «Динамика».
+      После начала здесь можно записать, что вы заметили, и завершить эксперимент. Он появится в «Наблюдениях».
     </FormHint>
     <div class="experiment-actions">
       <ActionButton variant="primary" type="button" :disabled="saving" :busy="saving" busy-label="Сохраняю…" @click="saveExperiment">
@@ -108,7 +108,7 @@ const {
     </div>
     <DataNote v-if="settings.experimentHistory.length"
       ><RouterLink to="/trends#experiments"
-        >Завершённые эксперименты в Динамике ({{ settings.experimentHistory.length }})</RouterLink
+        >Завершённые эксперименты в наблюдениях ({{ settings.experimentHistory.length }})</RouterLink
       ></DataNote
     >
   </SettingsCard>

@@ -26,7 +26,7 @@ for (const width of [390, 1280]) {
     await expect(days.getByRole('button', { name: /30 июня.*есть запись/ })).toBeVisible();
     await page.reload();
     await expect(note).toHaveValue(text);
-    await page.getByRole('link', { name: 'Открыть журнал', exact: true }).click();
+    await page.getByRole('link', { name: 'Открыть мою историю', exact: true }).click();
     await expect(page.locator('.journal-entry-link')).toHaveCount(1);
     await expect(page.locator('.journal-entry-link')).toContainText(text);
   });
@@ -41,7 +41,7 @@ test('keeps the unfinished first review while revisiting onboarding', async ({ p
   const field = page.getByLabel('По одному пункту в строке');
   await field.fill('Опять начал плавать');
   const nav = page.getByRole('navigation', { name: 'Основная навигация' });
-  await nav.getByRole('link', { name: 'Журнал' }).click();
+  await nav.getByRole('link', { name: 'Моя история' }).click();
   await expect(page.locator('#journal-feed-title')).toBeVisible();
   const reviewDraft = () =>
     page.evaluate(async () => {
@@ -74,7 +74,7 @@ test('keeps the unfinished first review while revisiting onboarding', async ({ p
   await page.getByLabel('Заметка дня', { exact: true }).fill('После бассейна поехал домой на автобусе.');
   await page.getByRole('button', { name: 'Сохранить день' }).click();
   await expect(page.locator('.days .recorded')).toHaveCount(1);
-  await page.getByRole('link', { name: 'Открыть журнал', exact: true }).click();
+  await page.getByRole('link', { name: 'Открыть мою историю', exact: true }).click();
   await expect(page.locator('.journal-entry-link')).toHaveCount(1);
   await nav.getByRole('link', { name: 'Сегодня' }).click();
   await expect(field).toHaveValue('Опять начал плавать');
@@ -132,7 +132,7 @@ test('saves different memories in any order, with or without a question', async 
   await page.reload();
   await expect(note).toHaveValue('Вечером пересматривал старый сериал');
   await page.screenshot({ path: info.outputPath('memories.png'), fullPage: true });
-  await page.getByRole('link', { name: 'Открыть журнал', exact: true }).click();
+  await page.getByRole('link', { name: 'Открыть мою историю', exact: true }).click();
   const entries = page.locator('.journal-entry-link');
   await expect(entries).toHaveCount(4);
   await expect(entries.filter({ hasText: 'бегать утром' })).toContainText('Мысль');

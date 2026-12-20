@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed } from 'vue';
+import HistoryTabs from '@/features/journal/ui/HistoryTabs.vue';
 import YearBook from '@/features/journal/ui/YearBook.vue';
 import { RouterLink } from 'vue-router';
 import EventComparisonDetails from '@/features/analytics/ui/EventComparisonDetails.vue';
@@ -64,21 +65,19 @@ const {
 </script>
 
 <template>
-  <nav class="trend-sections" aria-label="Разделы динамики">
-    <RouterLink to="/trends" :aria-current="!historyMonth ? 'page' : undefined">Наблюдения</RouterLink>
-    <RouterLink
-      :to="{ path: '/trends', query: { month: historyMonth || selectedMonth || currentMonth } }"
-      :aria-current="historyMonth ? 'page' : undefined"
-      >Моя история</RouterLink
-    >
-  </nav>
   <YearBook v-if="historyMonth" :month="historyMonth" @read="rememberMonth" />
   <PageShell v-else class="page--review page--trends">
-    <ReviewHeading title="Динамика" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
+    <ReviewHeading title="Моя история" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
 
+    <HistoryTabs observations :month="selectedMonth || currentMonth" />
     <ActionButton v-if="allExperiments" :as="RouterLink" variant="secondary" to="/trends">Вернуться к периоду</ActionButton>
     <HistoryRangeTabs v-else v-model="range" :options="rangeOptions" />
 
+    <ExternalAnalysisRange
+      v-if="!allExperiments && (summary.coveredEntriesCount || decisionTimeline.length || initialHash === '#analysis-settings')"
+      :range-months="range"
+      :open="initialHash === '#analysis-settings'"
+    />
     <PeriodEmptyGuide v-if="allExperiments && !decisionTimeline.length">
       <strong>Завершённых экспериментов пока нет</strong>
     </PeriodEmptyGuide>
@@ -151,11 +150,7 @@ const {
         @select="selectEvent"
       />
     </template>
-    <ExternalAnalysisRange
-      v-if="!allExperiments && (summary.coveredEntriesCount || decisionTimeline.length || initialHash === '#analysis-settings')"
-      :range-months="range"
-      :open="initialHash === '#analysis-settings'"
-  /></PageShell>
+  </PageShell>
 </template>
 
 <style scoped>
@@ -163,29 +158,5 @@ const {
   display: flex;
   flex-wrap: wrap;
   column-gap: 8px;
-}
-</style>
-
-<style scoped>
-.trend-sections {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 20px;
-  margin-bottom: 12px;
-}
-.trend-sections a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--navy);
-  text-decoration: none;
-  font-weight: 700;
-  border-bottom: 2px solid transparent;
-}
-.trend-sections a[aria-current='page'],
-.trend-sections a:hover {
-  border-color: currentColor;
-  color: var(--brand-strong);
 }
 </style>

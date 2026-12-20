@@ -17,7 +17,7 @@ import type { DailyBlockId } from '@/types';
 import { settingsGroupForHash, settingsGroups, type SettingsGroup } from '../navigation';
 import { useSettingsForm } from '../useSettingsForm';
 import BackupActions from './BackupActions.vue';
-import RegularBackupSettings from '@/features/backup/ui/RegularBackupSettings.vue';
+import { useDailyLayout } from '@/features/daily-entry/dailyLayout';
 import DailyLayoutSettings from './DailyLayoutSettings.vue';
 import SettingsBlockRow from './SettingsBlockRow.vue';
 import SettingsCard from './SettingsCard.vue';
@@ -25,6 +25,7 @@ import SettingsOptionAction from './SettingsOptionAction.vue';
 
 const props = withDefaults(defineProps<{ initialHash?: string }>(), { initialHash: '' });
 const auth = useAuthStore();
+const { primary, toggle } = useDailyLayout(() => auth.session?.user.id ?? 'local');
 const memory = useMemoryPreference(() => auth.session?.user.id ?? (auth.requiresAuth ? '' : 'local'));
 const activeSettingsGroup = ref<SettingsGroup>('daily');
 const openSections = ref<string[]>([]);
@@ -141,6 +142,10 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
                 @toggle="toggleVisibility(item.field)"
               />
             </div>
+            <p>
+              Свёрнутые блоки открываются в «Дополнительных разделах» на этом устройстве. Скрытые блоки отключаются на всех устройствах
+              дневника.
+            </p>
             <div v-for="block in dailyBlockOptions" :id="optionPanelIds[block.id]" :key="block.id" class="settings-block">
               <SettingsBlockRow
                 :label="block.label"
@@ -148,9 +153,22 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
                 :saving="isSaving('daily-blocks')"
                 :options-id="optionPanelIds[block.id] && `${optionPanelIds[block.id]}-panel`"
                 :expanded="openSections.includes(optionPanelIds[block.id] ?? '')"
-                @toggle="toggleDailyBlock(block.id)"
                 @disclose="toggleSection(optionPanelIds[block.id] ?? '')"
-              />
+              >
+                <DailyLayoutSettings
+                  :id="block.id"
+                  :primary="primary"
+                  :toggle="toggle"
+                  :label="block.label"
+                  :active="settings.activeDailyBlocks.includes(block.id)"
+                  :saving="
+                    isSaving('daily-blocks') ||
+                    (block.id === 'movement' && isSaving('activity')) ||
+                    (block.id === 'career' && isSaving('career'))
+                  "
+                  :change="toggleDailyBlock"
+                />
+              </SettingsBlockRow>
               <div
                 v-if="block.id === 'movement'"
                 v-show="openSections.includes('movement-options')"
@@ -295,7 +313,6 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
               />
               <p v-if="memory.failed.value" role="alert">Изменение действует до закрытия страницы.</p>
             </div>
-            <DailyLayoutSettings v-if="activeSettingsGroup === 'daily'" :active="settings.activeDailyBlocks" />
           </div>
 
           <div id="life-areas" class="settings-panel settings-card--areas">
@@ -381,7 +398,6 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
             <header class="settings-card__heading">
               <h2>Копирование и восстановление</h2>
             </header>
-            <RegularBackupSettings v-if="activeSettingsGroup === 'data'" />
             <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" /> </SettingsCard
           ><SettingsCard class="erase-diary">
             <div class="danger-zone">

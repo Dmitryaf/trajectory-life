@@ -87,36 +87,55 @@ const eventItems = computed(() =>
 <template>
   <section
     v-if="results.length || events.length"
-    :id="`${period}-journal`"
     class="period-records period-records--featured"
     :aria-label="period === 'week' ? 'Главные записи недели' : 'Записи месяца'"
     tabindex="-1"
   >
-    <PeriodRecordCard
-      v-if="results.length"
-      :title="`Итоги ${periodName}`"
-      :items="resultItems"
-      :breakdown="resultAreaSummary"
-      breakdown-label="Итоги по областям"
-      :pagination-label="`итогов ${periodName}`"
-      :restore="restore"
-      @open="remember"
-    />
-    <PeriodRecordCard
-      v-if="events.length"
-      :title="`События ${periodName}`"
-      :items="eventItems"
-      :breakdown="eventTypeSummary"
-      breakdown-label="События по типам"
-      :pagination-label="`событий ${periodName}`"
-      :restore="restore"
-      @open="remember"
-    />
-    <button v-if="canReturn" type="button" class="back-to-review" @click="backToReview">Вернуться к обзору ↑</button>
+    <details class="review-records" :open="!!restore || !canReturn">
+      <summary>Записи {{ periodName }} · {{ results.length + events.length }}</summary>
+      <div :id="`${period}-journal`" class="selected-period-records" tabindex="-1">
+        <PeriodRecordCard
+          v-if="results.length"
+          :title="`Итоги ${periodName}`"
+          :items="resultItems"
+          :breakdown="resultAreaSummary"
+          breakdown-label="Итоги по областям"
+          :pagination-label="`итогов ${periodName}`"
+          :restore="restore"
+          @open="remember"
+        />
+        <PeriodRecordCard
+          v-if="events.length"
+          :title="`События ${periodName}`"
+          :items="eventItems"
+          :breakdown="eventTypeSummary"
+          breakdown-label="События по типам"
+          :pagination-label="`событий ${periodName}`"
+          :restore="restore"
+          @open="remember"
+        />
+        <button v-if="canReturn" type="button" class="back-to-review" @click="backToReview">Вернуться к обзору ↑</button>
+      </div>
+    </details>
   </section>
 </template>
 
 <style scoped>
+.selected-period-records {
+  scroll-margin-block-start: 96px;
+}
+.review-records {
+  grid-column: 1/-1;
+  width: 100%;
+  min-width: 0;
+}
+.review-records summary {
+  min-height: 44px;
+  cursor: pointer;
+  padding: 12px 4px;
+  color: var(--brand-strong);
+  font-weight: 650;
+}
 .back-to-review {
   justify-self: start;
   min-height: 44px;
