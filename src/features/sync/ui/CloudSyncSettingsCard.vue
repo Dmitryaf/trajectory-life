@@ -7,6 +7,7 @@ import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import SettingsCard from '@/features/settings/ui/SettingsCard.vue';
 import CloudConflictActions from './CloudConflictActions.vue';
+import TrustedDevice from './TrustedDevice.vue';
 import ProtectDiary from './ProtectDiary.vue';
 
 defineProps<{ active?: boolean }>();
@@ -24,7 +25,7 @@ const cloudStatusTitle = computed(() => {
     return 'Идёт синхронизация';
   }
   if (store.cloudSyncStatus === 'pending') {
-    return 'Есть локальные изменения';
+    return 'Ждём синхронизации';
   }
   if (store.cloudSyncStatus === 'conflict') {
     return 'Обнаружены разные версии';
@@ -63,7 +64,17 @@ const cloudStatusText = computed(() => store.cloudSyncMessage || 'Синхрон
         <strong>Сессия не найдена</strong>
         <p>Обновите страницу и войдите снова. До входа приложение не загружает записи.</p>
       </div>
+      <TrustedDevice
+        v-if="offerProtection && active && auth.session && usesProtectedCloud(auth.session.user.id)"
+        :key="'trusted-' + auth.session.user.id"
+        :owner="auth.session.user.id"
+      />
       <p v-if="auth.session" class="muted">Изменения с других устройств появляются, когда приложение открыто.</p>
+      <ProtectDiary
+        v-if="offerProtection && active && auth.session && usesProtectedCloud(auth.session.user.id)"
+        :key="auth.session.user.id"
+        rotate
+      />
       <ProtectDiary
         v-if="offerProtection && active && auth.session && !usesProtectedCloud(auth.session.user.id)"
         :key="auth.session.user.id + String(transfer)"

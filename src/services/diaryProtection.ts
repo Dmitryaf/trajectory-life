@@ -119,6 +119,17 @@ export async function protectDiary(payload: unknown, password: string, context: 
 
 const backup = { purpose: 'backup' } as const;
 
+export async function prepareDiaryRotation(payload: unknown, password: string, context: Extract<DiaryContext, { purpose: 'cloud' }>) {
+  const { writer, recoveryCode } = await prepareWriter(password);
+  const file = await protectWithWriter(payload, writer, context);
+  const freshBackup = await protectWithWriter(payload, writer, backup);
+  const check = await unlockDiary(freshBackup, { recoveryCode }, backup);
+  if (JSON.stringify(payload) !== JSON.stringify(check)) {
+    throw new Error('Не удалось проверить новый файл.');
+  }
+  return { file, freshBackup, recoveryCode };
+}
+
 export async function prepareBackupSeries(password: string) {
   const { writer, recoveryCode } = await prepareWriter(password);
   // A non-diary challenge checks either recovery method without keeping any user text.

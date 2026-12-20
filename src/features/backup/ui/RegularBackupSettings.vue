@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { usesProtectedCloud, linkCloudBackups } from '@/services/cloudProtection';
+import { linkMatchesSession, usesProtectedCloud, linkCloudBackups } from '@/services/cloudProtection';
 import RecoveryCard from '@/features/backup/ui/RecoveryCard.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { checkBackupCode, prepareBackupSeries } from '@/services/diaryProtection';
@@ -183,7 +183,10 @@ async function start(folder: boolean) {
       <ActionButton variant="secondary" data-first :disabled="busy" @click="show('password')">Настроить копии</ActionButton>
     </template>
     <template v-else-if="step === 'idle' && plan">
-      <p v-if="plan.linked">Для этих файлов подходят пароль и код восстановления дневника.</p>
+      <p v-if="plan.linked && !linkMatchesSession(plan.owner, plan.series.writer.salt)" role="alert">
+        Защита дневника изменилась. Отключите регулярные копии и настройте их заново. Прежние файлы сохранятся.
+      </p>
+      <p v-else-if="plan.linked">Для этих файлов подходят пароль и код восстановления дневника.</p>
       <dl>
         <div>
           <dt>Куда</dt>
@@ -271,6 +274,7 @@ async function start(folder: boolean) {
           </select></label
         >
         <template v-if="linked">
+          <p>Для создания связанных файлов нужна сеть, чтобы проверить актуальность защиты. Скачанные файлы открываются без сети.</p>
           <p>Свяжите новые копии с защитой дневника. Пароль и код проверяются в этом браузере.</p>
           <label>Пароль дневника<input v-model="password" type="password" autocomplete="current-password" data-first required /></label>
           <label>Код восстановления дневника<input v-model="code" type="password" autocomplete="off" required /></label>
