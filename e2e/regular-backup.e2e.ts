@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { test, expect, type Page } from './fixtures';
 import { expectPageFitsViewport } from './layout-assertions';
 import { unlockDiary } from '../src/services/diaryProtection';
@@ -37,6 +38,12 @@ test('reminds about downloads and checks the same code after a restart', async (
   await expect(unlockDiary(JSON.parse(contents), { recoveryCode }, { purpose: 'backup' })).resolves.toMatchObject({ dailyEntries: [] });
   await expect(panel.getByText('Скачивание начато')).toBeVisible();
   await expect(panel.getByText('Файл проверен')).toHaveCount(0);
+  const overview = page.locator('#cloud-settings');
+  await expect(overview).toContainText('Начато скачивание');
+  await expect(overview).not.toContainText('Файл проверен');
+  await expect(overview).not.toContainText(recoveryCode);
+  await overview.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('protection.png') });
   await page.reload();
   await panel.getByRole('button', { name: 'Проверить код' }).click();
   await panel.getByLabel('Код для регулярных копий').fill(recoveryCode);
@@ -53,7 +60,7 @@ test('reminds about downloads and checks the same code after a restart', async (
   await expect(page.locator('.backup-notice')).toHaveCount(0);
   await page.reload();
   // Absence is meaningful only after the diary and lazy header have mounted.
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toBeVisible();
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await expect(page.locator('.backup-notice')).toHaveCount(0);
   await page.goto('/settings#backup-settings');
@@ -78,11 +85,12 @@ test('writes verified independent files in an isolated browser directory without
   await page.clock.setFixedTime(start);
   await page.goto('/today');
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toBeVisible();
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
   const recoveryCode = await setup(page);
   const panel = page.locator('.regular');
   await panel.getByRole('button', { name: 'Выбрать папку и включить' }).click();
   await expect(panel.getByText('Файл проверен')).toBeVisible();
+  await expect(page.locator('#cloud-settings')).toContainText('Файл проверен');
   await expect(panel).toContainText('15 июля');
   await panel.screenshot({ path: info.outputPath('directory.png') });
   const files = () =>
@@ -98,6 +106,7 @@ test('writes verified independent files in an isolated browser directory without
   expect(original).toHaveLength(1);
   await page.goto('/today');
   const text = 'Зашёл за посылкой после работы';
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill(text);
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
@@ -129,6 +138,6 @@ test('writes verified independent files in an isolated browser directory without
   await expect(panel.getByLabel('Напомнить проверить код')).not.toBeChecked();
   await expect(panel.getByRole('button', { name: 'Создать сейчас' })).toBeEnabled();
   await page.goto('/today');
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toBeVisible();
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
   await expect(page.locator('.backup-notice')).toHaveCount(0);
 });

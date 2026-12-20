@@ -24,7 +24,7 @@ for (const width of [390, 1280]) {
     await expect(input).toHaveValue('');
     await page.goto('/today');
     await expect(page.locator('#goal-actions')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+    await page.getByRole('link', { name: 'Ориентиры', exact: true }).click();
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     await button('Записать ориентиры').click();
     await page.locator('#course-focus').fill('Найти новую работу');
@@ -106,4 +106,18 @@ test('changes only the current focus and keeps the previous direction and goal',
   for (const text of ['Взять отпуск', 'Чаще бывать с друзьями', 'Пробежать 5 км']) {
     await expect(page.locator('.course-reading')).toContainText(text);
   }
+  await page.goto('/today');
+  await expect(page.locator('.focus-strip')).toContainText('Взять отпуск');
+  await page.goto('/settings#daily-blocks');
+  const focus = page.getByRole('switch', { name: /Текущий фокус/ });
+  await focus.click();
+  await expect(focus).toHaveAttribute('aria-checked', 'false');
+  await page.reload();
+  await expect(focus).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('switch', { name: /Решение на неделю/ })).toHaveAttribute('aria-checked', 'true');
+  await page.goto('/today');
+  await expect(page.locator('.today-writing')).toBeVisible();
+  await expect(page.locator('.focus-strip')).toHaveCount(0);
+  await page.goto('/course');
+  await expect(page.locator('.course-reading')).toContainText('Взять отпуск');
 });

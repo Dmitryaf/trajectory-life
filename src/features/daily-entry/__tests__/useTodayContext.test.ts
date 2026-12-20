@@ -50,6 +50,16 @@ describe('weekly plan period and optional reflection', () => {
     expect(context.currentWeeklyPlan.value.decision).toBe('Решение на неделю');
     store.weeklyReviews[1]!.ifThenPlan = '  План из поздно заполненного обзора  ';
     expect(context.currentWeeklyPlan.value.plan).toBe('План из поздно заполненного обзора');
+    store.settings.showWeeklyDecision = false;
+    expect(context.currentWeeklyPlan.value.decision).toBe('');
+    expect(context.currentWeeklyPlan.value.plan).toBe('');
+    const direct = useTodayContext(
+      store,
+      computed(() => true),
+      () => '#weekly-decision',
+    );
+    expect(direct.currentWeeklyPlan.value.decision).toBe('Решение на неделю');
+    expect(store.settings.showWeeklyDecision).toBe(false);
   });
 
   it('rechecks the source period when reviews refresh after the week changes', () => {

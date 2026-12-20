@@ -441,10 +441,11 @@ async function signOut() {
 type PrimaryNavigationItem = { to: string; label: string; icon: UiIconName; activePaths: string[] };
 
 const navItems: PrimaryNavigationItem[] = [
-  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today', '/today/experiment', '/course'] },
+  { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today'] },
+  { to: '/course', label: 'Ориентиры', icon: 'goal', activePaths: ['/course', '/today/experiment', '/self-reminders'] },
   { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
   { to: '/trends', label: 'Динамика', icon: 'history', activePaths: ['/trends'] },
-  { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events', '/self-reminders'] },
+  { to: '/more', label: 'Журнал', icon: 'journal', activePaths: ['/more', '/results', '/events'] },
 ];
 
 usePageTurn(router, (path) => navItems.find((item) => isPrimaryNavigationItemActive(item, path))?.to);

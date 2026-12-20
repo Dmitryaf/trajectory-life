@@ -12,7 +12,7 @@ import { resolveTodayContextCue } from '../features/daily-entry/contextCue';
 import TodayHeading from '@/features/daily-entry/ui/TodayHeading.vue';
 import WeightField from '../features/daily-entry/ui/WeightField.vue';
 import { useDailyBlocksDisclosure } from '../features/daily-entry/useDailyBlocksDisclosure';
-import { useTodayContext } from '../features/daily-entry/useTodayContext';
+import { useTodayContext, hasDailyNote } from '../features/daily-entry/useTodayContext';
 import FirstUseRecovery from '../features/first-use/ui/FirstUseRecovery.vue';
 import RecentDays from '../features/first-use/ui/RecentDays.vue';
 import RecallActions from '@/features/first-use/ui/RecallActions.vue';
@@ -125,8 +125,7 @@ const isFirstEntry = computed(() => store.loaded && store.dailyEntries.length ==
 const firstScreen = computed(() => firstUseScreen(store, props.firstUseMode, localToday.value));
 const opensSleepNote = computed(() => props.initialHash === '#sleep-note');
 const opensDayNote = computed(() => props.initialHash === '#day-note');
-const showDailyNote = computed(() => remembering.value || store.settings.showDailyNote || opensDayNote.value);
-const recordedDays = computed(() => [...new Set([...store.dailyEntries, ...store.results, ...store.lifeEvents].map((item) => item.date))]);
+const showDailyNote = computed(() => remembering.value || opensDayNote.value || hasDailyNote(store, selectedDate.value));
 const firstUseTakesPriority = computed(
   () =>
     isToday.value &&
@@ -138,7 +137,11 @@ const firstUseTakesPriority = computed(
 const displayedNutritionCriterion = computed(() =>
   hasSavedEntry.value ? form.nutritionCriterion : form.nutritionCriterion || store.settings.nutritionGoalCriterion,
 );
-const { currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayMissing } = useTodayContext(store, isToday);
+const { recordedDays, currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayMissing } = useTodayContext(
+  store,
+  isToday,
+  () => props.initialHash,
+);
 const experimentAppliesToSelectedDate = computed(() => {
   return experimentAppliesToDate(store.settings.experiment, selectedDate.value);
 });
@@ -207,7 +210,7 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
       :local-today="localToday"
       :welcome="firstUseTakesPriority && firstScreen === 'choice' && firstUseMode !== 'start'"
       :compact="firstUseTakesPriority || remembering"
-      :show-settings="!isFirstEntry"
+      :show-settings="!firstUseTakesPriority"
       :show-yesterday="activeContextCue === 'recovery'"
       @select="selectDate"
       @yesterday="changeSelectedDate(yesterday)"
@@ -245,7 +248,7 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
           @areas="setLifeAreas"
         >
           <template #default
-            ><RouterLink v-if="!remembering && isFirstEntry" class="card-settings-link" to="/settings#daily-blocks"
+            ><RouterLink v-if="!remembering && isFirstEntry && !opensDayNote" class="card-settings-link" to="/settings#daily-blocks"
               >Настроить блоки</RouterLink
             ></template
           >

@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { expect, test } from './fixtures';
 import { visualDemoAnchor, visualDemoFilePath } from './demo-data';
 
@@ -14,6 +15,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(page.locator('input[type="file"]')).toHaveValue('');
     await page.goto('/today');
 
+    await openLegacyNote(page);
     const note = page.getByLabel('Заметка дня', { exact: true });
     const entry = 'Прогулялся у озера';
     await note.fill(entry);

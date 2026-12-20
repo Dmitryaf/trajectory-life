@@ -101,9 +101,13 @@ const {
   replaceSettingsFromStore,
 } = useSettingsForm();
 
-function toggleDailyNote() {
-  const showDailyNote = !settings.showDailyNote;
-  return save(showDailyNote ? 'Заметка дня показана' : 'Заметка дня скрыта', 'daily-note', { ...settings, showDailyNote });
+const visibilityOptions = [
+  { field: 'showCourseFocus', label: 'Текущий фокус' },
+  { field: 'showWeeklyDecision', label: 'Решение на неделю' },
+  { field: 'showDailyNote', label: 'Прежние заметки дня' },
+] as const;
+function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
+  return save('Вид страницы «Сегодня» сохранён', field, { ...settings, [field]: !settings[field] });
 }
 </script>
 
@@ -129,12 +133,12 @@ function toggleDailyNote() {
               <h2>Ежедневная запись</h2>
               <p>Выберите, что показывать в «Сегодня». Отметки из скрытых блоков остаются в истории.</p>
             </div>
-            <div class="settings-block">
+            <div v-for="item in visibilityOptions" :key="item.field" class="settings-block">
               <SettingsBlockRow
-                label="Заметка дня"
-                :active="settings.showDailyNote"
-                :saving="isSaving('daily-note')"
-                @toggle="toggleDailyNote"
+                :label="item.label"
+                :active="settings[item.field]"
+                :saving="isSaving(item.field)"
+                @toggle="toggleVisibility(item.field)"
               />
             </div>
             <div v-for="block in dailyBlockOptions" :id="optionPanelIds[block.id]" :key="block.id" class="settings-block">

@@ -16,13 +16,13 @@ for (const width of [390, 1280]) {
     const button = (name: string) => guide.getByRole('button', { name, exact: true });
     await button('Выбрать блоки дня').click();
     await expect(page).toHaveURL(/settings#daily-blocks/);
-    await expect(page.getByRole('switch', { name: /Заметка дня/ })).toBeVisible();
+    await expect(page.getByRole('switch', { name: /Прежние заметки дня/ })).toBeVisible();
     await guide.getByText('Продолжить знакомство', { exact: false }).click();
     await expect(guide).toContainText('Как прошёл ваш день?');
     await expectPageFitsViewport(page);
     await page.screenshot({ path: info.outputPath('guide.png') });
-    await button('Открыть заметку').click();
-    const note = page.getByLabel('Заметка дня', { exact: true });
+    await button('Начать запись').click();
+    const note = page.locator('.today-writing textarea');
     await expect(note).toBeFocused();
     await page.getByText('Не знаю, о чём написать', { exact: true }).click();
     await expect(page.locator('.note-ideas li')).toHaveCount(5);
@@ -30,7 +30,7 @@ for (const width of [390, 1280]) {
     await note.fill('Ничего особенного. Вечером шёл дождь.');
     await expect(page.getByText(/Черновик сохранён/)).toBeVisible();
     await expect(guide).toContainText('Продолжить знакомство');
-    await page.locator('.floating-save-button').click();
+    await page.locator('.today-writing button[type=submit]').click();
     await expect(guide).toContainText('Что получилось?');
     await button('Дальше').click();
     await button('Открыть события и мысли').click();
@@ -56,12 +56,12 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
     await button('Закончить знакомство').click();
     await page.reload();
-    await expect(note).toHaveValue('Ничего особенного. Вечером шёл дождь.');
+    await expect(page.locator('.today-lines')).toContainText('Ничего особенного. Вечером шёл дождь.');
     await expect(guide).toHaveCount(0);
   });
 }
 
-test('skips the note when it is hidden during the tour', async ({ page }) => {
+test('offers the unified input when legacy notes are hidden', async ({ page }) => {
   await page.goto('/today');
   const start = page.getByRole('button', { name: 'Познакомиться с дневником' });
   if (!(await start.isVisible())) {
@@ -70,11 +70,11 @@ test('skips the note when it is hidden during the tour', async ({ page }) => {
   await start.click();
   const guide = page.locator('.diary-guide');
   await guide.getByRole('button', { name: 'Выбрать блоки дня' }).click();
-  const note = page.getByRole('switch', { name: /Заметка дня/ });
+  const note = page.getByRole('switch', { name: /Прежние заметки дня/ });
   await note.click();
   await expect(note).not.toBeChecked();
   await guide.getByText('Продолжить знакомство', { exact: false }).click();
-  await expect(guide).toContainText('Что получилось?');
+  await expect(guide).toContainText('Начать запись');
 });
 
 test('finishes the introduction without writing and can restart from settings', async ({ page }) => {
@@ -104,7 +104,7 @@ test('finishes the introduction without writing and can restart from settings', 
   await tour.getByRole('button', { name: 'Готово' }).click();
   await expect(tour).toHaveCount(0);
   await page.reload();
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('');
+  await expect(page.locator('.today-writing textarea')).toHaveValue('');
   await expect(page.locator('.floating-save-button')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await page.goto('/more');

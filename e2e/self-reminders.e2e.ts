@@ -141,7 +141,9 @@ test('keeps all principles on wide Today and shows the same optional topics acro
   await foundation.locator(':scope > summary').click();
   await expect(list.locator('summary').nth(0)).toHaveText('Принцип 12');
   await expect(list.locator('summary').nth(1)).toHaveText('Принцип 5');
-  expect(await panel.locator('.today-principles__list').evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect
+    .poll(() => panel.locator('.today-principles__list').evaluate((element) => element.scrollHeight > element.clientHeight))
+    .toBe(true);
   await page.evaluate(() => window.scrollTo(0, 240));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   await expect.poll(async () => (await panel.boundingBox())?.y).toBeGreaterThanOrEqual(64);
@@ -318,7 +320,7 @@ test('returns to a weekly decision, a due goal and an ended experiment from the 
   await expect(page.locator('input[type=file]')).toHaveValue('');
   await page.goto('/today');
   await expect(page.getByText('Выделить вечер на чтение', { exact: true })).toBeVisible();
-  const note = await page.getByRole('textbox', { name: 'Заметка дня' }).boundingBox();
+  const note = await page.locator('.today-writing textarea').boundingBox();
   const followUps = await page.getByRole('region', { name: 'Пора пересмотреть' }).boundingBox();
   expect(note!.y + note!.height).toBeLessThan(followUps!.y);
   await page.getByRole('link', { name: 'Перечитать', exact: true }).click();

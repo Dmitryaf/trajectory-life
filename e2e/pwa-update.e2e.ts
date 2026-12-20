@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { createServer, type Server } from 'node:http';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
@@ -148,11 +149,11 @@ test('opens the first lazy journal route without reloading when the next build r
     await closeIntro.click();
   }
   await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
-  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка обновления');
-  await page.locator('.floating-save-button').click();
-  await expect(page.locator('.floating-save-button')).toBeHidden();
-  const link = page.getByRole('link', { name: 'Записать мысль' });
-  const date = new URL((await link.getAttribute('href'))!, origin).searchParams.get('date')!;
+  await page.getByRole('button', { name: 'Мысль', exact: true }).click();
+  await page.locator('.today-writing textarea').fill('Проверка обновления');
+  await page.locator('.today-writing button[type=submit]').click();
+  const link = page.locator('.today-lines a');
+  await expect(link).toContainText('Проверка обновления');
   const navigations: string[] = [];
   page.on('request', (request) => {
     if (request.isNavigationRequest()) {
@@ -164,7 +165,7 @@ test('opens the first lazy journal route without reloading when the next build r
   await landing.goto(origin);
   await expect(landing.locator('.landing-hero')).toBeVisible();
   await link.click();
-  await expect(page.getByLabel('Дата события')).toHaveValue(date);
+  await expect(page.locator('.timeline-item').first()).toContainText('Проверка обновления');
   await expect(landing.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'A');
   expect(navigations).toEqual([]);
   await landing.close();
@@ -182,6 +183,7 @@ test('keeps unsaved input on the working screen while a new worker activates', a
     await closeIntro.click();
   }
   await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
+  await openLegacyNote(page);
   const note = page.getByLabel('Заметка дня', { exact: true });
   await note.fill('Несохранённый текст во время обновления приложения');
   await expect(page.locator('.floating-save-button')).toBeVisible();

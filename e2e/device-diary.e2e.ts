@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { readFile } from 'node:fs/promises';
 import { isProtectedDiary, unlockDiary } from '../src/services/diaryProtection';
 import { readDemoPayload } from './demo-data';
@@ -78,6 +79,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await page.screenshot({ path: info.outputPath('device.png') });
     await page.getByRole('button', { name: 'Начать без регистрации' }).click();
     await page.getByRole('button', { name: 'Пока пропустить' }).click();
+    await openLegacyNote(page);
     const field = page.getByLabel('Заметка дня', { exact: true });
     await field.fill(note);
     await page.locator('.floating-save-button').click();
@@ -90,6 +92,10 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expect(page).toHaveURL(/\/device\/settings/);
     await page.getByRole('button', { name: 'Данные', exact: true }).click();
     await expect(page.locator('#cloud-settings')).toContainText('Записи хранятся в этом браузере');
+    await expect(page.getByRole('heading', { name: 'Мои данные и защита' })).toBeVisible();
+    await expect(page.locator('#cloud-settings')).not.toContainText('Защита в облаке');
+    await expectPageFitsViewport(page);
+    await page.screenshot({ path: info.outputPath('local-protection.png') });
     await expect(page.getByRole('button', { name: 'Настроить копии' })).toBeVisible();
     await page.getByRole('button', { name: 'Аккаунт', exact: true }).click();
     await expect(page.getByRole('link', { name: 'Открыть аккаунт' })).toHaveAttribute('href', '/login');
@@ -181,7 +187,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
       await restored.goto(origin + '/device/today');
       await restored.getByRole('button', { name: 'Начать без регистрации' }).click();
       await restored.getByRole('button', { name: 'Пока пропустить' }).click();
-      await expect(restored.getByLabel('Заметка дня', { exact: true })).toBeVisible();
+      await expect(restored.locator('.today-writing textarea')).toBeVisible();
       await restored.goto(origin + '/device/settings#backup-settings');
       const target = restored.locator('#backup-settings');
       await target.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer });

@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { test, expect, type Page } from './fixtures';
@@ -181,7 +182,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await expect(page.getByText('В защищённом дневнике', { exact: false })).toBeVisible();
     await expect(page.getByText('Фоновые уведомления')).toHaveCount(0);
     await page.getByRole('button', { name: 'Дневник', exact: true }).click();
-    const toggle = page.getByRole('switch', { name: /Заметка дня/ });
+    const toggle = page.getByRole('switch', { name: /Прежние заметки дня/ });
     const before = await toggle.getAttribute('aria-checked');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
@@ -288,7 +289,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await second.getByRole('button', { name: 'Использовать код восстановления' }).click();
       await second.getByLabel('Код восстановления').fill(recoveryCode);
       await second.getByRole('button', { name: 'Открыть', exact: true }).click();
-      await expect(second.getByRole('switch', { name: /Заметка дня/ })).toHaveAttribute(
+      await expect(second.getByRole('switch', { name: /Прежние заметки дня/ })).toHaveAttribute(
         'aria-checked',
         before === 'true' ? 'false' : 'true',
       );
@@ -308,6 +309,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     }
     const nav = page.getByRole('navigation', { name: 'Основная навигация' });
     await nav.getByRole('link', { name: 'Сегодня' }).click();
+    await openLegacyNote(page);
     const note = page.getByLabel('Заметка дня', { exact: true });
     await note.fill(marker);
     await expect(page.locator('.floating-save-button')).toBeVisible();

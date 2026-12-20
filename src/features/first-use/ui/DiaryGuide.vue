@@ -7,7 +7,7 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 
 const router = useRouter();
 const store = useAppStore();
-const tour = [
+const steps = [
   {
     title: 'Что оставить на «Сегодня»?',
     text: 'В настройках можно выбрать, что записывать каждый день. Например, оставить сон и энергию, а питание и вес скрыть. Вернуть их можно в любой момент.',
@@ -18,8 +18,8 @@ const tour = [
   {
     title: 'Как прошёл ваш день?',
     text: 'Можно написать, что ели на ужин или как спалось.',
-    save: 'saveEntry',
-    action: 'Открыть заметку',
+    save: 'addResult',
+    action: 'Начать запись',
     path: '/today',
   },
   {
@@ -74,14 +74,13 @@ const tour = [
     path: '/week',
   },
 ];
-const steps = computed(() => tour.filter((item) => item.path !== '/today' || store.settings.showDailyNote));
 const index = ref(-1);
-const step = computed(() => steps.value[index.value]);
+const step = computed(() => steps[index.value]);
 const folded = ref(false);
 const heading = ref<HTMLElement>();
 const guide = ref<HTMLElement>();
 const route = router.currentRoute;
-const active = computed(() => step.value && tour.some((s) => s.path === route.value.path));
+const active = computed(() => step.value && steps.some((s) => s.path === route.value.path));
 async function show(i: number) {
   index.value = i;
   folded.value = false;
@@ -103,7 +102,7 @@ watch(
 watch(
   () => route.value.path,
   (path) => {
-    if (!tour.some((s) => s.path === path)) {
+    if (!steps.some((s) => s.path === path)) {
       index.value = -1;
     }
   },
@@ -120,9 +119,9 @@ async function open() {
     folded.value = true;
   }
   if (path === '/today') {
-    await router.push({ path, query: route.value.query['first-use'] === 'day' ? { 'first-use': 'day' } : {}, hash: '#day-note' });
+    await router.push({ path, query: route.value.query['first-use'] === 'day' ? { 'first-use': 'day' } : {}, hash: '#write-today' });
     await nextTick();
-    document.querySelector<HTMLTextAreaElement>('#day-note textarea')?.focus();
+    document.querySelector<HTMLTextAreaElement>('#write-today textarea')?.focus();
   } else if (path === '/events' || path === '/results') {
     await router.push({ path, query: { create: '1', date: todayKey() } });
   } else {
@@ -132,7 +131,7 @@ async function open() {
 // Import, sync and draft updates must never advance a person's tour.
 store.$onAction(({ name, after }) => {
   const current = step.value;
-  if (!current || current.save !== name || current.path !== route.value.path) {
+  if (!current || (current.save !== name && !(current.path === '/today' && name === 'addLifeEvent')) || current.path !== route.value.path) {
     return;
   }
   after(() => {

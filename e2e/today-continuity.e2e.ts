@@ -7,19 +7,19 @@ test('keeps the first note in place during typing and shows a single invitation 
   await page.clock.setFixedTime(new Date('2026-12-12T10:00:00Z'));
   await page.goto('/today');
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
-  const note = page.getByRole('textbox', { name: 'Заметка дня' });
+  const note = page.locator('.today-writing textarea');
   await expect(note).toBeVisible();
   const top = await note.evaluate((node) => node.getBoundingClientRect().top);
   await note.fill('Прогулка по набережной');
-  await expect(page.getByText('Черновик сохранён на этом устройстве', { exact: false })).toBeVisible();
+  await expect(page.locator('.line-status').filter({ hasText: 'Черновик сохранён' })).toBeVisible();
   expect(await note.evaluate((node) => node.getBoundingClientRect().top)).toBeCloseTo(top, 0);
-  await page.getByRole('button', { name: 'Сохранить день', exact: true }).click();
+  await page.locator('.today-writing button[type=submit]').click();
   await expect(page.getByRole('link', { name: /Вспомнить неделю/ })).toBeVisible();
   await expect(page.getByLabel('Первый обзор недели')).toHaveCount(0);
   await expect(note).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: /Скрыть предложение «Вспомнить неделю/ }).click();
   await page.reload();
-  await expect(note).toHaveValue('Прогулка по набережной');
+  await expect(page.locator('.today-lines')).toContainText('Прогулка по набережной');
   await expect(page.getByLabel('Первый обзор недели')).toHaveCount(0);
 });
 
@@ -72,4 +72,35 @@ test('keeps the experiment link clear of the title at 320px', async ({ page }) =
       return link.top >= text.bottom || link.left >= text.right;
     }),
   ).toBe(true);
+});
+
+test('keeps all five sections in one row and restores the chosen area for an unfinished result', async ({ page }, info) => {
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
+  const input = page.locator('.today-writing');
+  await expect(input).toBeVisible();
+  await expect(page.locator('#day-note')).toHaveCount(0);
+  for (const width of [320, 390, 820, 980, 1440]) {
+    await page.setViewportSize({ width, height: 920 });
+    const nav = page.getByRole('navigation', { name: 'Основная навигация' });
+    const items = nav.getByRole('link');
+    await expect(items).toHaveCount(5);
+    const top = await items.evaluateAll((links) => links.map((item) => item.getBoundingClientRect().top));
+    expect(Math.max(...top) - Math.min(...top)).toBeLessThan(2);
+    expect(await nav.locator('small').evaluateAll((labels) => labels.every((label) => label.scrollWidth <= label.clientWidth))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    if (width === 390 || width === 1440) {
+      await page.screenshot({ path: info.outputPath('today-' + width + '.png') });
+    }
+  }
+  const area = input.getByLabel('Область жизни');
+  const [picked] = await area.selectOption({ index: 1 });
+  await input.locator('textarea').fill('Сходил в бассейн после работы');
+  await expect(input.locator('.line-status')).toContainText('Черновик сохранён');
+  await page.reload();
+  await expect(area).toHaveValue(picked!);
+  await input.locator('button[type=submit]').click();
+  await expect(page.locator('.today-lines a')).toHaveCount(1);
+  await page.locator('.today-lines a').click();
+  await expect(page.locator('.archive-entry')).toContainText('Сходил в бассейн');
 });

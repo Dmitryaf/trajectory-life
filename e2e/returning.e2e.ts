@@ -34,15 +34,15 @@ test('returns to today after a month without a queue of reviews', async ({ page 
   await page.setViewportSize({ width: 1280, height: 840 });
   await page.clock.setFixedTime(new Date('2026-10-10T12:00:00Z'));
   await oldDiary(page);
-  const today = page.getByLabel('Заметка дня', { exact: true });
+  const today = page.locator('.today-writing textarea');
   await expect(today).toHaveValue('');
   await expect(page.getByRole('complementary', { name: 'Мои принципы' })).toContainText('Оставлять время для себя');
   await expect(page.locator('.review-invitations,.yesterday-recovery,.first-use-card--available')).toHaveCount(0);
   await today.fill('Отоспался после смены');
-  await page.locator('.floating-save-button').click();
-  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+  await page.locator('.today-writing button[type=submit]').click();
+  await expect(page.locator('.today-lines')).toContainText('Отоспался после смены');
   await page.reload();
-  await expect(today).toHaveValue('Отоспался после смены');
+  await expect(page.locator('.today-lines')).toContainText('Отоспался после смены');
   await expect(page.locator('.review-invitations,.yesterday-recovery,.first-use-card--available')).toHaveCount(0);
 });
 
@@ -59,7 +59,7 @@ test('sets an old first review aside without discarding the draft', async ({ pag
   await expect(page.locator('#journal-feed-title')).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-10-12T12:00:00Z'));
   await page.goto('/today');
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toBeVisible();
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
   await page.getByRole('link', { name: 'Продолжить начатый обзор' }).click();
   await expect(field).toHaveValue('Наконец сдал отчёт');
 });
@@ -88,7 +88,7 @@ test('only opens a live memory on request and keeps it out of the way when disab
   await memory.getByRole('button', { name: 'Отключить воспоминания' }).click();
   await expect(memory).toHaveCount(0);
   await page.reload();
-  await expect(field).toBeVisible();
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
   await expect(memory).toHaveCount(0);
   await page.goto('/settings');
   await page.getByRole('switch', { name: /Воспоминания/ }).click();

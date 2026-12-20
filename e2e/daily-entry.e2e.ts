@@ -1,3 +1,4 @@
+import { openLegacyNote } from './legacy-note';
 import { expect, test, type Page } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import type { ExportPayload } from '../src/features/backup/snapshot';
@@ -129,6 +130,7 @@ async function openReturningDay(page: Page, width: number) {
   await openDailyEntry(page);
   const today = await page.getByLabel('Дата записи').inputValue();
   await selectEntryDate(page, addDays(today, -1));
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill('Синтетическая вчерашняя запись');
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
@@ -148,8 +150,8 @@ for (const width of [390, 1440]) {
     const headerBox = await readLayoutBox(page.locator('.page--today > .page-heading'), 'today heading');
     const settingsBox = await readLayoutBox(settings, 'home settings action');
     const dateBox = await readLayoutBox(page.locator('.entry-date-control'), 'date action');
-    const quickBox = await readLayoutBox(page.locator('.quick-capture'), 'quick journal actions');
-    const noteBox = await readLayoutBox(page.locator('.form-card--daily-summary'), 'daily note');
+    const quickBox = await readLayoutBox(page.locator('.type-picker'), 'quick journal actions');
+    const noteBox = await readLayoutBox(page.locator('.today-writing textarea'), 'journal input');
     expect(settingsBox.height).toBeGreaterThanOrEqual(44);
     expect(settingsBox.y).toBeGreaterThanOrEqual(headerBox.y);
     expect(settingsBox.y + settingsBox.height).toBeLessThanOrEqual(headerBox.y + headerBox.height);
@@ -157,9 +159,9 @@ for (const width of [390, 1440]) {
     const toolsBelowDate = settingsBox.y >= dateBox.y + dateBox.height;
     expect(toolsBesideDate || toolsBelowDate, 'settings never overlap the date picker').toBe(true);
     expect(headerBox.height).toBeLessThan(width === 390 ? 350 : 260);
-    expect(quickBox.y + quickBox.height).toBeLessThanOrEqual(noteBox.y);
+    expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(quickBox.y);
     expect(noteBox.y + noteBox.height).toBeLessThan(650);
-    const quickLinks = page.locator('.quick-capture a');
+    const quickLinks = page.locator('.type-picker button');
     const firstQuick = await readLayoutBox(quickLinks.nth(0), 'first quick action');
     const secondQuick = await readLayoutBox(quickLinks.nth(1), 'second quick action');
     expect(Math.abs(firstQuick.y - secondQuick.y)).toBeLessThanOrEqual(1);
@@ -172,6 +174,7 @@ for (const width of [390, 1440]) {
 
   test(`restores the draft after leaving for home settings at ${width}px`, async ({ page }) => {
     const settings = await openReturningDay(page, width);
+    await openLegacyNote(page);
     await page.getByLabel('Заметка дня', { exact: true }).fill('Несохранённый черновик перед настройками');
     await expect(page.locator('.floating-save-button')).toBeVisible();
     await settings.click();
@@ -267,7 +270,7 @@ test('does not move the daily form while a native time picker is active', async 
 
 test('keeps the course text inside a phone viewport', async ({ page }) => {
   await openDailyEntry(page);
-  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('link', { name: 'Ориентиры', exact: true }).click();
   await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   await page.locator('#course-goal').fill('Найти работу');
@@ -287,7 +290,7 @@ test('keeps the course text inside a phone viewport', async ({ page }) => {
 test('moves mobile navigation away while a form field is being edited', async ({ page }) => {
   await openDailyEntry(page);
   const navigation = page.locator('.bottom-nav');
-  const note = page.getByLabel('Заметка дня', { exact: true });
+  const note = page.locator('.today-writing textarea');
 
   await note.focus();
   await expect(navigation).toHaveCSS('opacity', '0');
@@ -299,7 +302,7 @@ test('moves mobile navigation away while a form field is being edited', async ({
 
 test('keeps the core entry before keyboard-accessible additional blocks', async ({ page }) => {
   await openDailyEntry(page);
-  const noteHeading = page.locator('.form-card--daily-summary h2');
+  const noteHeading = page.locator('.today-writing h2');
   const headingBox = await noteHeading.boundingBox();
   const navigationBox = await page.locator('.bottom-nav').boundingBox();
   expect(headingBox).not.toBeNull();
@@ -323,6 +326,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   const floatingSave = page.locator('.floating-save-button');
   await expect(floatingSave).toBeHidden();
 
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка мобильного сохранения');
   await expect(floatingSave).toBeVisible();
   await expect(floatingSave).toHaveCSS('position', 'fixed');
@@ -339,7 +343,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Проверка мобильного сохранения');
   await expect(page.getByText('Восстановлены несохранённые изменения', { exact: false })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('link', { name: 'Ориентиры', exact: true }).click();
   await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   await page.locator('#course-goal').fill('Подготовить релиз');
@@ -371,7 +375,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
 test('keeps long goals readable at each width and with zoom', async ({ page }) => {
   test.slow();
   await openDailyEntry(page);
-  await page.getByRole('link', { name: 'Мои ориентиры' }).click();
+  await page.getByRole('link', { name: 'Ориентиры', exact: true }).click();
   await page.getByRole('button', { name: 'Записать ориентиры' }).click();
   await page.getByText('Конкретная цель', { exact: true }).click();
   const title = 'ДлиннаяЦель'.repeat(12);
@@ -426,6 +430,7 @@ test('keeps navigation, fixed actions and dialogs inside safe areas and a reduce
   const navigationBox = await page.locator('.bottom-nav').boundingBox();
   expect(navigationBox).not.toBeNull();
 
+  await openLegacyNote(page);
   await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка safe area');
   const saveBox = await page.locator('.floating-save-button').boundingBox();
   expect(saveBox).not.toBeNull();
@@ -433,7 +438,7 @@ test('keeps navigation, fixed actions and dialogs inside safe areas and a reduce
   expect(saveBox!.x + saveBox!.width).toBeLessThanOrEqual(390 - 18);
   expect(saveBox!.y + saveBox!.height).toBeLessThan(navigationBox!.y);
 
-  await expect(page.getByRole('link', { name: 'Мои ориентиры' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ориентиры', exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 844, height: 390 });
   await emulateSafeViewport(page, { top: 0, right: 44, bottom: 21, left: 44 }, 390);
@@ -469,13 +474,14 @@ test('selects and preserves a past daily entry on mobile', async ({ page }) => {
   await selectEntryDate(page, pastDateKey);
   await expect(page.getByRole('heading', { name: 'Сегодня', exact: true })).toBeHidden();
 
+  await openLegacyNote(page);
   const note = page.getByLabel('Заметка дня', { exact: true });
   await note.fill('Запись за выбранную дату');
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
 
   await selectEntryDate(page, today!);
-  await expect(note).toHaveValue('');
+  await expect(note).toBeHidden();
   await selectEntryDate(page, pastDateKey);
   await expect(note).toHaveValue('Запись за выбранную дату');
 });
@@ -685,6 +691,7 @@ test('keeps a sleep note without measurements across drafts, backup, journal and
 test('saves several day areas without text and restores their journal filter', async ({ page }) => {
   await openDailyEntry(page);
   await expect(page.locator('#day-conditions')).toHaveCount(0);
+  await openLegacyNote(page);
   const add = page.getByRole('button', { name: 'Добавить область', exact: true });
   await add.click();
   const areas = page.getByRole('group', { name: 'Области заметки' });
