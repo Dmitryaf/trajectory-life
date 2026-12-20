@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertDevelopmentRollbackGraph } from './deploy.mjs';
+import { assertDevelopmentRollbackGraph, candidateDeploymentUrl } from './deploy.mjs';
 const previousGraph = [
   { path: '/assets/cloud.js', hash: 'a'.repeat(64) },
   { path: '/assets/index.css', hash: 'b'.repeat(64) },
@@ -38,5 +38,15 @@ test('missing, changed, incomplete and reordered full predecessor inventories re
     { aliasGraph: [...previousGraph].reverse() },
   ]) {
     assert.throws(() => assertDevelopmentRollbackGraph({ ...valid, ...delta }));
+  }
+});
+
+test('prebuilt CLI accepts a plain URL and both structured responses with the same URL constraints', () => {
+  const url = 'https://candidate.vercel.app';
+  for (const value of [url, JSON.stringify({ url }), JSON.stringify({ deployment: { url } })]) {
+    assert.equal(candidateDeploymentUrl(value), url);
+  }
+  for (const value of [{}, { deployment: { url: 'https://example.com' } }, { url, deployment: { url: 'other.vercel.app' } }]) {
+    assert.throws(() => candidateDeploymentUrl(JSON.stringify(value)));
   }
 });
