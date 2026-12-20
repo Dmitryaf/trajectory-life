@@ -24,13 +24,13 @@ export function useProductTelemetry(ready: () => boolean) {
   };
   const storage = (event: StorageEvent) => productTelemetry.storageChanged(event.key);
   watch(
-    () => [auth.session?.user.id ?? '', auth.session?.access_token ?? ''] as const,
-    ([owner, token], previous) => {
+    () => [auth.session?.user.id ?? '', auth.session?.access_token ?? '', auth.session?.expires_at] as const,
+    ([owner, token, expiresAt], previous) => {
       if (previous?.[0] !== owner) {
         opened = false;
         lastPath = '';
       }
-      productTelemetry.setSession(owner, token);
+      productTelemetry.setSession(owner, token, expiresAt);
     },
     { immediate: true, flush: 'sync' },
   );

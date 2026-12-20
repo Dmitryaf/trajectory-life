@@ -13,12 +13,12 @@ export const telemetryState = reactive<TelemetryState>({
 });
 let queue: TelemetryQueue | undefined;
 let loading: Promise<void> | undefined;
-let session = { owner: '', token: '' };
+let session: { owner: string; token: string; expiresAt?: number } = { owner: '', token: '' };
 
-function setSession(owner: string, token: string) {
-  session = { owner, token };
+function setSession(owner: string, token: string, expiresAt?: number) {
+  session = { owner, token, expiresAt };
   if (queue) {
-    queue.setSession(owner, token);
+    queue.setSession(owner, token, expiresAt);
     return;
   }
   if (!owner || loading || (!telemetryCollectionEnabled && !hasTelemetryState(owner))) {
@@ -27,7 +27,7 @@ function setSession(owner: string, token: string) {
   loading = import('./transport')
     .then(({ createTelemetryQueue }) => {
       queue = createTelemetryQueue(telemetryState);
-      queue.setSession(session.owner, session.token);
+      queue.setSession(session.owner, session.token, session.expiresAt);
     })
     .catch(() => {
       /* Retry loading on a later refresh; no product action depends on this chunk. */
@@ -39,12 +39,12 @@ function setSession(owner: string, token: string) {
 export const productTelemetry = {
   setSession,
   async refresh() {
-    setSession(session.owner, session.token);
+    setSession(session.owner, session.token, session.expiresAt);
     await loading;
     await queue?.refresh();
   },
   async flush() {
-    setSession(session.owner, session.token);
+    setSession(session.owner, session.token, session.expiresAt);
     await loading;
     await queue?.flush();
   },

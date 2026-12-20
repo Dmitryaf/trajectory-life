@@ -172,6 +172,21 @@ describe('consent-aware owner-bound telemetry queue', () => {
     s.queue.capture('app_opened', {})();
     expect(s.queued()).toHaveLength(0);
   });
+  it('waits for session renewal instead of posting a known expired token on resume', async () => {
+    const s = setup();
+    await s.connect();
+    s.queue.setSession('a', 'token-a', Math.floor(Date.now() / 1000) + 60);
+    s.queue.capture('week_opened', {})();
+    s.request.mockClear();
+    s.advance(61_000);
+    await s.queue.flush();
+    expect(s.request).not.toHaveBeenCalled();
+    expect(s.queued()).toHaveLength(1);
+    s.queue.setSession('a', 'renewed', Math.floor(Date.now() / 1000) + 3600);
+    await s.queue.flush();
+    expect(s.request.mock.calls.map(([token]) => token)).toEqual(['renewed', 'renewed']);
+    expect(s.queued()).toHaveLength(0);
+  });
   it('keeps events local when a consent check fails and retries after a valid response', async () => {
     const s = setup();
     await s.connect();
