@@ -25,10 +25,15 @@ const rows = computed(() =>
   [
     ...store.results
       .filter((r) => r.date === props.selectedDate)
-      .map((r) => ({ ...r, label: 'Итог', to: journalRecordPath('/results', r) })),
+      .map((r) => ({ ...r, target: 'journal-result-' + r.id, label: 'Итог', to: journalRecordPath('/results', r) })),
     ...store.lifeEvents
       .filter((r) => r.date === props.selectedDate)
-      .map((r) => ({ ...r, label: r.type === 'insight' ? 'Мысль' : 'Событие', to: journalRecordPath('/events', r) })),
+      .map((r) => ({
+        ...r,
+        target: 'journal-event-' + r.id,
+        label: r.type === 'insight' ? 'Мысль' : 'Событие',
+        to: journalRecordPath('/events', r),
+      })),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
 );
 function createLocation(path: string, kind: string) {
@@ -69,10 +74,10 @@ function createLocation(path: string, kind: string) {
     </RouterLink>
     <QuickLine :day="selectedDate" :returning="returningToday && !rows.length && !store.entryByDate(selectedDate)" />
     <div v-if="rows.length" class="today-lines">
-      <RouterLink v-for="r in rows" :key="r.to" :to="r.to">
+      <RouterLink v-for="r in rows" :id="r.id === undefined ? undefined : r.target" :key="r.to" :to="r.to">
         <strong>{{ r.label }}</strong
         ><span>{{ r.title || r.note }}</span
-        ><UiIcon name="arrow-right" />
+        ><i class="today-mark" aria-hidden="true"><UiIcon name="arrow-right" /></i>
       </RouterLink>
     </div>
   </section>
@@ -130,6 +135,13 @@ function createLocation(path: string, kind: string) {
   text-decoration: none;
   color: var(--desk-ink);
   font: 400 17px/1.45 var(--desk-type);
+}
+.today-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
 }
 .today-lines strong {
   color: var(--desk-leaf);

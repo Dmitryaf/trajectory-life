@@ -24,7 +24,7 @@ onMounted(() => {
     return;
   }
   const entry = document.getElementById(props.target);
-  const mark = entry?.querySelector<HTMLElement>('.archive-entry__icon, summary');
+  const mark = entry?.querySelector<HTMLElement>('.archive-entry__icon, summary, .today-mark');
   if (!entry || !mark) {
     return;
   }
@@ -38,6 +38,19 @@ onMounted(() => {
     return;
   }
   anchor.value = mark;
+  if (mark.classList.contains('today-mark')) {
+    document.addEventListener('input', stop, { once: true });
+    if (props.kind === 'thought') {
+      arrival = entry.querySelector('span')?.animate?.(
+        [
+          { transform: 'translateY(4px)', opacity: 0.4 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: 380, easing: 'cubic-bezier(.16,.76,.22,1)' },
+      );
+    }
+    return;
+  }
   if (props.kind === 'thought') {
     arrival = entry.animate?.(
       [
@@ -52,6 +65,7 @@ onBeforeUnmount(() => {
   stop();
   preference?.removeEventListener('change', stop);
   document.removeEventListener('visibilitychange', stop);
+  document.removeEventListener('input', stop);
 });
 </script>
 
@@ -101,6 +115,11 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
+.on-entry:where(.today-mark > *) {
+  inset: -7px;
+  width: 32px;
+  height: 32px;
+}
 .stamp {
   display: grid;
   place-items: center;

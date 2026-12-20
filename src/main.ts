@@ -56,7 +56,9 @@ const router = createRouter({
     }
     if (to.hash) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      return { el: to.hash, top: 88, behavior: reduced ? 'instant' : 'smooth' };
+      // A focused editor must not keep scrolling under the caret while the user types.
+      const editor = to.path === '/today' && ['#day-note', '#sleep-note', '#write-today'].includes(to.hash);
+      return { el: to.hash, top: 88, behavior: reduced || editor ? 'instant' : 'smooth' };
     }
     return { top: 0 };
   },
