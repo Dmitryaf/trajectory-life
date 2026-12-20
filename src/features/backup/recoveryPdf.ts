@@ -1,6 +1,6 @@
 // A4. Draw Cyrillic instructions locally with system fonts. Keep the Base64 code
 // out of the image so it can be selected and copied exactly from the PDF.
-export type RecoveryPurpose = 'Резервные копии дневника' | 'Отдельная копия' | 'Защищённый облачный дневник';
+export type RecoveryPurpose = 'Резервные копии дневника' | 'Защищённый облачный дневник';
 
 export function recoveryPdf(code: string, purpose: RecoveryPurpose, date: Date) {
   if (!/^[A-Za-z0-9+/]{43}=$/.test(code)) {
@@ -32,8 +32,8 @@ export function recoveryPdf(code: string, purpose: RecoveryPurpose, date: Date) 
   line(purpose, 151, '16px Arial');
   line('Сохраните этот лист в надёжном месте', 309, 'bold 18px Arial', ink);
   line('Код заменяет пароль. Никому его не отправляйте, даже в поддержку.', 342);
-  line('Храните памятку отдельно от файлов с записями. Если потеряете', 365);
-  line('и пароль, и код, поддержка не сможет открыть ваши записи.', 388);
+  line('Храните памятку отдельно от копий. Если потеряете пароль и код,', 365);
+  line('поддержка не сможет восстановить доступ к записям.', 388);
   line('Как открыть записи', 450, 'bold 18px Arial', ink);
   if (purpose === 'Защищённый облачный дневник') {
     line('Войдите в аккаунт и выберите «Использовать код восстановления».', 483);
@@ -46,17 +46,13 @@ export function recoveryPdf(code: string, purpose: RecoveryPurpose, date: Date) 
     line('включая знак = в конце.', 552);
   }
   line('К каким записям подходит код', 616, 'bold 18px Arial', ink);
-  if (purpose === 'Отдельная копия') {
-    line('Только к одному файлу, для которого вы получили этот код.', 649);
-  } else {
-    line(
-      purpose === 'Защищённый облачный дневник'
-        ? 'К дневнику и файлам, сохранённым с этой защитой дневника.'
-        : 'К файлам, скачанным или сохранённым в папку с этой защитой.',
-      649,
-    );
-    line('После смены защиты для старых файлов понадобится прежний код.', 672);
-  }
+  line(
+    purpose === 'Защищённый облачный дневник'
+      ? 'К дневнику и файлам, сохранённым с этой защитой дневника.'
+      : 'К файлам, скачанным или сохранённым в папку с этой защитой.',
+    649,
+  );
+  line('После смены защиты для старых файлов понадобится прежний код.', 672);
   line('В этой памятке нет записей. Она не заменяет резервную копию.', 765, 'bold 13px Arial', ink);
   const jpeg = atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]!);
   const image = Uint8Array.from(jpeg, (ch) => ch.charCodeAt(0));

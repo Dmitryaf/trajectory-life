@@ -12,14 +12,15 @@ async function setup(page: Page) {
   await panel.getByLabel('Придумайте пароль для копий').fill(password);
   await panel.getByLabel('Повторите пароль для копий').fill(password);
   await panel.getByRole('button', { name: 'Получить код для копий' }).click();
-  await panel.getByText('Показать код для копий', { exact: true }).click();
-  const code = await panel.locator('code').innerText();
+  await expect(panel.locator('code')).toBeHidden();
   const pdf = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Скачать памятку в PDF' }).click();
   const sheet = await pdf;
   expect(sheet.suggestedFilename()).toMatch(/^trajectory-recovery-backups-.*[.]pdf$/);
   const bytes = await readFile(await sheet.path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  await panel.getByText('Показать код для копий', { exact: true }).click();
+  const code = await panel.locator('code').innerText();
   expect(bytes.includes(code)).toBe(true);
   expect(bytes.includes(password)).toBe(false);
   await panel.getByText('Показать код для копий', { exact: true }).click();

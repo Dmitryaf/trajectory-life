@@ -15,7 +15,7 @@ async function copy() {
 }
 function save() {
   const now = new Date();
-  const kind = { 'Отдельная копия': 'file', 'Защищённый облачный дневник': 'diary', 'Резервные копии дневника': 'backups' }[props.purpose];
+  const kind = { 'Защищённый облачный дневник': 'diary', 'Резервные копии дневника': 'backups' }[props.purpose];
   try {
     downloadFile(
       recoveryPdf(props.code, props.purpose, now),
@@ -29,11 +29,11 @@ function save() {
 </script>
 <template>
   <div class="recovery-card">
-    <ActionButton type="button" variant="secondary" @click="save">Скачать памятку в PDF</ActionButton>
+    <ActionButton type="button" @click="save">Скачать памятку в PDF</ActionButton>
     <ActionButton v-if="purpose !== 'Защищённый облачный дневник'" type="button" variant="secondary" @click="copy"
       >Скопировать код</ActionButton
     >
-    <p role="status">{{ status }}</p>
+    <p aria-live="polite">{{ status }}</p>
     <p>В PDF виден код. Храните памятку отдельно от копий и никому её не отправляйте. В ней нет записей дневника.</p>
   </div>
 </template>

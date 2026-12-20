@@ -335,10 +335,10 @@ async function start(folder: boolean) {
             код повторно.
           </p>
           <p>Скачайте памятку, распечатайте её или перепишите код. Затем введите его ниже для проверки.</p>
+          <RecoveryCard :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
           <details>
             <summary data-first>Показать код для копий</summary>
             <code>{{ prepared.recoveryCode }}</code>
-            <RecoveryCard :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
           </details>
         </template>
         <p v-else>Введите код, который вы сохранили при создании первой копии.</p>

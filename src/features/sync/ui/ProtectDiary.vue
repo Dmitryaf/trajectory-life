@@ -193,10 +193,10 @@ async function submit() {
           Скачайте памятку, распечатайте её или перепишите код. Если потеряете и пароль дневника, и код, без разблокированного устройства
           восстановить записи не получится. Сброс пароля аккаунта не поможет.
         </p>
+        <RecoveryCard :code="prepared.recoveryCode" purpose="Защищённый облачный дневник" />
         <details @toggle="copied = false">
           <summary>Показать код</summary>
           <code>{{ prepared.recoveryCode }}</code>
-          <RecoveryCard :code="prepared.recoveryCode" purpose="Защищённый облачный дневник" />
           <ActionButton variant="secondary" :disabled="busy" @click="copy">{{
             copied ? 'Код скопирован' : 'Скопировать код'
           }}</ActionButton>
