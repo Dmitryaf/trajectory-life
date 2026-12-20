@@ -16,7 +16,6 @@ import { useMemoryPreference } from '@/features/journal/memory';
 import type { DailyBlockId } from '@/types';
 import { settingsGroupForHash, settingsGroups, type SettingsGroup } from '../navigation';
 import { useSettingsForm } from '../useSettingsForm';
-import { deviceDiary } from '@/services/deviceDiary';
 import BackupActions from './BackupActions.vue';
 import RegularBackupSettings from '@/features/backup/ui/RegularBackupSettings.vue';
 import DailyLayoutSettings from './DailyLayoutSettings.vue';
@@ -365,19 +364,19 @@ function toggleDailyNote() {
           <ReminderSettings />
         </section>
         <section v-show="activeSettingsGroup === 'data'" id="data-settings" class="settings-group" aria-label="Данные и синхронизация">
-          <CloudSyncSettingsCard :active="activeSettingsGroup === 'data'" @resolved="replaceSettingsFromStore" />
+          <CloudSyncSettingsCard :active="activeSettingsGroup === 'data'" @resolved="replaceSettingsFromStore">
+            <template #storage>
+              <div role="status">
+                <strong>{{ storageProtectionTitle }}</strong>
+                <p>{{ storageProtectionText }}</p>
+              </div>
+            </template>
+          </CloudSyncSettingsCard>
 
           <SettingsCard id="backup-settings" class="settings-card--backup">
             <header class="settings-card__heading">
-              <h2>Сохранность дневника</h2>
-              <p v-if="deviceDiary">
-                Записи хранятся в этом браузере. После входа откроется дневник аккаунта. Местные записи останутся здесь.
-              </p>
+              <h2>Копирование и восстановление</h2>
             </header>
-            <div class="cloud-sync-note" role="status">
-              <strong>{{ storageProtectionTitle }}</strong>
-              <p>{{ storageProtectionText }}</p>
-            </div>
             <RegularBackupSettings v-if="activeSettingsGroup === 'data'" />
             <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" /> </SettingsCard
           ><SettingsCard class="erase-diary">

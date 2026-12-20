@@ -68,12 +68,19 @@ async function reconcileCloudSnapshot(
     if (scope.userId !== userId) {
       return;
     }
+    const revisionAtStart = services.getMeta(userId).lastCloudRevision;
     let snapshot: CloudSnapshot | null;
     try {
       snapshot = await loadStartupSnapshot(services, scope);
     } catch (error) {
       scope.assertCurrent();
       meta = services.getMeta(userId);
+      if (
+        phase === 'resume' &&
+        (reconciliationDeferred(store) || meta.lastCloudRevision !== revisionAtStart || store.cloudSyncStatus === 'error')
+      ) {
+        return;
+      }
       if (canRetryInitialRead(phase, store, meta, error)) {
         store.setCloudSyncState('idle', 'Повторяю проверку облака…');
         return 'retry' as const;
@@ -86,65 +93,88 @@ async function reconcileCloudSnapshot(
     }
     meta = services.getMeta(userId);
 
+    // A save can finish between the start of this read and its response, even in another tab.
+    if (meta.lastCloudRevision !== revisionAtStart || (snapshot && (snapshot.revision ?? 1) < meta.lastCloudRevision)) {
+      return;
+    }
     if (!snapshot) {
       await reconcileEmptyCloud(store, meta);
       return;
     }
 
-    if (sameSnapshotData(store, snapshot)) {
-      await store.saveSyncBase(scope, snapshot, snapshot.revision ?? 1);
-      scope.assertCurrent();
-      if (reconciliationDeferred(store) || !sameSnapshotData(store, snapshot)) {
-        return;
-      }
-      services.markSynced(userId, snapshot.updatedAt, snapshot.revision ?? 1);
-      store.setCloudSyncState('synced', `Облако синхронизировано: ${formatCloudUpdatedAt(snapshot.updatedAt)}`, {
-        updatedAt: snapshot.updatedAt,
-      });
-      return;
-    }
+    await reconcileLoadedSnapshot(store, userId, services, scope, meta, snapshot);
+  } catch (error) {
+    reportReconciliationFailure(store, scope, meta, error);
+  }
+}
 
-    if (meta.conflict) {
-      store.holdCloudConflict(snapshot);
-      return;
-    }
-
-    if (meta.pending) {
-      await store.syncCloudSnapshot({ force: true });
-      return;
-    }
-
-    if (!hasLocalUserData(store)) {
-      await applyCloudSnapshot(store, userId, snapshot, 'Загружена более свежая облачная копия', {
-        markSynced: services.markSynced,
-        scope,
-      });
-      return;
-    }
-
-    const base = await services.loadBase(userId);
+async function reconcileLoadedSnapshot(
+  store: AppStore,
+  userId: string,
+  services: StartupSyncServices,
+  scope: CloudOperationScope,
+  meta: CloudSyncMeta,
+  snapshot: CloudSnapshot,
+) {
+  if (sameSnapshotData(store, snapshot)) {
+    await store.saveSyncBase(scope, snapshot, snapshot.revision ?? 1);
     scope.assertCurrent();
-    if (reconciliationDeferred(store)) {
+    if (
+      reconciliationDeferred(store) ||
+      services.getMeta(userId).lastCloudRevision !== meta.lastCloudRevision ||
+      !sameSnapshotData(store, snapshot)
+    ) {
       return;
     }
-    if (!base) {
-      services.markConflict(userId, snapshot.updatedAt, snapshot.revision ?? 1);
-      store.holdCloudConflict(snapshot);
-      return;
-    }
+    services.markSynced(userId, snapshot.updatedAt, snapshot.revision ?? 1);
+    store.setCloudSyncState('synced', `Облако синхронизировано: ${formatCloudUpdatedAt(snapshot.updatedAt)}`, {
+      updatedAt: snapshot.updatedAt,
+    });
+    return;
+  }
 
-    if (!samePayloadData(store.exportData(), base.snapshot)) {
-      await store.syncCloudSnapshot({ force: true });
-      return;
-    }
+  if (meta.conflict) {
+    store.holdCloudConflict(snapshot);
+    return;
+  }
 
+  if (meta.pending) {
+    await store.syncCloudSnapshot({ force: true });
+    return;
+  }
+
+  if (!hasLocalUserData(store)) {
     await applyCloudSnapshot(store, userId, snapshot, 'Загружена более свежая облачная копия', {
       markSynced: services.markSynced,
       scope,
     });
-  } catch (error) {
-    reportReconciliationFailure(store, scope, meta, error);
+    return;
   }
+
+  const base = await services.loadBase(userId);
+  scope.assertCurrent();
+  if (
+    reconciliationDeferred(store) ||
+    services.getMeta(userId).lastCloudRevision !== meta.lastCloudRevision ||
+    (base && base.revision > (snapshot.revision ?? 1))
+  ) {
+    return;
+  }
+  if (!base) {
+    services.markConflict(userId, snapshot.updatedAt, snapshot.revision ?? 1);
+    store.holdCloudConflict(snapshot);
+    return;
+  }
+
+  if (!samePayloadData(store.exportData(), base.snapshot)) {
+    await store.syncCloudSnapshot({ force: true });
+    return;
+  }
+
+  await applyCloudSnapshot(store, userId, snapshot, 'Загружена более свежая облачная копия', {
+    markSynced: services.markSynced,
+    scope,
+  });
 }
 
 async function reconcileEmptyCloud(store: AppStore, meta: CloudSyncMeta) {
@@ -198,7 +228,9 @@ function reportReconciliationFailure(store: AppStore, scope: CloudOperationScope
   } catch {
     return;
   }
-  console.warn('Не удалось загрузить облачную копию');
+  if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+    console.warn('Не удалось загрузить облачную копию');
+  }
   const conflict = Boolean(meta?.conflict);
   store.setCloudSyncState(
     conflict ? 'conflict' : 'pending',

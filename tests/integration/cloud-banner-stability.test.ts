@@ -11,7 +11,8 @@ vi.mock('@/features/sync/startup', () => ({
   reconcileCloudSnapshotOnStartup: vi.fn().mockResolvedValue(undefined),
   reconcileCloudSnapshotAfterResume: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@/features/sync/resume', () => ({ createResumeCloudRefresh: () => vi.fn().mockResolvedValue(false) }));
+const refresh = vi.hoisted(() => vi.fn().mockResolvedValue(false));
+vi.mock('@/features/sync/resume', () => ({ createResumeCloudRefresh: () => refresh }));
 vi.mock('@/features/telemetry/useProductTelemetry', () => ({ useProductTelemetry: () => vi.fn() }));
 vi.mock('@/services/cloudSync', async (original) => ({
   ...(await original<typeof import('@/services/cloudSync')>()),
@@ -57,6 +58,26 @@ async function setup() {
   return { wrapper, store, auth };
 }
 describe('cloud warning is stable until the retry resolves', () => {
+  it('pauses background reads offline and rechecks on reconnect without fabricating a successful upload', async () => {
+    const { wrapper, store } = await setup();
+    try {
+      store.cloudSyncStatus = 'synced';
+      refresh.mockClear();
+      window.dispatchEvent(new Event('offline'));
+      window.dispatchEvent(new Event('focus'));
+      await flushPromises();
+      expect(wrapper.get('.cloud-status').text()).toBe('Без сети');
+      expect(refresh).not.toHaveBeenCalled();
+      store.cloudSyncStatus = 'pending';
+      window.dispatchEvent(new Event('online'));
+      await flushPromises();
+      expect(refresh).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ loaded: true }), true);
+      expect(wrapper.get('.cloud-status').text()).toBe('Ждём связи');
+      expect(wrapper.find('.sync-banner').exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
+  });
   it.each(['conflict', 'error'] as const)('keeps unresolved %s during repeated retry, then clears only on success', async (status) => {
     const { wrapper, store } = await setup();
     store.cloudSyncStatus = status;
