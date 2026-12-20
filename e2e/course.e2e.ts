@@ -67,6 +67,11 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.locator('#course-on').fill('2026-08-10');
     await expect(page.locator('.course-reading')).toContainText('Поиск работы');
+    await page.getByRole('link', { name: 'Записи за этот период' }).click();
+    await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('2026-08-11');
+    await expectPageFitsViewport(page);
+    await page.getByRole('button', { name: 'Все даты' }).click();
+    await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('');
     await page.goto('/month?month=2026-08-01');
     await page.getByText('Что было для меня важно').click();
     await expect(page.locator('.course-review article')).toHaveCount(3);

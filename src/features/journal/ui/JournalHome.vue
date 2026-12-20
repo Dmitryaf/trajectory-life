@@ -2,7 +2,18 @@
 // Restore the search only when Back returns to the original journal navigation entry.
 // Private search text stays in memory and never goes into URLs or browser storage.
 let previousSearch:
-  { position: number; owner: string; text: string; category: string; area: string; page: number; key: string } | undefined;
+  | {
+      from: string;
+      until: string;
+      position: number;
+      owner: string;
+      text: string;
+      category: string;
+      area: string;
+      page: number;
+      key: string;
+    }
+  | undefined;
 function takePreviousSearch() {
   const search = previousSearch;
   previousSearch = undefined;
@@ -13,7 +24,9 @@ function takePreviousSearch() {
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { lifeAreaOptions } from '@/types';
-import { RouterLink } from 'vue-router';
+import DateInput from '@/shared/ui/forms/DateInput.vue';
+import { validDate } from '@/model/normalization';
+import { RouterLink, useRoute } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
@@ -27,6 +40,7 @@ const store = useAppStore();
 const auth = useAuthStore();
 const owner = auth.session?.user.id ?? 'local';
 const position = window.history.state?.position;
+const route = useRoute();
 const area = ref('all');
 const areas = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
 const entries = computed(() => {
@@ -42,12 +56,32 @@ const entries = computed(() => {
           .join(' · ') ?? '',
     }));
 });
-const { filterText, filterCategory, currentPage, pageCount, filteredItems, visibleItems } = useArchiveList(entries, {
+const {
+  dateFrom: from,
+  dateTo: until,
+  filterText,
+  filterCategory,
+  currentPage,
+  pageCount,
+  filteredItems,
+  visibleItems,
+} = useArchiveList(entries, {
+  initialDateFrom: validDate(route?.query.from),
+  initialDateTo: validDate(route?.query.to),
   getSearchText: (item) => `${item.title}\n${item.text}\n${item.areaText}`,
   getCategory: (item) => item.type,
   include: (item, filtering) => filtering || !item.archived,
 });
-const filtered = computed(() => Boolean(area.value !== 'all' || filterText.value.trim() || filterCategory.value !== 'all'));
+const dateFilter = computed(() => Boolean(from.value || until.value));
+const reversed = computed(() => Boolean(from.value && until.value && from.value > until.value));
+function clearPeriod() {
+  from.value = '';
+  until.value = '';
+  currentPage.value = 1;
+}
+const filtered = computed(() =>
+  Boolean(dateFilter.value || area.value !== 'all' || filterText.value.trim() || filterCategory.value !== 'all'),
+);
 const previews = computed(() => visibleItems.value.map((item) => ({ ...journalPreview(item, filterText.value), areaText: item.areaText })));
 const results = ref<HTMLUListElement>();
 const saved = takePreviousSearch();
@@ -55,6 +89,8 @@ if (saved?.owner === owner && saved.position === position) {
   filterText.value = saved.text;
   filterCategory.value = saved.category;
   area.value = saved.area;
+  from.value = saved.from;
+  until.value = saved.until;
   void nextTick(() => (currentPage.value = Math.min(saved.page, pageCount.value)));
   onMounted(() =>
     requestAnimationFrame(() => {
@@ -73,6 +109,8 @@ function rememberSearch(key: string) {
       text: filterText.value,
       category: filterCategory.value,
       area: area.value,
+      from: from.value,
+      until: until.value,
       page: currentPage.value,
       key,
     };
@@ -113,7 +151,17 @@ function excerpt(text: string) {
           </select></label
         >
       </div>
-      <p v-if="filtered" role="status" class="journal-meta">Найдено записей: {{ filteredItems.length }}</p>
+      <details class="journal-period" :open="dateFilter">
+        <summary>Период записей{{ dateFilter ? ' · выбран' : '' }}</summary>
+        <div>
+          <label>С даты<DateInput v-model="from" /></label>
+          <label>По дату<DateInput v-model="until" /></label>
+          <button v-if="dateFilter" type="button" @click="clearPeriod">Все даты</button>
+          <RouterLink v-if="from && !reversed" :to="{ path: '/today', query: { date: from } }">Открыть первый день</RouterLink>
+        </div>
+      </details>
+      <p v-if="reversed" role="alert">Начало периода должно быть раньше окончания или в тот же день.</p>
+      <p v-else-if="filtered" role="status" class="journal-meta">Найдено записей: {{ filteredItems.length }}</p>
       <ul v-if="previews.length" ref="results">
         <li v-for="item in previews" :key="item.key">
           <RouterLink class="journal-entry-link" :data-key="item.key" :to="item.to" @click="rememberSearch(item.key)">
@@ -131,7 +179,7 @@ function excerpt(text: string) {
           </RouterLink>
         </li>
       </ul>
-      <p v-else>
+      <p v-else-if="!reversed">
         {{
           filtered
             ? 'Попробуйте другую фразу или измените фильтры.'
