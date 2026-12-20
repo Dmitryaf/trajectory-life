@@ -217,6 +217,10 @@ for (const [route, other, table, saved] of [
     expect(String(stored[0]!.title).length).toBeLessThanOrEqual(route === 'results' ? 160 : 140);
     expect(await records(page, 'editorDrafts')).toEqual([]);
     await page.reload();
+    // An empty document also satisfies all three negative assertions while WebKit is loading the archive.
+    await expect(
+      page.getByRole('heading', { name: route === 'events' ? 'События и мысли' : 'Итоги', level: 1, exact: true }),
+    ).toBeVisible();
     await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
     await expect(page.locator('.archive-add')).toBeHidden();
     await expect(page.getByText(/Восстановлен черновик/)).toHaveCount(0);
@@ -331,6 +335,10 @@ test('shows text-only monthly memories, opens their source dates and restores da
     await page.getByLabel('Заметка дня').fill('Черновик дневной заметки');
     await expect(page.getByText(/Черновик сохранён на этом устройстве|Восстановлены несохранённые изменения/)).toBeVisible();
   }
+});
+
+test('falls back to today for invalid or future source dates', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
   for (const date of ['2026-02-30', '2099-01-01', 'bad']) {
     await page.goto(`/today?date=${date}`);
     await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-11-14');
