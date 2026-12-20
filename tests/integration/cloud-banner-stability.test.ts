@@ -57,34 +57,31 @@ async function setup() {
   return { wrapper, store, auth };
 }
 describe('cloud warning is stable until the retry resolves', () => {
-  it.each(['pending', 'conflict', 'error'] as const)(
-    'keeps unresolved %s during repeated retry, then clears only on success',
-    async (status) => {
-      const { wrapper, store } = await setup();
+  it.each(['conflict', 'error'] as const)('keeps unresolved %s during repeated retry, then clears only on success', async (status) => {
+    const { wrapper, store } = await setup();
+    store.cloudSyncStatus = status;
+    store.cloudSyncMessage = 'Нерешённая ошибка';
+    await flushPromises();
+    const original = wrapper.get('.sync-banner').element;
+    for (let n = 0; n < 3; n++) {
+      store.cloudSyncStatus = 'syncing';
+      store.cloudSyncMessage = 'Сохраняю облачную копию…';
+      await flushPromises();
+      expect(wrapper.get('.sync-banner').element).toBe(original);
+      expect(wrapper.get('.sync-banner').text()).toContain('Нерешённая ошибка');
+      expect(wrapper.get('.sync-banner').classes()).toContain('sync-banner--' + status);
+      expect(store.cloudSyncStatus).toBe('syncing');
       store.cloudSyncStatus = status;
       store.cloudSyncMessage = 'Нерешённая ошибка';
       await flushPromises();
-      const original = wrapper.get('.sync-banner').element;
-      for (let n = 0; n < 3; n++) {
-        store.cloudSyncStatus = 'syncing';
-        store.cloudSyncMessage = 'Сохраняю облачную копию…';
-        await flushPromises();
-        expect(wrapper.get('.sync-banner').element).toBe(original);
-        expect(wrapper.get('.sync-banner').text()).toContain('Нерешённая ошибка');
-        expect(wrapper.get('.sync-banner').classes()).toContain('sync-banner--' + status);
-        expect(store.cloudSyncStatus).toBe('syncing');
-        store.cloudSyncStatus = status;
-        store.cloudSyncMessage = 'Нерешённая ошибка';
-        await flushPromises();
-        expect(wrapper.get('.sync-banner').element).toBe(original);
-      }
-      store.cloudSyncStatus = 'synced';
-      await flushPromises();
-      expect(wrapper.find('.sync-banner').exists()).toBe(false);
-      expect(wrapper.find('[data-testid="entries"]').exists()).toBe(true);
-      wrapper.unmount();
-    },
-  );
+      expect(wrapper.get('.sync-banner').element).toBe(original);
+    }
+    store.cloudSyncStatus = 'synced';
+    await flushPromises();
+    expect(wrapper.find('.sync-banner').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="entries"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
   it('does not fabricate an error banner for a healthy save', async () => {
     const { wrapper, store } = await setup();
     store.cloudSyncStatus = 'synced';
@@ -92,6 +89,10 @@ describe('cloud warning is stable until the retry resolves', () => {
     store.cloudSyncStatus = 'syncing';
     await flushPromises();
     expect(wrapper.find('.sync-banner').exists()).toBe(false);
+    expect(wrapper.find('.cloud-status .cloud-spinner').exists()).toBe(true);
+    store.cloudSyncStatus = 'synced';
+    await flushPromises();
+    expect(wrapper.find('.cloud-spinner').exists()).toBe(false);
     wrapper.unmount();
   });
   it('clears previous owner warning before replacement data can mount', async () => {
@@ -99,7 +100,8 @@ describe('cloud warning is stable until the retry resolves', () => {
     store.cloudSyncStatus = 'pending';
     store.cloudSyncMessage = 'Предыдущий владелец';
     await flushPromises();
-    expect(wrapper.text()).toContain('Предыдущий владелец');
+    expect(wrapper.find('.sync-banner').exists()).toBe(false);
+    expect(wrapper.get('.cloud-status').text()).toContain('Ждём связи');
     auth.session = { user: { id: 'owner-2' } } as typeof auth.session;
     await flushPromises();
     store.cloudSyncStatus = 'syncing';
