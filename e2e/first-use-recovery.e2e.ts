@@ -10,8 +10,8 @@ test('recovers the text of the active first review step before continuing', asyn
   await field.fill('Ответ, который ещё не добавлен в обзор');
   await page.getByRole('heading', { name: 'Что вам удалось закончить или получить?' }).click();
   const navigation = page.getByRole('navigation', { name: 'Основная навигация' });
-  await navigation.getByRole('link', { name: 'Журнал' }).click();
-  await expect(page.getByRole('heading', { name: 'Журнал', exact: true })).toBeVisible();
+  await navigation.getByRole('link', { name: 'Моя история' }).click();
+  await expect(page.getByRole('heading', { name: 'Моя история', exact: true })).toBeVisible();
   await navigation.getByRole('link', { name: 'Сегодня' }).click();
   await expect(field).toHaveValue('Ответ, который ещё не добавлен в обзор');
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
@@ -63,19 +63,19 @@ test('saves and resumes the first week recovery on a small screen', async ({ pag
   await expect(firstOverview.getByText('Состоялся важный разговор')).toBeVisible();
 
   const journal = page.locator('.weekly-review-journal');
-  await journal.getByText('Добавить точные даты в Журнал').click();
+  await journal.getByText('Добавить точные даты в историю').click();
   const resultItem = journal.locator('.weekly-review-journal__item').filter({ hasText: 'Закончил черновик' });
   const eventItem = journal.locator('.weekly-review-journal__item').filter({ hasText: 'Состоялся важный разговор' });
   const exactDate = await resultItem.locator('input[type="date"]').getAttribute('min');
   expect(exactDate).not.toBeNull();
   await resultItem.locator('input[type="date"]').fill(exactDate!);
   await resultItem.locator('select').selectOption('career');
-  await resultItem.getByRole('button', { name: /Сохранить в Журнале/ }).click();
-  await expect(resultItem.getByText('Уже есть в Журнале')).toBeVisible();
+  await resultItem.getByRole('button', { name: /Сохранить в истории/ }).click();
+  await expect(resultItem.getByText('Уже есть в истории')).toBeVisible();
   await eventItem.locator('input[type="date"]').fill(exactDate!);
   await eventItem.locator('select').selectOption('event');
-  await eventItem.getByRole('button', { name: /Сохранить в Журнале/ }).click();
-  await expect(eventItem.getByText('Уже есть в Журнале')).toBeVisible();
+  await eventItem.getByRole('button', { name: /Сохранить в истории/ }).click();
+  await expect(eventItem.getByText('Уже есть в истории')).toBeVisible();
 
   await expectPageFitsViewport(page, 'first-use mobile overview');
 
@@ -88,8 +88,8 @@ test('saves and resumes the first week recovery on a small screen', async ({ pag
   const restoredOverview = page.locator('#first-use-overview');
   await expect(restoredOverview.getByText('По вашим воспоминаниям')).toBeVisible();
   await expect(restoredOverview.getByText('К середине недели было мало сил')).toBeVisible();
-  await restoredOverview.getByText('Добавить точные даты в Журнал').click();
-  await expect(restoredOverview.getByText('Уже есть в Журнале')).toHaveCount(2);
+  await restoredOverview.getByText('Добавить точные даты в историю').click();
+  await expect(restoredOverview.getByText('Уже есть в истории')).toHaveCount(2);
 
   // Anonymous/local use must not create analytics or revive the pre-consent funnel.
   expect(await page.evaluate(() => window.localStorage.getItem('trajectory:first-use-funnel:v1'))).toBeNull();

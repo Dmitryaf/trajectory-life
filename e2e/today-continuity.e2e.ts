@@ -29,6 +29,7 @@ test('opens the incorrect weight even after collapsing, then shows selected fiel
   const file = page.locator('input[type=file]');
   await file.setInputFiles(visualDemoFilePath);
   await expect(file).toHaveValue('');
+  await page.getByRole('combobox', { name: /Сегодня.*Питание и вес/ }).selectOption('fold');
   await page.goto('/today');
   const more = page.locator('.daily-additional-blocks[data-block="nutrition"] > summary');
   const weight = page.getByLabel('Вес', { exact: true });
@@ -43,9 +44,8 @@ test('opens the incorrect weight even after collapsing, then shows selected fiel
   await weight.fill(original);
   await expect(page.locator('.floating-save-button')).toBeHidden();
   await page.goto('/settings');
-  await page.getByText('Показывать сразу', { exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Питание и вес', exact: true }).check();
-  await page.getByRole('checkbox', { name: 'Сон и состояние', exact: true }).uncheck();
+  await page.getByRole('combobox', { name: /Сегодня.*Питание и вес/ }).selectOption('show');
+  await page.getByRole('combobox', { name: /Сегодня.*Сон и состояние/ }).selectOption('fold');
   await page.goto('/today');
   await expect(weight).toBeVisible();
   await expect(weight).toHaveValue(original);
@@ -84,7 +84,7 @@ test('keeps all five sections in one row and restores the chosen area for an unf
     await page.setViewportSize({ width, height: 920 });
     const nav = page.getByRole('navigation', { name: 'Основная навигация' });
     const items = nav.getByRole('link');
-    await expect(items).toHaveCount(5);
+    await expect(items).toHaveCount(4);
     const top = await items.evaluateAll((links) => links.map((item) => item.getBoundingClientRect().top));
     expect(Math.max(...top) - Math.min(...top)).toBeLessThan(2);
     expect(await nav.locator('small').evaluateAll((labels) => labels.every((label) => label.scrollWidth <= label.clientWidth))).toBe(true);
@@ -93,12 +93,14 @@ test('keeps all five sections in one row and restores the chosen area for an unf
       await page.screenshot({ path: info.outputPath('today-' + width + '.png') });
     }
   }
-  const area = input.getByLabel('Область жизни');
-  const [picked] = await area.selectOption({ index: 1 });
+  const area = input.getByRole('button', { name: /Область жизни/ });
+  await area.click();
+  const picked = await input.locator('dialog label').nth(1).innerText();
+  await input.locator('dialog label').nth(1).click();
   await input.locator('textarea').fill('Сходил в бассейн после работы');
   await expect(input.locator('.line-status')).toContainText('Черновик сохранён');
   await page.reload();
-  await expect(area).toHaveValue(picked!);
+  await expect(area).toContainText(picked);
   await input.locator('button[type=submit]').click();
   await expect(page.locator('.today-lines a')).toHaveCount(1);
   await page.locator('.today-lines a').click();

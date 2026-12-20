@@ -174,11 +174,14 @@ for (const [route, other, table, saved] of [
     await expect(page.locator('.archive-add')).toBeVisible();
     const note = page.locator('.archive-composer textarea');
     await note.fill('Текст без отдельного названия. '.repeat(12));
-    await page.locator(`.archive-navigation a[href="/${other}"]`).click();
+    await page.locator('.journal-section-header__back').click();
+    await expect(page.locator('.page--journal')).toBeVisible();
+    await expect.poll(() => records(page, 'editorDrafts')).toHaveLength(1);
+    await page.goto(`/${other}`);
     await expect(
       page.getByRole('heading', { name: other === 'events' ? 'События и мысли' : 'Итоги', level: 1, exact: true }),
     ).toBeVisible();
-    await page.locator(`.archive-navigation a[href="/${route}"]`).click();
+    await page.goto(`/${route}`);
     await expect(note).toHaveValue('Текст без отдельного названия. '.repeat(12));
     await expect(page.getByText(/Восстановлен черновик/)).toBeVisible();
     await page.reload();
@@ -214,7 +217,7 @@ for (const [route, other, table, saved] of [
     expect(String(stored[0]!.title).length).toBeLessThanOrEqual(route === 'results' ? 160 : 140);
     expect(await records(page, 'editorDrafts')).toEqual([]);
     await page.reload();
-    await expect(page.locator('.journal-section-header__action button')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
     await expect(page.locator('.archive-add')).toBeHidden();
     await expect(page.getByText(/Восстановлен черновик/)).toHaveCount(0);
     // The quick action must open an editor even after the archive has records.

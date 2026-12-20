@@ -51,13 +51,13 @@ test('the themed routes fit a narrow screen and navigation gives the focused not
   for (const [path, title] of [
     ['/week', 'Неделя'],
     ['/month', 'Месяц'],
-    ['/more', 'Журнал'],
-    ['/trends', 'Динамика'],
+    ['/more', 'Моя история'],
+    ['/trends', 'Моя история'],
     ['/results', 'Итоги'],
     ['/events', 'События и мысли'],
-    ['/self-reminders', 'Принципы и мысли для себя'],
+    ['/self-reminders', 'Мои ориентиры'],
     ['/settings', 'Настройки'],
-    ['/today/experiment', 'Личный эксперимент'],
+    ['/today/experiment', 'Мои ориентиры'],
     ['/today', 'Сегодня'],
   ]) {
     await page.goto(path);
@@ -105,7 +105,7 @@ test('panorama stays outside the notebook, shifts on scroll and rests while writ
   await expect(backdrop.locator('.glow').first()).toHaveCSS('animation-play-state', 'paused');
   await page.locator('.today-writing textarea').blur();
   await expect(backdrop).toHaveAttribute('data-paused', 'false');
-  await page.getByRole('link', { name: 'Журнал', exact: true }).click();
+  await page.getByRole('link', { name: 'Моя история', exact: true }).click();
   await expect(page.locator('.page--journal')).toBeVisible();
   await expect(backdrop).toHaveCount(1);
   await page.getByRole('link', { name: 'Открыть настройки' }).click();

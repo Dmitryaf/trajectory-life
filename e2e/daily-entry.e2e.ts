@@ -30,7 +30,7 @@ async function selectEntryDate(page: Page, value: string) {
 
 async function openAdditionalBlocks(page: Page) {
   const groups = page.locator('.daily-additional-blocks');
-  await expect(groups.first()).toBeVisible();
+  await page.locator('.checkin-grid').waitFor();
   for (const disclosure of await groups.all()) {
     if (!(await disclosure.evaluate((el) => (el as HTMLDetailsElement).open))) {
       await disclosure.locator('summary').click();
@@ -283,7 +283,7 @@ test('keeps the course text inside a phone viewport', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/settings#daily-settings');
   await expect(page.getByRole('heading', { name: 'Настройки' })).toBeVisible();
-  await expect(page.getByRole('switch', { name: /Физическая активность/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: /Сегодня.*Физическая активность/ })).toBeVisible();
   await expectPageFitsViewport(page);
 });
 
@@ -301,6 +301,7 @@ test('moves mobile navigation away while a form field is being edited', async ({
 });
 
 test('keeps the core entry before keyboard-accessible additional blocks', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('trajectory:daily-layout:local', '["sleep"]'));
   await openDailyEntry(page);
   const noteHeading = page.locator('.today-writing h2');
   const headingBox = await noteHeading.boundingBox();
@@ -321,6 +322,7 @@ test('keeps the core entry before keyboard-accessible additional blocks', async 
 });
 
 test('saves a dirty daily entry from the mobile action', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('trajectory:daily-layout:local', '["sleep"]'));
   test.slow();
   await openDailyEntry(page);
   const floatingSave = page.locator('.floating-save-button');
@@ -511,7 +513,7 @@ for (const width of [390, 1440]) {
     if (await startToday.isVisible()) {
       await startToday.click();
     }
-    await expect(page.locator('.daily-additional-blocks').first()).not.toHaveAttribute('open', '');
+    await expect(page.locator('.daily-additional-blocks')).toHaveCount(0);
     await expect(page.locator('#experiment')).toBeVisible();
     await page.locator('#experiment').getByRole('button', { name: 'Да', exact: true }).click();
     await page.getByLabel('Что помогло или помешало?').fill('Стало проще засыпать');
@@ -536,7 +538,7 @@ for (const width of [390, 1440]) {
 
     await page.reload();
     await expect(card.getByRole('checkbox', { name: 'Включить эксперимент' })).not.toBeChecked();
-    await expect(card.getByRole('link', { name: 'Завершённые эксперименты в Динамике (1)' })).toHaveAttribute(
+    await expect(card.getByRole('link', { name: 'Завершённые эксперименты в наблюдениях (1)' })).toHaveAttribute(
       'href',
       '/trends#experiments',
     );
@@ -568,7 +570,8 @@ for (const width of [390, 1440]) {
       buffer: Buffer.from(JSON.stringify(backup)),
     });
     await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Динамика', exact: true }).click();
+    await page.getByRole('link', { name: 'Моя история', exact: true }).click();
+    await page.getByRole('link', { name: 'Наблюдения', exact: true }).click();
     const history = page.locator('.history-timeline__item--experiment');
     await expect(history).toContainText('Эксперимент больше не актуален');
     await expect(history).toContainText('Условие выполнено в 1 из 1 отмеченных дней');
@@ -587,7 +590,7 @@ test('shows a scheduled experiment with its dates but without a daily observatio
   await card.locator('input[type="date"]').nth(1).fill(addDays(today, 7));
   await card.getByRole('button', { name: 'Запланировать эксперимент' }).click();
   await expect(page.getByText('Эксперимент сохранён', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Вернуться к ежедневной записи' }).click();
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
   const scheduled = page.getByRole('region', { name: 'Запланированный эксперимент' });
   await expect(scheduled).toContainText('Читать перед сном');
   await expect(scheduled).toContainText(/С .+ по .+/);
@@ -702,6 +705,7 @@ test('saves several day areas without text and restores their journal filter', a
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
   await page.goto('/more');
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const filter = page.getByRole('combobox', { name: 'Область', exact: true });
   await filter.selectOption('sport');
   await expect(page.getByRole('link', { name: /Заметка дня.*Друзья/ })).toBeVisible();

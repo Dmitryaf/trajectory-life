@@ -15,14 +15,13 @@ for (const width of [390, 1280]) {
     await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
     const guide = page.locator('.diary-guide');
     const button = (name: string) => guide.getByRole('button', { name, exact: true });
-    await button('Выбрать блоки дня').click();
-    await expect(page).toHaveURL(/settings#daily-blocks/);
-    await expect(page.getByRole('switch', { name: /Прежние заметки дня/ })).toBeVisible();
-    await guide.getByText('Продолжить знакомство', { exact: false }).click();
-    await expect(guide).toContainText('Как прошёл ваш день?');
+    await expect(guide).toContainText('Из чего складывается ваша жизнь?');
+    await button('Дальше').click();
+    await expect(guide).toContainText('Пропускать дни нормально');
     await expectPageFitsViewport(page);
     await page.screenshot({ path: info.outputPath('guide.png') });
-    await button('Начать запись').click();
+    await button('Дальше').click();
+    await button('Попробовать').click();
     const note = page.locator('.today-writing textarea');
     await expect(note).toBeFocused();
     await page.getByText('Не знаю, о чём написать', { exact: true }).click();
@@ -32,21 +31,10 @@ for (const width of [390, 1280]) {
     await expect(page.getByText(/Черновик сохранён/)).toBeVisible();
     await expect(guide).toContainText('Продолжить знакомство');
     await page.locator('.today-writing button[type=submit]').click();
-    await expect(guide).toContainText('Что получилось?');
-    await button('Дальше').click();
-    await button('Открыть события и мысли').click();
-    await page.locator('#event-note').fill('Вышел на остановку раньше.');
-    await page.locator('.composer-actions .primary-button').first().click();
-    await expect(guide).toContainText('Что вам сейчас важно?');
-    await button('Открыть мои ориентиры').click();
-    await expect(page.locator('.course-page')).toBeVisible();
-    await guide.getByText('Продолжить знакомство', { exact: false }).click();
-    for (const action of ['Открыть журнал', 'Посмотреть принципы и вопросы', 'Открыть динамику', 'Посмотреть эксперименты']) {
-      await button(action).click();
-      await guide.getByText('Продолжить знакомство', { exact: false }).click();
-    }
-    await button('Посмотреть неделю').click();
-    await expect(page.locator('.page--week')).toBeVisible();
+    await expect(guide).toContainText('Как вы себя чувствуете?');
+    await button('Выбрать блоки дня').click();
+    await expect(page).toHaveURL(/settings#daily-blocks/);
+    await expect(page.getByRole('switch', { name: /Прежние заметки дня/ })).toBeVisible();
     await expect(guide).toHaveCount(0);
     await page.goto('/settings');
     await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
@@ -70,12 +58,15 @@ test('offers the unified input when legacy notes are hidden', async ({ page }) =
   }
   await start.click();
   const guide = page.locator('.diary-guide');
+  for (let i = 0; i < 3; i++) {
+    await guide.getByRole('button', { name: 'Дальше' }).click();
+  }
   await guide.getByRole('button', { name: 'Выбрать блоки дня' }).click();
   const note = page.getByRole('switch', { name: /Прежние заметки дня/ });
   await note.click();
   await expect(note).not.toBeChecked();
-  await guide.getByText('Продолжить знакомство', { exact: false }).click();
-  await expect(guide).toContainText('Начать запись');
+  await page.goto('/today?first-use=day');
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
 });
 
 test('finishes the introduction without writing and can restart from settings', async ({ page }) => {
@@ -86,17 +77,7 @@ test('finishes the introduction without writing and can restart from settings', 
   }
   await page.getByRole('button', { name: 'Познакомиться с дневником' }).click();
   const tour = page.locator('.diary-guide');
-  for (const name of [
-    'Что оставить на «Сегодня»?',
-    'Как прошёл ваш день?',
-    'Что получилось?',
-    'Что хочется запомнить?',
-    'Что вам сейчас важно?',
-    'Где найти свои записи?',
-    'К чему хочется возвращаться?',
-    'Что изменилось со временем?',
-    'Что попробовать?',
-  ]) {
+  for (const name of ['Из чего складывается ваша жизнь?', 'А если ничего не произошло?', 'Что хочется сохранить?']) {
     await expect(tour.getByRole('heading', { name })).toBeFocused();
     await expectPageFitsViewport(page);
     await tour.getByRole('button', { name: 'Дальше' }).click();
