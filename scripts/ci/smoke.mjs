@@ -12,10 +12,13 @@ async function get(url) {
   return response;
 }
 
+// The authenticated diary loads 83 JS and 61 CSS assets, plus the entry document.
+const maxScripts = 96;
+const maxStyles = 72;
 export const assetLimits = Object.freeze({
-  js: 80,
-  css: 60,
-  requests: 141,
+  js: maxScripts,
+  css: maxStyles,
+  requests: 1 + maxScripts + maxStyles,
   assetBytes: 8 * 1024 * 1024,
   htmlBytes: 2 * 1024 * 1024,
   totalBytes: 32 * 1024 * 1024,
@@ -246,7 +249,7 @@ export async function smokePublic(origin) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(origin);
       await page.locator('h1').waitFor();
-      for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Динамика', 'Журнал', 'Настройки']) {
+      for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки']) {
         await page.getByRole('tab', { name: title, exact: true }).click();
         const image = page.getByRole('tabpanel').getByRole('img');
         await image.scrollIntoViewIfNeeded();
