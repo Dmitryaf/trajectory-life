@@ -1,5 +1,5 @@
 import { computed, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
-import { formatDate, startOfWeek, endOfWeek, endOfMonth } from '@/services/dates';
+import { formatMonthInterval, startOfWeek, endOfWeek, endOfMonth } from '@/services/dates';
 import { useAuthStore } from '@/stores/auth';
 import type { monthPage } from './monthPages';
 
@@ -52,7 +52,7 @@ export function useMonthReading(start: ComputedRef<string>, page: ComputedRef<Mo
       const until = endOfWeek(key);
       const last = until.slice(0, 7) === start.value.slice(0, 7) ? until : endOfMonth(start.value);
       const first = key < start.value ? start.value : key;
-      const label = (first === last ? '' : Number(first.slice(-2)) + '–') + formatDate(last, { day: 'numeric', month: 'long' });
+      const label = formatMonthInterval(first, last);
       result.push({ key, label, rows, preview: (rows.find((e) => e.key.startsWith('week:')) ?? rows[0]).text });
     }
     return result;

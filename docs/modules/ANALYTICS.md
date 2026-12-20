@@ -8,6 +8,8 @@
 
 В «Динамике» можно переключиться с показателей на [личную историю](JOURNAL.md). Выбранный месяц задаётся в адресе.
 
+Месяц в наблюдениях сравнивается с предыдущим календарным месяцем в выбранном диапазоне. Под графиком показаны объём выборки и ориентиры выбранного месяца. Расчёт границ общий с [историей](JOURNAL.md), [обзорами](REVIEWS.md) и [отчётом](BACKUP_EXPORT.md). Нулевое число дней с темой возможно при наличии других отметок. Месяц без отметок не заменяется нулём.
+
 ## Где искать
 
 [TrendsView.vue](../../src/views/TrendsView.vue) соединяет представления. [coverage.ts](../../src/features/analytics/coverage.ts) отвечает за покрытие, [weightSeries.ts](../../src/features/analytics/weightSeries.ts) — ряд веса, [reviewTimeline.ts](../../src/features/analytics/reviewTimeline.ts) — историю обзоров. За график отвечает [EChartPanel.vue](../../src/shared/ui/charts/EChartPanel.vue).

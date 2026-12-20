@@ -108,6 +108,7 @@ const {
         :selected-samples="selectedTrendMetricInfo?.samples"
         :chart-option="trendMetricOption"
         :description="trendMetricDescription"
+        @read="rememberMonth"
         @compare="compareEvent"
       />
       <HistoryOverviewCard
