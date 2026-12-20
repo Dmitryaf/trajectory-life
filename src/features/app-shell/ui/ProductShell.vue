@@ -117,7 +117,27 @@ const firstUseOwnsToday = computed(
     (router.currentRoute.value.query['first-use'] === 'remember' ||
       firstUseScreen(store, router.currentRoute.value.query['first-use']) !== 'day'),
 );
-type SyncBanner = { status: 'pending' | 'conflict' | 'error'; message: string };
+const readingCloud = ref(false);
+const syncBusy = computed(() => store.cloudSyncStatus === 'syncing' || readingCloud.value);
+const cloudLabel = computed(() => {
+  if (syncBusy.value) {
+    return 'Синхронизация';
+  }
+  if (store.cloudSyncStatus === 'pending') {
+    return 'Ждём связи';
+  }
+  if (store.cloudSyncStatus === 'synced') {
+    return 'В облаке';
+  }
+  if (store.cloudSyncStatus === 'conflict') {
+    return 'Две версии';
+  }
+  if (store.cloudSyncStatus === 'error') {
+    return 'Ошибка связи';
+  }
+  return 'Облако';
+});
+type SyncBanner = { status: 'conflict' | 'error'; message: string };
 const syncBanner = ref<SyncBanner | null>(null);
 watch(
   () => [auth.session?.user.id ?? '', store.cloudSyncStatus, store.cloudSyncMessage] as const,
@@ -126,7 +146,7 @@ watch(
       syncBanner.value = null;
       return;
     }
-    if (status === 'pending' || status === 'conflict' || status === 'error') {
+    if (status === 'conflict' || status === 'error') {
       syncBanner.value = { status, message };
     } else if (status !== 'syncing') {
       syncBanner.value = null;
@@ -144,7 +164,15 @@ const stopErrorMonitoring = configureErrorMonitoring(
   !deviceDiary && import.meta.env.VITE_ERROR_MONITORING_ENABLED === 'true',
 );
 const refreshCloudAfterResume = createResumeCloudRefresh(async () => {
-  await reconcileCloudSnapshotAfterResume(store, auth.requiresAuth ? auth.session?.user.id : null);
+  const timer = window.setTimeout(() => {
+    readingCloud.value = true;
+  }, 700);
+  try {
+    await reconcileCloudSnapshotAfterResume(store, auth.requiresAuth ? auth.session?.user.id : null);
+  } finally {
+    window.clearTimeout(timer);
+    readingCloud.value = false;
+  }
 });
 
 function currentCloudRefreshState() {
@@ -416,7 +444,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           :aria-label="canOpenApp ? 'Траектория — сегодня' : 'Траектория — на главную'"
         >
           <BrandMark />
-          <span><strong>Траектория</strong><small v-if="!deviceDiary || !canOpenApp">личный дневник</small></span>
+          <span><strong>Траектория</strong><small v-if="!canOpenApp || (!deviceDiary && !auth.session)">личный дневник</small></span>
         </RouterLink>
         <RouterLink
           v-if="deviceDiary && canOpenApp"
@@ -425,6 +453,15 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           aria-label="В браузере — хранение и резервные копии"
           >В браузере</RouterLink
         >
+        <RouterLink
+          v-else-if="auth.session && canOpenApp && !locked && appDataReady && store.loaded && !effectiveLoadError"
+          class="local-status cloud-status"
+          to="/settings#cloud-settings"
+          :aria-label="cloudLabel + '. Настройки синхронизации'"
+          :title="store.cloudSyncMessage"
+        >
+          <span v-if="syncBusy" class="cloud-spinner" aria-hidden="true"></span>{{ cloudLabel }}
+        </RouterLink>
       </div>
       <RouterLink v-if="!canOpenApp && auth.initialized" class="auth-home" to="/">На главную</RouterLink>
       <div v-if="!locked && canOpenApp && appDataReady && store.loaded && !effectiveLoadError" class="header-actions">
@@ -504,7 +541,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
         <section v-if="syncBanner" class="sync-banner" :class="`sync-banner--${syncBanner.status}`">
           <span class="sync-banner__mark"><UiIcon name="sync" /></span>
           <div>
-            <strong>Облако не обновлено</strong>
+            <strong>{{ syncBanner.status === 'conflict' ? 'Нужно выбрать версию дневника' : 'Не удалось обновить облако' }}</strong>
             <p>{{ syncBanner.message }}</p>
           </div>
           <ActionButton :as="RouterLink" variant="secondary" to="/settings#cloud-settings">Настройки синхронизации</ActionButton>
@@ -568,6 +605,31 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
   text-underline-offset: 3px;
 }
 
+.brand .cloud-status {
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.cloud-spinner {
+  display: inline-block;
+  vertical-align: middle;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-spinner {
+    animation: cloud-turn 1s linear infinite;
+  }
+  @keyframes cloud-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
 .orbit-access {
   grid-column: 1 / -1;
   min-width: 0;

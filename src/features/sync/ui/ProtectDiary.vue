@@ -3,14 +3,45 @@ import { nextTick, onBeforeUnmount, ref, shallowRef } from 'vue';
 import RecoveryCard from '@/features/backup/ui/RecoveryCard.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { useAppStore } from '@/stores/app';
+import { linkMatchesSession } from '@/services/cloudProtection';
+import { trustedGeneration } from '@/services/deviceTrust';
+import { confirmDevice } from '../trustedAccess';
 import { useAuthStore } from '@/stores/auth';
 import { hasLocalUserData } from '../startup';
 import { prepareProtection } from '../protectCloud';
-import { copyText } from '@/features/export/browser';
+import { copyText, downloadJson } from '@/features/export/browser';
 
 const store = useAppStore();
 const auth = useAuthStore();
-const props = defineProps<{ transfer?: boolean }>();
+const props = defineProps<{ transfer?: boolean; rotate?: boolean }>();
+const currentSecret = ref('');
+const useCode = ref(false);
+const useDevice = ref(false);
+const controller = new AbortController();
+function trusted() {
+  const owner = auth.session?.user.id;
+  const salt = owner && trustedGeneration(owner);
+  return !!owner && !!salt && linkMatchesSession(owner, salt);
+}
+async function currentProof() {
+  if (useDevice.value && auth.session) {
+    return confirmDevice(auth.session.user.id, controller.signal);
+  }
+  return useCode.value ? { recoveryCode: currentSecret.value } : { password: currentSecret.value };
+}
+const requested = ref(false);
+function downloadNew() {
+  const file = prepared.value?.freshBackup;
+  if (!file) {
+    return;
+  }
+  try {
+    downloadJson(file, 'trajectory-recovery-copy-' + new Date().toISOString().slice(0, 10) + '.json');
+    requested.value = true;
+  } catch {
+    error.value = 'Не удалось скачать файл.';
+  }
+}
 const editing = ref(false);
 const acknowledged = ref(false);
 const password = ref('');
@@ -23,12 +54,15 @@ const prepared = shallowRef<Awaited<ReturnType<typeof prepareProtection>>>();
 const panel = ref<HTMLElement>();
 let mounted = true;
 onBeforeUnmount(() => {
+  controller.abort();
   mounted = false;
 });
 function focusFirst() {
-  void nextTick(() => panel.value?.querySelector<HTMLElement>('input,button')?.focus());
+  void nextTick(() => panel.value?.querySelector<HTMLElement>('input:not([type=hidden]),button')?.focus());
 }
 function reset() {
+  requested.value = useCode.value = useDevice.value = false;
+  currentSecret.value = '';
   editing.value = acknowledged.value = copied.value = false;
   password.value = repeated.value = code.value = error.value = '';
   prepared.value = undefined;
@@ -59,7 +93,9 @@ async function submit() {
       if (password.value !== repeated.value) {
         throw new Error('Пароли не совпадают.');
       }
-      const result = await prepareProtection(store, password.value, props.transfer);
+      const previous = props.rotate ? await currentProof() : undefined;
+      const result = await prepareProtection(store, password.value, props.transfer, previous);
+      currentSecret.value = '';
       if (!mounted) {
         return;
       }
@@ -95,11 +131,36 @@ async function submit() {
         editing = true;
         focusFirst();
       "
-      >{{ transfer ? 'Подготовить копию с устройства' : 'Защитить облачную копию' }}</ActionButton
+      >{{ rotate ? 'Сменить пароль и код' : transfer ? 'Подготовить копию с устройства' : 'Защитить облачную копию' }}</ActionButton
     >
     <form v-else @submit.prevent="submit">
       <template v-if="!prepared">
-        <h3>Отдельный пароль для дневника</h3>
+        <h3>{{ rotate ? 'Обновить защиту дневника' : 'Отдельный пароль для дневника' }}</h3>
+        <template v-if="rotate">
+          <p>
+            Подтвердите доступ прежним паролем, кодом или на доверенном устройстве. Старые файлы по-прежнему открываются прежними данными.
+            Для связанных копий настройте расписание заново на каждом устройстве.
+          </p>
+          <label v-if="trusted()" class="confirm"
+            ><input v-model="useDevice" type="checkbox" :disabled="busy" @change="currentSecret = ''" />Подтвердить на этом
+            устройстве</label
+          >
+          <label v-if="!useDevice"
+            >{{ useCode ? 'Действующий код' : 'Действующий пароль'
+            }}<input v-model="currentSecret" type="password" :autocomplete="useCode ? 'off' : 'current-password'" required :disabled="busy"
+          /></label>
+          <ActionButton
+            v-if="!useDevice"
+            type="button"
+            variant="secondary"
+            :disabled="busy"
+            @click="
+              useCode = !useCode;
+              currentSecret = '';
+            "
+            >{{ useCode ? 'Подтвердить паролем' : 'Подтвердить кодом' }}</ActionButton
+          >
+        </template>
         <input type="hidden" autocomplete="username" value="Траектория — дневник" />
         <p>Если браузер предложит сохранить пароль, выберите отдельную запись для дневника. Оставьте пароль аккаунта без изменений.</p>
         <p>
@@ -111,13 +172,8 @@ async function submit() {
           отправлять записи без шифрования.
         </p>
         <label
-          >Пароль дневника<input
-            v-model="password"
-            type="password"
-            required
-            autocomplete="new-password"
-            placeholder="От 12 символов"
-            :disabled="busy"
+          >{{ rotate ? 'Новый пароль дневника' : 'Пароль дневника'
+          }}<input v-model="password" type="password" required autocomplete="new-password" placeholder="От 12 символов" :disabled="busy"
         /></label>
         <label
           >Повторите пароль дневника<input v-model="repeated" type="password" required autocomplete="new-password" :disabled="busy"
@@ -146,12 +202,18 @@ async function submit() {
           }}</ActionButton>
         </details>
         <label>Вставьте сохранённый код<input v-model="code" type="password" autocomplete="off" required :disabled="busy" /></label>
-        <p>После включения защиты вернуться к открытому хранению в облаке нельзя. Старые резервные копии останутся в прежнем виде.</p>
+        <template v-if="rotate">
+          <p>До смены сохраните новый проверенный файл отдельно от кода. Убедитесь, что он появился в загрузках.</p>
+          <ActionButton type="button" variant="secondary" :disabled="busy" @click="downloadNew">Скачать новую копию</ActionButton>
+        </template>
+        <p v-else>
+          После включения защиты вернуться к открытому хранению в облаке нельзя. Старые резервные копии останутся в прежнем виде.
+        </p>
       </template>
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="actions">
-        <ActionButton type="submit" :busy="busy" busy-label="Проверяю…">{{
-          prepared ? (transfer ? 'Зашифровать и скопировать' : 'Включить шифрование') : 'Получить код'
+        <ActionButton type="submit" :disabled="rotate && !!prepared && !requested" :busy="busy" busy-label="Проверяю…">{{
+          prepared ? (rotate ? 'Обновить защиту' : transfer ? 'Зашифровать и скопировать' : 'Включить шифрование') : 'Получить код'
         }}</ActionButton>
         <ActionButton variant="secondary" :disabled="busy" @click="reset">Отмена</ActionButton>
       </div>

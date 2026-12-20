@@ -189,9 +189,26 @@
   font-weight: 750;
 }
 .auth-choice {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  border-block: 1px solid var(--desk-rule);
+  color: var(--auth-gate-link);
+  text-decoration: none;
+  background: var(--desk-wash);
+}
+.auth-choice strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-choice span {
+  font-size: 0.875rem;
+  color: var(--desk-ink);
+  line-height: 1.45;
+}
+.auth-choice:hover {
+  background: var(--surface-success);
 }
 .form-control .auth-reset {
   margin: 0;

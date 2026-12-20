@@ -7,10 +7,17 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 
 const router = useRouter();
 const store = useAppStore();
-const steps = [
+const tour = [
+  {
+    title: 'Что оставить на «Сегодня»?',
+    text: 'В настройках можно выбрать, что записывать каждый день. Например, оставить сон и энергию, а питание и вес скрыть. Вернуть их можно в любой момент.',
+    action: 'Выбрать блоки дня',
+    path: '/settings',
+    hash: '#daily-blocks',
+  },
   {
     title: 'Как прошёл ваш день?',
-    text: 'Можно написать, что ели на ужин или как спалось. Одной строчки достаточно.',
+    text: 'Можно написать, что ели на ужин или как спалось.',
     save: 'saveEntry',
     action: 'Открыть заметку',
     path: '/today',
@@ -37,19 +44,44 @@ const steps = [
     path: '/course',
   },
   {
+    title: 'Где найти свои записи?',
+    text: 'В журнале собраны итоги, события и мысли. Введите имя или пару слов, чтобы найти запись и вернуться к тому дню.',
+    action: 'Открыть журнал',
+    path: '/more',
+  },
+  {
+    title: 'К чему хочется возвращаться?',
+    text: 'В принципах можно записать, как вы хотите поступать. В вопросах к себе — о чём стоит подумать время от времени.',
+    action: 'Посмотреть принципы и вопросы',
+    path: '/self-reminders',
+  },
+  {
+    title: 'Что изменилось со временем?',
+    text: 'В «Динамике» можно посмотреть, как менялись сон и энергия, а в «Моей истории» — перечитать записи любого месяца.',
+    action: 'Открыть динамику',
+    path: '/trends',
+  },
+  {
+    title: 'Что попробовать?',
+    text: 'В экспериментах можно проверить идею. Например, неделю выходить на прогулку после работы и потом вспомнить, как спалось.',
+    action: 'Посмотреть эксперименты',
+    path: '/today/experiment',
+  },
+  {
     title: 'Каким запомнилось это время?',
-    text: 'В обзорах можно перечитать записи рядом с тем, что тогда было важно. Пропущенные дни можно оставить пустыми. Иногда достаточно просто вспомнить неделю.',
+    text: 'В конце недели или месяца перечитайте записи и напишите, как прошёл этот период. Достаточно пары фраз. Пропущенные дни заполнять не нужно.',
     action: 'Посмотреть неделю',
     path: '/week',
   },
 ];
+const steps = computed(() => tour.filter((item) => item.path !== '/today' || store.settings.showDailyNote));
 const index = ref(-1);
-const step = computed(() => steps[index.value]);
+const step = computed(() => steps.value[index.value]);
 const folded = ref(false);
 const heading = ref<HTMLElement>();
 const guide = ref<HTMLElement>();
 const route = router.currentRoute;
-const active = computed(() => step.value && steps.some((s) => s.path === route.value.path));
+const active = computed(() => step.value && tour.some((s) => s.path === route.value.path));
 async function show(i: number) {
   index.value = i;
   folded.value = false;
@@ -71,7 +103,7 @@ watch(
 watch(
   () => route.value.path,
   (path) => {
-    if (!steps.some((s) => s.path === path)) {
+    if (!tour.some((s) => s.path === path)) {
       index.value = -1;
     }
   },
@@ -81,7 +113,7 @@ function close() {
   folded.value = false;
 }
 async function open() {
-  const path = step.value.path;
+  const { path, hash } = step.value;
   if (path === '/week') {
     close();
   } else {
@@ -94,7 +126,7 @@ async function open() {
   } else if (path === '/events' || path === '/results') {
     await router.push({ path, query: { create: '1', date: todayKey() } });
   } else {
-    await router.push(path);
+    await router.push({ path, hash });
   }
 }
 // Import, sync and draft updates must never advance a person's tour.

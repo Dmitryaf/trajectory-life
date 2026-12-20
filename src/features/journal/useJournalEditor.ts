@@ -240,6 +240,7 @@ export function useJournalEditor<T extends Record>(options: {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   if (
     !fromMemory &&
+    !quick &&
     !query.has('entry') &&
     latest &&
     latest.key !== key.value &&

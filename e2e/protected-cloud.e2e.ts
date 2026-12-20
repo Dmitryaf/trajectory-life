@@ -5,8 +5,8 @@ import { readDemoPayload } from './demo-data';
 import { protectDiary, unlockDiary, isProtectedDiary } from '../src/services/diaryProtection';
 import { expectPageFitsViewport } from './layout-assertions';
 
-test('locks a protected profile and preserves in-app reminders without pushing data', async ({ page, browser }) => {
-  test.setTimeout(85000);
+test('locks a protected profile and preserves in-app reminders without pushing data', async ({ page, browser, browserName }) => {
+  test.setTimeout(125000);
   page.setDefaultTimeout(12000);
   const backend = 'https://diary.example.test';
   const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -35,7 +35,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     if (!address || typeof address === 'string') {
       throw new Error('Missing local server');
     }
-    const origin = 'http://127.0.0.1:' + address.port;
+    const origin = 'http://localhost:' + address.port;
     const password = 'Очень длинная строка для теста';
     const context = { purpose: 'cloud', owner, revision: 1 } as const;
     const payload = readDemoPayload();
@@ -78,7 +78,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
           }
           return route.fulfill({ json: ticket });
         }
-        if (path === '/rest/v1/rpc/protect_diary_snapshot') {
+        if (path === '/rest/v1/rpc/protect_diary_snapshot' || path === '/rest/v1/rpc/rotate_diary_snapshot') {
           const body = req.postDataJSON();
           expect(body.p_ticket).toBe(ticket);
           expect(body.p_revision).toBe(row.revision);
@@ -131,6 +131,35 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       expect(requests.join(' ')).not.toContain(code);
       const converted = (await unlockDiary(row.payload, { recoveryCode: code }, { ...context, revision: 2 })) as typeof payload;
       expect(converted.dailyEntries).toHaveLength(payload.dailyEntries.length);
+      await panel.getByRole('button', { name: 'Сменить пароль и код' }).click();
+      await panel.getByRole('button', { name: 'Подтвердить кодом' }).click();
+      await panel.getByLabel('Действующий код').fill(code);
+      const replacement = 'Новый пароль для синтетического теста';
+      await panel.getByLabel('Новый пароль дневника').fill(replacement);
+      await panel.getByLabel('Повторите пароль дневника').fill(replacement);
+      await panel.getByRole('checkbox').check();
+      await panel.getByRole('button', { name: 'Получить код' }).click();
+      await panel.getByText('Показать код', { exact: true }).click();
+      const renewed = await panel.locator('code').innerText();
+      expect(renewed).not.toEqual(code);
+      await field.fill(renewed);
+      const rotate = panel.getByRole('button', { name: 'Обновить защиту' });
+      await expect(rotate).toBeDisabled();
+      const download = transition.waitForEvent('download');
+      await panel.getByRole('button', { name: 'Скачать новую копию' }).click();
+      const fresh = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+      await rotate.click();
+      await expect(panel.getByRole('button', { name: 'Сменить пароль и код' })).toBeVisible();
+      expect(conversions).toBe(2);
+      expect(cancelled).toBe(2);
+      for (const secret of [{ password: replacement }, { recoveryCode: renewed }]) {
+        const decoded = (await unlockDiary(row.payload, secret, { ...context, revision: 3 })) as typeof payload;
+        expect(decoded.dailyEntries).toHaveLength(payload.dailyEntries.length);
+        expect(await unlockDiary(fresh, secret, { purpose: 'backup' })).toEqual(decoded);
+      }
+      await expect(unlockDiary(row.payload, { recoveryCode: code }, { ...context, revision: 3 })).rejects.toThrow();
+      expect(requests.join(' ')).not.toContain(renewed);
+      expect(requests.join(' ')).not.toContain(replacement);
       await transition.reload();
       await expect(transition.getByLabel('Пароль дневника', { exact: true })).toBeVisible();
     } finally {
@@ -159,6 +188,72 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await page.getByRole('button', { name: 'Данные', exact: true }).click();
     await expect(page.locator('#cloud-settings')).toContainText('Облако синхронизировано', { timeout: 10000 });
     await expect.poll(() => row.revision).toBeGreaterThan(1);
+    if (browserName === 'chromium') {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('WebAuthn.enable');
+      const device = page.locator('.trusted-device');
+      await device.locator('summary').click();
+      const enrollDevice = async (portable: boolean) => {
+        const id = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+          options: {
+            protocol: 'ctap2',
+            ctap2Version: 'ctap2_1',
+            transport: 'internal',
+            hasResidentKey: true,
+            hasPrf: true,
+            hasHmacSecret: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: true,
+            defaultBackupEligibility: portable,
+          },
+        });
+        await device.getByLabel('Код для подключения устройства').fill(recoveryCode);
+        await device.getByRole('button', { name: 'Доверять этому устройству' }).click();
+        return id;
+      };
+      const portable = await enrollDevice(true);
+      await expect(device.getByRole('status')).toContainText('Проверьте код');
+      await expect(device.getByRole('button', { name: 'Отозвать доверие' })).toHaveCount(0);
+      await cdp.send('WebAuthn.removeVirtualAuthenticator', portable);
+      const { authenticatorId } = await enrollDevice(false);
+      await expect(device.getByRole('status')).toHaveText('Устройство подтверждено.');
+      expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(recoveryCode);
+      const isolated = await browser.newPage();
+      try {
+        await prepareProfile(isolated, 'untrusted-session');
+        await isolated.goto(origin + '/settings#data-settings');
+        await expect(isolated.getByLabel('Пароль дневника', { exact: true })).toBeVisible();
+        await expect(isolated.getByRole('button', { name: 'Подтвердить на этом устройстве' })).toHaveCount(0);
+      } finally {
+        await isolated.close();
+      }
+      await page.reload();
+      await page.getByRole('button', { name: 'Подтвердить на этом устройстве' }).click();
+      await page.getByRole('button', { name: 'Данные', exact: true }).click();
+      await device.locator('summary').click();
+      const rotation = page.locator('.protection');
+      await rotation.getByRole('button', { name: 'Сменить пароль и код' }).click();
+      await rotation.getByRole('checkbox', { name: 'Подтвердить на этом устройстве' }).check();
+      await expect(rotation.getByLabel('Действующий пароль')).toHaveCount(0);
+      const alternate = 'Тест восстановления без старого кода';
+      await rotation.getByLabel('Новый пароль дневника').fill(alternate);
+      await rotation.getByLabel('Повторите пароль дневника').fill(alternate);
+      await rotation.getByRole('checkbox', { name: /Я сохранил/ }).check();
+      const beforeRotation = row.revision;
+      await rotation.getByRole('button', { name: 'Получить код' }).click();
+      await expect(rotation.getByRole('button', { name: 'Скачать новую копию' })).toBeVisible();
+      await rotation.getByRole('button', { name: 'Отмена' }).click();
+      expect(row.revision).toBe(beforeRotation);
+      await device.getByRole('button', { name: 'Отозвать доверие' }).click();
+      await page.reload();
+      await expect(page.getByLabel('Пароль дневника', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Подтвердить на этом устройстве' })).toHaveCount(0);
+      await page.getByLabel('Пароль дневника', { exact: true }).fill(password);
+      await page.getByRole('button', { name: 'Открыть', exact: true }).click();
+      await page.getByRole('button', { name: 'Данные', exact: true }).click();
+      await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
+    }
     const regular = page.locator('.regular');
     await regular.getByRole('button', { name: 'Настроить копии' }).click();
     await regular.getByLabel('Пароль дневника', { exact: true }).fill(password);

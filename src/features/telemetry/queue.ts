@@ -205,20 +205,20 @@ export class TelemetryQueue {
     this.persist();
     return true;
   }
-  async refresh() {
+  async refresh(): Promise<boolean> {
     if (!this.owner || !this.token || this.deps.state.busy || this.deps.now() < this.retryAfter) {
-      return;
+      return false;
     }
     if (this.deps.state.pendingWithdrawal) {
       await this.withdraw(this.read(WITHDRAWAL_KEY + this.owner) === 'snooze' ? 'snooze' : 'withdraw');
-      return;
+      return false;
     }
     const generation = this.generation;
     this.deps.state.busy = true;
     try {
       const result = await this.request({ operation: 'status' });
       if (result.status === 200) {
-        this.applyConsent(result.body);
+        return this.applyConsent(result.body);
       }
       if (result.status === 401) {
         this.deps.state.enabled = false;
@@ -230,6 +230,7 @@ export class TelemetryQueue {
         this.deps.state.busy = false;
       }
     }
+    return false;
   }
   async grant() {
     if (!this.deps.collectionEnabled || !this.revision || this.deps.state.busy || this.deps.state.pendingWithdrawal) {
@@ -341,8 +342,8 @@ export class TelemetryQueue {
     if (!this.owner || !this.token || this.flushing || this.deps.state.busy || this.deps.now() < this.retryAfter) {
       return;
     }
-    await this.refresh();
-    if (this.flushing || this.deps.now() < this.retryAfter) {
+    const verified = await this.refresh();
+    if (!verified || this.flushing || this.deps.now() < this.retryAfter) {
       return;
     }
     if (!this.deps.state.enabled || !this.deps.collectionEnabled || this.deps.state.pendingWithdrawal) {

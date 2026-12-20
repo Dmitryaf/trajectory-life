@@ -70,3 +70,19 @@ it('keeps the transport encrypted across unlock, conflict, logout and offline re
   query.maybeSingle.mockResolvedValueOnce({ data: null });
   await expect(cloud.loadCloudSnapshot()).rejects.toThrow('недоступен');
 });
+
+it('locks a stale session and requires the new secret after rotation from another device', async () => {
+  const { readCloudPayload, verifyCurrentSecret, linkMatchesSession } = await import('../cloudProtection');
+  const old = await protectDiary(source, password, context);
+  await expect(readCloudPayload(owner, 1, old.file)).rejects.toThrow();
+  await unlockCloud(owner, { password });
+  expect(await verifyCurrentSecret(owner, { recoveryCode: old.recoveryCode })).toBe(old.file.keys.salt);
+  await expect(verifyCurrentSecret(owner, { password: 'wrong' })).rejects.toThrow();
+  const fresh = await protectDiary(source, 'новая длинная фраза', { ...context, revision: 2 });
+  await expect(readCloudPayload(owner, 2, fresh.file)).rejects.toThrow('изменилась');
+  expect(linkMatchesSession(owner, old.file.keys.salt)).toBe(false);
+  expect(cloudLocked(owner)).toBe(true);
+  await expect(unlockCloud(owner, { password })).rejects.toThrow();
+  await unlockCloud(owner, { recoveryCode: fresh.recoveryCode });
+  expect(await readCloudPayload(owner, 2, fresh.file)).toEqual(source);
+});

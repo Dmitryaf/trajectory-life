@@ -16,10 +16,13 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await expect(examples).toContainText(principle);
   await expect(examples).toContainText(question);
   await page.getByRole('button', { name: 'Добавить запись' }).click();
+  await page.getByText('Примеры принципов', { exact: true }).click();
+  await expect(page.getByText(/Вспомни, как ты разговариваешь/)).toBeVisible();
   const field = page.getByLabel('Текст записи');
   await expect(field).toHaveAttribute('placeholder', '«' + principle + '»');
   await expect(field).toHaveValue('');
   await page.getByLabel('Категория').selectOption('question');
+  await expect(page.getByText(/С чем ко мне обращаются коллеги/)).toBeVisible();
   await expect(field).toHaveAttribute('placeholder', '«' + question + '»');
   await expect(field).toHaveValue('');
   const firstText = 'Какое решение я откладываю?';

@@ -31,6 +31,18 @@ test('keeps the original month, page and keyboard position when returning from a
   await expect(first).toHaveAttribute('href', dest!);
   await expect(first).toBeFocused();
 });
+test('a new thought does not take over a pending event draft', async ({ page }) => {
+  await page.goto('/events?create=1');
+  await page.locator('#event-note').fill('Незаконченная запись о встрече');
+  await page.locator('#event-note').blur();
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).press('Enter');
+  await page.getByRole('link', { name: 'Записать мысль', exact: true }).click();
+  await expect(page.locator('select.journal-kind')).toHaveValue('insight');
+  await expect(page.locator('#event-note')).toBeEmpty();
+  await page.goto('/events?create=1');
+  await expect(page.locator('#event-note')).toHaveValue('Незаконченная запись о встрече');
+});
+
 test('a quick thought remains a thought when opened from the journal', async ({ page }) => {
   await page.goto('/today');
   await page.getByRole('link', { name: 'Записать мысль', exact: true }).click();

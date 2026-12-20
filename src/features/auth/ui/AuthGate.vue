@@ -201,6 +201,10 @@ async function requestPasswordReset() {
         </div>
       </div>
 
+      <a v-if="deviceAvailable && !confirmationEmail && !forgotten" class="auth-choice" href="/device/today?choose=1">
+        <strong>Вести дневник без регистрации</strong>
+        <span>Записи останутся в этом браузере. Для переноса понадобится резервная копия.</span>
+      </a>
       <div v-if="!confirmationEmail" class="auth-mode">
         <template v-if="forgotten"
           ><button type="button" :disabled="auth.loading" @click="selectMode('sign-in')">Вернуться ко входу</button></template
@@ -324,9 +328,6 @@ async function requestPasswordReset() {
       >
         {{ status || auth.error || auth.notice }}
       </p>
-      <a v-if="deviceAvailable && !confirmationEmail && !forgotten" class="auth-reset auth-choice" href="/device/today?choose=1"
-        >Выбрать другой способ</a
-      >
       <RecoveryHelp v-if="!confirmationEmail && mode !== 'sign-up'" />
       <PwaInstallGuide />
     </AuthPaper>

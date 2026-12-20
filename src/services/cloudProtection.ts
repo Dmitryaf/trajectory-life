@@ -42,6 +42,19 @@ export async function linkCloudBackups(owner: string, password: string, code: st
   return series;
 }
 
+export async function verifyCurrentSecret(owner: string, secret: UnlockSecret) {
+  const current = active.value;
+  if (!current || current.owner !== owner) {
+    throw new CloudOperationCancelledError();
+  }
+  const proof = await current.session.write({ challenge: owner }, 1);
+  const { payload } = await openDiarySession(proof, secret, { purpose: 'cloud', owner, revision: 1 });
+  if (current !== active.value || !payload || typeof payload !== 'object' || !('challenge' in payload) || payload.challenge !== owner) {
+    throw new CloudOperationCancelledError();
+  }
+  return current.salt;
+}
+
 export function linkMatchesSession(owner: string, salt: string) {
   return active.value?.owner === owner && active.value.salt === salt;
 }
@@ -54,7 +67,18 @@ export function lockCloud() {
 
 export function observeProtectionChange(event: StorageEvent) {
   if (event.key?.startsWith(prefix) && event.newValue !== null) {
-    protectedOwners.add(event.key.slice(prefix.length));
+    const owner = event.key.slice(prefix.length);
+    protectedOwners.add(owner);
+    if (active.value?.owner === owner) {
+      try {
+        const proof: unknown = JSON.parse(event.newValue);
+        if (!isProtectedDiary(proof) || proof.keys.salt !== active.value.salt) {
+          lockCloud();
+        }
+      } catch {
+        lockCloud();
+      }
+    }
   }
 }
 
@@ -120,6 +144,11 @@ export async function readCloudPayload(owner: string, revision: number, input: u
     throw new Error('Ожидался защищённый снимок дневника.');
   }
   const current = active.value;
+  if (input.keys.salt !== current.salt) {
+    lockCloud();
+    pending = { owner, revision, file: input };
+    throw new Error('Защита дневника изменилась. Откройте его заново.');
+  }
   let result: unknown;
   try {
     result = await current.session.read(input, revision);

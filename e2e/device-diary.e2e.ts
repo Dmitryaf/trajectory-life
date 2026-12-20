@@ -72,7 +72,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await help.locator('select').selectOption({ label: 'Потерял пароль и код' });
     await expect(help).toContainText('поддержка не сможет');
     await expect(help.getByRole('link')).toHaveAttribute('href', /^mailto:trajectory-life@mail.ru/);
-    await page.getByRole('link', { name: 'Выбрать другой способ' }).click();
+    await page.getByRole('link', { name: 'Вести дневник без регистрации' }).click();
     await expect(page.getByText(/очистить данные браузера/)).toBeVisible();
     await expectPageFitsViewport(page);
     await page.screenshot({ path: info.outputPath('device.png') });
@@ -97,7 +97,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     const account = await context.newPage();
     await account.goto(origin + '/today');
     await expect(account).toHaveURL(/\/login/);
-    await account.getByRole('link', { name: 'Выбрать другой способ' }).click();
+    await account.getByRole('link', { name: 'Вести дневник без регистрации' }).click();
     await expect(account.getByRole('button', { name: 'Продолжить вести дневник' })).toBeVisible();
     await expect(account.getByRole('link', { name: 'Создать аккаунт' })).toHaveCount(0);
     await account.getByRole('link', { name: 'Войти в аккаунт' }).click();

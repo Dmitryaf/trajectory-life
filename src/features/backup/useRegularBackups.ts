@@ -2,6 +2,7 @@ import { computed, inject, onBeforeUnmount, onMounted, provide, ref, shallowRef,
 import type { useAppStore } from '@/stores/app';
 import { readBackupPlan, saveBackupPlan, removeBackupPlan, withBackupLock, type BackupPlan } from '@/services/backupPlan';
 import { recordDeviceUse, dismissBackupOffer } from '@/services/deviceDiary';
+import { loadCloudSnapshot } from '@/services/cloudSync';
 import { linkMatchesSession } from '@/services/cloudProtection';
 import { notifyInfo } from '@/services/notifications';
 import { afterDays, copyDiary, nextBackup } from './regular';
@@ -91,6 +92,13 @@ export function provideRegularBackups(store: Store, owner: Readonly<Ref<string>>
       }
     };
     check();
+    if (p.linked) {
+      // A stale device must check the current cloud key before writing a linked file.
+      if (!navigator.onLine || !(await loadCloudSnapshot(store.createCloudOperationScope()))) {
+        throw new Error('Для связанных копий нужна сверка с облаком.');
+      }
+      check();
+    }
     const updated = await copyDiary(p, store.exportData(), force, check);
     check();
     await saveBackupPlan(updated, p.id);

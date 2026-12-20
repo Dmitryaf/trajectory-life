@@ -1,5 +1,6 @@
 import { clearDailyLayout } from '@/features/daily-entry/dailyLayout';
 import { clearMemoryPreference } from '@/features/journal/memory';
+import { forgetDevice } from '@/services/deviceTrust';
 import { removeBackupPlan } from '@/services/backupPlan';
 import { productTelemetry } from '@/features/telemetry/productTelemetry';
 import { clearDismissedReviews } from '@/features/reviews/reminders';
@@ -363,6 +364,11 @@ export const useAuthStore = defineStore('auth', {
         removeReminderPreferences(userId);
         clearDailyLayout(userId);
         clearMemoryPreference(userId);
+        try {
+          forgetDevice(userId);
+        } catch {
+          /* Storage is inaccessible. */
+        }
         this.operation = null;
       }
     },
