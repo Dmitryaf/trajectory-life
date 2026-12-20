@@ -222,7 +222,7 @@ async function writeWebp(page, png, filename, quality) {
       canvas.height = image.naturalHeight;
       canvas.getContext('2d')?.drawImage(image, 0, 0);
       // Preserve the full viewport and favour text clarity within the landing screen budget.
-      const maxBytes = filename === 'settings-desktop.webp' ? 34 * 1024 : 40 * 1024;
+      const maxBytes = filename === 'settings-desktop.webp' ? 34 * 1024 : 38 * 1024;
       const prefix = 'data:image/webp;base64,';
       for (let percent = Math.round(quality * 100); percent >= 30; percent -= 3) {
         const encoded = canvas.toDataURL('image/webp', percent / 100);
