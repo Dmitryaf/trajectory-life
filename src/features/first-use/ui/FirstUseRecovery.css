@@ -107,6 +107,9 @@
   font-size: 14px;
   cursor: pointer;
 }
+.first-use-card--choice .quick-line .first-use-card__text-button {
+  padding-inline: 0;
+}
 .first-use-card--choice .first-use-card__text-button {
   font-size: 14px;
   min-height: 44px;

@@ -225,9 +225,9 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
     <ReviewInvitations v-if="firstUseTakesPriority && firstScreen === 'review'" />
     <RecentDays v-if="remembering" :selected="selectedDate" :today="localToday" :recorded="recordedDays" @select="changeSelectedDate" />
     <div v-if="!firstUseTakesPriority" class="day-spread">
-      <JournalQuickCapture :key="selectedDate" :selected-date="selectedDate" :remember="remembering" />
+      <JournalQuickCapture :key="selectedDate" :selected-date="selectedDate" :remember="remembering" :returning />
 
-      <section v-if="!firstUseTakesPriority && draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
+      <section v-if="draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
         <div>
           <strong>Черновик и сохранённая запись отличаются</strong>
           <p>Выберите локальный черновик или другую сохранённую версию. До выбора запись нельзя сохранить.</p>

@@ -7,10 +7,20 @@ import { todayKey } from '@/services/dates';
 import QuickLine from './QuickLine.vue';
 import { RouterLink } from 'vue-router';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
-const props = defineProps<{ selectedDate: string; remember?: boolean }>();
+const props = defineProps<{ selectedDate: string; remember?: boolean; returning?: boolean }>();
 
 const store = useAppStore();
-const focus = computed(() => courseAt(store.courses, props.selectedDate)?.focus);
+const course = computed(() => courseAt(store.courses, props.selectedDate));
+const focus = computed(() => course.value?.focus);
+const returningToday = computed(() => props.returning && props.selectedDate === todayKey());
+const focusLabel = computed(() => {
+  if (props.selectedDate !== todayKey()) {
+    return 'В этот день для меня было важно';
+  }
+  return returningToday.value && course.value?.date !== props.selectedDate
+    ? 'Раньше для меня было важно · Перечитать'
+    : 'Сейчас для меня важно';
+});
 const rows = computed(() =>
   [
     ...store.results
@@ -54,10 +64,10 @@ function createLocation(path: string, kind: string) {
       class="focus-strip"
       :to="{ path: '/course', query: selectedDate === todayKey() ? {} : { date: selectedDate } }"
     >
-      <small>{{ selectedDate === todayKey() ? 'Сейчас для меня важно' : 'В этот день для меня было важно' }}</small>
+      <small>{{ focusLabel }}</small>
       <span>{{ focus }}</span>
     </RouterLink>
-    <QuickLine :day="selectedDate" />
+    <QuickLine :day="selectedDate" :returning="returningToday && !rows.length && !store.entryByDate(selectedDate)" />
     <div v-if="rows.length" class="today-lines">
       <RouterLink v-for="r in rows" :key="r.to" :to="r.to">
         <strong>{{ r.label }}</strong

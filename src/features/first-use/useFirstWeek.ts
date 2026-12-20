@@ -2,22 +2,23 @@ import { computed, type Ref } from 'vue';
 import type { useAppStore } from '@/stores/app';
 import { addDays } from '@/services/dates';
 import { useReviewReminders } from '@/features/reviews/useReviewReminders';
+import { returnAfterDays } from './priority';
 import { recommendedFirstUsePeriod } from './period';
 
 type Store = ReturnType<typeof useAppStore>;
 
 // Ignore today's entries: saving the first line back must not bring a backlog into view.
 export function returningAfterBreak(store: Store, today: string) {
-  const cutoff = addDays(today, -28);
+  const cutoff = addDays(today, -returnAfterDays);
   let past = false;
   function recent(date: string) {
     if (!date || date >= today) {
       return false;
     }
     past = true;
-    return date >= cutoff;
+    return date > cutoff;
   }
-  for (const rows of [store.dailyEntries, store.results, store.lifeEvents]) {
+  for (const rows of [store.dailyEntries, store.results, store.lifeEvents, store.courses]) {
     if (rows.some((row) => recent(row.date))) {
       return false;
     }
@@ -28,7 +29,7 @@ export function returningAfterBreak(store: Store, today: string) {
   if (store.monthlyReviews.some((row) => recent(row.monthStart))) {
     return false;
   }
-  return past || (store.settings.firstUse.status === 'in_progress' && store.settings.firstUse.periodEnd < cutoff);
+  return past || (store.settings.firstUse.status === 'in_progress' && store.settings.firstUse.periodEnd <= cutoff);
 }
 
 export function useFirstWeek(store: Store, today: Ref<string>) {

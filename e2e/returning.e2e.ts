@@ -1,7 +1,7 @@
 import { test, expect, type Page } from './fixtures';
 import { readDemoPayload, visualDemoFilePath } from './demo-data';
 
-async function oldDiary(page: Page) {
+async function oldDiary(page: Page, withFocus = false) {
   const data = readDemoPayload(visualDemoFilePath);
   const date = '2026-09-10';
   const createdAt = date + 'T10:00:00Z';
@@ -11,7 +11,26 @@ async function oldDiary(page: Page) {
     lifeEvents: [],
     weeklyReviews: [],
     monthlyReviews: [],
-    courses: [],
+    courses: withFocus
+      ? [
+          {
+            id: 'old-focus',
+            date,
+            createdAt,
+            updatedAt: createdAt,
+            focus: 'Ходить в бассейн по четвергам',
+            direction: '',
+            protect: '',
+            character: '',
+            reviewDate: '',
+            goal: '',
+            goalId: '',
+            criterion: '',
+            reason: '',
+            closedGoal: null,
+          },
+        ]
+      : [],
     settings: {
       ...data.settings,
       firstUse: { status: 'available', weekStart: '', periodEnd: '', lastStep: 'choice', overviewSeen: false, updatedAt: createdAt },
@@ -45,6 +64,26 @@ test('returns to today after a month without a queue of reviews', async ({ page 
   await expect(page.locator('.today-lines')).toContainText('Отоспался после смены');
   await expect(page.locator('.review-invitations,.yesterday-recovery,.first-use-card--available')).toHaveCount(0);
 });
+
+for (const date of ['2026-09-17', '2026-10-10', '2027-03-10']) {
+  test('returns to an ordinary day without a review backlog on ' + date, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.clock.setFixedTime(new Date(date + 'T12:00:00Z'));
+    await oldDiary(page, true);
+    const focus = page.locator('.focus-strip');
+    await expect(focus).toContainText('Раньше для меня было важно');
+    await expect(page.locator('.review-invitations,.yesterday-recovery,.first-use-card--available')).toHaveCount(0);
+    await expect(page.locator('.today-writing textarea')).toBeEmpty();
+    await page.screenshot({ path: info.outputPath('return.png'), animations: 'disabled' });
+    await focus.click();
+    await expect(page.getByRole('button', { name: 'Изменить текущий фокус' })).toBeVisible();
+    await page.goBack();
+    await page.locator('.today-writing textarea').fill('Спал до десяти');
+    await page.locator('.today-writing button[type=submit]').click();
+    await expect(page.locator('.today-lines')).toContainText('Спал до десяти');
+    await expect(page.locator('.review-invitations,.first-use-card--available')).toHaveCount(0);
+  });
+}
 
 test('sets an old first review aside without discarding the draft', async ({ page }) => {
   test.slow();

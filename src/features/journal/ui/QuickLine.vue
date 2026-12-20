@@ -11,7 +11,7 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { notifyJournalAdded } from '../notifyJournalAdded';
 import { notifyUnknownError } from '@/services/notifications';
 
-const props = defineProps<{ day?: string }>();
+const props = defineProps<{ day?: string; returning?: boolean }>();
 const emit = defineEmits<{ busy: [boolean] }>();
 const store = useAppStore();
 const today = todayKey();
@@ -19,6 +19,11 @@ const date = ref(props.day || today);
 const note = ref('');
 const kind = ref<'result' | 'thought' | 'event'>('result');
 const area = ref<ResultRecord['area']>(unassignedResultArea);
+const examples = {
+  result: 'Например, после работы поужинал и лёг спать.',
+  thought: 'Например, мне проще гулять сразу после работы.',
+  event: 'Например, Саша позвал меня в бассейн.',
+};
 const kinds = [
   { id: 'result', label: 'Итог' },
   { id: 'thought', label: 'Мысль' },
@@ -111,29 +116,25 @@ async function save() {
 }
 </script>
 <template>
-  <form class="quick-line" :class="{ 'quick-line--dirty': dirty }" @submit.prevent="save">
-    <h2 v-if="day">Что хочется записать?</h2>
-    <div v-else class="line-tools">
+  <form class="quick-line" :class="{ 'quick-line--dirty': dirty, 'quick-line--first': !day }" @submit.prevent="save">
+    <h2 v-if="day">{{ returning ? 'Как прошёл сегодняшний день?' : 'Что хочется записать?' }}</h2>
+    <div v-else class="first-date">
       <select v-model="date" aria-label="День первой записи" :disabled="saving">
         <option v-for="d in recent" :key="d" :value="d">
           {{ d === today ? 'Сегодня, ' : '' }}{{ formatDate(d, { day: 'numeric', month: 'long' }) }}
         </option>
       </select>
-      <select v-model="kind" aria-label="Вид записи" :disabled="saving">
-        <option value="result">Итог</option>
-        <option value="thought">Мысль</option>
-        <option value="event">Событие</option>
-      </select>
     </div>
     <textarea
       v-model="note"
       :readonly="saving"
+      :aria-describedby="!day && !dirty ? 'first-example' : undefined"
       maxlength="2000"
       rows="3"
       aria-label="Текст записи"
-      :placeholder="day ? 'Пара слов об этом дне…' : 'Например, после работы зашёл к друзьям.'"
+      :placeholder="day ? 'Пара слов об этом дне…' : examples[kind]"
     ></textarea>
-    <div v-if="day" class="type-picker" role="group" aria-label="Вид записи">
+    <div class="type-picker" role="group" aria-label="Вид записи">
       <button
         v-for="item in kinds"
         :key="item.id"
@@ -145,6 +146,7 @@ async function save() {
         {{ item.label }}
       </button>
     </div>
+    <span v-if="!day && !dirty" id="first-example" class="example-hint" role="status">{{ examples[kind] }}</span>
     <div class="line-tools">
       <select v-if="day && kind === 'result'" v-model="area" aria-label="Область жизни" :disabled="saving">
         <option v-for="opt in areas" :key="opt.id" :value="opt.id">{{ opt.id === unassignedResultArea ? '＋ Область' : opt.label }}</option>
@@ -183,23 +185,60 @@ h2 {
   margin: 8px 0 0;
   color: var(--desk-ink);
 }
-.quick-line:has(.type-picker) {
+.quick-line:not(.quick-line--first) {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.quick-line:has(.type-picker) textarea {
+.quick-line:not(.quick-line--first) textarea {
   padding: 0 2px;
   resize: vertical;
 }
 @media (min-width: 730px) {
-  .quick-line:has(.type-picker) {
+  .quick-line:not(.quick-line--first) {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 14px 24px;
     align-items: center;
   }
-  .quick-line:has(.type-picker) h2,
-  .quick-line:has(.type-picker) textarea {
+  .quick-line:not(.quick-line--first) h2,
+  .quick-line:not(.quick-line--first) textarea {
     grid-column: 1/-1;
+  }
+}
+.first-date {
+  min-width: 0;
+}
+.first-date select {
+  padding-inline: 0;
+}
+.example-hint {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.quick-line--first {
+  grid-template-columns: minmax(0, 1fr);
+}
+.quick-line--first .type-picker {
+  border-bottom: 1px solid var(--desk-rule);
+}
+.quick-line--first textarea {
+  padding-inline: 0;
+}
+.quick-line--first .line-tools {
+  display: grid;
+  min-height: 60px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.quick-line--first .line-tools small {
+  min-width: 0;
+  line-height: 1.35;
+}
+@media (max-width: 380px) {
+  .quick-line--first .line-tools button {
+    padding-inline: 10px;
+    min-width: 0;
   }
 }
 .type-picker {
@@ -229,7 +268,7 @@ h2 {
   color: var(--muted);
   font-size: 12px;
 }
-.quick-line:has(.type-picker) .line-tools button {
+.quick-line:not(.quick-line--first) .line-tools button {
   margin-left: auto;
 }
 @media (max-width: 380px) {

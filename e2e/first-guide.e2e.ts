@@ -130,16 +130,41 @@ test('finishes the introduction without writing and can restart from settings', 
   await expect(page.locator('.page--today')).toBeVisible();
 });
 
+test('fits the first entry and keeps the submit action steady on a narrow phone', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.goto('/today');
+  const submit = page.locator('.quick-line button[type=submit]');
+  await expect(submit).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expectPageFitsViewport(page);
+  const position = await submit.boundingBox();
+  await page.screenshot({ path: info.outputPath('narrow.png'), animations: 'disabled' });
+  await page.getByLabel('Текст записи', { exact: true }).fill('Погулял');
+  await expect(page.locator('.quick-line')).toContainText('Черновик сохранён');
+  expect(await submit.boundingBox()).toEqual(position);
+  await expectPageFitsViewport(page);
+});
 test('writes a first thought for yesterday from a restored first draft', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-07-08T12:00:00Z'));
   await page.goto('/today');
   await page.getByLabel('День первой записи').selectOption('2026-07-07');
-  await page.getByLabel('Вид записи').selectOption('thought');
+  const kinds = page.getByRole('group', { name: 'Вид записи' });
+  const thought = kinds.getByRole('button', { name: 'Мысль', exact: true });
+  await kinds.getByRole('button', { name: 'Событие', exact: true }).click();
+  await expect(page.getByLabel('Текст записи', { exact: true })).toHaveAttribute('placeholder', /позвал/);
+  await thought.press('Enter');
   const field = page.getByLabel('Текст записи', { exact: true });
+  await expect(field).toBeEmpty();
+  await expect(field).toHaveAttribute('placeholder', /гулять/);
   await field.fill('Надо чаще выходить гулять');
+  await kinds.getByRole('button', { name: 'Итог', exact: true }).click();
+  await expect(field).toHaveValue('Надо чаще выходить гулять');
+  await thought.click();
   await expect(page.locator('.quick-line')).toContainText('Черновик сохранён');
   await page.reload();
   await expect(field).toHaveValue('Надо чаще выходить гулять');
+  await expect(thought).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Записать', exact: true }).click();
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-07-07');
   await expect(page.locator('.day-record')).toHaveCount(0);
