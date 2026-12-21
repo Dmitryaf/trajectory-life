@@ -5,6 +5,7 @@ import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
 import DataNote from '@/shared/ui/content/DataNote.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import type { EventComparison, EventComparisonMetric } from '../eventComparison';
 import { formatDate } from '@/services/dates';
 import type { LifeEventRecord } from '@/types';
@@ -21,7 +22,7 @@ defineProps<{
   formatValue: (value: number | null, format: EventComparisonMetric['format']) => string;
   observationLabel: (samples: number | null) => string;
 }>();
-const emit = defineEmits<{ select: [event: LifeEventRecord] }>();
+const emit = defineEmits<{ select: [event: LifeEventRecord]; read: [event: MouseEvent] }>();
 const picker = ref<HTMLDetailsElement>();
 
 function select(event: LifeEventRecord) {
@@ -73,17 +74,23 @@ function select(event: LifeEventRecord) {
       </SectionHeading>
       <template v-if="comparison">
         <div class="comparison-periods">
-          <span
+          <RouterLink
+            data-observation="before"
+            :to="{ path: '/more', query: { from: comparison.beforeStart, to: comparison.beforeEnd, days: 'all' } }"
+            @click.exact="emit('read', $event)"
             >До: {{ formatDate(comparison.beforeStart, { day: 'numeric', month: 'short' }) }} —
             {{ formatDate(comparison.beforeEnd, { day: 'numeric', month: 'short' }) }} · заполнено {{ comparison.beforeEntries }}/{{
               comparison.windowDays
-            }}</span
+            }}<b>Записи до события</b></RouterLink
           >
-          <span
+          <RouterLink
+            data-observation="after"
+            :to="{ path: '/more', query: { from: comparison.afterStart, to: comparison.afterEnd, days: 'all' } }"
+            @click.exact="emit('read', $event)"
             >После: {{ formatDate(comparison.afterStart, { day: 'numeric', month: 'short' }) }} —
             {{ formatDate(comparison.afterEnd, { day: 'numeric', month: 'short' }) }} · заполнено {{ comparison.afterEntries }}/{{
               comparison.windowDays
-            }}</span
+            }}<b>Записи после события</b></RouterLink
           >
         </div>
         <div v-if="metrics.length" class="comparison-table">

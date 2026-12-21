@@ -11,7 +11,7 @@ import { setSyncEditorDirty } from '../sync/editing';
 import { ReviewChangedError, sameReviewVersion } from './version';
 import { useEditorDraft } from '../editor-drafts/useEditorDraft';
 import { editorDraftKey } from '@/model/editorDraft';
-import { reviewOpensOn, reviewPath, type ReviewPeriod } from './periods';
+import { isArchivedReview, reviewOpensOn, reviewPath, type ReviewPeriod } from './periods';
 import { useReviewReminders } from './useReviewReminders';
 
 type PeriodReview = WeeklyReview | MonthlyReview;
@@ -65,8 +65,15 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   const previousFields = shallowRef<T>(options.emptyReview(options.start.value));
   const reviewHasContext = computed(() => options.hasContext(previousFields.value));
   const opensOn = computed(() => reviewOpensOn(options.period, options.start.value));
-  const reviewAvailable = computed(() => hasSavedReview.value || (calendar?.today.value ?? todayKey()) >= opensOn.value);
-  const reviewHint = computed(() => (reviewAvailable.value ? undefined : `Обзор можно заполнить с ${formatDate(opensOn.value)}`));
+  const today = computed(() => calendar?.today.value ?? todayKey());
+  const archived = computed(() => isArchivedReview(options.period, options.start.value, today.value));
+  const reviewAvailable = computed(() => !archived.value && (hasSavedReview.value || today.value >= opensOn.value));
+  const reviewHint = computed(() => {
+    if (archived.value) {
+      return 'Этот период доступен только для чтения';
+    }
+    return reviewAvailable.value ? undefined : `Обзор можно заполнить с ${formatDate(opensOn.value)}`;
+  });
 
   const drafts = useEditorDraft({
     reset: loadReview,
@@ -94,7 +101,12 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     Object.assign(review, options.emptyReview(options.start.value), existing ? plainCopy(existing) : {});
     draftBaseline.value = draftSignature(review);
     drafts.suspended.value = false;
-    drafts.restore();
+    if (archived.value) {
+      // Mark only the displayed snapshot clean. Keep any stored draft untouched.
+      drafts.saved();
+    } else {
+      drafts.restore();
+    }
     previousFields.value = plainCopy(review);
     options.afterLoad?.(review);
     const anchor = window.location.hash;
@@ -153,13 +165,13 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   }
 
   async function saveReview() {
-    if (reviewSaving.value) {
+    if (!reviewAvailable.value || reviewSaving.value) {
       return;
     }
     saveResult.value = 'idle';
     reviewSaving.value = true;
     await drafts.flush();
-    if (!drafts.currentOwner()) {
+    if (!reviewAvailable.value || !drafts.currentOwner()) {
       reviewSaving.value = false;
       return;
     }
@@ -243,6 +255,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     hasSavedReview,
     review,
     reviewAvailable,
+    archived,
     reviewHint,
     reviewContextOpen,
     previousFields,

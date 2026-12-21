@@ -10,11 +10,11 @@ export type ReviewReminder = { period: ReviewPeriod; start: string; to: string; 
 export const reviewReminderStorageKey = 'trajectory:review-reminders:v2';
 const legacyReminderStorageKey = 'trajectory:review-reminders:v1';
 const periodBounds = {
-  week: { start: startOfWeek, end: endOfWeek, label: 'Вспомнить неделю', format: formatWeek },
+  week: { start: startOfWeek, end: endOfWeek, label: 'Обзор недели', format: formatWeek },
   month: {
     start: startOfMonth,
     end: endOfMonth,
-    label: 'Вспомнить месяц',
+    label: 'Обзор месяца',
     format: (date: string) => formatDate(date, { month: 'long', year: 'numeric' }),
   },
 };
@@ -29,7 +29,7 @@ type ReviewData = {
 };
 
 function formatWeek(start: string, end: string) {
-  const endLabel = formatDate(end);
+  const endLabel = formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' });
   const startLabel = start.slice(0, 7) === end.slice(0, 7) ? String(Number(start.slice(-2))) : formatDate(start);
   return `${startLabel}–${endLabel}`;
 }
@@ -58,7 +58,7 @@ export function reviewReminders(data: ReviewData, today: string, dismissed: Dism
       data.results.some((record) => inPeriod(record.date) && Boolean(record.title.trim() || record.note.trim())) ||
       data.lifeEvents.some((record) => inPeriod(record.date) && Boolean(record.title.trim() || record.note.trim()));
     return !saved && hasData
-      ? [{ period, start, to: reviewPath(period, start, true), label: bounds.label, dates: bounds.format(start, end) }]
+      ? [{ period, start, to: reviewPath(period, start), label: bounds.label, dates: bounds.format(start, end) }]
       : [];
   });
 }

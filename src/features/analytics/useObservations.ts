@@ -2,6 +2,7 @@ import { computed, watch, type Ref } from 'vue';
 import { lifeAreaOptions, type DailyEntry, type ResultRecord, type LifeEventRecord, type CareerState } from '@/types';
 import { monthCourseRows } from '@/services/coursePeriods';
 import { topicDays, topicCount } from './topicDays';
+import { journalRecordPath } from '@/features/journal/journalFeed';
 import type { EChartsCoreOption } from 'echarts/core';
 import type { TrendMetricId } from './useTimelineNavigation';
 import { entriesForPeriod, summarize } from './periodSummary';
@@ -214,6 +215,10 @@ export function useObservations({
     const source = sleepNote ?? day ?? result ?? (metric === 'topic' ? undefined : thought);
     const excerpt = source && {
       date: source.date,
+      to:
+        'importantFact' in source
+          ? '/today?date=' + source.date + (sleepNote ? '#sleep-note' : '#day-note')
+          : journalRecordPath('type' in source ? '/events' : '/results', source),
       text: 'importantFact' in source ? sleepNote?.sleepNote || source.importantFact : source.note || source.title,
     };
     return { label, caption, previous, priorities, excerpt, event, month: selectedMonth.value, topicLabel };

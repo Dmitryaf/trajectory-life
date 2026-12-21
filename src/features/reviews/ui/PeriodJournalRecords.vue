@@ -1,5 +1,5 @@
 <script lang="ts">
-let lastRecord: { owner: string; position: number; to: string } | undefined;
+let lastRecord: { owner: string; position: number; to: string; grouped: boolean } | undefined;
 function takeLastRecord() {
   const record = lastRecord;
   lastRecord = undefined;
@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/auth';
 import { formatDate } from '@/services/dates';
 import { lifeEventTypeOptions, resultAreaOptions, type AppSettings, type LifeEventRecord, type ResultRecord } from '@/types';
 import type { ReviewPeriod } from '../periods';
+import PeriodReading from './PeriodReading.vue';
 import PeriodRecordCard from './PeriodRecordCard.vue';
 
 const props = defineProps<{
@@ -30,14 +31,14 @@ const restore = saved?.owner === owner && saved.position === window.history.stat
 
 function backToReview() {
   const field = document.getElementById(props.period + '-impression');
-  const target = field ?? document.querySelector<HTMLElement>('#' + props.period + '-review button');
+  const target = field ?? document.getElementById(props.period + '-review');
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: 'center' });
 }
-function remember(to: string) {
+function remember(to: string, grouped = false) {
   const position = window.history.state?.position;
   if (typeof position === 'number') {
-    lastRecord = { owner, position, to };
+    lastRecord = { owner, position, to, grouped };
   }
 }
 const periodName = computed(() => (props.period === 'week' ? 'недели' : 'месяца'));
@@ -87,13 +88,14 @@ const eventItems = computed(() =>
 <template>
   <section
     v-if="results.length || events.length"
+    :id="`${period}-journal`"
     class="period-records period-records--featured"
     :aria-label="period === 'week' ? 'Главные записи недели' : 'Записи месяца'"
     tabindex="-1"
   >
-    <details class="review-records" :open="!!restore || !canReturn">
-      <summary>Записи {{ periodName }} · {{ results.length + events.length }}</summary>
-      <div :id="`${period}-journal`" class="selected-period-records" tabindex="-1">
+    <details class="review-records" :open="!!restore && saved?.grouped">
+      <summary>По видам записей · {{ results.length + events.length }}</summary>
+      <div class="selected-period-records">
         <PeriodRecordCard
           v-if="results.length"
           :title="`Итоги ${periodName}`"
@@ -101,8 +103,8 @@ const eventItems = computed(() =>
           :breakdown="resultAreaSummary"
           breakdown-label="Итоги по областям"
           :pagination-label="`итогов ${periodName}`"
-          :restore="restore"
-          @open="remember"
+          :restore="saved?.grouped ? restore : ''"
+          @open="remember($event, true)"
         />
         <PeriodRecordCard
           v-if="events.length"
@@ -111,18 +113,22 @@ const eventItems = computed(() =>
           :breakdown="eventTypeSummary"
           breakdown-label="События по типам"
           :pagination-label="`событий ${periodName}`"
-          :restore="restore"
-          @open="remember"
+          :restore="saved?.grouped ? restore : ''"
+          @open="remember($event, true)"
         />
-        <button v-if="canReturn" type="button" class="back-to-review" @click="backToReview">Вернуться к обзору ↑</button>
       </div>
     </details>
+    <PeriodReading :results :events :custom-areas :restore="saved?.grouped ? '' : restore" @open="remember" />
+    <button v-if="canReturn" type="button" class="back-to-review" @click="backToReview">К обзору {{ periodName }}</button>
   </section>
 </template>
 
 <style scoped>
-.selected-period-records {
-  scroll-margin-block-start: 96px;
+.review-records[open] + .period-reading {
+  display: none;
+}
+.review-records[open] {
+  margin-bottom: 12px;
 }
 .review-records {
   grid-column: 1/-1;

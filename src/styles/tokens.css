@@ -364,12 +364,6 @@
   --week-event-meta: #8a604f;
   --week-event-title: #5d4036;
   --week-event-text: #7b655e;
-  --week-secondary-text: var(--muted);
-  --week-record-divider: #edf0f5;
-  --week-record-title: #4c576d;
-  --week-record-text: var(--muted);
-  --week-progress-track: #edf0f5;
-  --week-progress-shadow: rgba(75, 205, 160, 0.23);
   --week-decision-badge-surface: rgba(217, 241, 231, 0.72);
   --week-decision-badge-text: #45645b;
   --week-data-border: #dfe5ef;
@@ -628,9 +622,6 @@
     --week-event-meta: var(--cabin-night-warm-text);
     --week-event-title: var(--text);
     --week-event-text: var(--muted);
-    --week-record-divider: var(--line);
-    --week-record-title: var(--text);
-    --week-progress-track: var(--line-soft);
     --week-decision-badge-surface: var(--cabin-night-leaf);
     --week-decision-badge-text: var(--cabin-night-leaf-text);
     --week-data-border: var(--line);
@@ -759,6 +750,9 @@
   --desk-accent: #8c4c2b;
   --desk-gilt: #e2a766;
   --desk-ink: #1c403c;
+  --desk-bookmark: #23594d;
+  --desk-bookmark-active: #163f36;
+  --desk-bookmark-text: #fff4d9;
   --desk-sky: #faf3e6ee;
   --desk-sheet: #fcf8ee;
   --desk-shadow: #47321e22;

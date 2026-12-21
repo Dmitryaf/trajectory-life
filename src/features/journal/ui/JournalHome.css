@@ -47,7 +47,7 @@
 }
 .journal-entry-link {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   min-height: 48px;
@@ -161,7 +161,8 @@
 }
 .feed-types button[aria-pressed='true'],
 .feed-types button:hover,
-.feed-search button:hover {
+.feed-search button:hover,
+.feed-search button[aria-pressed='true'] {
   border-color: var(--desk-accent);
   color: var(--desk-ink);
 }
@@ -177,6 +178,9 @@
   text-decoration: underline;
 }
 @media (max-width: 440px) {
+  .feed-search:has([aria-pressed]) label {
+    flex-basis: 100%;
+  }
   .feed-types {
     gap: 4px;
     justify-content: space-between;
@@ -185,4 +189,31 @@
     font-size: 0.8125rem;
     padding: 0 2px;
   }
+}
+.diary-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(10px, 2vw, 24px);
+  align-items: center;
+  margin: -8px 0 12px;
+}
+.diary-periods a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: clamp(0.8125rem, 2vw, 0.9375rem);
+  font-weight: 650;
+  color: var(--desk-leaf);
+  text-decoration: none;
+}
+.diary-periods a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.journal-feed .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

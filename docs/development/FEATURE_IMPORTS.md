@@ -12,7 +12,7 @@
 | [auth](../../src/features/auth/)                               | pwa, settings, telemetry                                                         |
 | [backup](../../src/features/backup/)                           | experiments, export                                                              |
 | [course](../../src/features/course/)                           | editor-drafts, first-use, sync                                                   |
-| [daily-entry](../../src/features/daily-entry/)                 | analysis, analytics, experiments, reviews, scheduled-reminders, sync, telemetry  |
+| [daily-entry](../../src/features/daily-entry/)                 | analysis, analytics, experiments, journal, reviews, scheduled-reminders, sync, telemetry |
 | [editor-drafts](../../src/features/editor-drafts/)             | —                                                                                |
 | [experiments](../../src/features/experiments/)                 | journal, settings, telemetry                                                     |
 | [export](../../src/features/export/)                           | analytics, experiments                                                           |
