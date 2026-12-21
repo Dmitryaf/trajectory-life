@@ -26,6 +26,11 @@ export function addMonths(key: string, months: number): string {
   return toDateKey(date);
 }
 
+export function previousAnniversary(today: string) {
+  const month = addMonths(today, -12);
+  return today.endsWith('-02-29') ? endOfMonth(month) : month.slice(0, 8) + today.slice(8);
+}
+
 export function startOfWeek(key: string): string {
   const date = fromDateKey(key);
   const day = date.getDay() || 7;
