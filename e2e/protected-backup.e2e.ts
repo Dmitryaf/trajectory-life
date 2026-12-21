@@ -20,7 +20,13 @@ test('protects the diary and opens it in an independent profile with password or
   const card = page.locator('#backup-settings');
   await card.locator('input[type=file]').setInputFiles(demoFilePath);
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
+  await page.goto('/more');
+  const favorite = page.locator('.journal-row button').first();
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/settings#backup-settings');
   const baseline = JSON.parse((await download(page, 'Скачать копию без пароля')).toString());
+  expect(Object.keys(baseline.settings.journalFavorites)).toHaveLength(1);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(card.getByText('Отдельный файл с другим паролем')).toHaveCount(0);
   await card.getByRole('button', { name: 'Сохранить копию' }).click();

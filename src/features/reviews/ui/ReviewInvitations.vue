@@ -3,8 +3,7 @@ import { RouterLink } from 'vue-router';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import { useReviewReminders } from '../useReviewReminders';
 
-const context = useReviewReminders();
-const reminders = context?.reminders;
+const reminders = useReviewReminders()?.reminders;
 </script>
 
 <template>
@@ -12,88 +11,47 @@ const reminders = context?.reminders;
     <ul>
       <li v-for="reminder in reminders" :key="reminder.period">
         <RouterLink :to="reminder.to">
-          <span>
-            <strong>{{ reminder.label }}</strong>
-            <small>{{ reminder.dates }}</small>
-          </span>
+          <strong>{{ reminder.label }}</strong>
+          <small>{{ reminder.dates }}</small>
           <UiIcon name="arrow-right" />
         </RouterLink>
-        <button
-          type="button"
-          :aria-label="`Скрыть предложение «${reminder.label}» до следующего периода`"
-          @click="context?.dismiss(reminder)"
-        >
-          Скрыть
-        </button>
       </li>
     </ul>
   </section>
 </template>
 
 <style scoped>
-.review-invitations {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  border: 1px solid var(--review-nudge-border);
-  border-radius: 14px;
-  background: var(--review-nudge-surface);
-}
-[data-desk] .review-invitations {
-  border-radius: 7px;
-  --review-nudge-border: var(--desk-rule);
-  --review-nudge-title: var(--desk-leaf);
-  --review-nudge-text: var(--muted);
-  --review-nudge-surface: color-mix(in srgb, var(--desk-leaf) 6%, var(--desk-sheet));
-}
 .review-invitations ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.review-invitations li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-control);
-  padding: 3px 8px;
-}
-.review-invitations li + li {
-  border-top: 1px solid var(--review-nudge-border);
-}
 .review-invitations a {
   display: grid;
-  min-height: 48px;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) 18px;
+  min-height: 44px;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  color: var(--review-nudge-title);
+  gap: 6px;
+  border-top: 1px solid var(--desk-rule);
+  padding: 6px 4px;
+  color: var(--desk-leaf);
   text-decoration: none;
 }
-.review-invitations a:hover strong {
+.review-invitations strong {
+  font: 400 clamp(16px, 1.6vw, 19px)/1.2 var(--desk-type);
+  color: var(--desk-ink);
+}
+.review-invitations small {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+  text-wrap: balance;
+}
+.review-invitations a:is(:hover, :focus-visible) {
+  background: var(--desk-wash);
+}
+.review-invitations a:is(:hover, :focus-visible) strong {
   text-decoration: underline;
-}
-.review-invitations strong,
-.review-invitations small {
-  display: block;
-}
-.review-invitations small {
-  color: var(--review-nudge-text);
-  font-size: 0.8125rem;
-}
-.review-invitations button {
-  min-height: 44px;
-  padding-inline: 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--review-nudge-text);
-  font-size: 0.8125rem;
-  cursor: pointer;
-  font-weight: 650;
-}
-.review-invitations button:hover {
-  background: var(--surface);
+  text-underline-offset: 4px;
 }
 </style>

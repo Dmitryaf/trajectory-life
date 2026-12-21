@@ -1,14 +1,36 @@
 import { test, expect, type Page } from './fixtures';
 import { readDemoPayload, visualDemoFilePath } from './demo-data';
 
-async function oldDiary(page: Page, withFocus = false) {
+for (const [day, action, range] of [
+  ['09', 'неделю', 'from=2026-09-07&to=2026-09-13'],
+  ['22', 'месяц', 'from=2026-09-01&to=2026-09-30'],
+]) {
+  test('opens a past period without revealing text on Today ' + day, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-09-' + day + 'T12:00:00Z'));
+    await oldDiary(page);
+    await expect(page.getByText(/Сходил в бассейн/)).toHaveCount(0);
+    await page.getByRole('button', { name: /Перечитать · Год назад/ }).click();
+    await page.getByRole('link', { name: 'Перечитать ' + action }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/more' && url.search === '?' + range);
+    await expect(page.getByRole('link', { name: /Сходил в бассейн/ })).toBeVisible();
+  });
+}
+
+async function oldDiary(page: Page, withFocus = false, currentDay?: string) {
   const data = readDemoPayload(visualDemoFilePath);
-  const date = '2026-09-10';
+  const date = currentDay ? '2025-10-31' : '2026-09-10';
   const createdAt = date + 'T10:00:00Z';
   const payload = {
     ...data,
-    results: [],
-    lifeEvents: [],
+    results: currentDay
+      ? [
+          { date: '2026-10-30', area: 'career', title: 'Начал проект', note: '', createdAt: '2026-10-30T12:00:00Z' },
+          { date: currentDay, area: 'career', title: 'Закончил проект', note: '', createdAt: currentDay + 'T10:00:00Z' },
+        ]
+      : [],
+    lifeEvents: currentDay
+      ? [{ date: currentDay, type: 'insight', title: 'Хочу чаще плавать', note: '', createdAt: currentDay + 'T11:00:00Z' }]
+      : [],
     weeklyReviews: [],
     monthlyReviews: [],
     courses: withFocus
@@ -71,6 +93,9 @@ for (const date of ['2026-09-17', '2026-10-10', '2027-03-10']) {
     await page.clock.setFixedTime(new Date(date + 'T12:00:00Z'));
     await oldDiary(page, true);
     const focus = page.locator('.focus-strip');
+    if (date !== '2026-09-17') {
+      await expect(page.locator('.memory-toggle')).toContainText(date === '2026-10-10' ? 'Месяц назад' : 'Полгода назад');
+    }
     await expect(focus).toContainText('Раньше для меня было важно');
     await expect(page.locator('.review-invitations,.yesterday-recovery,.first-use-card--available')).toHaveCount(0);
     await expect(page.locator('.today-writing textarea')).toBeEmpty();
@@ -138,3 +163,42 @@ test('only opens a live memory on request and keeps it out of the way when disab
   await page.goto('/more');
   await expect(page.locator('.journal-entry-link').filter({ hasText: 'Плавали почти час' })).toHaveCount(1);
 });
+
+for (const width of [390, 1440]) {
+  test('highlights actionable Today rows and separates the memory from both reviews at ' + width + 'px', async ({ page }, info) => {
+    const day = '2026-10-31';
+    await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light', reducedMotion: 'reduce' });
+    await oldDiary(page, true, day);
+    const heading = page.locator('.cabin-heading');
+    const memory = heading.getByRole('button', { name: /Перечитать · Год назад/ });
+    await expect(memory).toBeInViewport();
+    await expect(heading).not.toContainText('бассейн');
+    await expect(heading.locator('.review-invitations a')).toHaveCount(2);
+    await page.screenshot({ path: info.outputPath('combined.png') });
+    for (const selector of [
+      '.focus-strip',
+      '.today-lines a:first-child',
+      '.today-lines a:last-child',
+      width === 390 ? '.mobile-principles > summary' : '.today-principles .principle-group > summary',
+    ]) {
+      const row = page.locator(selector).first();
+      await expect(row).toBeVisible();
+      const background = () => row.evaluate((node) => getComputedStyle(node).backgroundColor);
+      await page.mouse.move(0, 0);
+      const initial = await background();
+      await row.hover();
+      await expect.poll(background).not.toBe(initial);
+      await page.mouse.move(0, 0);
+      await page.keyboard.press('Tab');
+      await row.focus();
+      await expect(row).toHaveCSS('outline-style', 'solid');
+      await expect.poll(background).not.toBe(initial);
+    }
+    await memory.click();
+    await expect(heading).toContainText('Сходил в бассейн с Сашей');
+    await heading.getByRole('button', { name: /Свернуть · Год назад/ }).click();
+    await expect(heading).not.toContainText('Сходил в бассейн с Сашей');
+  });
+}

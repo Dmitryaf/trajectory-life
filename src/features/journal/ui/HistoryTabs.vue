@@ -1,17 +1,10 @@
 <script setup lang="ts">
-import { todayKey } from '@/services/dates';
-defineProps<{ observations?: boolean; month?: string; calendar?: boolean }>();
+defineProps<{ observations?: boolean }>();
 </script>
 <template>
   <nav class="trend-sections" aria-label="Моя история">
-    <RouterLink to="/more" :aria-current="!observations && !calendar ? 'page' : 'false'">Записи</RouterLink>
+    <RouterLink to="/more" :aria-current="!observations ? 'page' : 'false'">Дневник</RouterLink>
     <RouterLink to="/trends" :aria-current="observations ? 'page' : 'false'">Наблюдения</RouterLink>
-    <RouterLink
-      class="month-link"
-      :aria-current="calendar ? 'page' : 'false'"
-      :to="{ path: '/trends', query: { month: month || todayKey().slice(0, 7) } }"
-      >По месяцам</RouterLink
-    >
   </nav>
 </template>
 <style scoped>
@@ -37,15 +30,9 @@ a:hover {
   border-color: var(--desk-accent);
   color: var(--desk-ink);
 }
-.month-link {
-  margin-inline-start: auto;
-  font-size: 0.875rem;
-  color: var(--brand-strong);
-}
 @media (max-width: 440px) {
-  a,
-  .month-link {
-    font-size: 0.8125rem;
+  a {
+    font-size: 0.875rem;
   }
 }
 </style>

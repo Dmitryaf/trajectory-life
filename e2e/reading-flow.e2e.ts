@@ -10,7 +10,8 @@ test.beforeEach(async ({ page }) => {
 });
 test('keeps the original month, page and keyboard position when returning from a record', async ({ page }) => {
   await page.goto('/trends');
-  await page.getByRole('link', { name: 'По месяцам' }).click();
+  await page.getByRole('link', { name: 'Дневник', exact: true }).click();
+  await page.getByRole('link', { name: 'Календарь', exact: true }).click();
   await page.getByRole('button', { name: 'Предыдущий месяц' }).click();
   const weeks = page.getByLabel('Неделя или обзор');
   await expect(weeks).toBeVisible();

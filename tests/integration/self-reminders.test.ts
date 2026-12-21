@@ -36,9 +36,11 @@ describe('self-reminder persistence', () => {
     expect((await loadCloudSyncBase('owner'))?.revision).toBe(4);
     await db.cloudSyncBases.add({ userId: 'v16:owner', revision: 5, snapshot: { ...previous, version: 16 } });
     expect(await loadCloudSyncBase('owner')).toMatchObject({ revision: 5, snapshot: { version: 16, selfReminders: [original] } });
-    await saveCloudSyncBase('owner', 6, { ...store.exportData(), selfReminders: [recent] });
+    await db.cloudSyncBases.add({ userId: 'v17:owner', revision: 6, snapshot: { ...previous, version: 17 } });
+    expect((await loadCloudSyncBase('owner'))?.revision).toBe(6);
+    await saveCloudSyncBase('owner', 7, { ...store.exportData(), selfReminders: [recent] });
     expect(await db.cloudSyncBases.get('owner')).toMatchObject({ revision: 4, snapshot: { version: 14 } });
-    expect(await loadCloudSyncBase('owner')).toMatchObject({ revision: 6, snapshot: { version: 17, selfReminders: [recent] } });
+    expect(await loadCloudSyncBase('owner')).toMatchObject({ revision: 7, snapshot: { version: 18, selfReminders: [recent] } });
   });
 
   it('keeps new fields across edit, reload and backup and clears principle-only fields on conversion', async () => {
@@ -51,7 +53,7 @@ describe('self-reminder persistence', () => {
     );
     const changed = await store.saveSelfReminder({ category: 'principle', text: 'Только текст' }, updated);
     const backup = store.exportData();
-    expect(backup.version).toBe(17);
+    expect(backup.version).toBe(18);
     await store.importData(backup);
     store.unload();
     await store.load();

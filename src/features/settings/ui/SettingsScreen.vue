@@ -306,7 +306,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
             <div class="settings-block">
               <SettingsBlockRow
                 label="Воспоминания на этом устройстве"
-                hint="Внизу страницы «Сегодня» можно перечитать, что вы писали месяц, полгода или год назад. Настройка действует только в этом браузере."
+                hint="Закладка в шапке «Сегодня» открывает записи за месяц, полгода или год назад. Если точной даты нет, она может предложить неделю или месяц прошлого года. Настройка действует только в этом браузере."
                 :active="memory.enabled.value"
                 :saving="false"
                 @toggle="memory.save(memory.enabled.value ? 'off' : '')"

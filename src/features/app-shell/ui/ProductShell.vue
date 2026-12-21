@@ -446,8 +446,7 @@ type PrimaryNavigationItem = { to: string; label: string; icon: UiIconName; acti
 const navItems: PrimaryNavigationItem[] = [
   { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today'] },
   { to: '/course', label: 'Ориентиры', icon: 'goal', activePaths: ['/course', '/today/experiment', '/self-reminders'] },
-  { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
-  { to: '/more', label: 'Моя история', icon: 'history', activePaths: ['/more', '/trends', '/results', '/events'] },
+  { to: '/more', label: 'Моя история', icon: 'history', activePaths: ['/more', '/trends', '/results', '/events', '/week', '/month'] },
 ];
 
 usePageTurn(router, (path) => navItems.find((item) => isPrimaryNavigationItemActive(item, path))?.to);

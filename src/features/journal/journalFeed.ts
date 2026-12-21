@@ -51,15 +51,36 @@ export function journalPreview(item: JournalItem, query: string) {
   return match ? { ...item, title: match[1], text: '', to: `${item.to}#${item.type}-${match[0]}` } : item;
 }
 
-export function journalFeed(data: {
-  courses?: readonly CourseVersion[];
-  dailyEntries: readonly DailyEntry[];
-  results: readonly ResultRecord[];
-  lifeEvents: readonly LifeEventRecord[];
-  weeklyReviews: readonly WeeklyReview[];
-  monthlyReviews: readonly MonthlyReview[];
-  settings: Pick<AppSettings, 'experimentHistory'>;
-}): JournalItem[] {
+function dayItem(entry: DailyEntry, includeOtherDays: boolean): JournalItem | undefined {
+  const hasNote = Boolean(entry.importantFact.trim() || entry.lifeAreas.length);
+  if (!hasNote && (!includeOtherDays || entry.sleepNote?.trim())) {
+    return;
+  }
+  return {
+    key: `day:${entry.date}`,
+    type: 'day',
+    label: hasNote ? 'Заметка дня' : 'Запись дня',
+    date: entry.date,
+    timestamp: entry.updatedAt,
+    title: hasNote ? entry.importantFact : formatDate(entry.date, { weekday: 'long' }),
+    areas: entry.lifeAreas,
+    text: '',
+    to: `/today?date=${entry.date}${hasNote ? '#day-note' : ''}`,
+  };
+}
+
+export function journalFeed(
+  data: {
+    courses?: readonly CourseVersion[];
+    dailyEntries: readonly DailyEntry[];
+    results: readonly ResultRecord[];
+    lifeEvents: readonly LifeEventRecord[];
+    weeklyReviews: readonly WeeklyReview[];
+    monthlyReviews: readonly MonthlyReview[];
+    settings: Pick<AppSettings, 'experimentHistory'>;
+  },
+  includeOtherDays = false,
+): JournalItem[] {
   const items: JournalItem[] = [];
   data.courses?.forEach((v, i, history) =>
     items.push({
@@ -86,18 +107,9 @@ export function journalFeed(data: {
         to: `/today?date=${entry.date}#sleep-note`,
       });
     }
-    if (entry.importantFact.trim() || entry.lifeAreas.length) {
-      items.push({
-        key: `day:${entry.date}`,
-        type: 'day',
-        label: 'Заметка дня',
-        date: entry.date,
-        timestamp: entry.updatedAt,
-        title: entry.importantFact,
-        areas: entry.lifeAreas,
-        text: '',
-        to: `/today?date=${entry.date}#day-note`,
-      });
+    const day = dayItem(entry, includeOtherDays);
+    if (day) {
+      items.push(day);
     }
   }
   for (const [type, records, path, label] of [

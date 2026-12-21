@@ -37,14 +37,17 @@ async function seedMonth(page: Page) {
     ],
     weeklyReviews: [{ weekStart: '2026-07-13', impression: 'Первую половину недели заканчивал работу. В пятницу уехали за город.' }],
     monthlyReviews: [{ monthStart: '2026-07-01', impression: 'Думал, что не успею закончить ремонт до отпуска. Успел.' }],
-    dailyEntries: [{ date: '2026-07-12', importantFact: 'Вместе с Сашей повесили последние две полки. Ели пиццу на полу.' }],
+    dailyEntries: [
+      { date: '2025-03-20', importantFact: 'Посадили яблоню' },
+      { date: '2026-07-12', importantFact: 'Вместе с Сашей повесили последние две полки. Ели пиццу на полу.' },
+    ],
     courses: [
       entry('2026-05-01', 'Закончить ремонт'),
       entry('2026-07-05', 'Доделать кухню'),
       entry('2026-07-19', 'Провести отпуск с семьёй'),
     ],
     selfReminders: [],
-    settings: { ...data.settings, experimentHistory: [] },
+    settings: { ...data.settings, experimentHistory: [], journalFavorites: { 'day:2025-03-20': true } },
   };
   await page.goto('/settings');
   await page
@@ -52,10 +55,65 @@ async function seedMonth(page: Page) {
     .setInputFiles({ name: 'year.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
   await page.goto('/trends');
-  await page.getByRole('link', { name: 'По месяцам' }).click();
+  await page.getByRole('link', { name: 'Дневник', exact: true }).click();
+  await page.getByRole('link', { name: 'Календарь', exact: true }).click();
   await expect(page).toHaveURL(/trends\?month=2026-07/);
   await expect(page.getByRole('heading', { name: 'Июль 2026' })).toBeVisible();
 }
+
+test('marks records by hand and reads favorites, reviews and changes for the selected year', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedMonth(page);
+  const mark = page.locator('.month-records').getByRole('button', { name: /Избранное.*Вместе с Сашей/ });
+  await expect(mark).toHaveAttribute('aria-pressed', 'false');
+  await mark.press('Enter');
+  await expect(mark).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(mark).toHaveAttribute('aria-pressed', 'true');
+  const year = page.getByRole('navigation', { name: 'Чтение за год' });
+  await expectPageFitsViewport(page);
+  await page.screenshot({ path: info.outputPath('summer.png'), animations: 'disabled', fullPage: true });
+  await page.getByRole('button', { name: /^январь/ }).click();
+  await expect(page.getByRole('heading', { name: 'Январь 2026' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('winter.png'), animations: 'disabled' });
+  await year.getByRole('link', { name: 'Обзоры' }).click();
+  const rows = page.locator('.journal-entry-link');
+  await expect(rows).toHaveCount(2);
+  await page.goBack();
+  await expect(year.getByRole('link', { name: 'Обзоры' })).toBeFocused();
+  await year.getByRole('link', { name: 'Изменения ориентиров' }).click();
+  await expect(rows).toHaveCount(3);
+  await page.goBack();
+  await year.getByRole('link', { name: 'Избранное' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('последние две полки');
+  await rows.click();
+  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue(/Ели пиццу/);
+  await page.goBack();
+  await expect(rows).toBeFocused();
+  await page.getByRole('button', { name: /Избранное.*Вместе с Сашей/ }).click();
+  await expect(rows).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(/Здесь пока нет избранных/)).toBeVisible();
+  await page.getByRole('button', { name: 'Все даты' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Посадили яблоню');
+});
+
+test('preserves search through the calendar and a month review', async ({ page }) => {
+  await seedMonth(page);
+  const query = page.getByRole('searchbox');
+  await query.fill('последние две полки');
+  await expect(page.getByRole('link', { name: /последние две полки/ })).toBeVisible();
+  await expect(page.locator('.month-paper')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Обзор месяца', exact: true }).click();
+  await expect(page).toHaveURL(/month\?month=2026-07-01/);
+  await page.goBack();
+  await expect(query).toHaveValue('последние две полки');
+  await query.clear();
+  await expect(page.locator('.month-paper')).toBeVisible();
+});
 
 test('reads one month with several changes of direction', async ({ page }, info) => {
   test.slow();

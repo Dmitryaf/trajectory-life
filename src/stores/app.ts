@@ -667,9 +667,13 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
-    async saveSettings(settings: AppSettings, fields?: readonly (keyof AppSettings)[]): Promise<void> {
+    async saveSettings(
+      input: AppSettings | ((current: AppSettings) => AppSettings),
+      fields?: readonly (keyof AppSettings)[],
+    ): Promise<void> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
+        const settings = typeof input === 'function' ? input(this.settings) : input;
         const next = fields ? { ...this.settings, ...Object.fromEntries(fields.map((field) => [field, settings[field]])) } : settings;
         const integrityError = experimentIntegrityError(next);
         if (integrityError) {

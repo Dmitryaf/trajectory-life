@@ -1,18 +1,10 @@
 import type { ContextFactorId, DailyEntry, LifeAreaId, Option } from '@/types';
 import { actionDirectionOptions, contextFactorOptions, legacyContextFactorOptions, lifeAreaOptions, specialDayOptions } from '@/types';
 import { formatMinutes } from '@/services/dates';
-import { careerStatesForEntry, type PeriodSummary } from './periodSummary';
+import type { PeriodSummary } from './periodSummary';
 
 export function mentionedAreas(summary: PeriodSummary, custom: Option[]) {
   return [...lifeAreaOptions, ...custom].filter((option) => summary.areaCounts[option.id] > 0);
-}
-
-export function weeklyAreaRows(summary: PeriodSummary, topics: Option[]) {
-  return [
-    ...(summary.careerSamples ? [{ id: 'career', label: 'Рабочие дела', icon: '↗', metric: true }] : []),
-    ...(summary.movementSamples ? [{ id: 'sport', label: 'Физическая активность', icon: '△', metric: true }] : []),
-    ...topics.map((option) => ({ ...option, metric: false, label: 'Тема · ' + option.label })),
-  ];
 }
 
 export function weekSummaryText(summary: PeriodSummary, activeAreas: LifeAreaId[], areaOptions: Option[] = lifeAreaOptions): string {
@@ -51,19 +43,6 @@ export function weekSummaryText(summary: PeriodSummary, activeAreas: LifeAreaId[
     text += ` Не отмечались: ${absent.join(', ')}.`;
   }
   return text;
-}
-
-export function hasArea(entry: DailyEntry | undefined, area: string): boolean {
-  if (!entry) {
-    return false;
-  }
-  if (area === 'career') {
-    return careerStatesForEntry(entry).length > 0;
-  }
-  if (area === 'sport') {
-    return entry.activities.some((activity) => activity !== 'recovery');
-  }
-  return entry.lifeAreas.includes(area as LifeAreaId);
 }
 
 export function specialDayLabel(value: string | null): string {

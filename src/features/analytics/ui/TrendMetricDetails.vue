@@ -19,7 +19,7 @@ const props = defineProps<{
     previous: string;
     label: string;
     caption: string;
-    excerpt?: { date: string; text?: string };
+    excerpt?: { date: string; text?: string; to: string };
     event?: LifeEventRecord;
   };
 
@@ -39,7 +39,7 @@ function choose(i: number) {
     selectedMonth.value = month.key;
   }
 }
-defineEmits<{ read: []; compare: [LifeEventRecord]; 'update:modelValue': [value: string] }>();
+defineEmits<{ read: [event: MouseEvent]; compare: [LifeEventRecord]; 'update:modelValue': [value: string] }>();
 const open = defineModel<boolean>('open');
 
 function syncOpen(event: Event) {
@@ -92,10 +92,16 @@ function syncOpen(event: Event) {
           <strong>{{ selection.label }}</strong
           ><small>{{ selection.caption }}</small>
           <div v-if="selection.previous" class="previous-month">{{ selection.previous }}</div>
-          <p v-if="selection.excerpt?.text">
+          <RouterLink
+            v-if="selection.excerpt?.text"
+            class="excerpt-link"
+            :to="selection.excerpt.to"
+            data-observation="excerpt"
+            @click.exact="$emit('read', $event)"
+          >
             <time>{{ formatDate(selection.excerpt.date, { day: 'numeric', month: 'long' }) }}</time
             >{{ selection.excerpt.text }}
-          </p>
+          </RouterLink>
         </div>
         <template v-if="selection.event"
           ><p>
@@ -109,7 +115,8 @@ function syncOpen(event: Event) {
             v-for="item in selection.priorities"
             :key="item.id"
             :to="{ path: '/course', query: { version: item.id, date: item.date } }"
-            @click.exact="$emit('read')"
+            :data-observation="'course:' + item.id"
+            @click.exact="$emit('read', $event)"
           >
             <small>{{ item.when }}</small
             ><span>{{ item.text || 'Открыть ориентиры' }}</span>
@@ -186,7 +193,16 @@ function syncOpen(event: Event) {
   color: var(--desk-leaf);
   font: 600 0.85rem/1.5 system-ui;
 }
-.extract p {
+.excerpt-link {
+  color: inherit;
+  text-decoration: none;
+}
+.excerpt-link time {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.extract p,
+.excerpt-link {
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;

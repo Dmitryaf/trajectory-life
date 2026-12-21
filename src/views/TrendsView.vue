@@ -19,7 +19,6 @@ import PeriodEmptyGuide from '@/shared/ui/content/PeriodEmptyGuide.vue';
 const props = withDefaults(defineProps<{ initialHash?: string; month?: string }>(), { initialHash: '', month: '' });
 const historyMonth = computed(() => (props.month && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(props.month) ? props.month : ''));
 const {
-  currentMonth,
   selection,
   months,
   topics,
@@ -27,6 +26,8 @@ const {
   topic,
   selectedMonth,
   range,
+  start,
+  end,
   chartOpen,
   entries,
   rememberTimeline,
@@ -69,9 +70,18 @@ const {
   <PageShell v-else class="page--review page--trends">
     <ReviewHeading title="Моя история" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
 
-    <HistoryTabs observations :month="selectedMonth || currentMonth" />
+    <HistoryTabs observations />
     <ActionButton v-if="allExperiments" :as="RouterLink" variant="secondary" to="/trends">Вернуться к периоду</ActionButton>
-    <HistoryRangeTabs v-else v-model="range" :options="rangeOptions" />
+    <div v-else class="observation-range">
+      <HistoryRangeTabs v-model="range" :options="rangeOptions" />
+      <RouterLink
+        v-if="entries.length || decisionTimeline.length"
+        data-observation="range"
+        :to="{ path: '/more', query: { from: start, to: end, days: 'all' } }"
+        @click.exact="rememberMonth"
+        >Записи за период</RouterLink
+      >
+    </div>
 
     <ExternalAnalysisRange
       v-if="!allExperiments && (summary.coveredEntriesCount || decisionTimeline.length || initialHash === '#analysis-settings')"
@@ -148,12 +158,30 @@ const {
         :format-value="formatComparisonValue"
         :observation-label="observationLabel"
         @select="selectEvent"
+        @read="rememberMonth"
       />
     </template>
   </PageShell>
 </template>
 
 <style scoped>
+.observation-range {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.observation-range a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+  color: var(--desk-leaf);
+  text-underline-offset: 4px;
+}
+.observation-range a:is(:hover, :focus-visible) {
+  text-decoration-thickness: 2px;
+}
 .trends-empty-actions {
   display: flex;
   flex-wrap: wrap;

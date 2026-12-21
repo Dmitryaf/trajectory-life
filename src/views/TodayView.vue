@@ -20,7 +20,6 @@ import RecallQuestion from '../features/first-use/ui/RecallQuestion.vue';
 import { firstUseScreen } from '../features/first-use/priority';
 import PwaInstallNudge from '../features/pwa/ui/PwaInstallNudge.vue';
 import JournalQuickCapture from '../features/journal/ui/JournalQuickCapture.vue';
-import DiaryMemory from '@/features/journal/ui/DiaryMemory.vue';
 import FormCardHeading from '../shared/ui/forms/FormCardHeading.vue';
 import TodaySaveAction from '@/features/daily-entry/ui/TodaySaveAction.vue';
 import TodayNote from '@/features/daily-entry/ui/TodayNote.vue';
@@ -82,7 +81,7 @@ const {
   save,
 } = useDailyEntryForm(store);
 useDailyBlocksDisclosure(validationError);
-const { returning, offer } = useFirstWeek(store, localToday);
+const { returning, offer, canResume } = useFirstWeek(store, localToday);
 
 const careerItems = computed(() => {
   return [
@@ -214,7 +213,9 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
       :show-yesterday="activeContextCue === 'recovery'"
       @select="selectDate"
       @yesterday="changeSelectedDate(yesterday)"
-    />
+    >
+      <ReviewInvitations v-if="firstUseTakesPriority ? firstScreen === 'review' : isToday && !returning && !remembering" />
+    </TodayHeading>
 
     <FirstUseRecovery
       v-if="firstUseTakesPriority"
@@ -222,7 +223,6 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
       :welcome="firstScreen === 'choice'"
       :repeat="firstUseMode === 'start'"
     />
-    <ReviewInvitations v-if="firstUseTakesPriority && firstScreen === 'review'" />
     <RecentDays v-if="remembering" :selected="selectedDate" :today="localToday" :recorded="recordedDays" @select="changeSelectedDate" />
     <div v-if="!firstUseTakesPriority" class="day-spread">
       <JournalQuickCapture :key="selectedDate" :selected-date="selectedDate" :remember="remembering" :returning />
@@ -263,10 +263,7 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
           <TodayWeeklyPlan v-if="isToday" v-bind="currentWeeklyPlan" :hash="initialHash" />
           <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
           <TodayFollowUps v-if="isToday" :today="localToday" />
-          <RouterLink
-            v-if="isToday && store.settings.firstUse.status === 'in_progress'"
-            class="card-settings-link form-card--wide"
-            to="/today?first-use=resume"
+          <RouterLink v-if="isToday && canResume" class="card-settings-link form-card--wide" to="/today?first-use=resume"
             >Продолжить начатый обзор</RouterLink
           >
           <FirstUseRecovery v-if="activeContextCue === 'first-use'" @available-hidden="firstUsePromptHidden = true" />
@@ -408,8 +405,6 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
               </SurfaceCard>
             </template>
           </DailyBlockLayout>
-          <ReviewInvitations v-if="isToday && !returning" />
-          <DiaryMemory v-if="isToday && !remembering" :today="localToday" />
         </template>
       </form>
     </div>

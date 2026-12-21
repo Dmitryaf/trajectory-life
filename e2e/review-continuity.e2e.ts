@@ -78,7 +78,7 @@ test('carries the outgoing Sunday plan into Monday and supports a text-only revi
     .setInputFiles({ name: 'text-diary.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
   await expect(page.locator('input[type="file"]')).toHaveValue('');
   await page.goto('/today');
-  await page.getByRole('link', { name: /Вспомнить неделю/ }).click();
+  await page.getByRole('link', { name: /Обзор недели/ }).click();
   await expect(page).toHaveURL(/week\?week=2026-08-17/);
   await expect(page.locator('.review-cue')).toHaveCount(0);
   await expect(page.locator('.review-cue-empty')).toHaveCount(0);
@@ -89,7 +89,7 @@ test('carries the outgoing Sunday plan into Monday and supports a text-only revi
   await expect(page.getByText('Обзор недели сохранён', { exact: true })).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-08-24T12:00:00.000Z'));
   await page.goto('/today');
-  await expect(page.getByRole('link', { name: /Вспомнить неделю/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Обзор недели/ })).toHaveCount(0);
   const plan = page.getByRole('region', { name: 'Текущий план недели' });
   await expect(plan).toContainText('Если устану, выйду на прогулку');
   await expect(plan).toContainText('24 авг.');

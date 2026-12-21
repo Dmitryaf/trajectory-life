@@ -1,7 +1,7 @@
 import { useObservations } from './useObservations';
 import { type LifeEventRecord } from '@/types';
 import { courseDescription, courseHeadline } from '@/model/course';
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, watch, type Ref } from 'vue';
 import { monthlyTimeline, timelineTypeOptions, weeklyTimeline, type TimelineItem } from './reviewTimeline';
 import { buildEventComparison, type EventComparisonMetric } from './eventComparison';
 import { entriesForPeriod, resultsForPeriod, summarize } from './periodSummary';
@@ -29,13 +29,13 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     chartOpen,
     topic,
     selectedMonth,
+    selectedEventKey,
     restoredSource,
     rememberTimeline,
     rememberMonth,
   } = useTimelineNavigation(archiveHash);
   const allExperiments = computed(() => archiveHash.value === '#experiments' || archiveHash.value.startsWith('#experiment-'));
   const hasArchivedExperiments = computed(() => store.settings.experimentHistory.length > 0);
-  const selectedEventKey = ref('');
   const rangeOptions: Array<{ value: RangeMonths; label: string }> = [
     { value: 3, label: '3 месяца' },
     { value: 6, label: '6 месяцев' },
@@ -250,7 +250,8 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     selectedEventKey.value = eventKey(event);
   }
   return {
-    currentMonth: computed(() => end.value.slice(0, 7)),
+    start,
+    end,
     selection,
     months,
     topics,

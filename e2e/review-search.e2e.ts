@@ -16,7 +16,17 @@ async function seed(page: Page) {
       note: `Название места ${index + 1}`,
       createdAt: '2026-12-12T11:00:00Z',
     })),
-    lifeEvents: [],
+    lifeEvents: [
+      {
+        id: 20,
+        date: '2026-12-07',
+        type: 'insight',
+        title: 'Озеро утром',
+        note: 'Тихий берег. '.repeat(60),
+        createdAt: '2026-12-07T08:00:00Z',
+      },
+      { id: 21, date: '2026-12-07', type: 'event', title: 'Встреча на набережной', note: 'После обеда', createdAt: '2026-12-12T13:00:00Z' },
+    ],
     weeklyReviews: [{ weekStart: '2026-11-30', impression: 'Видели северное сияние' }],
     monthlyReviews: [{ monthStart: '2026-11-01', support: 'Сияние над рекой' }],
     settings: {
@@ -67,6 +77,34 @@ for (const [period, date, label] of [
   ['week', '2026-12-07', 'недели'],
   ['month', '2026-12-01', 'месяца'],
 ] as const) {
+  test(`reads a mixed ${period} in order and resumes at its source`, async ({ page }, info) => {
+    await page.setViewportSize({ width: period === 'week' ? 390 : 1280, height: 844 });
+    await page.emulateMedia({ colorScheme: period === 'week' ? 'light' : 'dark', reducedMotion: 'reduce' });
+    await seed(page);
+    await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
+    await page.goto(`/${period}?${period}=${date}`);
+    const reading = page.locator('.period-reading');
+    await expect(reading.locator('article')).toHaveCount(6);
+    await expect(reading.locator('article').first().locator('a')).toHaveText([/Мысль/, /Итог/, /Событие/]);
+    await reading.scrollIntoViewIfNeeded();
+    await reading
+      .locator('h3')
+      .first()
+      .evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    await expectPageFitsViewport(page);
+    await page.screenshot({ path: info.outputPath('reading.png') });
+    await reading.getByRole('button', { name: 'Показать полностью' }).first().click();
+    await expect(reading.getByRole('button', { name: 'Свернуть' })).toBeVisible();
+    const draft = page.locator('#' + period + '-impression');
+    await draft.fill('Хочу сохранить эту мысль');
+    const source = reading.locator('a[href="/results?entry=4"]');
+    await source.click();
+    await expect(page).toHaveURL(/results\?entry=4$/);
+    await page.goBack();
+    await expect(source).toBeFocused();
+    await expect(source).toBeInViewport();
+    await expect(draft).toHaveValue('Хочу сохранить эту мысль');
+  });
   test(`keeps the ${period} save button under the pointer when the draft is written`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.clock.install({ time: new Date('2026-12-31T12:00:00Z') });
@@ -99,9 +137,10 @@ for (const [period, date, label] of [
     const impression = page.locator(`#${period}-impression`);
     await impression.fill('Незаконченный обзор');
     await page.getByRole('link', { name: `Посмотреть записи ${label}` }).click();
+    await page.locator('.review-records > summary').click();
     const pages = page.getByRole('navigation', { name: `Страницы итогов ${label}` });
     await pages.getByRole('button', { name: 'Дальше' }).click();
-    const entry = page.locator('.period-record-preview details');
+    const entry = page.locator('.period-record-preview details').filter({ hasText: 'Прогулка 1' });
     await entry.locator('summary').press('Enter');
     await expect(entry).toHaveAttribute('open', '');
     await expect(entry.locator('p')).toHaveText('Название места 1');
@@ -116,3 +155,46 @@ for (const [period, date, label] of [
     await expect(impression).toHaveValue('Незаконченный обзор');
   });
 }
+
+test('only reads archived weeks and months through field links, history and empty periods', async ({ page }) => {
+  await seed(page);
+  await page.clock.setFixedTime(new Date('2027-12-12T12:00:00Z'));
+  for (const [period, anchor, field, text] of [
+    ['week', '2026-11-30', 'impression', 'Видели северное сияние'],
+    ['month', '2026-11-01', 'support', 'Сияние над рекой'],
+  ] as const) {
+    await page.goto(`/${period}?${period}=${anchor}#${period}-${field}`);
+    await expect(page.locator('.reading')).toContainText(text);
+    await expect(page.locator('.reading')).toBeInViewport();
+    await expect(page.locator('.period-review-save,.reading button,.review-jump,.period-impression')).toHaveCount(0);
+    await page.goto(`/${period}?${period}=2026-12-07#${period}-review`);
+    await expect(page.locator('.period-reading')).toContainText('Прогулка 1');
+    await expect(page.locator('.period-review-save,.review-jump,.period-impression')).toHaveCount(0);
+    await expect(page.getByText(/появится в конце/)).toHaveCount(0);
+  }
+  await page.goto('/more');
+  await page.getByRole('searchbox', { name: 'Поиск по всем записям' }).fill('Сияние над рекой');
+  await page.locator('.journal-entry-link').filter({ hasText: 'Сияние над рекой' }).click();
+  await expect(page.locator('.reading')).toContainText('Сияние над рекой');
+  await expect(page.getByRole('button', { name: 'Редактировать обзор' })).toHaveCount(0);
+});
+
+test('leaves archived periods without losing an earlier draft or changing the saved text', async ({ page }) => {
+  await seed(page);
+  await page.goto('/week?week=2026-11-30#week-impression');
+  const field = page.locator('#week-impression');
+  await expect(field).toHaveValue('Видели северное сияние');
+  await field.fill('Черновик о поездке');
+  await expect(page.locator('.editor-draft-notice')).toContainText('Черновик сохранён');
+  await page.clock.setFixedTime(new Date('2027-12-12T12:00:00Z'));
+  await page.reload();
+  await expect(page.locator('.reading')).toContainText('Видели северное сияние');
+  await expect(page.locator('.reading')).not.toContainText('Черновик о поездке');
+  await page.getByRole('button', { name: 'Предыдущий период' }).click();
+  await expect(page).toHaveURL(/week=2026-11-23/);
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
+  await expect(page).toHaveURL(/\/today$/);
+  await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+  await page.goto('/week?week=2026-11-30#week-impression');
+  await expect(field).toHaveValue('Черновик о поездке');
+});

@@ -123,13 +123,14 @@ test('groups weekly and monthly reviews under one primary navigation item', asyn
     await page.goto('/today');
 
     const primaryNavigation = page.getByRole('navigation', { name: 'Основная навигация' });
-    const overviewLink = primaryNavigation.getByRole('link', { name: 'Обзоры', exact: true });
-    await expect(primaryNavigation.getByRole('link')).toHaveCount(4);
+    const overviewLink = primaryNavigation.getByRole('link', { name: 'Моя история', exact: true });
+    await expect(primaryNavigation.getByRole('link')).toHaveCount(3);
     await expect(primaryNavigation.getByRole('link', { name: 'Ориентиры', exact: true })).toBeVisible();
     await expect(primaryNavigation.getByRole('link', { name: 'Неделя', exact: true })).toHaveCount(0);
     await expect(primaryNavigation.getByRole('link', { name: 'Месяц', exact: true })).toHaveCount(0);
 
     await overviewLink.click();
+    await page.getByRole('link', { name: 'Обзор недели', exact: true }).click();
     await expect(page).toHaveURL(/\/week$/);
     await expect(overviewLink).toHaveAttribute('aria-current', 'page');
 
@@ -305,7 +306,8 @@ test('keeps the Journal and archive chrome compact at pilot widths', async ({ pa
       .locator('.page--journal h1')
       .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     const collections = page.getByRole('navigation', { name: 'Моя история', exact: true });
-    await expect(collections.getByRole('link')).toHaveCount(3);
+    await expect(collections.getByRole('link')).toHaveCount(2);
+    await expect(page.getByRole('navigation', { name: 'Периоды дневника' }).getByRole('link')).toHaveCount(3);
     const collectionBox = await readLayoutBox(collections, `Journal collections at ${width}px`);
     const searchBox = await readLayoutBox(page.getByRole('searchbox', { name: 'Поиск по всем записям' }), `Journal search at ${width}px`);
     expect(journalTitleSize, `Journal title size at ${width}px`).toBeLessThanOrEqual(width <= 720 ? 34 : 44);

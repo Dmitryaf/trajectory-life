@@ -151,7 +151,7 @@ describe('daily entry scenario', () => {
       importantFact: `Запись ${offset}`,
     }));
     vi.spyOn(store, 'saveSettings').mockImplementation(async (settings) => {
-      store.settings = settings;
+      store.settings = typeof settings === 'function' ? settings(store.settings) : settings;
     });
     const wrapper = mount(TodayView, {
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },

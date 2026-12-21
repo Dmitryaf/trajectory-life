@@ -650,7 +650,8 @@ test('keeps one experiment identity while extending it across weekly slices', as
   await lockedCard.getByRole('button', { name: 'Продлить эксперимент' }).click();
   await expect(page.getByText('Эксперимент продлён', { exact: true })).toBeVisible();
 
-  await page.locator('.bottom-nav a[href="/week"]').click();
+  await page.locator('.bottom-nav a[href="/more"]').click();
+  await page.getByRole('link', { name: 'Обзор недели', exact: true }).click();
   await expect(page).toHaveURL(/\/week/);
   const currentCard = page.locator('.experiment-period-card');
   await expect(currentCard).toContainText('Идёт сейчас');
