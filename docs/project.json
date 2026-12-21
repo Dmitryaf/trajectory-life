@@ -30,7 +30,7 @@
       ]
     },
     {
-      "revision": "71238f9",
+      "revision": "e7a0b04",
       "page": "docs/flows/RESTORE_BACKUP.md",
       "paths": [
         "src/features/backup/snapshot.ts",
