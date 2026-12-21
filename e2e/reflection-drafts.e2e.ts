@@ -181,9 +181,13 @@ for (const [route, other, table, saved] of [
     await expect(
       page.getByRole('heading', { name: other === 'events' ? 'События и мысли' : 'Итоги', level: 1, exact: true }),
     ).toBeVisible();
+    // The archive heading appears before WebKit finishes importing the header dialog.
+    const feedback = page.getByRole('button', { name: 'Обратная связь', exact: true });
+    await expect(feedback).toBeVisible();
     await page.goto(`/${route}`);
     await expect(note).toHaveValue('Текст без отдельного названия. '.repeat(12));
     await expect(page.getByText(/Восстановлен черновик/)).toBeVisible();
+    await expect(feedback).toBeVisible();
     await page.reload();
     await expect(note).toHaveValue('Текст без отдельного названия. '.repeat(12));
     await expect.poll(() => records(page, table)).toEqual([]);
