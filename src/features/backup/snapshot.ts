@@ -58,6 +58,15 @@ export function normalizeSnapshot(input: unknown): ExportPayload {
   );
   const results = requireArray(source.results, 'results').map((value, index) => normalizeSnapshotResult(value, index));
   const lifeEvents = optionalArray(source.lifeEvents, 'lifeEvents').map((value, index) => normalizeSnapshotLifeEvent(value, index));
+  // An imported archive can reuse an id that disappeared on another device.
+  if (Object.keys(settings.journalFavorites).length) {
+    const records = new Set([...results.map((r) => 'result:' + r.id), ...lifeEvents.map((e) => 'event:' + e.id)]);
+    for (const key of Object.keys(settings.journalFavorites)) {
+      if ((key.startsWith('event:') || key.startsWith('result:')) && !records.has(key)) {
+        delete settings.journalFavorites[key];
+      }
+    }
+  }
   const courses = optionalArray(source.courses, 'courses').map(normalizeCourse).sort(compareCourse);
   requireUniqueKeys(courses, (v) => v.id, 'courses.id');
   const selfReminders = optionalArray(source.selfReminders, 'selfReminders')

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { normalizeSnapshot } from '@/features/backup/snapshot';
+import { buildAiReportCustomRangePayload } from '@/features/export/payload';
 import { BACKUP_VERSION, SETTINGS_VERSION } from '@/model/dataVersions';
 import { useAppStore, type ExportPayload } from '@/stores/app';
 import { defaultSettings, emptyDailyEntry, emptyWeeklyReview } from '@/types';
@@ -18,6 +19,34 @@ afterAll(async () => {
 });
 
 describe('backup import', () => {
+  it('keeps manual favorites in IndexedDB and JSON, outside the analysis export', async () => {
+    const store = useAppStore();
+    const date = '2026-07-20';
+    await store.importData(
+      validBackup({ version: 17, settings: { settingsVersion: 15 }, dailyEntries: [{ date, importantFact: 'В парке' }] }),
+    );
+    expect(store.settings.journalFavorites).toEqual({});
+    const marks = { 'day:2026-07-20': true } as const;
+    await store.saveSettings({ ...store.settings, journalFavorites: { ...marks } });
+    await store.load();
+    expect(store.settings.journalFavorites).toEqual(marks);
+    const snapshot = JSON.parse(JSON.stringify(store.exportData()));
+    snapshot.settings.journalFavorites.invalid = true;
+    snapshot.settings.journalFavorites['event:7'] = true;
+    await store.importData(snapshot);
+    expect((await db.settings.get('main'))?.journalFavorites).toEqual(marks);
+    const report = buildAiReportCustomRangePayload(date, date, {
+      entries: store.dailyEntries,
+      results: [],
+      lifeEvents: [],
+      reviews: [],
+      monthlyReviews: [],
+      settings: store.settings,
+    });
+    expect(JSON.stringify(report)).not.toContain('journalFavorites');
+    await store.importData(validBackup());
+    expect(store.settings.journalFavorites).toEqual({});
+  });
   it('retains the exact question across IndexedDB, editing, snapshots, JSON without the source question', async () => {
     const store = useAppStore();
     const question = { id: 'q-7', text: 'Какие взгляды я пересмотрел?' };

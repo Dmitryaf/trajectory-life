@@ -198,6 +198,7 @@ export type AppSettings = {
   nutritionGoalCriterion: string;
   experiment: Experiment;
   experimentHistory: ExperimentRecord[];
+  journalFavorites: Record<string, true>;
 };
 
 export type Option<T extends string = string> = {

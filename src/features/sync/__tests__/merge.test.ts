@@ -18,6 +18,21 @@ function emptyPayload(): ExportPayload {
 }
 
 describe('cloud snapshot merge', () => {
+  it('moves a favorite with a renumbered result and merges independent marks', () => {
+    const base = emptyPayload();
+    const local = emptyPayload();
+    const remote = emptyPayload();
+    const record = { id: 1, date: '2026-07-14', area: 'career', createdAt: '2026-07-14T12:00:00Z', note: '', title: 'Первая встреча' };
+    local.results = [record];
+    remote.results = [{ ...record, title: 'Вторая встреча' }];
+    remote.dailyEntries = [{ ...emptyDailyEntry(record.date), importantFact: 'Важный день' }];
+    local.settings.journalFavorites = { 'result:1': true };
+    remote.settings.journalFavorites = { 'day:2026-07-14': true };
+    const merged = mergeCloudSnapshots(base, local, remote);
+    expect(merged.results.find((r) => r.title === record.title)?.id).toBe(2);
+    expect(merged.settings.journalFavorites).toEqual({ 'day:2026-07-14': true, 'result:2': true });
+    expect(local.settings.journalFavorites).toEqual({ 'result:1': true });
+  });
   it('keeps new notes, area-only days and historical context across the v16 boundary', () => {
     const old = { ...emptyDailyEntry('2026-08-20'), contextNote: 'Поездка', contextFactors: ['screen'], specialDay: 'travel' as const };
     const base = { ...emptyPayload(), version: 16, dailyEntries: [old] };
