@@ -40,6 +40,8 @@ test('keeps saved notes editable without a separate visibility switch', async ({
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
 
   await page.goto('/settings#daily-blocks');
+  await expect(page.getByRole('switch', { name: /Решение на неделю/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   const visibility = page.getByRole('switch', { name: /Прежние заметки дня/ });
   await expect(visibility).toHaveCount(0);
   await page.goto(entryUrl);
@@ -171,6 +173,9 @@ test('places both composer actions below focused notes with the same spacing', a
 
 test('does not revive the removed journal modal or composer return from legacy queries', async ({ page }) => {
   await page.goto('/more?add=1');
+  await expect(page.getByRole('searchbox', { name: 'Поиск по всем записям' })).toBeVisible();
+  const feedback = page.getByRole('button', { name: 'Обратная связь', exact: true });
+  await expect(feedback).toBeVisible();
   await expect(page.locator('a.more-card[href="/results"]')).toHaveCount(0);
   await expect(page.locator('a.more-card[href="/events"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Добавить запись' })).toHaveCount(0);
@@ -178,6 +183,8 @@ test('does not revive the removed journal modal or composer return from legacy q
 
   for (const route of ['/results?compose=journal', '/events?compose=journal']) {
     await page.goto(route);
+    await expect(page.locator('.page--archive')).toBeVisible();
+    await expect(feedback).toBeVisible();
     await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
     await openComposer(page);
     await expect(page.locator('.archive-composer')).toBeVisible();
