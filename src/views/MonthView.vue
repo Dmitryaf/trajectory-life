@@ -369,7 +369,7 @@ function minutesToHours(value: number | null): number | null {
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
 
-      <PeriodAnalysisCard v-if="hasPeriodData" title="Экспорт для разбора в нейросети" :load-export="loadExport" />
+      <PeriodAnalysisCard v-if="hasPeriodData" :load-export="loadExport" />
 
       <PeriodDetails v-if="hasDailyData" v-slot="{ expanded }" class="month-analysis-details" title="Показать графики и сравнения">
         <SurfaceCard v-if="additionalObservations.length" kind="dashboard">

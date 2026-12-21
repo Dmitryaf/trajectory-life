@@ -17,6 +17,7 @@ test('keeps text and area with the correct day and restores a separate thought d
   await page.emulateMedia({ colorScheme: 'dark' });
   await area.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Область жизни' })).toBeVisible();
+  await expect(page.locator('.paper-menu label').nth(2)).toContainText('Чтение');
   await page.screenshot({ path: info.outputPath('areas.png') });
   await page.keyboard.press('Escape');
   await expect(area).toBeFocused();

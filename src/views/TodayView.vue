@@ -263,7 +263,6 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
           <TodayWeeklyPlan v-if="isToday" v-bind="currentWeeklyPlan" :hash="initialHash" />
           <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
           <TodayFollowUps v-if="isToday" :today="localToday" />
-          <ReviewInvitations v-if="isToday && !returning" />
           <RouterLink
             v-if="isToday && store.settings.firstUse.status === 'in_progress'"
             class="card-settings-link form-card--wide"
@@ -409,6 +408,7 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
               </SurfaceCard>
             </template>
           </DailyBlockLayout>
+          <ReviewInvitations v-if="isToday && !returning" />
           <DiaryMemory v-if="isToday && !remembering" :today="localToday" />
         </template>
       </form>

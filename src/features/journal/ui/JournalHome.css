@@ -1,24 +1,6 @@
 .page--journal h1 {
   font-size: clamp(34px, 5vw, 44px);
 }
-.journal-settings-card {
-  margin-top: var(--space-group);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--brand-strong);
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  font-weight: 650;
-  text-decoration: none;
-}
-.journal-settings-card:hover,
-.journal-entry-link:hover {
-  background: var(--surface-soft);
-}
 
 .journal-feed {
   padding: 4px 6px;
@@ -84,6 +66,7 @@
   color: var(--navy);
 }
 .journal-entry-link:hover {
+  background: var(--surface-soft);
   border-inline-start-color: var(--desk-accent);
 }
 .journal-entry-link:hover strong {

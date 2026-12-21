@@ -362,7 +362,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
 
-      <PeriodAnalysisCard v-if="hasPeriodData" section-id="ai-analysis" title="Внешний разбор недели" :load-export="loadExport" />
+      <PeriodAnalysisCard v-if="hasPeriodData" section-id="ai-analysis" :load-export="loadExport" />
     </template>
   </PageShell>
 </template>
