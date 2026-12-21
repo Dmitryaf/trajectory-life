@@ -9,6 +9,7 @@ import example from '../example.json';
 import LandingGallery from './LandingGallery.vue';
 import { deviceAvailable, deviceDiary } from '@/services/deviceDiary';
 
+const showProtection = deviceAvailable && !deviceDiary && import.meta.env.VITE_ENABLE_DIARY_PROTECTION === 'true';
 const signupAvailable = Boolean(
   import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_ENABLE_SIGNUP === 'true',
 );
@@ -215,7 +216,14 @@ const features = [
       <section id="privacy" class="landing-section landing-privacy" aria-labelledby="privacy-title">
         <div class="landing-section__heading">
           <h2 id="privacy-title">Ваши данные</h2>
-          <p>Траектория не публикует ваши записи.</p>
+          <template v-if="showProtection">
+            <h3>Личное пространство</h3>
+            <p>
+              Вы можете включить сквозное шифрование. Записи будут шифроваться на вашем устройстве перед отправкой в облако. Для доступа к
+              ним на новом устройстве понадобится пароль дневника или код восстановления.
+            </p>
+          </template>
+          <p v-else>Траектория не публикует ваши записи.</p>
         </div>
         <div class="landing-features">
           <article>

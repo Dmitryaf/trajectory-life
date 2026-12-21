@@ -1,3 +1,5 @@
+import { entropyToMnemonic } from '@scure/bip39';
+import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { linkBackupSeries } from '../diaryProtection';
 import { describe, expect, it } from 'vitest';
 import { checkBackupCode, isProtectedDiary, prepareBackupSeries, protectDiary, protectNextBackup, unlockDiary } from '../diaryProtection';
@@ -94,5 +96,32 @@ it('uses both verified cloud secrets for independent offline files without discl
       await expect(unlockDiary(input, secret, { purpose: 'backup' })).resolves.toEqual({ day: i + 1 });
       await expect(unlockDiary(input, secret, context)).rejects.toThrow();
     }
+  }
+});
+
+it('accepts 24 ordered words and existing Base64 recovery cards without changing v1 keys', async () => {
+  const identity = { purpose: 'cloud', owner: 'demo', revision: 1 } as const;
+  const { file, recoveryCode } = await protectDiary({ challenge: 'demo' }, password, identity);
+  expect(recoveryCode).toMatch(/^[a-zA-Z0-9+/]{43}$/);
+  const legacy = recoveryCode + '=';
+  const raw = Uint8Array.from(atob(legacy), (c) => c.charCodeAt(0));
+  expect(raw).toHaveLength(32);
+  const words = entropyToMnemonic(raw, wordlist).split(' ');
+  const formatted = '  ' + words.join('  \n').toUpperCase() + '  ';
+  for (const key of [legacy, formatted, recoveryCode.match(/.{1,6}/g)!.join(' \n')]) {
+    const { writer } = await linkBackupSeries(file, 'demo', password, key);
+    const copy = await protectNextBackup({ n: 1 }, writer);
+    await expect(unlockDiary(copy, { recoveryCode }, { purpose: 'backup' })).resolves.toEqual({ n: 1 });
+    await expect(unlockDiary(copy, { recoveryCode: legacy }, { purpose: 'backup' })).resolves.toEqual({ n: 1 });
+  }
+  for (const key of [
+    recoveryCode.slice(-4),
+    recoveryCode.slice(1),
+    words.slice(1).join(' '),
+    words.slice(0, 12).join(' '),
+    'invalid ' + words.slice(1).join(' '),
+    [...words].reverse().join(' '),
+  ]) {
+    await expect(unlockDiary(file, { recoveryCode: key }, identity)).rejects.toThrow();
   }
 });

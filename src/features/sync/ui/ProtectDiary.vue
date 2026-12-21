@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pasteRecovery } from '@/features/backup/recoveryPaste';
 import { nextTick, onBeforeUnmount, ref, shallowRef } from 'vue';
 import RecoveryCard from '@/features/backup/ui/RecoveryCard.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -9,7 +10,7 @@ import { confirmDevice } from '../trustedAccess';
 import { useAuthStore } from '@/stores/auth';
 import { hasLocalUserData } from '../startup';
 import { prepareProtection } from '../protectCloud';
-import { copyText, downloadJson } from '@/features/export/browser';
+import { downloadJson } from '@/features/export/browser';
 
 const store = useAppStore();
 const auth = useAuthStore();
@@ -49,7 +50,6 @@ const repeated = ref('');
 const code = ref('');
 const busy = ref(false);
 const error = ref('');
-const copied = ref(false);
 const prepared = shallowRef<Awaited<ReturnType<typeof prepareProtection>>>();
 const panel = ref<HTMLElement>();
 let mounted = true;
@@ -63,21 +63,10 @@ function focusFirst() {
 function reset() {
   requested.value = useCode.value = useDevice.value = false;
   currentSecret.value = '';
-  editing.value = acknowledged.value = copied.value = false;
+  editing.value = acknowledged.value = false;
   password.value = repeated.value = code.value = error.value = '';
   prepared.value = undefined;
   focusFirst();
-}
-async function copy() {
-  if (!prepared.value) {
-    return;
-  }
-  try {
-    await copyText(prepared.value.recoveryCode);
-    copied.value = true;
-  } catch {
-    error.value = 'Скопируйте код вручную.';
-  }
 }
 async function submit() {
   if (busy.value || !acknowledged.value) {
@@ -147,7 +136,13 @@ async function submit() {
           >
           <label v-if="!useDevice"
             >{{ useCode ? 'Действующий код' : 'Действующий пароль'
-            }}<input v-model="currentSecret" type="password" :autocomplete="useCode ? 'off' : 'current-password'" required :disabled="busy"
+            }}<input
+              v-model="currentSecret"
+              type="password"
+              :autocomplete="useCode ? 'off' : 'current-password'"
+              required
+              :disabled="busy"
+              @paste="useCode && pasteRecovery($event)"
           /></label>
           <ActionButton
             v-if="!useDevice"
@@ -162,15 +157,19 @@ async function submit() {
           >
         </template>
         <input type="hidden" autocomplete="username" value="Траектория — дневник" />
-        <p>Если браузер предложит сохранить пароль, выберите отдельную запись для дневника. Оставьте пароль аккаунта без изменений.</p>
-        <p>
-          Записи будут шифроваться перед отправкой в облако. На устройстве они останутся в браузере. Напоминания будут появляться только в
-          открытом дневнике.
-        </p>
-        <p>
-          Обновите приложение на всех устройствах, закройте другие вкладки и выйдите из аккаунта на других устройствах. Старые версии могут
-          отправлять записи без шифрования.
-        </p>
+        <p>Этот пароль нужен для расшифровки записей. Можно использовать несколько слов. Сохраните пароль отдельно от пароля аккаунта.</p>
+        <details>
+          <summary>Что проверить перед началом</summary>
+          <p>
+            Если уже есть записи, сохраните резервную копию. Дождитесь синхронизации, закройте другие вкладки и выйдите из аккаунта на
+            остальных устройствах. Обновите на них приложение перед следующим входом.
+          </p>
+          <p>
+            Записи в этом браузере останутся доступны. Напоминания будут работать только в открытом дневнике. Старые резервные копии не
+            изменятся.
+          </p>
+        </details>
+        <p v-if="!rotate">Вернуть облачную копию к хранению без шифрования нельзя.</p>
         <label
           >{{ rotate ? 'Новый пароль дневника' : 'Пароль дневника'
           }}<input v-model="password" type="password" required autocomplete="new-password" placeholder="От 12 символов" :disabled="busy"
@@ -179,8 +178,11 @@ async function submit() {
           >Повторите пароль дневника<input v-model="repeated" type="password" required autocomplete="new-password" :disabled="busy"
         /></label>
         <label class="confirm"
-          ><input v-model="acknowledged" required type="checkbox" :disabled="busy" />Я сохранил резервную копию и проверил другие
-          устройства</label
+          ><input v-model="acknowledged" required type="checkbox" :disabled="busy" />{{
+            transfer || rotate || hasLocalUserData(store)
+              ? 'Я сохранил резервную копию и проверил другие устройства'
+              : 'Я проверил другие устройства и вышел из аккаунта на них'
+          }}</label
         >
       </template>
       <template v-else>
@@ -190,18 +192,14 @@ async function submit() {
         </p>
         <h3>Сохраните код восстановления</h3>
         <p>
-          Скачайте памятку, распечатайте её или перепишите код. Если потеряете и пароль дневника, и код, без разблокированного устройства
-          восстановить записи не получится. Сброс пароля аккаунта не поможет.
+          Запоминать код не нужно. Сохраните его там, где сможете найти, даже если потеряете устройство. Можно скачать памятку, распечатать
+          её или переписать код.
         </p>
-        <RecoveryCard :code="prepared.recoveryCode" purpose="Защищённый облачный дневник" />
-        <details @toggle="copied = false">
-          <summary>Показать код</summary>
-          <code>{{ prepared.recoveryCode }}</code>
-          <ActionButton variant="secondary" :disabled="busy" @click="copy">{{
-            copied ? 'Код скопирован' : 'Скопировать код'
-          }}</ActionButton>
-        </details>
-        <label>Вставьте сохранённый код<input v-model="code" type="password" autocomplete="off" required :disabled="busy" /></label>
+        <p class="recovery-warning">
+          <strong>Без пароля и кода поддержка не сможет восстановить доступ.</strong> Сброс пароля по почте вернёт доступ только к аккаунту.
+          Если дневник ещё открыт на другом устройстве, сохраните оттуда копию.
+        </p>
+        <RecoveryCard v-model="code" :code="prepared.recoveryCode" purpose="Защищённый облачный дневник" />
         <template v-if="rotate">
           <p>Скачайте также файл JSON с записями. Проверьте, что он появился в загрузках, и храните отдельно от PDF с кодом.</p>
           <ActionButton type="button" variant="secondary" :disabled="busy" @click="downloadNew">Скачать новую копию</ActionButton>
@@ -240,6 +238,15 @@ p {
   color: var(--muted);
   line-height: 1.55;
 }
+.recovery-warning {
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--desk-accent);
+  background: var(--surface-soft);
+}
+.recovery-warning strong {
+  display: block;
+  color: var(--navy);
+}
 p[role='alert'] {
   color: var(--action-danger-text);
 }
@@ -259,19 +266,12 @@ input {
   width: 20px;
   height: 20px;
 }
-summary,
-code {
+summary {
   color: var(--navy);
 }
 summary {
   cursor: pointer;
   text-decoration: underline;
-}
-code {
-  display: block;
-  padding: 12px;
-  user-select: all;
-  background: var(--surface);
 }
 .actions {
   display: flex;

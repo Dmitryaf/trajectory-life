@@ -1,11 +1,35 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useAppStore } from '@/stores/app';
+import { usesProtectedCloud } from '@/services/cloudProtection';
+import ProtectionOffer from './ProtectionOffer.vue';
 import { backupOfferDue, dismissBackupOffer } from '@/services/deviceDiary';
 import { RouterLink } from 'vue-router';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { useRegularBackups } from '../useRegularBackups';
 const backup = useRegularBackups();
 const due = backup?.due;
+const store = useAppStore();
+const cloudOwner = computed(() => {
+  const owner = backup?.identity.value;
+  if (
+    import.meta.env.VITE_ENABLE_DIARY_PROTECTION !== 'true' ||
+    !owner ||
+    owner === 'local' ||
+    !backup?.loaded.value ||
+    backup.error.value
+  ) {
+    return '';
+  }
+  return store.dailyEntries.length ||
+    store.results.length ||
+    store.lifeEvents.length ||
+    store.weeklyReviews.length ||
+    store.monthlyReviews.length
+    ? owner
+    : '';
+});
+const encrypted = computed(() => usesProtectedCloud(cloudOwner.value));
 const offer = ref(backupOfferDue());
 function dismiss() {
   offer.value = false;
@@ -15,7 +39,7 @@ function dismiss() {
 <template>
   <aside v-if="backup && due" aria-label="Резервные копии" class="backup-notice">
     <span v-if="due === 'failure'">Не удалось обновить копию в папке.</span>
-    <span v-else-if="due === 'code'">Проверьте, остался ли у вас код восстановления копий.</span>
+    <span v-else-if="due === 'code'">Проверьте, сохранился ли у вас код восстановления копий.</span>
     <span v-else>Можно сохранить свежую копию дневника.</span>
     <ActionButton v-if="due === 'download'" variant="secondary" :disabled="backup.busy.value" @click="backup.create"
       >Скачать защищённую копию</ActionButton
@@ -33,6 +57,12 @@ function dismiss() {
     <RouterLink to="/settings#backup-settings" @click="dismiss">Настроить копии</RouterLink>
     <button type="button" @click="dismiss">Позже</button>
   </aside>
+  <ProtectionOffer
+    v-else-if="cloudOwner && (!encrypted || !backup?.plan.value)"
+    :key="cloudOwner + ':' + encrypted"
+    :owner="cloudOwner"
+    :encrypted="encrypted"
+  />
 </template>
 <style scoped>
 .backup-notice {
