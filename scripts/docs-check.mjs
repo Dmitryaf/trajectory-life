@@ -205,13 +205,8 @@ export function audit(root) {
         seen.add(link);
       }
     }
-    for (const f of [
-      meta.map,
-      ...meta.guides,
-      ...plans,
-      ...[...docs.keys()].filter((f) => f.startsWith("openspec/specs/")),
-    ]) {
-      if (!seen.has(f)) {
+    for (const f of docs.keys()) {
+      if ((f.startsWith("docs/") || f.startsWith("openspec/")) && !seen.has(f)) {
         errors.push("Нет перехода из карты: " + f);
       }
     }

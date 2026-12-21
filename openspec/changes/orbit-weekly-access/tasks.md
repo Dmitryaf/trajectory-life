@@ -1,5 +1,7 @@
 # Поставка контракта v1
 
+[Цель](proposal.md) · [Решения](design.md) · [Критерии](specs/orbit-weekly-access/spec.md)
+
 - [x] API-1 Опубликовать поддержку независимого разрешения на решение недели.
   Приёмка: Публичный клиент объявляет weeklyOnly, обработчик поддерживает подтверждённый запрос без daily, набор возвращаемых полей проверен тестами.
   Проверено: 16 декабря 2026 года, production d5dcbac, Verified deployment 49740574614. Публичный ProductShell-9Yptvi_D.js содержит orbit.trajectory.summary.ready и weeklyOnly. Два теста orbitSummary.test.ts прошли в рабочем дереве develop 58d8056, код app-shell совпадает с опубликованной ревизией.

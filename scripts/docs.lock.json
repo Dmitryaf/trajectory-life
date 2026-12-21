@@ -1,11 +1,11 @@
 {
-  "version": "2.0.1",
+  "version": "2.0.2",
   "openspec": "2.4.1",
   "agent": "067704319e283e0dc792ae3bff4eeec358c445163fd2da749d85af7df1ba6c83",
   "files": {
-    "scripts/docs-check.mjs": "6e435919d2d4ec26310144bab846df956c940bc4ccfdbf26520c53215f7d775b",
+    "scripts/docs-check.mjs": "8a2e1a28d96d348ca866b45a1f72bfb16392b95687915d5b4c87dc78fdb36830",
     ".github/workflows/docs.yml": "8953c2baa56e97a2ca07e4f2d91965bfce64dc582eb092ddbd75cd26602b28ca",
-    "standard.lock.json": "4965ce29f84d93bcf9edc8f5b06a4b187442d8085499c2263688c99438ec6192",
+    "standard.lock.json": "f07513e027db4c860935ef4ba550f37b7e7296c598b48280cbff0a4d5c9c6fcd",
     "scripts/tasks.mjs": "103b2dc78ced9ff8eceeaf388244b5b7c2fdfeb9d7ef029c1c457ea3af9568bc",
     "scripts/skills.lock.json": "c4a82a79a21acbc6cfbc3ceebfabac743161ce8aea124d098d67d1d2a0372243"
   }
