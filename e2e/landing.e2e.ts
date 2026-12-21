@@ -50,7 +50,7 @@ test('keeps the public landing independent from authentication and product stora
   await expect(page.getByRole('heading', { name: 'Что записывать, если ничего особенного не произошло?' })).toBeInViewport();
   await page.getByRole('link', { name: 'Все возможности', exact: false }).click();
   await expect(page.locator('#features')).toBeInViewport();
-  for (const name of ['Записи дня', 'Неделя и месяц', 'Моя история', 'Мои ориентиры и эксперименты', 'Копии и внешний анализ']) {
+  for (const name of ['Сегодня', 'Ориентиры', 'Моя история', 'Неделя и месяц', 'Наблюдения', 'Копии и внешний анализ']) {
     await expect(page.locator('#features').getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Политика конфиденциальности', exact: true })).toHaveAttribute('href', '/data-policy');
@@ -209,7 +209,7 @@ test('keeps the landing readable and accessible across supported widths', async 
 test('lets visitors browse every example with the keyboard without registering', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Сегодня', exact: true }).focus();
-  for (const title of ['Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки', 'Сегодня']) {
+  for (const title of ['Дневник', 'Неделя', 'Месяц', 'Наблюдения', 'Настройки', 'Сегодня']) {
     await page.keyboard.press('ArrowRight');
     const tab = page.getByRole('tab', { name: title, exact: true });
     await expect(tab).toBeFocused();
@@ -228,9 +228,10 @@ test('lets visitors browse every example with the keyboard without registering',
 
 for (const width of [390, 1440]) {
   test(`loads all diary gallery images at ${width}px`, async ({ page }) => {
-    await page.goto('/');
     await page.setViewportSize({ width, height: 900 });
-    for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки']) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    for (const title of ['Сегодня', 'Дневник', 'Неделя', 'Месяц', 'Наблюдения', 'Настройки']) {
       await page.getByRole('tab', { name: title, exact: true }).click();
       const image = page.getByRole('tabpanel').getByRole('img');
       await expect(image).toHaveJSProperty('complete', true);

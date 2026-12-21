@@ -1,0 +1,314 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    linear-gradient(var(--desk-sky), transparent 65%),
+    url('../../src/features/app-shell/shore.webp') center/cover fixed var(--desk-wash);
+  color: var(--desk-ink);
+  font:
+    18px/1.55 Georgia,
+    serif;
+  --desk-type: Georgia, serif;
+  caret-color: var(--desk-accent);
+}
+#app {
+  max-width: 980px;
+  margin: auto;
+  padding: 0 12px;
+}
+.brand,
+nav,
+.actions,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.brand {
+  font-size: 23px;
+  padding: 14px 6px;
+}
+.brand button {
+  margin-left: auto;
+}
+main,
+dialog,
+footer {
+  background: var(--desk-sheet);
+  box-shadow: 0 8px 26px var(--desk-shade);
+  border-radius: 10px;
+  color: inherit;
+}
+main {
+  position: relative;
+  border-left: 5px solid var(--desk-binding);
+}
+main .cabin-heading {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--desk-rule);
+}
+main .cabin-heading .cabin-heading__content {
+  gap: 6px;
+  padding-right: 12px;
+}
+button,
+summary,
+small,
+.date,
+footer,
+.actions {
+  font:
+    600 14px/1.45 'Segoe UI',
+    sans-serif;
+  color: var(--desk-leaf);
+}
+button,
+summary {
+  cursor: pointer;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  padding: 8px;
+}
+button:hover:not(:disabled),
+summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:focus-visible {
+  outline: 3px solid var(--desk-accent);
+  outline-offset: 1px;
+}
+::selection {
+  background: var(--desk-ink);
+  color: var(--desk-sheet);
+}
+.invitations {
+  margin-top: 8px;
+  max-width: 330px;
+}
+.period {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px;
+  border-top: 1px solid var(--desk-rule);
+  color: var(--desk-ink);
+  text-align: left;
+}
+.period span {
+  font:
+    19px Georgia,
+    serif;
+}
+.period small {
+  margin-left: auto;
+  font-weight: 400;
+}
+.period svg {
+  color: var(--desk-leaf);
+  flex-shrink: 0;
+}
+.period:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--desk-wash);
+  text-decoration: none;
+}
+.period:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .period svg {
+    transition: transform 150ms ease-out;
+  }
+  .period:is(:hover, :focus-visible) svg {
+    transform: translateX(4px);
+  }
+}
+.bookmark small {
+  color: inherit;
+}
+.bookmark {
+  position: absolute;
+  top: -3px;
+  right: 9%;
+  background: #23594d;
+  color: #fff4d9;
+  padding: 14px 10px 26px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  font:
+    17px Georgia,
+    serif;
+}
+.bookmark:focus-visible {
+  outline-offset: -4px;
+  outline-color: #fed88d;
+}
+.bookmark small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+section {
+  max-width: 740px;
+  padding: 32px 26px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+label,
+h2,
+h1 {
+  display: block;
+  font-weight: 400;
+  font-size: 25px;
+  line-height: 1.2;
+  margin: 0 0 14px;
+}
+h1 {
+  font-size: 40px;
+  margin-top: 6px;
+}
+h2 {
+  margin-top: 32px;
+}
+textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  border: 0;
+  font:
+    19px/32px Georgia,
+    serif;
+  color: inherit;
+  background: linear-gradient(transparent 31px, var(--desk-rule) 31px) 0 0/100% 32px;
+  padding: 0;
+  margin: 12px 0 18px;
+}
+textarea::placeholder,
+small,
+footer {
+  color: var(--muted);
+  opacity: 1;
+}
+.primary {
+  padding: 10px 22px;
+  background: var(--desk-ink);
+  color: var(--desk-sheet);
+  border-radius: 9px;
+}
+.primary:disabled {
+  background: var(--desk-wash);
+  color: var(--muted);
+  cursor: default;
+}
+article,
+.row,
+.review,
+.day {
+  border-top: 1px solid var(--desk-rule);
+  padding: 16px 0;
+}
+article,
+.review,
+.day {
+  margin-top: 22px;
+}
+p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.row {
+  width: 100%;
+  font:
+    19px Georgia,
+    serif;
+}
+footer {
+  padding: 16px 20px;
+  margin: 24px auto;
+  font-weight: 400;
+}
+dialog {
+  border: none;
+  width: min(760px, 100%);
+  padding: 0;
+  max-width: 100%;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  scroll-padding-top: 70px;
+}
+dialog::backdrop {
+  background: #102d2c99;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+nav {
+  position: sticky;
+  top: 0;
+  background: var(--desk-sheet);
+  border-bottom: 1px solid var(--desk-rule);
+  padding: 5px 12px;
+}
+.day h2 {
+  margin-top: 4px;
+  color: var(--desk-accent);
+}
+.day h2::first-letter {
+  text-transform: uppercase;
+}
+.day > div + div {
+  margin-top: 24px;
+}
+.thought,
+.focus {
+  padding-left: 16px;
+  border-left: 2px solid var(--desk-gilt);
+}
+strong {
+  margin-right: 8px;
+}
+.end {
+  display: block;
+  margin: 0 auto 24px;
+}
+@media (max-width: 720px) {
+  #app {
+    padding: 0 6px;
+  }
+  .brand {
+    font-size: 20px;
+    padding: 8px;
+  }
+  .bookmark {
+    right: auto;
+    left: 5%;
+    font-size: 15px;
+    padding: 9px 7px 21px;
+  }
+  section {
+    padding: 22px 16px;
+  }
+  .invitations {
+    max-width: none;
+  }
+  .period {
+    gap: 6px;
+  }
+  .period span {
+    font-size: 17px;
+  }
+  label,
+  h2 {
+    font-size: 22px;
+  }
+  dialog {
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
