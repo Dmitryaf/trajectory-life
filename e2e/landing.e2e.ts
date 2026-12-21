@@ -47,7 +47,7 @@ test('keeps the public landing independent from authentication and product stora
   await expect(page.locator('a[href="/login"]')).toHaveCount(2);
   await page.getByRole('link', { name: 'Посмотреть примеры' }).click();
   await expect(page).toHaveURL(/#example$/);
-  await expect(page.getByRole('heading', { name: 'Для дневника не нужно ждать особенного дня' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Что записывать, если ничего особенного не произошло?' })).toBeInViewport();
   await page.getByRole('link', { name: 'Все возможности', exact: false }).click();
   await expect(page.locator('#features')).toBeInViewport();
   for (const name of ['Записи дня', 'Неделя и месяц', 'Моя история', 'Мои ориентиры и эксперименты', 'Копии и внешний анализ']) {
@@ -80,6 +80,11 @@ test('opens the policy directly without authentication and preserves the legacy 
   await expect(page).toHaveTitle('Политика конфиденциальности · Траектория');
   await expect(page.locator('#data-policy')).toContainText('Траектория — личный дневник');
   await expect(page.locator('#data-policy')).not.toContainText('Афонасенко');
+  await expect(page.locator('#data-policy')).toContainText('Редакция от 21 декабря 2026 года');
+  await expect(page.getByRole('heading', { name: 'Если вы ведёте дневник без регистрации' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Приватность и защита данных/ })).toHaveAttribute('href', '/privacy');
+  await expect(page.getByRole('link', { name: 'условий использования', exact: true })).toHaveAttribute('href', '/terms');
+  await expect(page.getByRole('link', { name: 'trajectory-life@mail.ru' })).toHaveAttribute('href', 'mailto:trajectory-life@mail.ru');
   await expect(page.locator('.app-shell')).toHaveCount(0);
   await expect(page.locator('main details')).toHaveCount(0);
   await page.reload();
@@ -104,7 +109,8 @@ test('opens the terms without authentication or product storage at supported wid
   await page.goto('/terms');
   await expect(page.getByRole('heading', { level: 1, name: 'Условия использования' })).toBeVisible();
   await expect(page).toHaveTitle('Условия использования · Траектория');
-  await expect(page.locator('main')).toContainText('Редакция от 9 октября 2026 года');
+  await expect(page.locator('main')).toContainText('Редакция от 21 декабря 2026 года');
+  await expect(page.locator('main')).toContainText('Пользоваться Траекторией можно с 13 лет.');
   await expect(page.locator('main')).not.toContainText('Афонасенко');
   await expect(page.locator('.app-shell')).toHaveCount(0);
   for (const width of [320, 390, 768, 1440]) {
@@ -255,4 +261,26 @@ test.describe('image load recovery', () => {
     await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByRole('tab', { name: 'Сегодня', exact: true })).toHaveAttribute('aria-selected', 'true');
   });
+});
+
+test('explains account and device protection before login', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.locator('strong')).toHaveText('Траектория');
+  await expect(footer.getByRole('link')).toHaveCount(2);
+  await expect(page.locator('#privacy')).toContainText('Чтобы открыть зашифрованную копию, введите пароль или код восстановления');
+  const link = page.getByRole('link', { name: 'Приватность и защита данных' });
+  await link.focus();
+  await link.press('Enter');
+  await expect(page).toHaveURL(/\/privacy$/);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Где хранятся записи?' })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('только в этом браузере');
+  await expect(page.getByRole('main')).toContainText('восстановить записи и настройки на новом');
+  await expect(page.getByRole('main')).toContainText('заменят текущие записи, настройки и черновики');
+  await expect(page.getByRole('link', { name: 'Политика конфиденциальности' })).toHaveAttribute('href', '/data-policy');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: /На главную/ }).click();
+  await expect(page).toHaveURL(/\/$/);
 });

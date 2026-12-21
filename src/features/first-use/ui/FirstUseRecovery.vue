@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAuthStore } from '@/stores/auth';
+import { usesProtectedCloud } from '@/services/cloudProtection';
 import QuickLine from '@/features/journal/ui/QuickLine.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
@@ -26,6 +28,11 @@ const props = withDefaults(defineProps<{ showAvailablePrompt?: boolean; welcome?
 const emit = defineEmits<{ availableHidden: [] }>();
 
 const store = useAppStore();
+const auth = useAuthStore();
+const privacyAvailable = computed(() => {
+  const owner = auth.session?.user.id;
+  return import.meta.env.VITE_ENABLE_DIARY_PROTECTION === 'true' && owner && owner !== 'local' && !usesProtectedCloud(owner);
+});
 const router = getCurrentInstance()?.appContext.config.globalProperties.$router as Router | undefined;
 const editRequested = new URL(window.location.href).searchParams.get('first-use') === 'edit';
 const saving = ref(false);
@@ -401,6 +408,14 @@ async function completeRecovery() {
     <div>
       <h2 id="first-use-choice-title">{{ repeat ? 'С чего начнём?' : 'Что запомнилось за последние дни?' }}</h2>
       <p v-if="!repeat">Подойдёт и обычный день. Можно писать, когда хочется.</p>
+      <details v-if="!repeat && privacyAvailable" class="first-use-privacy">
+        <summary>Как защищены мои записи?</summary>
+        <p>
+          По умолчанию облачная копия хранится без сквозного шифрования. Вы можете включить его до первой записи. Тогда для чтения дневника
+          на новом устройстве понадобится отдельный пароль или код восстановления.
+        </p>
+        <RouterLink to="/settings#cloud-settings">Защитить дневник</RouterLink>
+      </details>
       <QuickLine v-if="!repeat" @busy="saving = $event">
         <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">Пока пропустить</button>
       </QuickLine>

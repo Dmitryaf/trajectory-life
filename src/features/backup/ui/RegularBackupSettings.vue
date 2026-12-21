@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pasteRecovery } from '@/features/backup/recoveryPaste';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { linkMatchesSession, usesProtectedCloud, linkCloudBackups } from '@/services/cloudProtection';
 import RecoveryCard from '@/features/backup/ui/RecoveryCard.vue';
@@ -59,7 +60,9 @@ function cancel() {
 }
 function validationMessage() {
   if (step.value !== 'password') {
-    return 'Код не подошёл. Вставьте код для копий целиком.';
+    return step.value === 'confirm'
+      ? 'Символы не совпадают. Проверьте последние 4 символа кода.'
+      : 'Код не подошёл. Сверьте его с памяткой для этих копий.';
   }
   return linked.value
     ? 'Проверьте пароль дневника и код восстановления облачной копии.'
@@ -182,13 +185,9 @@ async function start(folder: boolean) {
 </script>
 
 <template>
-  <section v-if="backup" ref="panel" class="regular" aria-labelledby="regular-title">
-    <h3 id="regular-title">Резервная копия дневника</h3>
+  <section v-if="backup" ref="panel" class="regular" aria-label="Сохранение копий">
     <template v-if="step === 'idle' && !plan && backup.loaded.value">
-      <p>
-        Если потеряете устройство или очистите браузер, из файла можно будет восстановить записи и настройки. Сохраните его ещё и в другом
-        месте.
-      </p>
+      <p>Сохраните записи и настройки в зашифрованный файл. Он пригодится при потере устройства.</p>
       <p>
         {{
           linked
@@ -203,11 +202,29 @@ async function start(folder: boolean) {
         Защита дневника изменилась. Сбросьте настройки копий и настройте их заново. Прежние файлы сохранятся.
       </p>
       <p v-else-if="plan.linked">Для этих файлов подходят пароль и код восстановления дневника.</p>
-      <p v-else>Новые копии откроются тем же паролем или кодом.</p>
+      <p v-else-if="linked">У этих копий свой пароль и код. Код облачного дневника к ним не подходит.</p>
       <dl>
-        <div>
-          <dt>Сохранение</dt>
-          <dd>{{ plan.directory?.name || 'Вручную' }}</dd>
+        <div v-if="plan.directory" class="folder-row">
+          <dt>Папка для копий</dt>
+          <dd>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11H3Z" />
+              <path d="M3 10h18" /></svg
+            ><bdi>{{ plan.directory.name }}</bdi>
+          </dd>
+        </div>
+        <div v-else>
+          <dt>Способ сохранения</dt>
+          <dd>Скачивание вручную</dd>
         </div>
         <div v-if="plan.verifiedAt">
           <dt>Файл проверен</dt>
@@ -225,10 +242,6 @@ async function start(folder: boolean) {
           <dt>{{ plan.directory ? 'Следующая проверка' : 'Напомнить' }}</dt>
           <dd>{{ date(nextBackup(plan)) }}</dd>
         </div>
-        <div>
-          <dt>Код проверен</dt>
-          <dd>{{ date(plan.codeCheckedAt) }}</dd>
-        </div>
       </dl>
       <p v-if="backup.waitingForNetwork.value" role="status">
         Для этой копии нужно сверить ключ с облаком. Продолжим после подключения к сети.
@@ -240,7 +253,7 @@ async function start(folder: boolean) {
         <ActionButton data-first :disabled="busy" @click="backup.create">{{
           plan.directory ? 'Создать сейчас' : 'Скачать защищённую копию'
         }}</ActionButton>
-        <ActionButton variant="secondary" :disabled="busy" @click="show('verify')">Проверить код</ActionButton>
+        <button type="button" class="regular-link" :disabled="busy" @click="show('verify')">Проверить код</button>
       </div>
       <details>
         <summary>{{ canChoose ? 'Папка и напоминания' : 'Напоминания и настройки' }}</summary>
@@ -259,6 +272,7 @@ async function start(folder: boolean) {
             <option value="14">Раз в две недели</option>
           </select>
         </label>
+        <p>Код проверен {{ date(plan.codeCheckedAt) }}</p>
         <label class="code-reminder"
           ><input
             type="checkbox"
@@ -272,10 +286,7 @@ async function start(folder: boolean) {
       </details>
     </template>
     <template v-else-if="step === 'disable'">
-      <p>
-        Файлы останутся у вас. Для них понадобится прежний пароль или код. При новой настройке проверьте, какой код понадобится для новых
-        файлов.
-      </p>
+      <p>Файлы останутся у вас. Сохраните прежний пароль или код, чтобы открыть старые копии.</p>
       <div class="regular-buttons">
         <ActionButton variant="secondary" data-first :disabled="busy" @click="cancel">Оставить как есть</ActionButton>
         <ActionButton variant="danger" :disabled="busy" @click="backup.disable().then(cancel)">Сбросить</ActionButton>
@@ -312,7 +323,9 @@ async function start(folder: boolean) {
           <p>Для создания связанных файлов нужна сеть, чтобы проверить актуальность защиты. Скачанные файлы открываются без сети.</p>
           <p>Свяжите новые копии с защитой дневника. Пароль и код проверяются в этом браузере.</p>
           <label>Пароль дневника<input v-model="password" type="password" autocomplete="current-password" data-first required /></label>
-          <label>Код восстановления дневника<input v-model="code" type="password" autocomplete="off" required /></label>
+          <label
+            >Код восстановления дневника<input v-model="code" type="password" autocomplete="off" required @paste="pasteRecovery($event)"
+          /></label>
         </template>
         <template v-else>
           <label
@@ -331,18 +344,21 @@ async function start(folder: boolean) {
       <template v-else>
         <template v-if="step === 'confirm' && prepared">
           <p>
-            <strong>Сохраните код сейчас.</strong> Если забудете пароль и потеряете код, открыть эти файлы не получится. Мы не сможем выдать
-            код повторно.
+            <strong>Сохраните код восстановления.</strong> Если потеряете и пароль, и код, поддержка не сможет восстановить доступ к этим
+            файлам.
           </p>
-          <p>Скачайте памятку, распечатайте её или перепишите код. Затем введите его ниже для проверки.</p>
-          <RecoveryCard :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
-          <details>
-            <summary data-first>Показать код для копий</summary>
-            <code>{{ prepared.recoveryCode }}</code>
-          </details>
+          <p>
+            Запоминать код не нужно. Скачайте или распечатайте памятку и сохраните её там, где сможете найти, даже если потеряете
+            устройство.
+          </p>
+          <RecoveryCard v-model="code" :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
         </template>
-        <p v-else>Введите код, который вы сохранили при создании первой копии.</p>
-        <label>Код для копий<input v-model="code" data-first type="password" required autocomplete="off" /></label>
+        <template v-else>
+          <p>Введите код целиком. Пробелы можно пропустить. Заглавные и строчные буквы различаются.</p>
+          <label
+            >Код для копий<input v-model="code" data-first type="password" required autocomplete="off" @paste="pasteRecovery($event)"
+          /></label>
+        </template>
       </template>
       <div class="regular-buttons">
         <ActionButton type="submit" :busy="busy" busy-label="Проверяю…">{{
@@ -360,16 +376,12 @@ async function start(folder: boolean) {
 
 <style scoped>
 .regular {
-  margin: 16px 0;
-  border-block: 1px solid var(--desk-rule);
-  padding: 16px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--desk-rule);
+  padding: 0 0 10px;
   color: var(--navy);
 }
-h3 {
-  font-size: 21px;
-  margin: 0 0 8px;
-  font-weight: 500;
-}
+
 p,
 dt {
   color: var(--muted);
@@ -381,17 +393,44 @@ dl div {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  gap: 2px 14px;
 }
 dl {
-  max-width: 34rem;
+  margin: 0 0 16px;
+  padding: 8px 16px;
+  background: var(--surface-soft);
+  border-radius: 12px;
+}
+dl div:last-child {
+  border-bottom: 0;
+}
+.folder-row dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--brand-strong);
+}
+.folder-row svg {
+  flex: none;
+}
+.folder-row bdi {
+  min-width: 0;
+}
+.regular-buttons {
+  gap: 4px 22px;
+}
+.regular details {
+  margin-top: 8px;
 }
 dl div {
+  padding-block: 2px;
   justify-content: space-between;
   border-bottom: 1px solid var(--desk-rule);
 }
 dd {
   margin: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
   font-weight: 600;
 }
@@ -422,19 +461,19 @@ summary,
   min-height: 44px;
   cursor: pointer;
   padding: 10px 0;
-  text-decoration: underline;
   text-underline-offset: 4px;
 }
+summary {
+  font-weight: 600;
+}
+summary:hover,
+.regular-link:hover {
+  text-decoration: underline;
+}
 .regular-link {
+  text-decoration: underline;
   border: 0;
   background: transparent;
-}
-code {
-  display: block;
-  padding: 14px;
-  background: var(--surface-soft);
-  user-select: all;
-  overflow-wrap: anywhere;
 }
 [role='alert'] {
   color: var(--action-danger-text);

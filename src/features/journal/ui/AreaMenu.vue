@@ -51,7 +51,10 @@ function choose(next: Area) {
     :disabled="disabled"
     @click="open"
   >
-    {{ label }} <span aria-hidden="true">⌄</span>
+    {{ label }}
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
   </button>
   <dialog ref="menu" :aria-labelledby="id" @keydown="move" @click.self="menu?.close()">
     <div class="paper-menu">
@@ -83,6 +86,9 @@ label {
   background: var(--surface);
   color: var(--desk-ink);
   font-weight: 650;
+}
+.area-choice svg {
+  flex: none;
 }
 .area-choice:enabled:hover,
 .area-choice:focus-visible {

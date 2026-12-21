@@ -87,7 +87,7 @@ export async function prepareProtection(store: Store, password: string, transfer
   scope.assertCurrent();
   const confirm = async (code: string) => {
     if (code.trim() !== recoveryCode) {
-      throw new Error('Код не совпадает. Вставьте сохранённый код полностью.');
+      throw new Error('Символы не совпадают. Проверьте последние 4 символа кода.');
     }
     return serializeLocalData(store, scope.assertCurrent, async () => {
       assertReady(store, owner, revision);

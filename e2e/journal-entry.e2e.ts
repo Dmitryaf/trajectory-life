@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('input[type="file"]')).toHaveValue('');
 });
 
-test('hides the day note while keeping a saved note editable from the journal', async ({ page }) => {
+test('keeps saved notes editable without a separate visibility switch', async ({ page }) => {
   const date = '2026-01-12';
   const entryUrl = `/today?date=${date}`;
   const text = 'Синтетическая заметка за выбранную дату';
@@ -41,11 +41,9 @@ test('hides the day note while keeping a saved note editable from the journal', 
 
   await page.goto('/settings#daily-blocks');
   const visibility = page.getByRole('switch', { name: /Прежние заметки дня/ });
-  await expect(visibility).toBeChecked();
-  await visibility.click();
-  await expect(visibility).not.toBeChecked();
+  await expect(visibility).toHaveCount(0);
   await page.goto(entryUrl);
-  await expect(note).toBeHidden();
+  await expect(note).toHaveValue(text);
   await expect(page.locator('.type-picker button')).toHaveText(['Итог', 'Мысль', 'Событие']);
   await expect(page.locator('.today-writing textarea')).toBeVisible();
 
@@ -60,15 +58,11 @@ test('hides the day note while keeping a saved note editable from the journal', 
 
   await page.goto('/settings#data-settings');
   const download = page.waitForEvent('download');
+  await page.getByText('Экспорт без пароля', { exact: true }).click();
   await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const backup = JSON.parse(await readFile((await (await download).path())!, 'utf8')) as ExportPayload;
-  expect(backup.settings.showDailyNote).toBe(false);
   expect(backup.dailyEntries.find((entry) => entry.date === date)?.importantFact).toBe(editedText);
 
-  await page.goto('/settings#daily-blocks');
-  await expect(visibility).not.toBeChecked();
-  await visibility.click();
-  await expect(visibility).toBeChecked();
   await page.goto(entryUrl);
   await expect(note).toHaveValue(editedText);
 });

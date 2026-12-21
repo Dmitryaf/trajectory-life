@@ -105,7 +105,6 @@ const {
 const visibilityOptions = [
   { field: 'showCourseFocus', label: 'Текущий фокус' },
   { field: 'showWeeklyDecision', label: 'Решение на неделю' },
-  { field: 'showDailyNote', label: 'Прежние заметки дня' },
 ] as const;
 function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
   return save('Вид страницы «Сегодня» сохранён', field, { ...settings, [field]: !settings[field] });
@@ -143,8 +142,8 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
               />
             </div>
             <p>
-              Свёрнутые блоки открываются в «Дополнительных разделах» на этом устройстве. Скрытые блоки отключаются на всех устройствах
-              дневника.
+              Развёрнутые блоки видны при открытии дня. Свёрнутые находятся в «Дополнительных разделах» на этом устройстве. Скрытые
+              отключаются на всех устройствах.
             </p>
             <div v-for="block in dailyBlockOptions" :id="optionPanelIds[block.id]" :key="block.id" class="settings-block">
               <SettingsBlockRow
@@ -307,6 +306,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
             <div class="settings-block">
               <SettingsBlockRow
                 label="Воспоминания на этом устройстве"
+                hint="Внизу страницы «Сегодня» можно перечитать, что вы писали месяц, полгода или год назад. Настройка действует только в этом браузере."
                 :active="memory.enabled.value"
                 :saving="false"
                 @toggle="memory.save(memory.enabled.value ? 'off' : '')"
@@ -319,7 +319,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
             <div class="settings-panel__heading settings-panel__heading--row">
               <div>
                 <h2>Области жизни</h2>
-                <p>В начале списка в заметке дня: {{ settings.activeLifeAreas.length }}</p>
+                <p>Выбранные области идут первыми при записи итога.</p>
               </div>
               <button
                 type="button"
@@ -396,7 +396,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
 
           <SettingsCard id="backup-settings" class="settings-card--backup">
             <header class="settings-card__heading">
-              <h2>Копирование и восстановление</h2>
+              <h2>Резервные копии</h2>
             </header>
             <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" /> </SettingsCard
           ><SettingsCard class="erase-diary">

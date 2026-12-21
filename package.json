@@ -41,6 +41,7 @@
     "storybook:build": "storybook build -o storybook-static"
   },
   "dependencies": {
+    "@scure/bip39": "2.5.0",
     "@supabase/supabase-js": "^2.110.7",
     "dexie": "^4.2.1",
     "echarts": "^6.1.0",

@@ -21,6 +21,7 @@
 | Путь                | Раздел                                        | Вход в код                                                                                                 |
 | ------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `/`                 | [Главная](modules/LANDING.md)                 | [LandingView](../src/views/LandingView.vue)             |
+| `/privacy` | [Защита данных](modules/LANDING.md) | [PrivacyView](../src/views/PrivacyView.vue) |
 | `/data-policy`      | [Конфиденциальность](modules/LANDING.md)      | [DataPolicyView](../src/views/DataPolicyView.vue)       |
 | `/terms`            | [Условия](modules/LANDING.md)                 | [TermsOfUseView](../src/views/TermsOfUseView.vue)       |
 | `/login`            | [Вход](modules/AUTH.md)                       | [AccessView](../src/views/AccessView.vue)               |

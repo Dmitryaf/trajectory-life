@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pasteRecovery } from '@/features/backup/recoveryPaste';
 import { ref, onBeforeUnmount } from 'vue';
 import { forgetDevice, trustedGeneration } from '@/services/deviceTrust';
 import { linkMatchesSession } from '@/services/cloudProtection';
@@ -54,8 +55,16 @@ function remove() {
         Только для личного устройства. Если вы забудете пароль и потеряете код, понадобятся этот браузер, проверка владельца устройства и
         доступ к сети. Очистка данных браузера уберёт этот способ.
       </p>
-      <p>Сохраните код и отдельно. Для отзыва на всех устройствах смените пароль и код дневника.</p>
-      <label>Код для подключения устройства<input v-model="code" required type="password" :disabled="pending" autocomplete="off" /></label>
+      <p>Храните код восстановления и вне этого устройства. Для отзыва на всех устройствах смените пароль и код дневника.</p>
+      <label
+        >Код для подключения устройства<input
+          v-model="code"
+          required
+          type="password"
+          :disabled="pending"
+          autocomplete="off"
+          @paste="pasteRecovery($event)"
+      /></label>
       <ActionButton type="submit" variant="secondary" :busy="pending" busy-label="Проверяю…">Доверять этому устройству</ActionButton>
     </form>
     <p v-else>Здесь доступны пароль и код восстановления.</p>

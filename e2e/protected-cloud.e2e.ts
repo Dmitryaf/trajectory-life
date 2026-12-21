@@ -1,3 +1,4 @@
+import { readCode, confirmSuffix } from './recovery-code';
 import { openLegacyNote } from './legacy-note';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
@@ -107,7 +108,20 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     try {
       row = { payload, revision: 1, updated_at: payload.exportedAt };
       await prepareProfile(transition, 'transition-session');
-      await transition.goto(origin + '/settings#data-settings');
+      await transition.goto(origin + '/today');
+      const offer = transition.getByRole('complementary', { name: 'Защита дневника' });
+      await expect(offer).toBeVisible();
+      await expectPageFitsViewport(transition);
+      await offer.screenshot({ path: test.info().outputPath('privacy-offer.png') });
+      await offer.getByRole('button', { name: 'Напомнить через месяц' }).click();
+      await expect(offer).toBeHidden();
+      const cloud = transition.getByRole('link', { name: /В облаке · Защитить/ });
+      await expect(cloud).toBeVisible();
+      await expect(offer).toBeHidden();
+      await cloud.click();
+      await transition.getByText('Что изменится с шифрованием?').click();
+      await expect(transition.locator('.protection-compare table')).toBeVisible();
+      await expectPageFitsViewport(transition);
       await transition.getByRole('button', { name: 'Защитить облачную копию' }).click();
       await transition.getByLabel('Пароль дневника', { exact: true }).fill(password);
       await transition.getByLabel('Повторите пароль дневника').fill(password);
@@ -115,18 +129,21 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await transition.getByRole('button', { name: 'Получить код' }).click();
       const panel = transition.locator('.protection');
       await expect(panel).toContainText('Сохраните код восстановления');
+      await expect(panel.getByRole('button', { name: 'Скопировать код' })).toBeVisible();
+      await expect(panel.getByRole('button', { name: 'Скачать памятку в PDF' })).toBeVisible();
       await expectPageFitsViewport(transition);
       await panel.screenshot({ path: test.info().outputPath('recovery.png'), animations: 'disabled' });
       await panel.getByText('Показать код', { exact: true }).click();
-      const code = await panel.locator('code').innerText();
-      const field = panel.getByLabel('Вставьте сохранённый код');
-      await field.fill('не совпадает');
+      const code = await readCode(panel);
+      await confirmSuffix(panel, 'incorrect');
       await panel.getByRole('button', { name: 'Включить шифрование' }).click();
-      await expect(panel.getByRole('alert')).toContainText('Код не совпадает');
+      await expect(panel.getByRole('alert')).toContainText('Символы не совпадают');
       expect(conversions).toBe(0);
-      await field.fill(code);
+      await confirmSuffix(panel, code);
       await panel.getByRole('button', { name: 'Включить шифрование' }).click();
       await expect(transition.locator('#cloud-settings')).toContainText('Копия в облаке проверена');
+      await expect(transition.locator('#cloud-settings')).toContainText('Дневник защищён');
+      await expect(transition.locator('.cloud-status')).toContainText('Защищено');
       expect(conversions).toBe(1);
       expect(cancelled).toBe(1);
       expect(requests.join(' ')).not.toContain(code);
@@ -141,9 +158,9 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await panel.getByRole('checkbox').check();
       await panel.getByRole('button', { name: 'Получить код' }).click();
       await panel.getByText('Показать код', { exact: true }).click();
-      const renewed = await panel.locator('code').innerText();
+      const renewed = await readCode(panel);
       expect(renewed).not.toEqual(code);
-      await field.fill(renewed);
+      await confirmSuffix(panel, renewed);
       const rotate = panel.getByRole('button', { name: 'Обновить защиту' });
       await expect(rotate).toBeDisabled();
       const download = transition.waitForEvent('download');
@@ -182,7 +199,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await expect(page.getByText('В защищённом дневнике', { exact: false })).toBeVisible();
     await expect(page.getByText('Фоновые уведомления')).toHaveCount(0);
     await page.getByRole('button', { name: 'Дневник', exact: true }).click();
-    const toggle = page.getByRole('switch', { name: /Прежние заметки дня/ });
+    const toggle = page.getByRole('switch', { name: /Решение на неделю/ });
     const before = await toggle.getAttribute('aria-checked');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
@@ -270,7 +287,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       for (const secret of [{ password }, { recoveryCode }]) {
         const copy = (await unlockDiary(encrypted, secret, { purpose: 'backup' })) as typeof payload;
         expect(copy.dailyEntries.length).toBe(payload.dailyEntries.length);
-        expect(copy.settings.showDailyNote).toBe(before !== 'true');
+        expect(copy.settings.showWeeklyDecision).toBe(before !== 'true');
       }
     }
     expect(files[0].keys.password.data).not.toEqual(files[1].keys.password.data);
@@ -279,7 +296,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await page.getByRole('button', { name: 'Дневник', exact: true }).click();
     const opened = (await unlockDiary(row.payload, { recoveryCode }, { ...context, revision: row.revision })) as typeof payload;
     expect(opened.dailyEntries.length).toBe(payload.dailyEntries.length);
-    expect(opened.settings.showDailyNote).toBe(before !== 'true');
+    expect(opened.settings.showWeeklyDecision).toBe(before !== 'true');
     const second = await browser.newPage({ colorScheme: 'dark' });
     try {
       await prepareProfile(second, 'new-account-session');
@@ -289,7 +306,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await second.getByRole('button', { name: 'Использовать код восстановления' }).click();
       await second.getByLabel('Код восстановления').fill(recoveryCode);
       await second.getByRole('button', { name: 'Открыть', exact: true }).click();
-      await expect(second.getByRole('switch', { name: /Прежние заметки дня/ })).toHaveAttribute(
+      await expect(second.getByRole('switch', { name: /Решение на неделю/ })).toHaveAttribute(
         'aria-checked',
         before === 'true' ? 'false' : 'true',
       );

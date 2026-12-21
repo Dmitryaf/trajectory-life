@@ -74,26 +74,29 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
         </div>
       </details>
       <TelemetryConsent />
-      <div class="danger-zone">
-        <div>
-          <strong>Удалить аккаунт</strong>
-          <p>Аккаунт, облачная копия и данные на этом устройстве будут удалены.</p>
-        </div>
-        <ActionButton variant="danger" type="button" :disabled="auth.loading" @click="deleteAccount">Удалить аккаунт</ActionButton>
-      </div>
     </template>
     <div v-else class="cloud-sync-note">
       <strong>Сессия не найдена</strong>
       <p>Обновите страницу и войдите снова, чтобы управлять аккаунтом.</p>
     </div>
-    <div v-if="deviceAvailable && !deviceDiary" class="cloud-sync-note">
-      <strong>Дневник без регистрации</strong>
-      <p>В этом дневнике нет синхронизации. Переключение не переносит записи между дневниками.</p>
+    <div v-if="deviceAvailable && !deviceDiary" class="account-action">
+      <div>
+        <strong>Дневник без регистрации</strong>
+        <p>Записи останутся в этом браузере. Данные из аккаунта туда не переносятся.</p>
+      </div>
       <ActionButton as="a" variant="secondary" href="/device/today">{{
         alreadyStarted() ? 'Продолжить вести дневник' : 'Начать без регистрации'
       }}</ActionButton>
     </div>
+    <div v-if="!deviceDiary && auth.configured && session" class="account-action danger-zone">
+      <div>
+        <strong>Удаление аккаунта</strong>
+        <p>Аккаунт, облачная копия и данные на этом устройстве будут удалены.</p>
+      </div>
+      <ActionButton variant="danger" type="button" :disabled="auth.loading" @click="deleteAccount">Удалить аккаунт</ActionButton>
+    </div>
     <nav class="account-documents" aria-label="Документы приложения">
+      <a href="/privacy" target="_blank" rel="noopener">Приватность и защита данных</a>
       <a href="/data-policy" target="_blank" rel="noopener">Политика конфиденциальности</a>
       <a href="/terms" target="_blank" rel="noopener">Условия использования</a>
     </nav>
@@ -185,21 +188,43 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
   font-size: 13px;
   font-weight: 750;
 }
-.danger-zone {
-  display: flex;
-  justify-content: space-between;
+.account-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
   align-items: center;
-  gap: 20px;
-  margin-top: 24px;
-  padding-top: 18px;
-  border-top: 1px solid var(--account-settings-danger-divider);
+  gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
 }
-.danger-zone p {
-  margin: 3px 0 0;
-  font-size: 12px;
+.account-action strong {
+  color: var(--navy);
 }
-
+.account-action p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 52ch;
+}
+.account-action :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-align: center;
+}
+.account-action a {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
 @media (max-width: 720px) {
+  .account-action {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .account-action :is(a, button) {
+    width: 100%;
+  }
   .cloud-session {
     align-items: flex-start;
     flex-direction: column;

@@ -1,9 +1,14 @@
+import { readCode, confirmSuffix, codeFromPdf } from './recovery-code';
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from './fixtures';
 import { demoFilePath } from './demo-data';
 import { expectPageFitsViewport } from './layout-assertions';
 
 async function download(page: Page, name: string) {
+  const visible = await page.getByRole('button', { name, exact: true }).isVisible();
+  if (name === 'Скачать копию без пароля' && !visible) {
+    await page.getByText('Экспорт без пароля', { exact: true }).click();
+  }
   const wait = page.waitForEvent('download');
   await page.getByRole('button', { name, exact: true }).click();
   return readFile((await (await wait).path())!);
@@ -27,15 +32,15 @@ test('protects the diary and opens it in an independent profile with password or
   await expect(card.locator('.regular [role=status]')).toHaveText('Пароли не совпадают.');
   await card.getByLabel('Повторите пароль').fill(password);
   await card.getByRole('button', { name: 'Получить код для копий' }).click();
-  await card.getByText('Показать код для копий').click();
-  const recoveryCode = await card.locator('code').innerText();
+  await card.getByText('Показать код').click();
+  const recoveryCode = await readCode(card);
   await expectPageFitsViewport(page);
   const cardText = (await download(page, 'Скачать памятку в PDF')).toString();
   expect(cardText.startsWith('%PDF-1.4')).toBe(true);
-  expect(cardText).toContain(recoveryCode);
+  expect(codeFromPdf(cardText)).toBe(recoveryCode);
   expect(cardText).not.toContain(password);
   expect(cardText).not.toContain('dailyEntries');
-  await card.getByLabel('Код для копий', { exact: true }).fill(recoveryCode);
+  await confirmSuffix(card, recoveryCode);
   await card.getByRole('button', { name: 'Проверить код' }).click();
   const buffer = await download(page, 'Скачать первую копию');
   for (const value of [password, recoveryCode, 'dailyEntries', 'weeklyReviews']) {
@@ -50,7 +55,7 @@ test('protects the diary and opens it in an independent profile with password or
     const input = target.locator('input[type=file]');
     const file = { name: 'protected.json', mimeType: 'application/json', buffer };
     const picker = receiver.waitForEvent('filechooser');
-    await target.getByRole('button', { name: 'Проверить или восстановить копию' }).click();
+    await target.getByRole('button', { name: 'Выбрать файл', exact: true }).click();
     await (await picker).setFiles(file);
     await target.getByLabel('Пароль для копии').fill(password);
     receiver.once('dialog', async (dialog) => {

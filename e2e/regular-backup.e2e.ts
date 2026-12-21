@@ -1,3 +1,4 @@
+import { readCode, confirmSuffix, codeFromPdf } from './recovery-code';
 import { openLegacyNote } from './legacy-note';
 import { test, expect, type Page } from './fixtures';
 import { expectPageFitsViewport } from './layout-assertions';
@@ -12,23 +13,23 @@ async function setup(page: Page) {
   await panel.getByLabel('Придумайте пароль для копий').fill(password);
   await panel.getByLabel('Повторите пароль для копий').fill(password);
   await panel.getByRole('button', { name: 'Получить код для копий' }).click();
-  await expect(panel.locator('code')).toBeHidden();
+  await expect(panel.locator('.recovery-code')).toBeHidden();
   const pdf = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Скачать памятку в PDF' }).click();
   const sheet = await pdf;
   expect(sheet.suggestedFilename()).toMatch(/^trajectory-recovery-backups-.*[.]pdf$/);
   const bytes = await readFile(await sheet.path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
-  await panel.getByText('Показать код для копий', { exact: true }).click();
-  const code = await panel.locator('code').innerText();
-  expect(bytes.includes(code)).toBe(true);
+  await panel.getByText('Показать код', { exact: true }).click();
+  const code = await readCode(panel);
+  expect(codeFromPdf(bytes.toString())).toBe(code);
   expect(bytes.includes(password)).toBe(false);
-  await panel.getByText('Показать код для копий', { exact: true }).click();
+  await panel.getByText('Показать код', { exact: true }).click();
   await panel.screenshot({ path: test.info().outputPath('code-instructions.png') });
-  await panel.getByLabel('Код для копий', { exact: true }).fill('другой код');
+  await confirmSuffix(panel, 'incorrect');
   await panel.getByRole('button', { name: 'Проверить код' }).click();
-  await expect(panel.getByRole('status')).toContainText('Код не подошёл');
-  await panel.getByLabel('Код для копий', { exact: true }).fill(code);
+  await expect(panel.getByRole('status')).toContainText('Символы не совпадают');
+  await confirmSuffix(panel, code);
   await panel.getByRole('button', { name: 'Проверить код' }).click();
   await expect(panel.getByText('Первая копия', { exact: false })).toBeVisible();
   return code;
@@ -106,7 +107,16 @@ test('writes verified independent files in an isolated browser directory without
   await expect(panel.getByText('Файл проверен')).toBeVisible();
   await expect(page.locator('#cloud-settings')).toContainText('Файл проверен');
   await expect(panel).toContainText('15 июля');
+  await expect(panel.getByText('Папка для копий')).toBeVisible();
+  await expect(panel.locator('.folder-row dd')).toHaveText('Траектория');
+  await expect(page.getByRole('button', { name: 'Скачать копию без пароля' })).toBeHidden();
+  await page.locator('#backup-settings').screenshot({ path: info.outputPath('backup-panel.png') });
   await panel.screenshot({ path: info.outputPath('directory.png') });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.locator('#backup-settings').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.locator('#backup-settings').screenshot({ path: info.outputPath('backup-phone.png') });
+  await expectPageFitsViewport(page);
+  await page.setViewportSize({ width: 1280, height: 950 });
   const files = () =>
     page.evaluate(async () => {
       const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('Траектория');

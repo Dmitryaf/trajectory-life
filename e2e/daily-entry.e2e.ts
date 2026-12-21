@@ -546,6 +546,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
     await page.goto('/settings#data-settings');
     const downloadPromise = page.waitForEvent('download');
+    await page.getByText('Экспорт без пароля', { exact: true }).click();
     await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
     const download = await downloadPromise;
     const backupPath = (await download.path())!;
@@ -676,6 +677,7 @@ test('keeps a sleep note without measurements across drafts, backup, journal and
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
   await page.goto('/settings#data-settings');
   const download = page.waitForEvent('download');
+  await page.getByText('Экспорт без пароля', { exact: true }).click();
   await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const path = await (await download).path();
   const payload = JSON.parse(await readFile(path, 'utf8')) as ExportPayload;

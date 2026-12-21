@@ -5,6 +5,10 @@ import { demoFilePath, readDemoPayload } from './demo-data';
 test.use({ confirmBackupImports: false });
 
 async function downloadBackup(page: Page) {
+  const section = page.locator('#backup-settings .plain-copy');
+  if (!(await section.locator('button').isVisible())) {
+    await section.locator('summary').click();
+  }
   const downloadReady = page.waitForEvent('download');
   await page
     .locator('#backup-settings')

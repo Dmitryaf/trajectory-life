@@ -1,3 +1,6 @@
+import { mnemonicToEntropy } from '@scure/bip39';
+import { wordlist } from '@scure/bip39/wordlists/english.js';
+
 // Version 1 fixes the algorithms and work factor. Never take a KDF cost from a file.
 const format = 'trajectory-encrypted-v1';
 const iterations = 600_000;
@@ -27,6 +30,21 @@ function decode(value: string, length?: number) {
     throw new Error('Неверный формат');
   }
   return bytes;
+}
+
+// Only the user-facing encoding changes. Existing v1 files wrap exactly the same 32 bytes.
+function recoveryBytes(input: string) {
+  const value = input.trim();
+  const compact = value.replace(/\s/g, '');
+  if (/^[A-Za-z0-9+/]{43}=?$/.test(compact)) {
+    return decode(compact.slice(0, 43) + '=', 32);
+  }
+  // Accept recovery cards from the earlier word-based build.
+  const words = value.toLowerCase().split(/\s+/);
+  if (words.length !== 24) {
+    throw new Error('Проверьте код восстановления.');
+  }
+  return mnemonicToEntropy(words.join(' '), wordlist);
 }
 
 function aad(context: DiaryContext, role: string, keys?: KeySlots) {
@@ -91,7 +109,7 @@ async function prepareWriter(password: string) {
   const recovery = crypto.getRandomValues(new Uint8Array(32));
   try {
     const recoveryWrap = await importKey(recovery, ['encrypt']);
-    return { writer: { salt, passwordWrap, recoveryWrap }, recoveryCode: encode(recovery) };
+    return { writer: { salt, passwordWrap, recoveryWrap }, recoveryCode: encode(recovery).slice(0, -1) };
   } finally {
     recovery.fill(0);
   }
@@ -151,7 +169,7 @@ export async function linkBackupSeries(proof: ProtectedDiary, owner: string, pas
     }
   }
   const salt = proof.keys.salt;
-  const recovery = decode(code.trim(), 32);
+  const recovery = recoveryBytes(code);
   try {
     const writer = {
       salt,
@@ -192,7 +210,7 @@ export async function openDiarySession(file: unknown, secret: UnlockSecret, cont
     const raw =
       'password' in secret
         ? await open(await passwordKey(secret.password, keys.salt), keys.password, aad(context, 'password'), 48)
-        : await open(await importKey(decode(secret.recoveryCode.trim(), 32)), keys.recovery, aad(context, 'recovery'), 48);
+        : await open(await importKey(recoveryBytes(secret.recoveryCode)), keys.recovery, aad(context, 'recovery'), 48);
     try {
       const key = await importKey(raw);
       const read = async (input: ProtectedDiary, revision: number, role = 'content'): Promise<unknown> => {

@@ -119,12 +119,53 @@ const cloudStatusText = computed(() => {
           </dd>
         </div>
         <div v-if="auth.session && !deviceDiary">
-          <dt>Защита в облаке</dt>
+          <dt>{{ encrypted ? 'Дневник защищён' : 'Защита в облаке' }}</dt>
           <dd v-if="encrypted">
-            Записи шифруются до отправки. У поддержки нет ключа. Серверу видны аккаунт, время и размер копии. В браузере записи доступны,
-            как и прежде. Защита не меняет старые файлы.
+            Записи шифруются на устройстве до отправки в облако. Для чтения облачной копии нужен ваш ключ. Серверу видны аккаунт, время и
+            размер копии. Записи в браузере и старые резервные копии остаются как прежде.
           </dd>
-          <dd v-else>Записи синхронизируются с аккаунтом без сквозного шифрования. Для личного архива можно скачать зашифрованный файл.</dd>
+          <dd v-else>
+            Сейчас облачная копия хранится без сквозного шифрования.
+            <details v-if="offerProtection && !transfer" class="protection-compare">
+              <summary>Что изменится с шифрованием?</summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Облачная копия</th>
+                    <th scope="col">Сейчас</th>
+                    <th scope="col">С защитой</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Синхронизация устройств</th>
+                    <td>Да</td>
+                    <td>Да</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Записи читаются в базе данных</th>
+                    <td>Да</td>
+                    <td>Нет</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Достаточно восстановить вход по почте</th>
+                    <td>Да</td>
+                    <td>Нет</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Нужен отдельный пароль дневника</th>
+                    <td>Нет</td>
+                    <td>Да</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p>
+                На новом устройстве после входа понадобится пароль дневника или код восстановления. Старые копии и записи на этом устройстве
+                останутся как прежде.
+              </p>
+            </details>
+            <template v-else-if="!offerProtection"> Для личного архива можно скачать зашифрованный файл.</template>
+          </dd>
         </div>
         <div v-if="backup">
           <dt><RouterLink to="/settings#backup-settings">Резервные копии</RouterLink></dt>
@@ -161,6 +202,37 @@ const cloudStatusText = computed(() => {
 </template>
 
 <style scoped>
+.protection-compare summary {
+  color: var(--brand-strong);
+  font-weight: 650;
+  cursor: pointer;
+  padding-block: 12px;
+}
+.protection-compare table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  color: var(--navy);
+}
+.protection-compare :is(th, td) {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--desk-rule);
+  text-align: center;
+}
+.protection-compare thead th:not(:first-child) {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.protection-compare thead th:nth-child(2) {
+  white-space: nowrap;
+}
+.protection-compare th:first-child {
+  text-align: left;
+  width: 52%;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .cloud-sync-note {
   container-type: inline-size;
   margin-bottom: 12px;

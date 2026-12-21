@@ -223,7 +223,6 @@ function excerpt(text: string) {
       </p>
       <ArchivePagination v-model:page="currentPage" :page-count="pageCount" context-label="истории" />
     </section>
-    <RouterLink to="/settings" class="journal-settings-card"><UiIcon name="settings" />Настройки</RouterLink>
   </PageShell>
 </template>
 

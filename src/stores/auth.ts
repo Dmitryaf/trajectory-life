@@ -1,3 +1,4 @@
+import { clearProtectionOffer } from '@/features/backup/protectionOffer';
 import { clearDailyLayout } from '@/features/daily-entry/dailyLayout';
 import { clearMemoryPreference } from '@/features/journal/memory';
 import { forgetDevice } from '@/services/deviceTrust';
@@ -363,6 +364,7 @@ export const useAuthStore = defineStore('auth', {
         this.session = null;
         removeReminderPreferences(userId);
         clearDailyLayout(userId);
+        clearProtectionOffer(userId);
         clearMemoryPreference(userId);
         try {
           forgetDevice(userId);

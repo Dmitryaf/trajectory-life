@@ -9,6 +9,11 @@ const existing = '11111111-1111-4111-8111-111111111111';
 const first = '22222222-2222-4222-8222-222222222222';
 const second = '33333333-3333-4333-8333-333333333333';
 
+const policyRevision = readFileSync(
+  new URL('../../supabase/migrations/20261221000000_privacy_policy_revision.sql', import.meta.url),
+  'utf8',
+);
+
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role supabase_auth_admin;
@@ -16,6 +21,7 @@ beforeAll(async () => {
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}'::jsonb);
     insert into auth.users (id) values ('${existing}');`);
   await db.exec(readFileSync(new URL('../../supabase/migrations/20261009000000_registration_terms.sql', import.meta.url), 'utf8'));
+  await db.exec(policyRevision);
 });
 afterAll(async () => db.close());
 
@@ -41,6 +47,15 @@ describe('registration terms audit', () => {
       await separateOwnerDb.exec(
         readFileSync(new URL('../../supabase/migrations/20261009020000_registration_terms_hook_permissions.sql', import.meta.url), 'utf8'),
       );
+      await separateOwnerDb.query('insert into auth.users (id, raw_user_meta_data) values ($1,$2::jsonb)', [
+        first,
+        JSON.stringify({ terms_acceptance: { accepted: true, terms_version: '2026-10-09-v1', privacy_policy_version: '2026-10-09-v1' } }),
+      ]);
+      await separateOwnerDb.exec(policyRevision);
+      const old = await separateOwnerDb.query(
+        'select user_id,terms_version,privacy_policy_version from private.registration_terms_acceptance',
+      );
+      expect(old.rows).toEqual([{ user_id: first, terms_version: '2026-10-09-v1', privacy_policy_version: '2026-10-09-v1' }]);
       await separateOwnerDb.exec('set role supabase_auth_admin');
       const rejected = await separateOwnerDb.query<{ result: { error: { http_code: number } } }>(
         "select public.hook_require_beta_invite('{}'::jsonb) as result",
@@ -68,8 +83,9 @@ describe('registration terms audit', () => {
     {},
     { ...currentTermsAcceptance(), accepted: false },
     { ...currentTermsAcceptance(), accepted: 'true' },
-    { ...currentTermsAcceptance(), terms_version: 'old-version' },
+    { ...currentTermsAcceptance(), terms_version: '2026-10-09-v1' },
     { ...currentTermsAcceptance(), privacy_policy_version: 'old-version' },
+    { ...currentTermsAcceptance(), privacy_policy_version: '2026-10-09-v1' },
     { ...currentTermsAcceptance(), accepted_at: '2000-01-01' },
   ])('rejects absent, invalid or client-timed acceptance %j', async (acceptance) => {
     await db.exec('set role supabase_auth_admin');

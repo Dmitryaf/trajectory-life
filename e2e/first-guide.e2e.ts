@@ -34,7 +34,7 @@ for (const width of [390, 1280]) {
     await expect(guide).toContainText('Как вы себя чувствуете?');
     await button('Выбрать блоки дня').click();
     await expect(page).toHaveURL(/settings#daily-blocks/);
-    await expect(page.getByRole('switch', { name: /Прежние заметки дня/ })).toBeVisible();
+    await expect(page.getByRole('switch', { name: /Решение на неделю/ })).toBeVisible();
     await expect(guide).toHaveCount(0);
     await page.goto('/settings');
     await page.getByRole('link', { name: 'Познакомиться с дневником' }).click();
@@ -50,7 +50,7 @@ for (const width of [390, 1280]) {
   });
 }
 
-test('offers the unified input when legacy notes are hidden', async ({ page }) => {
+test('explains memories and keeps the unified input after choosing day blocks', async ({ page }) => {
   await page.goto('/today');
   const start = page.getByRole('button', { name: 'Познакомиться с дневником' });
   if (!(await start.isVisible())) {
@@ -62,9 +62,18 @@ test('offers the unified input when legacy notes are hidden', async ({ page }) =
     await guide.getByRole('button', { name: 'Дальше' }).click();
   }
   await guide.getByRole('button', { name: 'Выбрать блоки дня' }).click();
-  const note = page.getByRole('switch', { name: /Прежние заметки дня/ });
-  await note.click();
-  await expect(note).not.toBeChecked();
+  const help = page.getByRole('button', { name: /Что это значит.*Воспоминания/ });
+  const hint = page.getByRole('tooltip');
+  await help.hover();
+  await expect(hint).toContainText('полгода');
+  await help.focus();
+  await help.press('Escape');
+  await expect(hint).toBeHidden();
+  await help.click();
+  await expect(hint).toBeVisible();
+  await help.press('Tab');
+  await expect(hint).toBeHidden();
+  await expect(page.getByRole('switch', { name: /Воспоминания/ })).toBeChecked();
   await page.goto('/today?first-use=day');
   await expect(page.locator('.today-writing textarea')).toBeVisible();
 });
@@ -162,6 +171,7 @@ test('finds a first thought from a restored draft after three weeks without entr
   await expect(page).toHaveURL(/\/events/);
   await page.goto('/settings#backup-settings');
   const pending = page.waitForEvent('download');
+  await page.getByText('Экспорт без пароля', { exact: true }).click();
   await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const stream = await (await pending).createReadStream();
   const data = JSON.parse(await text(stream));
