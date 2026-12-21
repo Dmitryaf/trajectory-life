@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.2.0",
+  "version": "2.0.0",
   "fields": {
     "state": "Состояние",
     "priority": "Приоритет",
@@ -9,7 +9,10 @@
     "evidence": "Проверено",
     "dependency": "Зависит от",
     "version": "Версия поставщика",
-    "assignee": "Ответственный"
+    "assignee": "Ответственный",
+    "gates": "Обязательно",
+    "confirmed": "Подтверждено",
+    "limitation": "Ограничение"
   },
   "required": [
     "state",
@@ -23,7 +26,8 @@
     "review": "На проверке",
     "blocked": "Заблокировано",
     "paused": "Приостановлено",
-    "inbox": "На разборе"
+    "inbox": "На разборе",
+    "cancelled": "Отменено"
   },
   "priorities": [
     "P0",
