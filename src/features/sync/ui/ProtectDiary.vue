@@ -268,8 +268,6 @@ input {
 }
 summary {
   color: var(--navy);
-}
-summary {
   cursor: pointer;
   text-decoration: underline;
 }
