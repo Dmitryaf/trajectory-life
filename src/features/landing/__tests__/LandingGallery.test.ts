@@ -14,6 +14,6 @@ describe('landing image recovery', () => {
     await wrapper.get('img').trigger('error');
     await wrapper.findAll('[role="tab"]')[1]!.trigger('click');
     expect(wrapper.find('[role="status"]').exists()).toBe(false);
-    expect(wrapper.get('img').attributes('alt')).toContain('Неделя');
+    expect(wrapper.get('img').attributes('alt')).toContain('Дневник');
   });
 });

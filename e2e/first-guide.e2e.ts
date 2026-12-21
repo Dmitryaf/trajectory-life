@@ -16,6 +16,7 @@ for (const width of [390, 1280]) {
     const guide = page.locator('.diary-guide');
     const button = (name: string) => guide.getByRole('button', { name, exact: true });
     await expect(guide).toContainText('Из чего складывается ваша жизнь?');
+    await expect(guide).toContainText(/Сегодня.*Ориентирах.*Моей истории/);
     await button('Дальше').click();
     await expect(guide).toContainText('Пропускать дни нормально');
     await expectPageFitsViewport(page);
@@ -32,6 +33,7 @@ for (const width of [390, 1280]) {
     await expect(guide).toContainText('Продолжить знакомство');
     await page.locator('.today-writing button[type=submit]').click();
     await expect(guide).toContainText('Как вы себя чувствуете?');
+    await expect(guide).toContainText('Наблюдения');
     await button('Выбрать блоки дня').click();
     await expect(page).toHaveURL(/settings#daily-blocks/);
     await expect(page.getByRole('switch', { name: /Решение на неделю/ })).toBeVisible();
@@ -100,6 +102,7 @@ test('finishes the introduction without writing and can restart from settings', 
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await page.goto('/more');
   await expect(page.locator('#journal-feed-title')).toBeVisible();
+  await expect(page.locator('.section-intro')).toContainText(/закладку.*избранное.*обзоры.*ориентиры/);
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await expect(page.locator('.journal-entry-link')).toHaveCount(0);
   await page.goto('/settings');

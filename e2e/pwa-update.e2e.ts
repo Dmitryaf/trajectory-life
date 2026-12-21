@@ -129,10 +129,38 @@ test('refreshes an existing public landing after a real worker update and keeps 
     await (await navigator.serviceWorker.ready).update();
   });
   await expect(page.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'B', { timeout: 15_000 });
-  for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки']) {
+  for (const title of ['Сегодня', 'Дневник', 'Неделя', 'Месяц', 'Наблюдения', 'Настройки']) {
     await page.getByRole('tab', { name: title, exact: true }).click();
     await expect(page.getByRole('tabpanel').getByRole('img')).toHaveJSProperty('naturalWidth', 390);
   }
+});
+
+test('keeps the first thought, its draft and a favorite across offline reloads', async ({ page, context }) => {
+  await openInstalledVersion(page);
+  const field = page.getByLabel('Текст записи', { exact: true });
+  await expect(field).toBeVisible();
+  await context.setOffline(true);
+  const marker = 'После дождя на тропинке появились следы птиц';
+  await page.getByRole('button', { name: 'Мысль', exact: true }).click();
+  await field.fill(marker);
+  await expect(page.locator('.quick-line')).toContainText('Черновик сохранён');
+  await page.reload();
+  await expect(field).toHaveValue(marker);
+  await expect(page.getByRole('button', { name: 'Мысль', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Записать', exact: true }).click();
+  await expect(page.locator('.today-lines')).toContainText(marker);
+  await page.getByRole('link', { name: 'Моя история', exact: true }).click();
+  const bookmark = page.locator('.journal-row button');
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Избранное', exact: true }).click();
+  await expect(page.locator('.journal-entry-link')).toContainText(marker);
+  await context.setOffline(false);
+  await page.reload();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.journal-entry-link')).toHaveCount(1);
 });
 
 test('opens the first lazy journal route without reloading when the next build replaces its assets', async ({ page, context }) => {

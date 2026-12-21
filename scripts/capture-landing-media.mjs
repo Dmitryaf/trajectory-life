@@ -135,7 +135,7 @@ try {
       chart: true,
       scroll: '.trends-metric-details',
     },
-    { route: '/more', selector: '.page--journal', file: 'journal.webp', scroll: '#journal-feed-title' },
+    { route: '/more', selector: '.page--journal', file: 'journal.webp' },
     { route: '/settings', selector: '#daily-blocks', file: 'settings.webp' },
   ];
 
@@ -168,10 +168,7 @@ try {
         await page.locator('#month-review .course-review article').first().waitFor();
       }
       if (capture.file === 'journal.webp') {
-        const search = page.getByRole('searchbox');
-        await search.fill('после работы');
-        await search.blur();
-        await page.locator('.journal-entry-link').first().waitFor();
+        await showFavorite(page);
       }
       if (capture.chart) {
         await page.locator('.trends-metric-details .echart-panel canvas').first().waitFor();
@@ -209,6 +206,19 @@ try {
 } finally {
   await browser.close();
   await server.close();
+}
+
+async function showFavorite(page) {
+  const search = page.getByRole('searchbox');
+  await search.fill('после работы');
+  await search.blur();
+  await page.locator('.journal-entry-link').first().waitFor();
+  const bookmark = page.locator('.journal-row button').first();
+  if ((await bookmark.getAttribute('aria-pressed')) !== 'true') {
+    await bookmark.press('Enter');
+    await page.locator('.journal-row button[aria-pressed=true]').first().waitFor();
+    await bookmark.blur();
+  }
 }
 
 async function writeWebp(page, png, filename, quality) {
