@@ -96,6 +96,7 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
       <ActionButton variant="danger" type="button" :disabled="auth.loading" @click="deleteAccount">Удалить аккаунт</ActionButton>
     </div>
     <nav class="account-documents" aria-label="Документы приложения">
+      <a href="/privacy" target="_blank" rel="noopener">Приватность и защита данных</a>
       <a href="/data-policy" target="_blank" rel="noopener">Политика конфиденциальности</a>
       <a href="/terms" target="_blank" rel="noopener">Условия использования</a>
     </nav>

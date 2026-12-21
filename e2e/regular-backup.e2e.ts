@@ -107,7 +107,16 @@ test('writes verified independent files in an isolated browser directory without
   await expect(panel.getByText('Файл проверен')).toBeVisible();
   await expect(page.locator('#cloud-settings')).toContainText('Файл проверен');
   await expect(panel).toContainText('15 июля');
+  await expect(panel.getByText('Папка для копий')).toBeVisible();
+  await expect(panel.locator('.folder-row dd')).toHaveText('Траектория');
+  await expect(page.getByRole('button', { name: 'Скачать копию без пароля' })).toBeHidden();
+  await page.locator('#backup-settings').screenshot({ path: info.outputPath('backup-panel.png') });
   await panel.screenshot({ path: info.outputPath('directory.png') });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.locator('#backup-settings').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.locator('#backup-settings').screenshot({ path: info.outputPath('backup-phone.png') });
+  await expectPageFitsViewport(page);
+  await page.setViewportSize({ width: 1280, height: 950 });
   const files = () =>
     page.evaluate(async () => {
       const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('Траектория');

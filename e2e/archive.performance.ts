@@ -52,6 +52,10 @@ async function restore(page: Page, buffer: Buffer, code?: string) {
 }
 
 async function download(page: Page, name = 'Скачать копию без пароля') {
+  const visible = await page.getByRole('button', { name, exact: true }).isVisible();
+  if (name === 'Скачать копию без пароля' && !visible) {
+    await page.getByText('Экспорт без пароля', { exact: true }).click();
+  }
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name, exact: true }).click();
   return readFile((await (await pending).path())!);

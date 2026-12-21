@@ -171,6 +171,7 @@ test('finds a first thought from a restored draft after three weeks without entr
   await expect(page).toHaveURL(/\/events/);
   await page.goto('/settings#backup-settings');
   const pending = page.waitForEvent('download');
+  await page.getByText('Экспорт без пароля', { exact: true }).click();
   await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const stream = await (await pending).createReadStream();
   const data = JSON.parse(await text(stream));

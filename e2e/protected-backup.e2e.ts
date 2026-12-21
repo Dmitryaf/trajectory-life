@@ -5,6 +5,10 @@ import { demoFilePath } from './demo-data';
 import { expectPageFitsViewport } from './layout-assertions';
 
 async function download(page: Page, name: string) {
+  const visible = await page.getByRole('button', { name, exact: true }).isVisible();
+  if (name === 'Скачать копию без пароля' && !visible) {
+    await page.getByText('Экспорт без пароля', { exact: true }).click();
+  }
   const wait = page.waitForEvent('download');
   await page.getByRole('button', { name, exact: true }).click();
   return readFile((await (await wait).path())!);
@@ -51,7 +55,7 @@ test('protects the diary and opens it in an independent profile with password or
     const input = target.locator('input[type=file]');
     const file = { name: 'protected.json', mimeType: 'application/json', buffer };
     const picker = receiver.waitForEvent('filechooser');
-    await target.getByRole('button', { name: 'Проверить или восстановить копию' }).click();
+    await target.getByRole('button', { name: 'Выбрать файл', exact: true }).click();
     await (await picker).setFiles(file);
     await target.getByLabel('Пароль для копии').fill(password);
     receiver.once('dialog', async (dialog) => {
