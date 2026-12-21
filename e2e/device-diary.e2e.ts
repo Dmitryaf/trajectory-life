@@ -144,7 +144,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
       await panel.getByRole('button', { name: 'Подготовить копию с устройства' }).click();
       await panel.getByLabel('Пароль дневника', { exact: true }).fill('Пример пароля для входа в дневник');
       await panel.getByLabel('Повторите пароль дневника').fill('Пример пароля для входа в дневник');
-      await panel.getByRole('checkbox').check();
+      await panel.getByRole('checkbox', { name: /Я проверил другие устройства/ }).check();
       await panel.getByRole('button', { name: 'Получить код' }).click();
       await expect(panel).toContainText(expected);
     };

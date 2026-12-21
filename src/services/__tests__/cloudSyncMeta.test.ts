@@ -6,6 +6,17 @@ import { clearCloudSyncMeta, getCloudSyncMeta, saveCloudSyncMeta } from '../clou
 afterEach(() => vi.restoreAllMocks());
 
 describe('cloud sync metadata', () => {
+  it('prefers the last v17 revision until this profile writes v18 metadata', () => {
+    const user = 'owner-before-favorites';
+    const key = 'trajectory:cloud-sync:v17:' + user;
+    localStorage.setItem(key, JSON.stringify({ lastCloudRevision: 8, pending: true }));
+    expect(getCloudSyncMeta(user)).toMatchObject({ lastCloudRevision: 8, pending: true });
+    saveCloudSyncMeta(user, { lastCloudRevision: 9, pending: false });
+    expect(getCloudSyncMeta(user).lastCloudRevision).toBe(9);
+    expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({ lastCloudRevision: 8 });
+    clearCloudSyncMeta(user);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
   it('inherits the legacy revision without publishing a new revision to older tabs', () => {
     const key = 'trajectory:cloud-sync:owner-with-old-tab';
     const user = 'owner-with-old-tab';

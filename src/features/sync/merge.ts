@@ -39,8 +39,15 @@ export function mergeCloudSnapshots(baseInput: unknown, localInput: unknown, rem
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     dailyEntries: mergeKeyed(base.dailyEntries, local.dailyEntries, remote.dailyEntries, (entry) => entry.date, 'dailyEntries', conflicts),
-    results: mergeJournalRecords(base.results, local.results, remote.results, 'results', conflicts),
-    lifeEvents: mergeJournalRecords(base.lifeEvents ?? [], local.lifeEvents ?? [], remote.lifeEvents ?? [], 'lifeEvents', conflicts),
+    results: mergeJournalRecords(base.results, local.results, remote.results, 'results', conflicts, local.settings.journalFavorites),
+    lifeEvents: mergeJournalRecords(
+      base.lifeEvents ?? [],
+      local.lifeEvents ?? [],
+      remote.lifeEvents ?? [],
+      'lifeEvents',
+      conflicts,
+      local.settings.journalFavorites,
+    ),
     courses: mergeKeyed(base.courses ?? [], local.courses ?? [], remote.courses ?? [], (v) => v.id, 'courses', conflicts),
     selfReminders: mergeKeyed(
       base.selfReminders ?? [],
@@ -102,8 +109,9 @@ function mergeJournalRecords<T extends ResultRecord | LifeEventRecord>(
   base: T[],
   local: T[],
   remote: T[],
-  path: string,
+  path: 'results' | 'lifeEvents',
   conflicts: CloudMergeConflict[],
+  favorites: Record<string, true>,
 ): T[] {
   const keyOf = (item: T) => String(item.id);
   const baseKeys = new Set(base.map(keyOf));
@@ -118,7 +126,19 @@ function mergeJournalRecords<T extends ResultRecord | LifeEventRecord>(
 
   let nextId =
     Math.max(0, ...base.map((item) => item.id ?? 0), ...local.map((item) => item.id ?? 0), ...remote.map((item) => item.id ?? 0)) + 1;
-  const remappedLocal = local.map((item) => (collisions.includes(keyOf(item)) ? ({ ...item, id: nextId++ } as T) : item));
+  const remappedLocal = local.map((item) => {
+    if (!collisions.includes(keyOf(item))) {
+      return item;
+    }
+    const id = nextId++;
+    const prefix = path === 'results' ? 'result:' : 'event:';
+    const key = prefix + item.id;
+    if (favorites[key]) {
+      delete favorites[key];
+      favorites[prefix + id] = true;
+    }
+    return { ...item, id };
+  });
   return mergeKeyed(base, remappedLocal, remote, keyOf, path, conflicts);
 }
 

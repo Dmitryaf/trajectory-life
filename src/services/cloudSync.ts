@@ -479,6 +479,7 @@ export function getCloudSyncMeta(userId: string): CloudSyncMeta {
   try {
     const value =
       window.localStorage.getItem(cloudSyncMetaKey(userId)) ??
+      window.localStorage.getItem(`trajectory:cloud-sync:v17:${userId}`) ??
       window.localStorage.getItem(`trajectory:cloud-sync:v16:${userId}`) ??
       window.localStorage.getItem(`trajectory:cloud-sync:v15:${userId}`) ??
       window.localStorage.getItem(legacyCloudSyncMetaKey(userId));
@@ -541,6 +542,7 @@ export function subscribeToCloudSnapshot(userId: string, onChange: () => void) {
 
 export function clearCloudSyncMeta(userId: string) {
   window.localStorage.removeItem(cloudSyncMetaKey(userId));
+  window.localStorage.removeItem(`trajectory:cloud-sync:v17:${userId}`);
   window.localStorage.removeItem(`trajectory:cloud-sync:v16:${userId}`);
   window.localStorage.removeItem(`trajectory:cloud-sync:v15:${userId}`);
   window.localStorage.removeItem(legacyCloudSyncMetaKey(userId));

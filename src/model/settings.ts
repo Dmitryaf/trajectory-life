@@ -61,7 +61,24 @@ export const defaultSettings: AppSettings = {
     decision: null,
   },
   experimentHistory: [],
+  journalFavorites: {},
 };
+
+function normalizeFavorites(value: unknown): Record<string, true> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  const marks: Record<string, true> = {};
+  for (const [key, marked] of Object.entries(value)) {
+    if (
+      marked === true &&
+      /^(?:(?:day|sleep|week|month):\d{4}-\d{2}-\d{2}|(?:event|result):[1-9]\d*|(?:experiment|course):.+)$/.test(key)
+    ) {
+      marks[key] = true;
+    }
+  }
+  return marks;
+}
 
 type LegacyAppSettings = Omit<Partial<AppSettings>, 'firstUse'> & {
   firstUse?: Partial<FirstUseState>;
@@ -143,6 +160,7 @@ export function normalizeSettings(settings: LegacyAppSettings | null | undefined
     nutritionGoalCriterion: typeof source.nutritionGoalCriterion === 'string' ? source.nutritionGoalCriterion : '',
     experiment: normalizeExperiment(source.experiment),
     experimentHistory: normalizeExperimentHistory(source.experimentHistory),
+    journalFavorites: normalizeFavorites(source.journalFavorites),
   };
 }
 

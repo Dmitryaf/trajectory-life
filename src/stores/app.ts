@@ -46,6 +46,7 @@ import { loadCloudSyncBase, saveCloudSyncBase } from '../features/sync/base';
 import { CloudMergeConflictError, mergeCloudSnapshots } from '../features/sync/merge';
 import { serializeLocalData } from '../features/sync/localData';
 import { announceCloudSnapshotApplied } from '../features/sync/events';
+import { isArchivedReview } from '../features/reviews/periods';
 import { assertReviewVersion } from '../features/reviews/version';
 import {
   checkStoragePersistence,
@@ -600,6 +601,9 @@ export const useAppStore = defineStore('app', {
         if (!validDate(review.weekStart) || startOfWeek(review.weekStart) !== review.weekStart) {
           throw new Error('Начало недельного обзора должно быть понедельником');
         }
+        if (isArchivedReview('week', review.weekStart)) {
+          throw new Error('Этот период доступен только для чтения');
+        }
         const plainReview = plainCopy(
           normalizeWeeklyReview({
             ...review,
@@ -632,6 +636,9 @@ export const useAppStore = defineStore('app', {
       return serializeLocalData(this, scope.assertCurrent, async () => {
         if (!validDate(review.monthStart) || startOfMonth(review.monthStart) !== review.monthStart) {
           throw new Error('Начало месячного обзора должно быть первым днём месяца');
+        }
+        if (isArchivedReview('month', review.monthStart)) {
+          throw new Error('Этот период доступен только для чтения');
         }
         const plainReview = plainCopy(
           normalizeMonthlyReview({
