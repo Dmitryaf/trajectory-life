@@ -42,7 +42,7 @@ onBeforeUnmount(reset);
 
 function close() {
   reset();
-  void nextTick(() => start.value?.querySelector('button')?.focus());
+  void nextTick(() => start.value?.querySelector<HTMLButtonElement>('.restore-copy button')?.focus());
 }
 
 function promptFor(next: 'password' | 'code') {
@@ -147,17 +147,30 @@ async function submit() {
     <template v-if="mode === 'idle'">
       <RegularBackupSettings v-if="active" @configuring="configuring = $event" />
       <template v-if="!configuring">
-        <div class="data-actions">
-          <ActionButton variant="secondary" :busy="busy" busy-label="Открываю…" @click="chooseFile"
-            >Проверить или восстановить копию</ActionButton
+        <section class="restore-copy" aria-labelledby="restore-heading">
+          <div>
+            <h3 id="restore-heading">Проверить или восстановить копию</h3>
+            <p v-if="verified" role="status">Файл открывается. Записи и черновики не изменились.</p>
+            <p v-else id="restore-info">Сначала вы увидите даты и количество записей. Записи изменятся только после подтверждения.</p>
+          </div>
+          <ActionButton
+            variant="secondary"
+            :aria-describedby="verified ? undefined : 'restore-info'"
+            :busy="busy"
+            busy-label="Открываю…"
+            @click="chooseFile"
+            >Выбрать файл</ActionButton
           >
-        </div>
-        <p v-if="!verified">Перед заменой вы увидите состав файла. Для проверки выберите «Отмена».</p>
-        <p v-if="verified" role="status">Файл открывается. Записи и черновики не изменились.</p>
-        <p id="plain-backup-warning">Файл JSON без пароля может прочитать любой, у кого он есть.</p>
-        <ActionButton variant="secondary" aria-describedby="plain-backup-warning" :disabled="busy" @click="download"
-          >Скачать копию без пароля</ActionButton
-        >
+        </section>
+        <details class="plain-copy">
+          <summary>Экспорт без пароля</summary>
+          <div class="plain-copy-row">
+            <p id="plain-backup-warning">Любой, у кого окажется этот файл JSON, сможет прочитать записи.</p>
+            <ActionButton variant="secondary" aria-describedby="plain-backup-warning" :disabled="busy" @click="download"
+              >Скачать копию без пароля</ActionButton
+            >
+          </div>
+        </details>
       </template>
     </template>
     <form v-else @submit.prevent="submit">
@@ -192,6 +205,46 @@ async function submit() {
 .backup-actions {
   margin-top: var(--space-group);
   overflow-wrap: anywhere;
+}
+.restore-copy,
+.plain-copy-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-block: 18px;
+}
+.restore-copy > div,
+.plain-copy-row > p {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.restore-copy h3 {
+  font-family: var(--desk-type);
+  font-size: 20px;
+  font-weight: 500;
+  margin: 0;
+  color: var(--navy);
+}
+.restore-copy button,
+.plain-copy-row button {
+  max-width: 100%;
+  white-space: normal;
+}
+.plain-copy {
+  border-top: 1px solid var(--desk-rule);
+}
+.plain-copy summary {
+  padding-block: 14px;
+  cursor: pointer;
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+.plain-copy summary:hover {
+  text-decoration: underline;
+}
+.plain-copy-row {
+  padding-top: 0;
 }
 .backup-actions p {
   color: var(--muted);

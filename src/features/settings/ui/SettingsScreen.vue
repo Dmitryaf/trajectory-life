@@ -396,7 +396,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
 
           <SettingsCard id="backup-settings" class="settings-card--backup">
             <header class="settings-card__heading">
-              <h2>Копирование и восстановление</h2>
+              <h2>Резервные копии</h2>
             </header>
             <BackupActions :active="activeSettingsGroup === 'data'" @restored="replaceSettingsFromStore" /> </SettingsCard
           ><SettingsCard class="erase-diary">

@@ -1,6 +1,7 @@
-export const TERMS_VERSION = '2026-10-09-v1';
-export const PRIVACY_POLICY_VERSION = '2026-10-09-v1';
-export const LEGAL_DOCUMENT_DATE = '9 октября 2026 года';
+export const TERMS_VERSION = '2026-12-21-v1';
+export const PRIVACY_POLICY_VERSION = '2026-12-21-v1';
+export const PRIVACY_POLICY_DATE = '21 декабря 2026 года';
+export const TERMS_DATE = '21 декабря 2026 года';
 
 export type TermsAcceptance = {
   accepted: true;

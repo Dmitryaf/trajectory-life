@@ -185,13 +185,9 @@ async function start(folder: boolean) {
 </script>
 
 <template>
-  <section v-if="backup" ref="panel" class="regular" aria-labelledby="regular-title">
-    <h3 id="regular-title">Резервная копия дневника</h3>
+  <section v-if="backup" ref="panel" class="regular" aria-label="Сохранение копий">
     <template v-if="step === 'idle' && !plan && backup.loaded.value">
-      <p>
-        Если потеряете устройство или очистите браузер, из файла можно будет восстановить записи и настройки. Сохраните его ещё и в другом
-        месте.
-      </p>
+      <p>Сохраните записи и настройки в зашифрованный файл. Он пригодится при потере устройства.</p>
       <p>
         {{
           linked
@@ -206,11 +202,29 @@ async function start(folder: boolean) {
         Защита дневника изменилась. Сбросьте настройки копий и настройте их заново. Прежние файлы сохранятся.
       </p>
       <p v-else-if="plan.linked">Для этих файлов подходят пароль и код восстановления дневника.</p>
-      <p v-else>Новые копии откроются тем же паролем или кодом.</p>
+      <p v-else-if="linked">У этих копий свой пароль и код. Код облачного дневника к ним не подходит.</p>
       <dl>
-        <div>
-          <dt>Сохранение</dt>
-          <dd>{{ plan.directory?.name || 'Вручную' }}</dd>
+        <div v-if="plan.directory" class="folder-row">
+          <dt>Папка для копий</dt>
+          <dd>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11H3Z" />
+              <path d="M3 10h18" /></svg
+            ><bdi>{{ plan.directory.name }}</bdi>
+          </dd>
+        </div>
+        <div v-else>
+          <dt>Способ сохранения</dt>
+          <dd>Скачивание вручную</dd>
         </div>
         <div v-if="plan.verifiedAt">
           <dt>Файл проверен</dt>
@@ -228,10 +242,6 @@ async function start(folder: boolean) {
           <dt>{{ plan.directory ? 'Следующая проверка' : 'Напомнить' }}</dt>
           <dd>{{ date(nextBackup(plan)) }}</dd>
         </div>
-        <div>
-          <dt>Код проверен</dt>
-          <dd>{{ date(plan.codeCheckedAt) }}</dd>
-        </div>
       </dl>
       <p v-if="backup.waitingForNetwork.value" role="status">
         Для этой копии нужно сверить ключ с облаком. Продолжим после подключения к сети.
@@ -243,7 +253,7 @@ async function start(folder: boolean) {
         <ActionButton data-first :disabled="busy" @click="backup.create">{{
           plan.directory ? 'Создать сейчас' : 'Скачать защищённую копию'
         }}</ActionButton>
-        <ActionButton variant="secondary" :disabled="busy" @click="show('verify')">Проверить код</ActionButton>
+        <button type="button" class="regular-link" :disabled="busy" @click="show('verify')">Проверить код</button>
       </div>
       <details>
         <summary>{{ canChoose ? 'Папка и напоминания' : 'Напоминания и настройки' }}</summary>
@@ -262,6 +272,7 @@ async function start(folder: boolean) {
             <option value="14">Раз в две недели</option>
           </select>
         </label>
+        <p>Код проверен {{ date(plan.codeCheckedAt) }}</p>
         <label class="code-reminder"
           ><input
             type="checkbox"
@@ -365,16 +376,12 @@ async function start(folder: boolean) {
 
 <style scoped>
 .regular {
-  margin: 16px 0;
-  border-block: 1px solid var(--desk-rule);
-  padding: 16px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--desk-rule);
+  padding: 0 0 10px;
   color: var(--navy);
 }
-h3 {
-  font-size: 21px;
-  margin: 0 0 8px;
-  font-weight: 500;
-}
+
 p,
 dt {
   color: var(--muted);
@@ -386,17 +393,44 @@ dl div {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  gap: 2px 14px;
 }
 dl {
-  max-width: 34rem;
+  margin: 0 0 16px;
+  padding: 8px 16px;
+  background: var(--surface-soft);
+  border-radius: 12px;
+}
+dl div:last-child {
+  border-bottom: 0;
+}
+.folder-row dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--brand-strong);
+}
+.folder-row svg {
+  flex: none;
+}
+.folder-row bdi {
+  min-width: 0;
+}
+.regular-buttons {
+  gap: 4px 22px;
+}
+.regular details {
+  margin-top: 8px;
 }
 dl div {
+  padding-block: 2px;
   justify-content: space-between;
   border-bottom: 1px solid var(--desk-rule);
 }
 dd {
   margin: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
   font-weight: 600;
 }
@@ -427,10 +461,17 @@ summary,
   min-height: 44px;
   cursor: pointer;
   padding: 10px 0;
-  text-decoration: underline;
   text-underline-offset: 4px;
 }
+summary {
+  font-weight: 600;
+}
+summary:hover,
+.regular-link:hover {
+  text-decoration: underline;
+}
 .regular-link {
+  text-decoration: underline;
   border: 0;
   background: transparent;
 }

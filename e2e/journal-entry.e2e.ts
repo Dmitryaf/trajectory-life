@@ -58,6 +58,7 @@ test('keeps saved notes editable without a separate visibility switch', async ({
 
   await page.goto('/settings#data-settings');
   const download = page.waitForEvent('download');
+  await page.getByText('Экспорт без пароля', { exact: true }).click();
   await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const backup = JSON.parse(await readFile((await (await download).path())!, 'utf8')) as ExportPayload;
   expect(backup.dailyEntries.find((entry) => entry.date === date)?.importantFact).toBe(editedText);

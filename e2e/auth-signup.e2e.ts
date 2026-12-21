@@ -50,7 +50,7 @@ test('registers without an invitation and keeps confirmation and retry paths usa
     const requestsBefore = signupRequests;
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${origin}/`);
-    await expect(page.locator('#privacy')).toContainText('Без регистрации записи остаются в этом браузере');
+    await expect(page.locator('#privacy')).toContainText('Без регистрации дневник хранится только в этом браузере');
     await page.getByRole('link', { name: 'Начать без регистрации' }).click();
     await expect(page.getByText(/очистить данные браузера/)).toBeVisible();
     await page.getByRole('link', { name: 'Создать аккаунт', exact: true }).click();
@@ -64,6 +64,7 @@ test('registers without an invitation and keeps confirmation and retry paths usa
     await page.getByRole('link', { name: 'Как обрабатываются ваши данные' }).click();
     const policy = await policyPopup;
     await expect(policy.getByRole('heading', { level: 1, name: 'Политика конфиденциальности' })).toBeVisible();
+    await expect(policy.locator('main')).toContainText('Редакция от 21 декабря 2026 года');
     await expect(policy.locator('.app-shell')).toHaveCount(0);
     await policy.close();
     const termsPopup = page.waitForEvent('popup');

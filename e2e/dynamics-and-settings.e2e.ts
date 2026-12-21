@@ -57,6 +57,7 @@ test('configures an activity from Today and preserves its recorded history after
   await expect(visibility).toHaveValue('hide');
   await page.getByRole('button', { name: 'Данные', exact: true }).click();
   const downloading = page.waitForEvent('download');
+  await page.getByText('Экспорт без пароля', { exact: true }).click();
   await page.getByRole('button', { name: 'Скачать копию без пароля', exact: true }).click();
   const download = await downloading;
   const payload = JSON.parse(await readFile((await download.path())!, 'utf8'));

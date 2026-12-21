@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRegularBackups } from '@/features/backup/useRegularBackups';
 import { pasteRecovery } from '@/features/backup/recoveryPaste';
 import { nextTick, onBeforeUnmount, ref, shallowRef } from 'vue';
 import RecoveryCard from '@/features/backup/ui/RecoveryCard.vue';
@@ -13,6 +14,7 @@ import { prepareProtection } from '../protectCloud';
 import { downloadJson } from '@/features/export/browser';
 
 const store = useAppStore();
+const backup = useRegularBackups();
 const auth = useAuthStore();
 const props = defineProps<{ transfer?: boolean; rotate?: boolean }>();
 const currentSecret = ref('');
@@ -169,6 +171,9 @@ async function submit() {
             изменятся.
           </p>
         </details>
+        <p v-if="!rotate && backup?.plan.value && !backup.plan.value.linked">
+          У файлов, которые вы уже сохраняете, свой пароль и код. Для облака вы получите отдельный код. Сохраните обе памятки.
+        </p>
         <p v-if="!rotate">Вернуть облачную копию к хранению без шифрования нельзя.</p>
         <label
           >{{ rotate ? 'Новый пароль дневника' : 'Пароль дневника'

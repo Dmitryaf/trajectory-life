@@ -149,7 +149,7 @@ const features = [
       </section>
       <section id="example" class="landing-section landing-example" aria-labelledby="example-title">
         <div class="landing-section__heading">
-          <h2 id="example-title">Для дневника не нужно ждать особенного дня</h2>
+          <h2 id="example-title">Что записывать, если ничего особенного не произошло?</h2>
           <p>Можно написать, как спалось или что делали вечером. Иногда приятно просто перечитать это через полгода.</p>
         </div>
         <div class="story-select">
@@ -198,13 +198,15 @@ const features = [
       </section>
       <section id="product" class="landing-section landing-product" aria-labelledby="product-title">
         <div class="landing-section__heading">
-          <h2 id="product-title">Как это выглядит</h2>
+          <h2 id="product-title">Что я увижу через полгода?</h2>
+          <p>В «Моей истории» можно найти, когда вы впервые о чём-то задумались, что решили и что было дальше.</p>
         </div>
         <LandingGallery />
       </section>
       <section id="features" class="landing-section" aria-labelledby="features-title">
         <div class="landing-section__heading">
-          <h2 id="features-title">Что можно делать</h2>
+          <h2 id="features-title">Как понять, куда я двигаюсь?</h2>
+          <p>Сравните, что было для вас важно в начале месяца и на что в итоге уходило время.</p>
         </div>
         <div class="landing-features">
           <article v-for="feature in features" :key="feature.title">
@@ -215,32 +217,31 @@ const features = [
       </section>
       <section id="privacy" class="landing-section landing-privacy" aria-labelledby="privacy-title">
         <div class="landing-section__heading">
-          <h2 id="privacy-title">Ваши данные</h2>
-          <template v-if="showProtection">
-            <h3>Личное пространство</h3>
-            <p>
-              Вы можете включить сквозное шифрование. Записи будут шифроваться на вашем устройстве перед отправкой в облако. Для доступа к
-              ним на новом устройстве понадобится пароль дневника или код восстановления.
-            </p>
-          </template>
-          <p v-else>Траектория не публикует ваши записи.</p>
+          <h2 id="privacy-title">Кто может прочитать мои записи?</h2>
+          <p>Другие пользователи не видят ваших записей.</p>
+          <p v-if="showProtection">
+            В настройках можно включить сквозное шифрование. Тогда записи будут шифроваться на вашем устройстве ещё до отправки в облако.
+          </p>
+          <RouterLink to="/privacy">Приватность и защита данных</RouterLink>
         </div>
         <div class="landing-features">
           <article>
-            <h3>Устройство и аккаунт</h3>
+            <h3>Где хранятся записи</h3>
             <p v-if="deviceAvailable">
-              Без регистрации записи остаются в этом браузере. Если очистить его данные или потерять устройство, понадобится резервная
-              копия. Синхронизация доступна в отдельном дневнике с аккаунтом.
+              Без регистрации дневник хранится только в этом браузере. С аккаунтом вы можете вести его на разных устройствах.
             </p>
-            <p v-else>Записи сохраняются в этом браузере. Скачайте резервную копию перед очисткой данных или сменой устройства.</p>
-          </article>
-          <article>
-            <h3>Внешний анализ — по вашему действию</h3>
-            <p>Траектория сама не отправляет ваши записи в нейросети. Вы выбираете период выгрузки и решаете, куда передать файл.</p>
+            <p v-else>Записи сохраняются в этом браузере. Перед сменой устройства скачайте резервную копию.</p>
           </article>
           <article>
             <h3>Резервная копия</h3>
-            <p>Можно скачать зашифрованную копию. Её откроет тот, у кого есть пароль или код восстановления. У поддержки их нет.</p>
+            <p>
+              Если вы случайно удалите записи, их можно восстановить из сохранённого файла. Чтобы открыть зашифрованную копию, введите
+              пароль или код восстановления.
+            </p>
+          </article>
+          <article>
+            <h3>Разбор в нейросети</h3>
+            <p>Траектория сама не отправляет записи в нейросети. Вы выбираете, за какой период скачать записи и с кем ими поделиться.</p>
           </article>
         </div>
       </section>
@@ -253,10 +254,9 @@ const features = [
       </section>
     </main>
     <footer class="landing-footer">
-      <strong>Траектория · Trajectory Life</strong>
+      <strong>Траектория</strong>
       <div>
-        <RouterLink to="/data-policy">Политика конфиденциальности</RouterLink><RouterLink to="/terms">Условия использования</RouterLink
-        ><a href="https://github.com/Dmitryaf/trajectory-life" rel="noreferrer">GitHub</a>
+        <RouterLink to="/data-policy">Политика конфиденциальности</RouterLink><RouterLink to="/terms">Условия использования</RouterLink>
       </div>
     </footer>
   </div>
