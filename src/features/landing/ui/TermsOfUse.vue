@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
-import { LEGAL_DOCUMENT_DATE } from '@/model/legalDocuments';
+import { TERMS_DATE } from '@/model/legalDocuments';
 </script>
 
 <template>
@@ -14,9 +14,9 @@ import { LEGAL_DOCUMENT_DATE } from '@/model/legalDocuments';
     </header>
     <main class="data-policy-content" aria-labelledby="terms-title">
       <h1 id="terms-title">Условия использования</h1>
-      <p class="data-policy-date">Редакция от {{ LEGAL_DOCUMENT_DATE }}</p>
+      <p class="data-policy-date">Редакция от {{ TERMS_DATE }}</p>
       <div class="data-policy-body">
-        <p>Траектория — личный дневник для пользователей от 18 лет.</p>
+        <p>Пользоваться Траекторией можно с 13 лет.</p>
         <h2>Аккаунт</h2>
         <p>При создании аккаунта вы принимаете эти условия.</p>
         <h2>Ваши записи</h2>

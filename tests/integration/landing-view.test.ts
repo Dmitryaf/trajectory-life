@@ -35,7 +35,7 @@ describe('public landing', () => {
     expect(wrapper.text()).not.toContain('В заметке можно выбрать несколько тем');
     expect(wrapper.text()).toContain('Можно писать по одной строчке. Можно пропускать дни.');
     expect(wrapper.text()).not.toContain('Пропуски остаются пропусками');
-    expect(wrapper.text()).toContain('Траектория сама не отправляет ваши записи в нейросети');
+    expect(wrapper.text()).toContain('Траектория сама не отправляет записи в нейросети');
     expect(wrapper.findAll('[role="tab"]')).toHaveLength(6);
     expect(wrapper.find('.data-policy-page').exists()).toBe(false);
     expect(wrapper.get('a[href="/data-policy"]').text()).toBe('Политика конфиденциальности');
@@ -56,17 +56,19 @@ describe('public landing', () => {
     await flushPromises();
 
     expect(wrapper.get('h1').text()).toBe('Политика конфиденциальности');
-    expect(wrapper.findAll('h2')).toHaveLength(7);
+    expect(wrapper.findAll('h2')).toHaveLength(9);
+    expect(wrapper.text()).toContain('Если вы ведёте дневник без регистрации');
     expect(wrapper.text()).toContain('Статистика использования');
     expect(wrapper.text()).toContain('старше 90 дней');
-    expect(wrapper.text()).toContain('Регулярные резервные копии хранятся 30 дней');
+    expect(wrapper.text()).toContain('Для этих архивов предусмотрен срок хранения 30 дней');
     expect(wrapper.text()).not.toContain('Без сети запрос на удаление');
     expect(wrapper.text()).not.toContain('Скачанные файлы и записи на других устройствах');
     expect(wrapper.text()).not.toContain('очищаются по расписанию сервиса и его подрядчиков');
     expect(wrapper.find('details').exists()).toBe(false);
     expect(wrapper.find('.app-shell').exists()).toBe(false);
     expect(wrapper.text()).not.toMatch(/бесплат|Афонасенко|Дмитри|авторск/i);
-    expect(wrapper.text()).not.toMatch(/Supabase|Vercel|Resend/);
+    expect(wrapper.text()).toContain('почтовый сервис Resend');
+    expect(wrapper.text()).not.toMatch(/Supabase|Vercel/);
     expect(wrapper.get('a[aria-label="Траектория — главная страница"]').attributes('href')).toBe('/');
   });
 });

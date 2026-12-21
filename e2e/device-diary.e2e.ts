@@ -103,7 +103,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     expect(requests).toEqual([]);
     const account = await context.newPage();
     await account.goto(origin + '/');
-    await expect(account.locator('#privacy')).toContainText('Личное пространство');
+    await expect(account.locator('#privacy')).toContainText('сквозное шифрование');
     await account.goto(origin + '/today');
     await expect(account).toHaveURL(/\/login/);
     await account.getByRole('link', { name: 'Вести дневник без регистрации' }).click();
