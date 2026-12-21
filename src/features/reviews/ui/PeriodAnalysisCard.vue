@@ -9,8 +9,6 @@ import ReviewNudge from '@/shared/ui/content/ReviewNudge.vue';
 
 const props = withDefaults(
   defineProps<{
-    title: string;
-
     loadExport?: () => AiReportPayload;
     sectionId?: string;
   }>(),
@@ -28,7 +26,7 @@ const payload = computed(() => (exportOpen.value ? (props.loadExport?.() ?? null
       class="period-analysis-card__external"
       @toggle="exportOpen = ($event.currentTarget as HTMLDetailsElement).open"
     >
-      <summary>{{ title }}</summary>
+      <summary>Разобрать записи в нейросети</summary>
       <AnalysisExport v-if="exportOpen" class="period-analysis-card__export" :payload="payload" />
       <ReviewNudge class="range-custom-action period-analysis-card__range">
         <div>

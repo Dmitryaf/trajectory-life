@@ -9,9 +9,7 @@ type AppStore = ReturnType<typeof useAppStore>;
 export function hasDailyNote(store: AppStore, date: string) {
   const saved = store.entryByDate(date);
   const draft = store.draftByDate(date)?.entry;
-  return Boolean(
-    draft?.importantFact || draft?.lifeAreas.length || (store.settings.showDailyNote && (saved?.importantFact || saved?.lifeAreas.length)),
-  );
+  return Boolean(draft?.importantFact || draft?.lifeAreas.length || saved?.importantFact || saved?.lifeAreas.length);
 }
 
 export function useTodayContext(store: AppStore, isToday: ComputedRef<boolean>, hash?: () => string | undefined) {

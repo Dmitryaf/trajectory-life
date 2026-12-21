@@ -31,10 +31,17 @@ const kinds = [
   { id: 'thought', label: 'Мысль' },
   { id: 'event', label: 'Событие' },
 ] as const;
-const areas = computed(() => [
-  ...resultAreaOptions,
-  ...store.settings.customLifeAreaOptions.filter((item) => !item.archived || item.id === area.value),
-]);
+const areas = computed(() => {
+  const { activeLifeAreas, customLifeAreaOptions } = store.settings;
+  function priority(id: ResultRecord['area']) {
+    if (id === unassignedResultArea) {
+      return 0;
+    }
+    return activeLifeAreas.includes(id) ? 1 : 2;
+  }
+  const options = [...resultAreaOptions, ...customLifeAreaOptions.filter((item) => !item.archived || item.id === area.value)];
+  return options.sort((a, b) => priority(a.id) - priority(b.id));
+});
 const saving = ref(false);
 const recent = computed(() => {
   const dates = Array.from({ length: 21 }, (_, i) => addDays(today, -i));

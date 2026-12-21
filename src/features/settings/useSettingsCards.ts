@@ -7,7 +7,6 @@ import { setSyncEditorDirty } from '../sync/editing';
 
 const cardFields = {
   'daily-blocks': ['activeDailyBlocks'],
-  showDailyNote: ['showDailyNote'],
   showCourseFocus: ['showCourseFocus'],
   showWeeklyDecision: ['showWeeklyDecision'],
   'life-areas': ['activeLifeAreas', 'customLifeAreaOptions'],

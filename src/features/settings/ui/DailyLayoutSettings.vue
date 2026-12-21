@@ -40,8 +40,8 @@ async function select(input: HTMLSelectElement) {
     :disabled="saving"
     @change="select($event.target as HTMLSelectElement)"
   >
-    <option value="show">Сразу</option>
-    <option value="fold">Свёрнуто</option>
+    <option value="show">Развернуть</option>
+    <option value="fold">Свернуть</option>
     <option value="hide">Скрыть</option>
   </select>
 </template>

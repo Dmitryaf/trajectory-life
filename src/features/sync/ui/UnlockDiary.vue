@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pasteRecovery } from '@/features/backup/recoveryPaste';
 import { trustedGeneration } from '@/services/deviceTrust';
 import { confirmDevice } from '../trustedAccess';
 import { nextTick, ref, onBeforeUnmount } from 'vue';
@@ -59,7 +60,8 @@ function toggle() {
   <AuthPaper class="unlock-diary" data-cabin-atmosphere>
     <form aria-labelledby="unlock-title" @submit.prevent="open">
       <h1 id="unlock-title">Открыть дневник</h1>
-      <p>Введите пароль дневника или код восстановления. Пароль от аккаунта здесь не подойдёт.</p>
+      <p v-if="recovery">Введите код целиком. Пробелы можно пропустить. Заглавные и строчные буквы различаются.</p>
+      <p v-else>Введите пароль дневника или код восстановления. Пароль от аккаунта здесь не подойдёт.</p>
       <input v-if="!recovery" type="hidden" autocomplete="username" value="Траектория — дневник" />
       <label
         >{{ recovery ? 'Код восстановления' : 'Пароль дневника' }}
@@ -70,6 +72,7 @@ function toggle() {
           :autocomplete="recovery ? 'off' : 'current-password'"
           required
           :disabled="busy"
+          @paste="recovery && pasteRecovery($event)"
         />
       </label>
       <button class="switch" type="button" :disabled="busy" @click="toggle">

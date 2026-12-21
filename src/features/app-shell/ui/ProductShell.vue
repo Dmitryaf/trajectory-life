@@ -19,7 +19,7 @@ import { createResumeCloudRefresh } from '@/features/sync/resume';
 import { prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '@/features/sync/startup';
 import { hasUnsavedSyncEditors, onUnsavedSyncEditorsChange } from '@/features/sync/editing';
 import { subscribeToCloudSnapshot } from '@/services/cloudSync';
-import { cloudLocked, lockCloud } from '@/services/cloudProtection';
+import { cloudLocked, lockCloud, usesProtectedCloud } from '@/services/cloudProtection';
 import UnlockDiary from '@/features/sync/ui/UnlockDiary.vue';
 import { configureErrorMonitoring, reportClientError } from '@/services/errorMonitoring';
 import { notifyInfo, notifyUnknownError } from '@/services/notifications';
@@ -133,6 +133,9 @@ const cloudLabel = computed(() => {
     return 'Ждём связи';
   }
   if (store.cloudSyncStatus === 'synced') {
+    if (import.meta.env.VITE_ENABLE_DIARY_PROTECTION === 'true' && auth.session && !deviceDiary) {
+      return usesProtectedCloud(auth.session.user.id) ? 'В облаке · Защищено' : 'В облаке · Защитить';
+    }
     return 'В облаке';
   }
   if (store.cloudSyncStatus === 'conflict') {

@@ -1,5 +1,11 @@
 <script setup lang="ts">
+import { ref, useId } from 'vue';
+
+const hintId = useId();
+const hintOpen = ref(false);
+
 defineProps<{
+  hint?: string;
   label: string;
   active: boolean;
   saving: boolean;
@@ -12,7 +18,23 @@ defineEmits<{ toggle: []; disclose: [] }>();
 
 <template>
   <div class="settings-block-row">
-    <h3>{{ label }}</h3>
+    <div class="block-title">
+      <h3>{{ label }}</h3>
+      <span v-if="hint" class="block-help" @mouseenter="hintOpen = true" @mouseleave="hintOpen = false">
+        <button
+          type="button"
+          :aria-label="'Что это значит? ' + label"
+          :aria-describedby="hintId"
+          @focus="hintOpen = true"
+          @click="hintOpen = true"
+          @blur="hintOpen = false"
+          @keydown.esc.stop="hintOpen = false"
+        >
+          <span aria-hidden="true">?</span>
+        </button>
+        <span v-show="hintOpen" :id="hintId" role="tooltip">{{ hint }}</span>
+      </span>
+    </div>
     <button
       v-if="optionsId"
       type="button"
@@ -40,6 +62,46 @@ defineEmits<{ toggle: []; disclose: [] }>();
 </template>
 
 <style scoped>
+.block-title {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+.block-help button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-block: -9px;
+  background: transparent;
+  cursor: help;
+  border: 0;
+  color: var(--brand-strong);
+}
+.block-help button span {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 17px;
+  width: 19px;
+  font-weight: 700;
+}
+.block-help [role='tooltip'] {
+  position: absolute;
+  z-index: 3;
+  bottom: 100%;
+  left: 0;
+  width: min(100%, 22rem);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--navy);
+  padding: 12px 16px;
+  line-height: 1.5;
+  font-size: 14px;
+  box-shadow: 0 6px 16px var(--account-menu-shadow);
+}
 .settings-block-row :deep(select) {
   grid-column: 3;
 }

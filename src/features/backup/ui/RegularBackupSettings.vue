@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pasteRecovery } from '@/features/backup/recoveryPaste';
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { linkMatchesSession, usesProtectedCloud, linkCloudBackups } from '@/services/cloudProtection';
 import RecoveryCard from '@/features/backup/ui/RecoveryCard.vue';
@@ -59,7 +60,9 @@ function cancel() {
 }
 function validationMessage() {
   if (step.value !== 'password') {
-    return 'Код не подошёл. Вставьте код для копий целиком.';
+    return step.value === 'confirm'
+      ? 'Символы не совпадают. Проверьте последние 4 символа кода.'
+      : 'Код не подошёл. Сверьте его с памяткой для этих копий.';
   }
   return linked.value
     ? 'Проверьте пароль дневника и код восстановления облачной копии.'
@@ -272,10 +275,7 @@ async function start(folder: boolean) {
       </details>
     </template>
     <template v-else-if="step === 'disable'">
-      <p>
-        Файлы останутся у вас. Для них понадобится прежний пароль или код. При новой настройке проверьте, какой код понадобится для новых
-        файлов.
-      </p>
+      <p>Файлы останутся у вас. Сохраните прежний пароль или код, чтобы открыть старые копии.</p>
       <div class="regular-buttons">
         <ActionButton variant="secondary" data-first :disabled="busy" @click="cancel">Оставить как есть</ActionButton>
         <ActionButton variant="danger" :disabled="busy" @click="backup.disable().then(cancel)">Сбросить</ActionButton>
@@ -312,7 +312,9 @@ async function start(folder: boolean) {
           <p>Для создания связанных файлов нужна сеть, чтобы проверить актуальность защиты. Скачанные файлы открываются без сети.</p>
           <p>Свяжите новые копии с защитой дневника. Пароль и код проверяются в этом браузере.</p>
           <label>Пароль дневника<input v-model="password" type="password" autocomplete="current-password" data-first required /></label>
-          <label>Код восстановления дневника<input v-model="code" type="password" autocomplete="off" required /></label>
+          <label
+            >Код восстановления дневника<input v-model="code" type="password" autocomplete="off" required @paste="pasteRecovery($event)"
+          /></label>
         </template>
         <template v-else>
           <label
@@ -331,18 +333,21 @@ async function start(folder: boolean) {
       <template v-else>
         <template v-if="step === 'confirm' && prepared">
           <p>
-            <strong>Сохраните код сейчас.</strong> Если забудете пароль и потеряете код, открыть эти файлы не получится. Мы не сможем выдать
-            код повторно.
+            <strong>Сохраните код восстановления.</strong> Если потеряете и пароль, и код, поддержка не сможет восстановить доступ к этим
+            файлам.
           </p>
-          <p>Скачайте памятку, распечатайте её или перепишите код. Затем введите его ниже для проверки.</p>
-          <RecoveryCard :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
-          <details>
-            <summary data-first>Показать код для копий</summary>
-            <code>{{ prepared.recoveryCode }}</code>
-          </details>
+          <p>
+            Запоминать код не нужно. Скачайте или распечатайте памятку и сохраните её там, где сможете найти, даже если потеряете
+            устройство.
+          </p>
+          <RecoveryCard v-model="code" :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
         </template>
-        <p v-else>Введите код, который вы сохранили при создании первой копии.</p>
-        <label>Код для копий<input v-model="code" data-first type="password" required autocomplete="off" /></label>
+        <template v-else>
+          <p>Введите код целиком. Пробелы можно пропустить. Заглавные и строчные буквы различаются.</p>
+          <label
+            >Код для копий<input v-model="code" data-first type="password" required autocomplete="off" @paste="pasteRecovery($event)"
+          /></label>
+        </template>
       </template>
       <div class="regular-buttons">
         <ActionButton type="submit" :busy="busy" busy-label="Проверяю…">{{
@@ -428,13 +433,6 @@ summary,
 .regular-link {
   border: 0;
   background: transparent;
-}
-code {
-  display: block;
-  padding: 14px;
-  background: var(--surface-soft);
-  user-select: all;
-  overflow-wrap: anywhere;
 }
 [role='alert'] {
   color: var(--action-danger-text);

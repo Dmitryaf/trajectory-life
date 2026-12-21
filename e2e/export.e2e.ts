@@ -55,6 +55,7 @@ test('previews the weekly JSON and copies instructions that refer to the downloa
     await page.getByRole('button', { name: 'Предыдущий период' }).click();
   }
 
+  await expect(disclosure).toHaveText('Разобрать записи в нейросети');
   await disclosure.click();
   const exportPanel = page.locator('#ai-analysis .analysis-export');
   await expect(exportPanel.locator('.analysis-export__file strong')).toHaveText(/JSON · [\d,]+ КБ/);
@@ -141,6 +142,9 @@ test('uses the same JSON preview and prompt on the monthly and trends pages', as
       route === '/trends'
         ? page.getByRole('button', { name: 'Подготовить разбор' })
         : page.locator('.period-analysis-card__external > summary');
+    if (period === 'month') {
+      await expect(disclosure).toHaveText('Разобрать записи в нейросети');
+    }
     await disclosure.click();
     const exportPanel = page.locator('.analysis-export');
     await expect(exportPanel).toHaveCount(1);

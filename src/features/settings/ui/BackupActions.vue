@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pasteRecovery } from '@/features/backup/recoveryPaste';
 import { nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { dismissBackupOffer } from '@/services/deviceDiary';
@@ -163,8 +164,17 @@ async function submit() {
       <p>Открыть файл «{{ selected?.name }}»? Перед заменой записей мы спросим ещё раз.</p>
       <label>
         {{ mode === 'code' ? 'Код восстановления' : 'Пароль для копии' }}
-        <input ref="secretField" v-model="secret" type="password" autocomplete="off" required :disabled="busy" />
+        <input
+          ref="secretField"
+          v-model="secret"
+          type="password"
+          autocomplete="off"
+          required
+          :disabled="busy"
+          @paste="mode === 'code' && pasteRecovery($event)"
+        />
       </label>
+      <p v-if="mode === 'code'">Введите код целиком. Пробелы можно пропустить. Заглавные и строчные буквы различаются.</p>
       <button type="button" class="switch-secret" :disabled="busy" @click="promptFor(mode === 'code' ? 'password' : 'code')">
         {{ mode === 'code' ? 'Ввести пароль' : 'Использовать код восстановления' }}
       </button>

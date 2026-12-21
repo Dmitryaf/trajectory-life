@@ -100,6 +100,13 @@
   flex-direction: column;
   align-items: stretch;
 }
+.first-use-privacy a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-strong);
+}
+.first-use-privacy summary,
 .first-use-help summary {
   display: list-item;
   padding: 12px 0;

@@ -18,7 +18,13 @@ test('restores independent files with one series code in fresh offline profiles'
         .locator('.backup-actions input[type=file]')
         .setInputFiles({ name: 'trajectory-week.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
       await page.getByRole('button', { name: 'Использовать код восстановления' }).click();
-      await page.locator('.backup-actions input[type=password]').fill(recoveryCode);
+      await page.locator('.backup-actions input[type=password]').evaluate((field, code) => {
+        const data = new DataTransfer();
+        data.setData('text/plain', code.replace(/(.{6})/g, '$1\n'));
+        const paste = new Event('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(paste, 'clipboardData', { value: data });
+        field.dispatchEvent(paste);
+      }, recoveryCode);
       await profile.setOffline(true);
       page.once('dialog', (dialog) => dialog.accept());
       await page.getByRole('button', { name: 'Открыть копию' }).click();
