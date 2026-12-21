@@ -3,8 +3,16 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { addDays, formatDate } from '@/services/dates';
+import { notifyJournalAdded } from '@/features/journal/notifyJournalAdded';
 import { useAppStore } from '@/stores/app';
-import { lifeEventTypeOptions, resultAreaOptions, type LifeEventType, type ResultRecord, type WeeklyReview } from '@/types';
+import {
+  lifeEventTypeOptions,
+  resultAreaOptions,
+  unassignedResultArea,
+  type LifeEventType,
+  type ResultRecord,
+  type WeeklyReview,
+} from '@/types';
 
 type JournalItem = {
   key: string;
@@ -56,7 +64,7 @@ watch(
             record.date <= weekEnd.value &&
             normalizedTitle(record.title) === normalizedTitle(item.title),
         );
-        drafts[item.key] = existing ? { date: existing.date, category: existing.area } : { date: '', category: '' };
+        drafts[item.key] = existing ? { date: existing.date, category: existing.area } : { date: '', category: unassignedResultArea };
       } else {
         const existing = store.lifeEvents.find(
           (record) =>
@@ -100,7 +108,7 @@ async function saveToJournal(item: JournalItem) {
   if (!canSave(item)) {
     return;
   }
-  const draft = drafts[item.key]!;
+  const draft = { ...drafts[item.key]! };
   savingKey.value = item.key;
   saveErrors[item.key] = '';
   try {
@@ -119,6 +127,8 @@ async function saveToJournal(item: JournalItem) {
         note: '',
       });
     }
+    const kind = item.kind === 'event' && draft.category === 'insight' ? 'thought' : item.kind;
+    notifyJournalAdded(kind, draft.date);
   } catch {
     saveErrors[item.key] = 'Не удалось сохранить. Попробуйте ещё раз.';
   } finally {
@@ -128,8 +138,8 @@ async function saveToJournal(item: JournalItem) {
 </script>
 
 <template>
-  <details v-if="items.length" class="weekly-review-journal">
-    <summary>Добавить точные даты в Журнал</summary>
+  <details v-if="items.length" data-disclosure class="weekly-review-journal">
+    <summary>Добавить точные даты в историю</summary>
     <div class="weekly-review-journal__content">
       <p>
         Здесь можно выбрать дату только из периода обзора: {{ weekLabel }}. Если пункт относится к другому времени, оставьте его в обзоре
@@ -149,7 +159,7 @@ async function saveToJournal(item: JournalItem) {
             <label>
               <span>{{ item.kind === 'result' ? 'Область' : 'Тип записи' }}</span>
               <select v-model="drafts[item.key]!.category" :aria-label="`${item.kind === 'result' ? 'Область' : 'Тип'}: ${item.title}`">
-                <option value="" disabled>{{ item.kind === 'result' ? 'Выберите область' : 'Выберите тип' }}</option>
+                <option v-if="item.kind === 'event'" value="" disabled>Выберите тип</option>
                 <option v-for="option in item.kind === 'result' ? resultOptions : lifeEventTypeOptions" :key="option.id" :value="option.id">
                   {{ option.label }}
                 </option>
@@ -159,14 +169,14 @@ async function saveToJournal(item: JournalItem) {
               variant="secondary"
               type="button"
               :disabled="!canSave(item)"
-              :aria-label="`Сохранить в Журнале: ${item.title}`"
+              :aria-label="`Сохранить в истории: ${item.title}`"
               :busy="savingKey === item.key"
               busy-label="Сохраняем…"
               @click="saveToJournal(item)"
               >Сохранить</ActionButton
             >
           </div>
-          <p v-if="isAlreadySaved(item)" class="weekly-review-journal__status">Уже есть в Журнале</p>
+          <p v-if="isAlreadySaved(item)" class="weekly-review-journal__status">Уже есть в истории</p>
           <p v-else-if="saveErrors[item.key]" class="weekly-review-journal__error" role="alert">{{ saveErrors[item.key] }}</p>
         </article>
       </div>

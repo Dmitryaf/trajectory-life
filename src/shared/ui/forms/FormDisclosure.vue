@@ -1,5 +1,5 @@
 <template>
-  <details class="form-disclosure">
+  <details data-disclosure class="form-disclosure">
     <summary><slot name="summary" /></summary>
     <div class="form-disclosure__content"><slot /></div>
   </details>

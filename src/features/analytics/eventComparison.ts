@@ -84,15 +84,7 @@ export function buildEventComparison(
         beforeSummary.weightSamples,
         afterSummary.weightSamples,
       ),
-      comparisonMetric(
-        'external',
-        'Шаги к цели',
-        'percent',
-        ratioPercent(beforeSummary.externalActionDays, beforeSummary.actionDirectionSamples),
-        ratioPercent(afterSummary.externalActionDays, afterSummary.actionDirectionSamples),
-        beforeSummary.actionDirectionSamples,
-        afterSummary.actionDirectionSamples,
-      ),
+
       comparisonMetric(
         'nutrition',
         'Питание поддержало цель',

@@ -1,0 +1,44 @@
+.checkin-grid :deep(:is(input:not([type='checkbox'], [type='radio']), select, textarea):focus-visible) {
+  outline-color: var(--accent-dark);
+}
+.checkin-grid :deep(.form-card:focus-within .section-icon) {
+  color: var(--accent-dark);
+  background-color: color-mix(in srgb, var(--accent-dark) 12%, var(--surface-card-surface));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .checkin-grid :deep(.section-icon) {
+    transition:
+      var(--control-transition),
+      rotate var(--motion-layout) var(--motion-ease);
+  }
+  .checkin-grid :deep(.form-card:focus-within .section-icon) {
+    rotate: -5deg;
+  }
+  .checkin-grid :deep(:is(button:not(:disabled), .card-settings-link, summary)),
+  .quick-capture :deep(a) {
+    transition:
+      var(--control-transition),
+      scale var(--motion-base) cubic-bezier(0.24, 1.4, 0.4, 1);
+  }
+  .checkin-grid :deep(:is(button:not(:disabled), .card-settings-link, summary):active),
+  .quick-capture :deep(a:active) {
+    scale: 0.965;
+    transition-duration: var(--motion-press);
+  }
+  .quick-capture :deep(a > span) {
+    transition: transform var(--motion-layout) var(--motion-ease);
+  }
+  .quick-capture :deep(a:is(:hover, :focus-visible) > span) {
+    transform: translateY(-1px) rotate(-8deg) scale(1.14);
+  }
+}
+
+.day-spread {
+  min-width: 0;
+}
+.day-spread .checkin-grid {
+  min-width: 0;
+}
+.day-spread .entry-change-notice {
+  grid-column: 1/-1;
+}

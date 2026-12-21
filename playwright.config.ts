@@ -1,6 +1,10 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = Boolean(process.env.CI);
+// The same browser suites run on both two-core and four-core hosted runners.
+const timeScale = isCI && availableParallelism() <= 2 ? 2 : 1;
+const shardMinutes = (process.env.PROJECT === 'webkit' ? 18 : 10) * timeScale;
 const mobileWebKitTests = [
   '**/daily-entry.e2e.ts',
   '**/first-use-recovery.e2e.ts',
@@ -15,7 +19,10 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   testIgnore: '**/performance.e2e.ts',
   globalSetup: './e2e/global-setup.ts',
-  globalTimeout: isCI ? 10 * 60_000 : undefined,
+  timeout: 30_000 * timeScale,
+  expect: { timeout: 5_000 * timeScale },
+  // Reserve four more minutes in the CI job for setup and report upload.
+  globalTimeout: isCI ? shardMinutes * 60_000 : undefined,
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
@@ -24,7 +31,7 @@ export default defineConfig({
   reporter: isCI ? [['github'], ['blob'], ['./scripts/ci/browser-reporter.mjs']] : 'list',
   snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-{projectName}{ext}',
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:' + (process.env.E2E_PORT ?? 4173),
     trace: isCI ? 'retain-on-failure' : 'off',
     screenshot: 'only-on-failure',
   },

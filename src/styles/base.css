@@ -32,6 +32,62 @@ button {
   color: inherit;
 }
 
+:root:has([data-cabin-atmosphere]) :where(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+:where(button, a, summary) {
+  transition: var(--control-transition);
+}
+
+:root:has([data-cabin-atmosphere]) {
+  accent-color: var(--desk-leaf);
+  caret-color: var(--desk-leaf);
+
+  :where(button, summary):active:not(:disabled, [aria-disabled='true']) {
+    filter: brightness(0.9);
+  }
+}
+
+@keyframes content-in {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* Preserve native details and keyboard behavior, including without size interpolation. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    details[data-disclosure]::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size var(--motion-layout) var(--motion-layout-ease),
+        opacity var(--motion-content) var(--motion-ease),
+        content-visibility var(--motion-layout) allow-discrete;
+    }
+
+    details[data-disclosure][open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+
+    /* Validation opens the group and focuses its first invalid field in one frame. */
+    details[data-disclosure][open]:has([role='alert'])::details-content {
+      transition: none;
+    }
+  }
+
+  @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
+    details[data-disclosure][open] > :not(summary) {
+      animation: content-in var(--motion-content) var(--motion-ease);
+    }
+  }
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -99,4 +155,25 @@ select:focus-visible {
 textarea {
   resize: vertical;
   min-height: 64px;
+}
+
+:where(:root:has([data-cabin-atmosphere])) :is(a, summary) {
+  color: var(--desk-leaf);
+}
+
+:where(:root:has([data-cabin-atmosphere])) textarea {
+  --rule: color-mix(in srgb, var(--desk-leaf) 15%, transparent);
+  background-image: repeating-linear-gradient(transparent 0 calc(1.6em - 1px), var(--rule) calc(1.6em - 1px) 1.6em);
+  background-position: 0 13px;
+  background-attachment: local;
+  font: 400 1.125rem / 1.6 var(--desk-type);
+  border-radius: 5px;
+}
+
+select:enabled {
+  cursor: pointer;
+}
+select option {
+  background: var(--surface);
+  color: var(--text);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyDailyEntry, defaultSettings } from '@/types';
+import { emptyDailyEntry, emptyMonthlyReview, emptyWeeklyReview, defaultSettings } from '@/types';
 import { BACKUP_VERSION } from '@/features/backup/version';
 import type { ExportPayload } from '@/features/backup/snapshot';
 import { CloudMergeConflictError, mergeCloudSnapshots } from '../merge';
@@ -18,6 +18,87 @@ function emptyPayload(): ExportPayload {
 }
 
 describe('cloud snapshot merge', () => {
+  it('keeps new notes, area-only days and historical context across the v16 boundary', () => {
+    const old = { ...emptyDailyEntry('2026-08-20'), contextNote: 'Поездка', contextFactors: ['screen'], specialDay: 'travel' as const };
+    const base = { ...emptyPayload(), version: 16, dailyEntries: [old] };
+    const local = { ...emptyPayload(), dailyEntries: [{ ...old, sleepNote: 'Всю ночь стучали колёса.' }] };
+    const remote = { ...base, dailyEntries: [old, { ...emptyDailyEntry('2026-08-21'), lifeAreas: ['family', 'sport'] }] };
+    const combined = mergeCloudSnapshots(base, local, remote);
+    expect(combined.dailyEntries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sleepNote: 'Всю ночь стучали колёса.',
+          contextNote: 'Поездка',
+          specialDay: 'travel',
+          contextFactors: ['screen'],
+        }),
+        expect.objectContaining({ lifeAreas: ['family', 'sport'], importantFact: '', activities: [] }),
+      ]),
+    );
+  });
+
+  it('preserves week and month impressions when merging against a legacy cloud snapshot', () => {
+    const week = emptyWeeklyReview('2026-08-24');
+    const month = emptyMonthlyReview('2026-08-01');
+    const { impression: weekImpression, ...oldWeek } = week;
+    const { impression: monthImpression, ...oldMonth } = month;
+    const base = { ...emptyPayload(), version: 13, weeklyReviews: [oldWeek], monthlyReviews: [oldMonth] };
+    const local = { ...emptyPayload(), weeklyReviews: [{ ...week, impression: 'Неделя запомнилась тишиной' }], monthlyReviews: [month] };
+    const remote = { ...emptyPayload(), weeklyReviews: [week], monthlyReviews: [{ ...month, impression: 'Месяц запомнился поездками' }] };
+    const merged = mergeCloudSnapshots(base, local, remote);
+    expect(merged.weeklyReviews).toEqual(local.weeklyReviews);
+    expect(merged.monthlyReviews).toEqual(remote.monthlyReviews);
+  });
+  it('merges independent self-reminders from two devices', () => {
+    const base = { ...emptyPayload(), version: 11 };
+    const started = { category: 'lesson', text: 'Один вывод', createdAt: '2026-08-20T10:00:00.000Z' };
+    const local = { ...emptyPayload(), selfReminders: [{ ...started, id: 'left' }] };
+    const remote = { ...emptyPayload(), selfReminders: [{ ...started, id: 'right', text: 'Другой вывод' }] };
+    expect(mergeCloudSnapshots(base, local, remote).selfReminders).toEqual([...local.selfReminders, ...remote.selfReminders]);
+  });
+
+  it('merges a self-reminder title added independently of a body edit', () => {
+    const item = { id: 'one', category: 'principle', text: 'Запись', createdAt: '2026-08-20T10:00:00.000Z' };
+    const base = { ...emptyPayload(), version: 12, selfReminders: [item] };
+    const local = { ...emptyPayload(), selfReminders: [{ ...item, title: 'Заголовок' }] };
+    const remote = { ...emptyPayload(), selfReminders: [{ ...item, text: 'Изменённый текст' }] };
+    expect(mergeCloudSnapshots(base, local, remote).selfReminders).toEqual([{ ...item, title: 'Заголовок', text: 'Изменённый текст' }]);
+  });
+
+  it('protects a self-reminder edited on one device and removed on another', () => {
+    const item = { id: 'one', category: 'principle', text: 'Исходный текст', createdAt: '2026-08-20T10:00:00.000Z' };
+    const base = { ...emptyPayload(), selfReminders: [item] };
+    const local = { ...base, selfReminders: [{ ...item, text: 'Новая редакция' }] };
+    const remote = { ...base, selfReminders: [] };
+    expect(() => mergeCloudSnapshots(base, local, remote)).toThrowError(
+      expect.objectContaining({ conflicts: [{ path: 'selfReminders[one]', kind: 'edit_delete' }] }),
+    );
+  });
+
+  it('merges a reminder edit with pinning and archiving while protecting a conflicting group change', () => {
+    const item = {
+      id: 'one',
+      category: 'principle',
+      principleGroup: 'foundation',
+      text: 'Исходный текст',
+      createdAt: '2026-08-20T10:00:00.000Z',
+    };
+    const base = { ...emptyPayload(), selfReminders: [item] };
+    const local = { ...base, selfReminders: [{ ...item, text: 'Изменённый текст' }] };
+    const remote = { ...base, selfReminders: [{ ...item, pinned: true, archived: true }] };
+    expect(mergeCloudSnapshots(base, local, remote).selfReminders).toEqual([
+      { ...item, text: 'Изменённый текст', pinned: true, archived: true },
+    ]);
+
+    expect(() =>
+      mergeCloudSnapshots(
+        base,
+        { ...base, selfReminders: [{ ...item, principleGroup: 'practice' }] },
+        { ...base, selfReminders: [{ ...item, principleGroup: 'foresight' }] },
+      ),
+    ).toThrowError(expect.objectContaining({ conflicts: [{ path: 'selfReminders[one].principleGroup', kind: 'both_changed' }] }));
+  });
+
   it('keeps independent field edits made on two devices', () => {
     const entry = { ...emptyDailyEntry('2026-08-20'), energy: 3, importantFact: '' };
     const base = { ...emptyPayload(), dailyEntries: [entry] };

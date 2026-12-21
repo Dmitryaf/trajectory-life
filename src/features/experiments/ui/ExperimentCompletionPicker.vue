@@ -40,7 +40,7 @@ const options = [
 }
 .binary-choice button.selected {
   border-color: var(--navy);
-  background: var(--navy);
+  background: var(--brand-surface);
   color: var(--text-inverse);
 }
 </style>

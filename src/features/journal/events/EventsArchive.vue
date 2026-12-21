@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import IconActionButton from '@/shared/ui/actions/IconActionButton.vue';
 import ClampedText from '@/shared/ui/content/ClampedText.vue';
 import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
-import ChipGroup from '@/shared/ui/forms/ChipGroup.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import FormCardHeading from '@/shared/ui/forms/FormCardHeading.vue';
-import { formatDate, todayKey } from '@/services/dates';
+import { formatDate } from '@/services/dates';
 import { notifyInfo, notifyUnknownError } from '@/services/notifications';
 import { useAppStore } from '@/stores/app';
 import { lifeEventTypeOptions, type LifeEventRecord } from '@/types';
-import { archiveRangeFromQuery } from '../archiveQuery';
+import { archiveRangeFromQuery, newJournalDate, useArchiveEntryId } from '../archiveQuery';
 import { useArchiveList } from '../useArchiveList';
 import ArchiveDateRange from '../ui/ArchiveDateRange.vue';
 import ArchiveEntryCard from '../ui/ArchiveEntryCard.vue';
@@ -21,9 +19,25 @@ import JournalDraftStatus from '../ui/JournalDraftStatus.vue';
 import { useJournalEditor } from '../useJournalEditor';
 
 const store = useAppStore();
+const query = new URLSearchParams(window.location.search);
+const recall = query.get('create') === '1' ? query.get('recall') : null;
+function initialType() {
+  if (recall === 'thought') {
+    return 'insight';
+  }
+  return query.get('kind') === 'thought' && query.get('create') === '1' ? 'insight' : 'event';
+}
 const editor = useJournalEditor<LifeEventRecord>({
   kind: 'event',
-  empty: () => ({ id: undefined, date: todayKey(), title: '', note: '', type: 'change', createdAt: '' }),
+  empty: () => ({
+    id: undefined,
+    date: newJournalDate(),
+    title: '',
+    note: '',
+    type: initialType(),
+    question: undefined,
+    createdAt: '',
+  }),
   records: () => store.lifeEvents,
   titleLimit: 140,
   persist: (record, expected, key) =>
@@ -46,15 +60,22 @@ const {
   currentPage,
   filteredItems: filteredEvents,
   pageCount,
-  visibleItems: visibleEvents,
+  visibleItems: pagedEvents,
 } = useArchiveList(recentEvents, {
   getSearchText: (event) => `${event.title} ${event.note}`,
   getCategory: (event) => event.type,
   ...archiveRange,
 });
 
-async function remove(id?: number) {
-  if (id === undefined || removingIds.value.includes(id) || !window.confirm('Удалить это событие?')) {
+const requestedEntry = useArchiveEntryId();
+const visibleEvents = computed(() =>
+  requestedEntry.value === null ? pagedEvents.value : recentEvents.value.filter((item) => String(item.id) === requestedEntry.value),
+);
+
+async function remove(event: LifeEventRecord) {
+  const { id } = event;
+  const thought = event.type === 'insight';
+  if (id === undefined || removingIds.value.includes(id) || !window.confirm(thought ? 'Удалить эту мысль?' : 'Удалить это событие?')) {
     return;
   }
   removingIds.value.push(id);
@@ -64,7 +85,7 @@ async function remove(id?: number) {
       await drafts.discard();
       await editor.reload();
     }
-    notifyInfo('Событие удалено');
+    notifyInfo(thought ? 'Мысль удалена' : 'Событие удалено');
   } catch (error) {
     notifyUnknownError(error, 'Не удалось удалить событие');
   } finally {
@@ -84,8 +105,6 @@ function eventKey(event: LifeEventRecord) {
 <template>
   <ArchivePage
     tone="events"
-    heading-eyebrow="Что произошло и что вы заметили"
-    heading-title="События и мысли"
     heading-description="Важная ситуация, мысль или деталь дня."
     archive-eyebrow="Хронология"
     archive-title="События и мысли"
@@ -95,6 +114,7 @@ function eventKey(event: LifeEventRecord) {
     :count="filteredEvents.length"
     :active-filters="Number(filterType !== 'all') + Number(Boolean(dateFrom || dateTo))"
     :has-items="visibleEvents.length > 0"
+    :selected-entry="requestedEntry !== null"
     empty-icon="event"
     :empty-title="recentEvents.length ? 'Ничего не найдено' : 'Записей пока нет'"
     :empty-description="
@@ -105,27 +125,64 @@ function eventKey(event: LifeEventRecord) {
       <FormCardHeading icon="event" tone="amber">
         <div>
           <h2>{{ editingId === null ? 'Добавить запись' : 'Редактировать запись' }}</h2>
-          <p>Выберите, что хотите записать: произошедшее событие или важную мысль.</p>
         </div>
       </FormCardHeading>
-      <JournalDraftStatus
-        :notice="drafts.notice"
-        :error="drafts.error"
-        :conflict="conflict"
-        :saving="saving"
-        :drafts="editor.draftOptions.value"
-        @retry="drafts.flush"
-        @reload="editor.reload"
-        @replace="editor.replace"
-        @open="editor.openDraft"
-      />
       <fieldset :disabled="saving" class="journal-fields">
-        <ChipGroup v-model="type" :options="lifeEventTypeOptions" />
-
-        <details :open="titleExpanded" class="journal-title" @toggle="titleExpanded = ($event.currentTarget as HTMLDetailsElement).open">
-          <summary>Название (необязательно)</summary>
+        <label class="journal-note-label" for="event-note">{{
+          recall && type === 'insight' ? 'Мысль' : recall && type === 'event' ? 'Событие' : 'Событие или мысль'
+        }}</label>
+        <select
+          v-model="type"
+          :disabled="!!store.lifeEvents.find((item) => item.id === editingId)?.question"
+          aria-label="Тип записи"
+          class="journal-kind"
+        >
+          <option v-for="item in lifeEventTypeOptions" :key="item.id" :value="item.id">{{ item.label }}</option>
+        </select>
+        <AutoGrowTextarea
+          id="event-note"
+          v-model="note"
+          :rows="4"
+          :max-length="2000"
+          placeholder="Первый раз за долгое время сходил в бассейн. Надо бы ещё сходить."
+          :disabled="saving"
+        />
+      </fieldset>
+      <div class="composer-actions">
+        <ActionButton
+          variant="primary"
+          type="button"
+          :disabled="(!title.trim() && !note.trim()) || !date || saving || conflict"
+          :busy="saving"
+          busy-label="Сохраняю…"
+          @click="saveEvent()"
+        >
+          {{ editingId === null ? 'Добавить запись' : 'Сохранить запись' }}
+        </ActionButton>
+        <ActionButton
+          :style="{ visibility: editingId !== null || dirty ? undefined : 'hidden' }"
+          variant="secondary"
+          class="composer-cancel"
+          type="button"
+          :disabled="saving || (editingId === null && !dirty)"
+          @click="resetForm"
+        >
+          {{ editingId === null ? 'Удалить черновик' : 'Отменить редактирование' }}
+        </ActionButton>
+        <DateInput v-model="date" class="journal-date" required aria-label="Дата события" :disabled="saving" />
+      </div>
+      <fieldset :disabled="saving" class="journal-fields">
+        <details
+          data-disclosure
+          :open="titleExpanded"
+          class="journal-title"
+          @toggle="titleExpanded = ($event.currentTarget as HTMLDetailsElement).open"
+        >
+          <summary>Добавить название</summary>
           <div class="event-composer__fields">
+            <label for="event-title">Название (необязательно)</label>
             <input
+              id="event-title"
               v-model="title"
               :disabled="saving"
               type="text"
@@ -135,30 +192,18 @@ function eventKey(event: LifeEventRecord) {
             />
           </div>
         </details>
-        <DateInput v-model="date" class="journal-date" required aria-label="Дата события" :disabled="saving" />
-        <label class="journal-note-label" for="event-note">Событие или мысль</label>
-        <AutoGrowTextarea
-          id="event-note"
-          v-model="note"
-          :rows="4"
-          :max-length="2000"
-          placeholder="Что произошло или что вы поняли и почему это важно"
-          :disabled="saving"
-        />
       </fieldset>
-      <div class="composer-actions">
-        <ActionButton
-          variant="primary"
-          type="button"
-          :disabled="(!title.trim() && !note.trim()) || !date || saving || conflict"
-          @click="saveEvent()"
-        >
-          {{ editingId === null ? 'Добавить запись' : 'Сохранить запись' }}
-        </ActionButton>
-        <ActionButton v-if="editingId !== null || dirty" variant="secondary" class="composer-cancel" type="button" @click="resetForm">
-          {{ editingId === null ? 'Удалить черновик' : 'Отменить редактирование' }}
-        </ActionButton>
-      </div>
+      <JournalDraftStatus
+        :notice="editor.draftNotice.value"
+        :error="drafts.error"
+        :conflict="conflict"
+        :saving="saving"
+        :drafts="editor.draftOptions.value"
+        @retry="drafts.flush"
+        @reload="editor.reload"
+        @replace="editor.replace"
+        @open="editor.openDraft"
+      />
     </template>
     <template #search>
       <label class="archive-filter-field">
@@ -176,31 +221,43 @@ function eventKey(event: LifeEventRecord) {
       </label>
       <ArchiveDateRange v-model:date-from="dateFrom" v-model:date-to="dateTo" context-label="событий" />
     </template>
-    <ArchiveEntryList v-model:page="currentPage" tone="events" :page-count="pageCount" context-label="событий">
+    <ArchiveEntryList
+      v-model:page="currentPage"
+      tone="events"
+      :page-count="requestedEntry === null ? pageCount : 1"
+      context-label="событий"
+    >
       <ArchiveEntryCard
         v-for="event in visibleEvents"
+        :id="`journal-event-${event.id}`"
         :key="eventKey(event)"
         tone="events"
         :icon="eventMeta(event.type).icon"
         :title="event.title"
         :metadata="`${eventMeta(event.type).label} · ${formatDate(event.date, { day: 'numeric', month: 'short', year: 'numeric' })}`"
       >
+        <p v-if="event.question" class="answer-context">Вопрос на день ответа · {{ event.question.text }}</p>
         <ClampedText
-          v-if="event.note"
+          v-if="event.note && event.note !== event.title"
           :text="event.note"
           :content-id="`event-note-${eventKey(event)}`"
           text-class="timeline-item__note"
           tone="event"
         />
         <template #actions>
-          <IconActionButton icon="edit" label="Редактировать событие" @click="edit(event)" />
-          <IconActionButton
-            icon="delete"
-            danger
-            label="Удалить событие"
+          <ActionButton
+            variant="secondary"
+            :aria-label="event.type === 'insight' ? 'Редактировать мысль' : 'Редактировать событие'"
+            @click="edit(event)"
+            >Редактировать</ActionButton
+          >
+          <ActionButton
+            variant="danger"
+            :aria-label="event.type === 'insight' ? 'Удалить мысль' : 'Удалить событие'"
             :disabled="event.id !== undefined && removingIds.includes(event.id)"
-            @click="remove(event.id)"
-          />
+            @click="remove(event)"
+            >Удалить</ActionButton
+          >
         </template>
       </ArchiveEntryCard>
     </ArchiveEntryList>
@@ -208,6 +265,12 @@ function eventKey(event: LifeEventRecord) {
 </template>
 
 <style scoped>
+.journal-kind {
+  max-width: 100%;
+  width: fit-content;
+  min-height: 44px;
+  margin-block: 4px 10px;
+}
 .event-composer__fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

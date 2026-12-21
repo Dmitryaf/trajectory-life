@@ -1,4 +1,5 @@
 node_modules/
+/.local/
 dist/
 qa/
 .chromium-tmp/
@@ -22,16 +23,28 @@ demo/generated/
 /AI_FEEDBACK.local.md
 /PUBLICATION_PREPARATION.local.md
 /benchmark-research-trajectory.md
-.agents/
 .codex/
 supabase/.temp/
 coverage/
 
-/docs/
 /.ai-rules/
-/AGENTS.md
 /CONTRIBUTING.md
 /SECURITY.md
 /demo/README.md
 /.github/PULL_REQUEST_TEMPLATE.md
 /.github/ISSUE_TEMPLATE/
+
+# Team workflows are versioned, machine-local metadata stays private.
+!/AGENTS.md
+!/docs/
+/docs/work/
+!/openspec/
+!/openspec/**
+/openspec/SETUP.local.json
+!/.agents/
+!/.agents/skills/
+!/.agents/skills/**
+/.agents/skills/*.local.txt
+/.agents/SETUP.local.json
+/.impeccable/
+/.agents/skills/impeccable/scripts/bin/

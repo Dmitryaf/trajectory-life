@@ -38,3 +38,6 @@ enabled = false
 
 [functions.product-events]
 verify_jwt = true
+
+[functions.reminder-push]
+verify_jwt = false

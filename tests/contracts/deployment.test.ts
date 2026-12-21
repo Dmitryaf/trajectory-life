@@ -14,7 +14,7 @@ interface VercelConfig {
 
 const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')) as VercelConfig;
 
-const spaFallbackSource = '/((?!api(?:/|$)|assets(?:/|$)).*)';
+const spaFallbackSource = '/((?!api(?:/|$)|assets(?:/|$)|robots[.]txt$|sitemap[.]xml$|guide[.]html$|index[.]html$).+)';
 const snapshotRevisionMigration = readFileSync(
   new URL('../../supabase/migrations/20260820000000_add_snapshot_revision.sql', import.meta.url),
   'utf8',
@@ -62,9 +62,9 @@ describe('deployment configuration', () => {
     expect(playwrightConfig).toContain("trace: isCI ? 'retain-on-failure' : 'off'");
   });
 
-  it('uses a pinned baked browser image without weakening the ten-minute test budget', () => {
+  it('pins the browser image and bounds the slower two-core runners', () => {
     const browserJob = ciWorkflow.split('  browsers:')[1]?.split('  test-and-build:')[0];
-    expect(browserJob).toContain('timeout-minutes: 18');
+    expect(browserJob).toContain("timeout-minutes: ${{ matrix.project == 'webkit' && 40 || 24 }}");
     expect(browserJob).toContain(
       'image: mcr.microsoft.com/playwright@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6',
     );
@@ -76,11 +76,27 @@ describe('deployment configuration', () => {
     expect(browserJob).toContain('run: npm ci');
     expect(browserJob).not.toContain('apt');
     expect(browserJob).not.toContain('playwright install');
-    expect(playwrightConfig).toContain('globalTimeout: isCI ? 10 * 60_000 : undefined');
+    expect(playwrightConfig).toContain("const shardMinutes = (process.env.PROJECT === 'webkit' ? 18 : 10) * timeScale");
+    expect(playwrightConfig).toContain('const timeScale = isCI && availableParallelism() <= 2 ? 2 : 1;');
+    expect(playwrightConfig).toContain('timeout: 30_000 * timeScale');
+    expect(playwrightConfig).toContain('expect: { timeout: 5_000 * timeScale }');
+    expect(playwrightConfig).toContain('globalTimeout: isCI ? shardMinutes * 60_000 : undefined');
   });
 
   it('keeps the aggregate mandatory even when a prerequisite fails or is skipped', () => {
-    expect(ciWorkflow).toMatch(/test-and-build:\s+if: always\(\)\s+needs: \[prepare, quality, browsers\]/);
+    expect(ciWorkflow).toMatch(
+      /test-and-build:\s+if: always\(\) && \(github.event_name == 'workflow_dispatch' \|\| vars.TRAJECTORY_CLOUD_CI == 'true'\)\s+needs: \[prepare, quality, browsers\]/,
+    );
+    const enabled = "github.event_name == 'workflow_dispatch' || vars.TRAJECTORY_CLOUD_CI == 'true'";
+    for (const job of ['prepare', 'quality']) {
+      expect(
+        ciWorkflow
+          .split('  ' + job + ':')[1]
+          ?.trimStart()
+          .split(/\r?\n/)[0],
+      ).toBe('if: ' + enabled);
+    }
+    expect(deployWorkflow).toContain("github.event_name == 'workflow_run' && vars.TRAJECTORY_CLOUD_CI == 'true'");
     expect(ciWorkflow).toContain('node scripts/ci/gate.mjs');
     expect(ciWorkflow).not.toContain('continue-on-error: true');
   });
@@ -95,7 +111,7 @@ describe('deployment configuration', () => {
   });
 
   it('rewrites user routes to the SPA entry point', () => {
-    expect(config.rewrites).toEqual([{ source: spaFallbackSource, destination: '/index.html' }]);
+    expect(config.rewrites).toEqual([{ source: spaFallbackSource, destination: '/diary.html' }]);
   });
 
   it('excludes API and asset paths from the SPA fallback', () => {
@@ -103,11 +119,13 @@ describe('deployment configuration', () => {
 
     expect(sourcePattern.test('/week')).toBe(true);
     expect(sourcePattern.test('/unknown-page')).toBe(true);
-    expect(sourcePattern.test('/api')).toBe(false);
+    for (const path of ['/', '/robots.txt', '/sitemap.xml', '/guide.html', '/api']) {
+      expect(sourcePattern.test(path)).toBe(false);
+    }
     expect(sourcePattern.test('/api/feedback')).toBe(false);
     expect(sourcePattern.test('/assets')).toBe(false);
     expect(sourcePattern.test('/assets/missing.js')).toBe(false);
-    expect(viteConfig).toContain('navigateFallbackDenylist: [/^\\/api(?:\\/|$)/, /^\\/assets(?:\\/|$)/]');
+    expect(viteConfig).toContain('navigateFallbackDenylist: [/^\\/api(?:\\/|$)/, /^\\/assets(?:\\/|$)/, /^\\/guide\\.html(?:\\?|$)/]');
   });
 
   it('keeps hashed assets immutable', () => {

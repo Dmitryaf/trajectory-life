@@ -2,26 +2,17 @@
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { RouterLink } from 'vue-router';
 import ReviewNudge from '@/shared/ui/content/ReviewNudge.vue';
-import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 defineEmits<{ dismiss: []; prepare: [] }>();
 </script>
 
 <template>
   <ReviewNudge tag="aside" class="ai-analysis-nudge" aria-label="Анализ записей во внешней нейросети">
     <div class="ai-analysis-nudge__copy">
-      <EyebrowText>Ещё один способ посмотреть на записи</EyebrowText>
-      <strong>Подготовить текст для нейросети</strong>
-      <p>Приложение только соберёт текст и ничего не отправит само. Сервис выбираете вы.</p>
-      <ol aria-label="Как получить разбор">
-        <li>Подготовить текст</li>
-        <li>Открыть выбранный сервис</li>
-        <li>Вставить текст и получить разбор</li>
-      </ol>
+      <strong>Разобрать записи в нейросети</strong>
+      <p>Скачайте файл за неделю и приложите его к чату вместе с инструкцией.</p>
     </div>
     <div class="ai-analysis-nudge__actions">
-      <ActionButton :as="RouterLink" variant="secondary" to="/week#ai-analysis" @click="$emit('prepare')"
-        >Подготовить текст для нейросети</ActionButton
-      >
+      <ActionButton :as="RouterLink" variant="secondary" to="/week#ai-analysis" @click="$emit('prepare')">Подготовить разбор</ActionButton>
       <button class="ai-analysis-nudge__dismiss" type="button" aria-label="Больше не показывать подсказку" @click="$emit('dismiss')">
         Больше не показывать
       </button>
@@ -31,46 +22,46 @@ defineEmits<{ dismiss: []; prepare: [] }>();
 
 <style scoped>
 .ai-analysis-nudge {
+  --review-nudge-surface: var(--surface);
+  --review-nudge-border: var(--line);
+  --review-nudge-title: var(--desk-ink);
+  --review-nudge-text: var(--text);
   flex-wrap: wrap;
 }
 .ai-analysis-nudge__copy {
   min-width: 0;
-  flex: 1 1 300px;
+  flex: 1 1 270px;
 }
 .ai-analysis-nudge__actions {
-  display: grid;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   min-width: 0;
-  max-width: 100%;
-  flex: 0 0 min(300px, 38%);
-  gap: 8px;
 }
 .ai-analysis-nudge .secondary-button {
-  min-width: 0;
+  text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .ai-analysis-nudge__dismiss {
+  min-height: 44px;
+  color: var(--desk-leaf);
   border: 0;
   background: transparent;
+  font-size: 0.875rem;
+  cursor: pointer;
 }
-
+.ai-analysis-nudge__dismiss:hover {
+  text-decoration: underline;
+}
 @media (max-width: 720px) {
-  .ai-analysis-nudge {
-    gap: 16px;
-  }
-  .ai-analysis-nudge__copy ol {
-    display: grid;
+  .ai-analysis-nudge__copy {
+    flex: auto;
   }
   .ai-analysis-nudge__actions {
-    width: 100%;
-    min-width: 0;
-    flex-basis: auto;
-  }
-  .ai-analysis-nudge .secondary-button {
-    width: 100%;
-    min-width: 0;
-    text-align: center;
-    white-space: normal;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

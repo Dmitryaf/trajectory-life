@@ -9,6 +9,10 @@ import {
 } from '@supabase/supabase-js';
 import { CloudOperationCancelledError, type CloudOperationScope } from './cloudOperation';
 import { isCurrentTermsAcceptance, type TermsAcceptance } from '@/model/legalDocuments';
+import { BACKUP_VERSION } from '@/model/dataVersions';
+import { readCloudPayload, usesProtectedCloud, writeCloudPayload } from './cloudProtection';
+import { assertNoTransition, recoverTransition } from './protectionTransition';
+import { devicePath, deviceDiary } from './deviceDiary';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -134,11 +138,11 @@ const emptyMeta: CloudSyncMeta = {
 };
 
 export function isCloudSyncConfigured(): boolean {
-  return Boolean(supabaseUrl && supabaseAnonKey);
+  return !devicePath && Boolean(supabaseUrl && supabaseAnonKey);
 }
 
 export function isCloudAuthRequired(): boolean {
-  return cloudAuthRequired;
+  return devicePath ? !deviceDiary : cloudAuthRequired;
 }
 
 export function isSignupConfigured(): boolean {
@@ -223,6 +227,10 @@ export async function getStartupCloudSession(options: StartupCloudSessionOptions
     return session;
   }
 
+  // An expired access token needs an SDK refresh before verification can start.
+  const stored = getCachedCloudSession();
+  const refreshing = stored?.expires_at !== undefined && stored.expires_at * 1000 <= Date.now();
+  const timeoutMs = refreshing ? cloudRequestTimeoutMs : startupRequestTimeoutMs;
   let settled = false;
   let candidate: Session | null = null;
   return new Promise<Session | null>((resolve, reject) => {
@@ -233,9 +241,9 @@ export async function getStartupCloudSession(options: StartupCloudSessionOptions
         options.onSessionLoaded?.(cached);
         resolve(cached);
       } else {
-        reject(new Error('Не удалось проверить вход. Подключитесь к интернету и попробуйте снова.'));
+        reject(new AuthRetryableFetchError('Не удалось проверить вход. Подключитесь к интернету и попробуйте снова.', 0));
       }
-    }, startupRequestTimeoutMs);
+    }, timeoutMs);
 
     const request = (async () => {
       candidate = await getCloudSession();
@@ -365,9 +373,13 @@ export async function signOutFromCloud(): Promise<void> {
   }
 }
 
+export class CloudReadUnavailableError extends Error {}
+
 export async function loadCloudSnapshot(scope?: CloudOperationScope): Promise<CloudSnapshot | null> {
   const session = await requireSession(scope);
-  const { data, error } = await getSupabaseClient()
+  const finishRecovery = await recoverTransition(getSupabaseClient(), session.user.id);
+  scope?.assertCurrent();
+  const { data, error, status } = await getSupabaseClient()
     .from('trajectory_snapshots')
     .select('payload, updated_at, revision')
     .eq('user_id', session.user.id)
@@ -376,14 +388,24 @@ export async function loadCloudSnapshot(scope?: CloudOperationScope): Promise<Cl
   scope?.assertCurrent();
 
   if (error) {
+    if (status === 0 || status >= 500) {
+      throw new CloudReadUnavailableError(error.message);
+    }
     throw error;
   }
   if (!data) {
+    if (usesProtectedCloud(session.user.id)) {
+      throw new Error('Защищённый снимок недоступен. Проверьте подключение.');
+    }
+    finishRecovery?.();
     return null;
   }
 
+  const payload = await readCloudPayload(session.user.id, Number(data.revision), data.payload);
+  scope?.assertCurrent();
+  finishRecovery?.();
   return {
-    payload: data.payload,
+    payload,
     updatedAt: data.updated_at,
     userId: session.user.id,
     revision: Number(data.revision),
@@ -399,18 +421,21 @@ export class CloudRevisionConflictError extends Error {
 
 export async function saveCloudSnapshot(payload: unknown, expectedRevision: number, scope?: CloudOperationScope): Promise<CloudSnapshot> {
   const session = await requireSession(scope);
+  const encoded = await writeCloudPayload(session.user.id, expectedRevision + 1, payload);
+  scope?.assertCurrent();
+  assertNoTransition(session.user.id);
   const updatedAt = new Date().toISOString();
   const nextRevision = expectedRevision + 1;
   const query =
     expectedRevision === 0
       ? getSupabaseClient()
           .from('trajectory_snapshots')
-          .insert({ user_id: session.user.id, payload, revision: nextRevision, updated_at: updatedAt })
+          .insert({ user_id: session.user.id, payload: encoded, revision: nextRevision, updated_at: updatedAt })
           .select('payload, updated_at, revision')
           .maybeSingle()
       : getSupabaseClient()
           .from('trajectory_snapshots')
-          .update({ payload, revision: nextRevision, updated_at: updatedAt })
+          .update({ payload: encoded, revision: nextRevision, updated_at: updatedAt })
           .eq('user_id', session.user.id)
           .eq('revision', expectedRevision)
           .select('payload, updated_at, revision')
@@ -428,8 +453,13 @@ export async function saveCloudSnapshot(payload: unknown, expectedRevision: numb
   if (!data) {
     throw new CloudRevisionConflictError();
   }
+  if (Number(data.revision) !== nextRevision) {
+    throw new CloudRevisionConflictError();
+  }
+  const confirmed = await readCloudPayload(session.user.id, Number(data.revision), data.payload);
+  scope?.assertCurrent();
   const snapshot = {
-    payload: data.payload,
+    payload: confirmed,
     updatedAt: data.updated_at,
     revision: Number(data.revision),
     userId: session.user.id,
@@ -447,7 +477,11 @@ export async function saveCloudSnapshot(payload: unknown, expectedRevision: numb
 
 export function getCloudSyncMeta(userId: string): CloudSyncMeta {
   try {
-    const value = window.localStorage.getItem(cloudSyncMetaKey(userId));
+    const value =
+      window.localStorage.getItem(cloudSyncMetaKey(userId)) ??
+      window.localStorage.getItem(`trajectory:cloud-sync:v16:${userId}`) ??
+      window.localStorage.getItem(`trajectory:cloud-sync:v15:${userId}`) ??
+      window.localStorage.getItem(legacyCloudSyncMetaKey(userId));
     return value ? { ...emptyMeta, ...JSON.parse(value) } : { ...emptyMeta };
   } catch {
     return { ...emptyMeta };
@@ -507,14 +541,25 @@ export function subscribeToCloudSnapshot(userId: string, onChange: () => void) {
 
 export function clearCloudSyncMeta(userId: string) {
   window.localStorage.removeItem(cloudSyncMetaKey(userId));
+  window.localStorage.removeItem(`trajectory:cloud-sync:v16:${userId}`);
+  window.localStorage.removeItem(`trajectory:cloud-sync:v15:${userId}`);
+  window.localStorage.removeItem(legacyCloudSyncMetaKey(userId));
 }
 
 function cloudSyncMetaKey(userId: string) {
+  // An older tab must not use a newer snapshot's revision to replace it with an older format.
+  return `trajectory:cloud-sync:v${BACKUP_VERSION}:${userId}`;
+}
+
+function legacyCloudSyncMetaKey(userId: string) {
   return `trajectory:cloud-sync:${userId}`;
 }
 
 async function requireSession(scope?: CloudOperationScope): Promise<Session> {
   scope?.assertCurrent();
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new CloudReadUnavailableError('Нет соединения с сетью');
+  }
   const session = await getVerifiedCloudSession();
   scope?.assertCurrent();
   if (!session) {

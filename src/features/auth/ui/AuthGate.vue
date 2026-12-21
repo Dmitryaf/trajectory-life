@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecoveryHelp from '@/features/auth/ui/RecoveryHelp.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -7,14 +8,26 @@ import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import PwaInstallGuide from '@/features/pwa/ui/PwaInstallGuide.vue';
 import { useAuthStore } from '@/stores/auth';
+import AuthPaper from './AuthPaper.vue';
+import { deviceAvailable } from '@/services/deviceDiary';
+
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { currentTermsAcceptance } from '@/model/legalDocuments';
 
-const props = withDefaults(defineProps<{ initialMode?: 'sign-in' | 'sign-up' }>(), { initialMode: 'sign-in' });
+type Mode = 'sign-in' | 'sign-up' | 'forgot';
+const emit = defineEmits<{ navigate: [mode: Mode] }>();
+const props = withDefaults(defineProps<{ initialMode?: Mode }>(), { initialMode: 'sign-in' });
 
 const auth = useAuthStore();
-const mode = ref<'sign-in' | 'sign-up'>(props.initialMode === 'sign-up' && auth.signupEnabled ? 'sign-up' : 'sign-in');
+const mode = ref<Mode>(props.initialMode === 'sign-up' && !auth.signupEnabled ? 'sign-in' : props.initialMode);
+const forgotten = computed(() => mode.value === 'forgot');
+const title = computed(() => {
+  if (forgotten.value) {
+    return 'Восстановить доступ';
+  }
+  return mode.value === 'sign-up' ? 'Создайте аккаунт' : 'Войдите в «Траекторию»';
+});
 const email = ref('');
 const emailInput = ref<HTMLInputElement | null>(null);
 const password = ref('');
@@ -24,6 +37,9 @@ const status = ref('');
 const confirmationEmail = ref('');
 const statusIsError = ref(false);
 const submitLabel = computed(() => {
+  if (forgotten.value) {
+    return auth.loading ? 'Отправляем…' : 'Отправить ссылку';
+  }
   if (auth.operation === 'signing-up') {
     return 'Создаём аккаунт…';
   }
@@ -67,10 +83,22 @@ watch(submitIssue, (_issue, previousIssue) => {
   }
 });
 
-async function selectMode(nextMode: 'sign-in' | 'sign-up') {
+function selectMode(nextMode: Mode) {
   if (auth.loading || (nextMode === 'sign-up' && !auth.signupEnabled)) {
     return;
   }
+  emit('navigate', nextMode);
+  void showMode(nextMode);
+}
+watch(
+  () => props.initialMode,
+  (next) => {
+    if (next !== mode.value) {
+      void showMode(next);
+    }
+  },
+);
+async function showMode(nextMode: Mode) {
   mode.value = nextMode;
   password.value = '';
   passwordConfirmation.value = '';
@@ -85,6 +113,9 @@ async function selectMode(nextMode: 'sign-in' | 'sign-up') {
 }
 
 async function submit() {
+  if (forgotten.value) {
+    return requestPasswordReset();
+  }
   if (!canSubmit.value) {
     status.value = submitIssue.value;
     statusIsError.value = true;
@@ -119,7 +150,7 @@ async function resendConfirmation() {
   statusIsError.value = false;
   try {
     await auth.resendSignupConfirmation(confirmationEmail.value);
-    status.value = 'Письмо отправлено повторно. Проверь входящие и папку «Спам».';
+    status.value = 'Письмо отправлено повторно. Проверьте входящие и папку «Спам».';
   } catch {
     status.value = auth.error || 'Действие не выполнено.';
     statusIsError.value = true;
@@ -160,18 +191,25 @@ async function requestPasswordReset() {
 </script>
 
 <template>
-  <section class="auth-shell">
-    <article class="auth-card">
+  <section class="auth-shell" data-cabin-atmosphere>
+    <AuthPaper class="auth-card">
       <div class="auth-card__brand">
         <BrandMark />
         <div>
           <EyebrowText tag="p">{{ mode === 'sign-up' ? 'Новый аккаунт' : 'Ваш дневник' }}</EyebrowText>
-          <h2>{{ mode === 'sign-up' ? 'Создайте аккаунт' : 'Войдите в «Траекторию»' }}</h2>
+          <h2>{{ title }}</h2>
         </div>
       </div>
 
+      <a v-if="deviceAvailable && !confirmationEmail && !forgotten" class="auth-choice" href="/device/today?choose=1">
+        <strong>Вести дневник без регистрации</strong>
+        <span>Записи останутся в этом браузере. Для переноса понадобится резервная копия.</span>
+      </a>
       <div v-if="!confirmationEmail" class="auth-mode">
-        <template v-if="auth.signupEnabled">
+        <template v-if="forgotten"
+          ><button type="button" :disabled="auth.loading" @click="selectMode('sign-in')">Вернуться ко входу</button></template
+        >
+        <template v-else-if="auth.signupEnabled">
           <span>{{ mode === 'sign-in' ? 'Нет аккаунта?' : 'Уже есть аккаунт?' }}</span>
           <button type="button" :disabled="auth.loading" @click="selectMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')">
             {{ mode === 'sign-in' ? 'Создать аккаунт' : 'Войти' }}
@@ -191,11 +229,11 @@ async function requestPasswordReset() {
           >.
         </p>
         <ol>
-          <li>Открой письмо от «Траектории».</li>
-          <li>Подтверди email по ссылке.</li>
-          <li>Вернись сюда и войди в аккаунт.</li>
+          <li>Откройте письмо от «Траектории».</li>
+          <li>Подтвердите почту по ссылке.</li>
+          <li>Вернитесь сюда и войдите в аккаунт.</li>
         </ol>
-        <p class="auth-confirmation__note">Если письма нет, проверь папку «Спам» или отправь его ещё раз.</p>
+        <p class="auth-confirmation__note">Если письма нет, проверьте папку «Спам» или отправьте его ещё раз.</p>
         <div class="auth-confirmation__actions">
           <ActionButton variant="primary" type="button" :disabled="auth.loading" @click="continueToSignIn">Перейти ко входу</ActionButton>
           <ActionButton
@@ -212,6 +250,9 @@ async function requestPasswordReset() {
       </section>
 
       <form v-else class="auth-form" :aria-busy="auth.loading" @submit.prevent="submit">
+        <p v-if="forgotten" class="auth-form__intro">
+          Укажите почту, с которой вы зарегистрировались. Мы отправим ссылку для смены пароля.
+        </p>
         <p v-if="mode === 'sign-up'" id="signup-account-hint" class="auth-form__intro">
           После регистрации нужно подтвердить email по ссылке из письма.
         </p>
@@ -221,14 +262,14 @@ async function requestPasswordReset() {
             ref="emailInput"
             v-model="email"
             type="email"
-            autocomplete="email"
+            autocomplete="username"
             inputmode="email"
             required
             placeholder="you@example.com"
             :aria-describedby="mode === 'sign-up' ? 'signup-account-hint' : undefined"
           />
         </label>
-        <div class="form-control">
+        <div v-if="!forgotten" class="form-control">
           <FormFieldLabel for="auth-password">Пароль</FormFieldLabel>
           <PasswordField
             id="auth-password"
@@ -237,20 +278,29 @@ async function requestPasswordReset() {
             required
             :minlength="mode === 'sign-up' ? 8 : 6"
             :aria-describedby="mode === 'sign-up' ? 'signup-password-hint' : undefined"
-            :placeholder="mode === 'sign-up' ? 'Не меньше 8 символов' : 'Пароль'"
+            placeholder="Пароль"
           />
+          <button
+            v-if="mode === 'sign-in' && !confirmationEmail"
+            class="auth-reset"
+            type="button"
+            :disabled="auth.loading"
+            :aria-busy="auth.operation === 'requesting-password-reset'"
+            @click="selectMode('forgot')"
+          >
+            Не помню пароль
+          </button>
           <small v-if="mode === 'sign-up'" id="signup-password-hint" class="auth-field-hint">Не меньше 8 символов.</small>
         </div>
         <template v-if="mode === 'sign-up'">
           <div class="form-control">
-            <FormFieldLabel for="auth-password-confirmation">Повтори пароль</FormFieldLabel>
+            <FormFieldLabel for="auth-password-confirmation">Повторите пароль</FormFieldLabel>
             <PasswordField
               id="auth-password-confirmation"
               v-model="passwordConfirmation"
               autocomplete="new-password"
               required
               minlength="8"
-              placeholder="Повтори пароль"
             />
           </div>
         </template>
@@ -269,16 +319,6 @@ async function requestPasswordReset() {
           {{ submitLabel }}
         </ActionButton>
       </form>
-      <button
-        v-if="mode === 'sign-in' && !confirmationEmail"
-        class="auth-reset"
-        type="button"
-        :disabled="auth.loading"
-        :aria-busy="auth.operation === 'requesting-password-reset'"
-        @click="requestPasswordReset"
-      >
-        Не помню пароль
-      </button>
       <p
         v-if="status || auth.error || auth.notice"
         class="settings-status"
@@ -288,8 +328,9 @@ async function requestPasswordReset() {
       >
         {{ status || auth.error || auth.notice }}
       </p>
+      <RecoveryHelp v-if="!confirmationEmail && mode !== 'sign-up'" />
       <PwaInstallGuide />
-    </article>
+    </AuthPaper>
   </section>
 </template>
 

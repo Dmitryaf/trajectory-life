@@ -5,7 +5,7 @@ import { LEGAL_DOCUMENT_DATE } from '@/model/legalDocuments';
 </script>
 
 <template>
-  <div class="data-policy-page">
+  <div class="data-policy-page" data-cabin-atmosphere>
     <header class="data-policy-header">
       <RouterLink class="data-policy-brand" to="/" aria-label="Траектория — главная страница"
         ><BrandMark /><strong>Траектория</strong></RouterLink
@@ -30,8 +30,8 @@ import { LEGAL_DOCUMENT_DATE } from '@/model/legalDocuments';
         <p>Порядок обработки и сроки хранения описаны в <RouterLink to="/data-policy">Политике конфиденциальности</RouterLink>.</p>
         <h2>Внешний анализ</h2>
         <p>
-          Вы сами выбираете, какие записи скачать или скопировать и куда их передать. Траектория не отправляет содержимое дневника в
-          нейросети автоматически.
+          Вы сами выбираете период выгрузки и решаете, куда передать файл. Траектория не отправляет содержимое дневника в нейросети
+          автоматически.
         </p>
         <h2>Изменения и связь</h2>
         <p>

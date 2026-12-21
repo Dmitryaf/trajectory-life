@@ -79,5 +79,13 @@ describe('authenticated public entry', () => {
     await router.push('/data-policy');
     expect(router.currentRoute.value.fullPath).toBe('/data-policy');
     expect(session).not.toHaveBeenCalled();
+    await router.push('/#top');
+    expect(router.currentRoute.value.fullPath).toBe('/#top');
+    expect(router.currentRoute.value.meta.fromDiary).toBe(true);
+    await router.push('/#example');
+    expect(router.currentRoute.value.fullPath).toBe('/#example');
+    expect(router.currentRoute.value.meta.fromDiary).toBe(true);
+    await router.push('/');
+    expect(router.currentRoute.value.fullPath).toBe('/today');
   });
 });

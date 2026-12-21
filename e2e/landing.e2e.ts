@@ -6,29 +6,60 @@ import { expectPageFitsViewport } from './layout-assertions';
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
+test.describe('public link previews', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('serves a generic diary cover and browser icons before the app starts', async ({ page }) => {
+    await page.goto('/today?date=2026-10-25');
+    const cover = page.locator('meta[property="og:image"]');
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://trajectory-life.ru/');
+    await expect(cover).toHaveAttribute('content', /^https:\/\/trajectory-life\.ru\/[a-z0-9-]+\.jpg$/);
+    const url = new URL((await cover.getAttribute('content'))!);
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', url.href);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /Траектория/);
+    const image = await page.request.get(new URL(url.pathname, page.url()).href);
+    expect(image.headers()['content-type']).toContain('image/jpeg');
+    for (const [sizes, mime] of [
+      ['any', 'image/svg+xml'],
+      ['32x32', 'image/png'],
+      ['180x180', 'image/png'],
+    ] as const) {
+      const path = await page.locator(`link[sizes="${sizes}"]`).getAttribute('href');
+      const icon = await page.request.get(new URL(path!, page.url()).href);
+      expect(icon.headers()['content-type']).toContain(mime);
+    }
+  });
+});
+
+test('opens the landing from old diary guide bookmarks', async ({ page }) => {
+  await page.goto('/guide.html');
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('#example')).toBeVisible();
+  await expect(page.locator('a[href="/guide.html"]')).toHaveCount(0);
+});
+
 test('keeps the public landing independent from authentication and product storage', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Из чего складываются ваши дни' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Из чего складывается ваша жизнь?' })).toBeVisible();
   await expect(page.locator('.app-shell')).toHaveCount(0);
-  await expect(page.locator('a[href="/access?mode=sign-in"]')).toHaveCount(2);
-  await expect(page.getByRole('link', { name: 'Посмотреть примеры' })).toHaveAttribute('href', '#product');
+  await expect(page.locator('a[href="/login"]')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Посмотреть примеры' }).click();
+  await expect(page).toHaveURL(/#example$/);
+  await expect(page.getByRole('heading', { name: 'Для дневника не нужно ждать особенного дня' })).toBeInViewport();
   await page.getByRole('link', { name: 'Все возможности', exact: false }).click();
   await expect(page.locator('#features')).toBeInViewport();
-  for (const name of [
-    'Записи дня',
-    'Неделя и месяц',
-    'История изменений',
-    'Цель и личный эксперимент',
-    'Журнал',
-    'Копии и внешний анализ',
-  ]) {
+  for (const name of ['Записи дня', 'Неделя и месяц', 'Моя история', 'Мои ориентиры и эксперименты', 'Копии и внешний анализ']) {
     await expect(page.locator('#features').getByRole('heading', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Политика конфиденциальности', exact: true })).toHaveAttribute('href', '/data-policy');
   await expect(page.getByRole('link', { name: 'Условия использования', exact: true })).toHaveAttribute('href', '/terms');
-  await expect(page).toHaveTitle('Траектория — личная картина времени');
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /недели и месяцы целиком/);
+  await expect(page).toHaveTitle('Траектория — личный дневник онлайн с обзорами недели и месяца');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /личный дневник на русском языке.*мысли, события и итоги дня.*сравнивайте недели и месяцы/,
+  );
 
   const databases = await page.evaluate(async () =>
     typeof indexedDB.databases === 'function' ? (await indexedDB.databases()).map((database) => database.name) : [],
@@ -117,8 +148,20 @@ test('keeps the landing readable and accessible across supported widths', async 
     await page.goto('/');
     await expectPageFitsViewport(page, `landing at ${width}px`);
     await expect(page.locator('.landing-header').getByRole('link', { name: 'Войти', exact: true })).toBeVisible();
-    await expect(page.locator('.landing-example__steps > li')).toHaveCount(3);
+    await expect(page.locator('.landing-example__steps > li')).toHaveCount(4);
     await expect(page.locator('.landing-example')).toContainText('Вымышленный пример записей');
+    const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveJSProperty('naturalWidth', 316);
+    await expect(preview).toHaveJSProperty('naturalHeight', 260);
+    await expect(preview).toHaveAttribute('width', '316');
+    await expect(preview).toHaveAttribute('height', '260');
+    if (width === 390 || width === 1440) {
+      await page.getByRole('button', { name: 'Март', exact: true }).click();
+      await expect(page.locator('.story-book')).toContainText('Полгода спустя');
+      await page.getByRole('button', { name: 'Сентябрь', exact: true }).click();
+      await expect(page.locator('.story-book')).toContainText('Записей нет');
+    }
     await expect(page.getByRole('tab')).toHaveCount(6);
     const productLayout = await page.locator('#product').evaluate((section) => {
       const caption = section.querySelector('.landing-gallery__caption')!.getBoundingClientRect();
@@ -160,7 +203,7 @@ test('keeps the landing readable and accessible across supported widths', async 
 test('lets visitors browse every example with the keyboard without registering', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Сегодня', exact: true }).focus();
-  for (const title of ['Неделя', 'Месяц', 'История', 'Журнал', 'Настройки', 'Сегодня']) {
+  for (const title of ['Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки', 'Сегодня']) {
     await page.keyboard.press('ArrowRight');
     const tab = page.getByRole('tab', { name: title, exact: true });
     await expect(tab).toBeFocused();
@@ -175,17 +218,21 @@ test('lets visitors browse every example with the keyboard without registering',
   await expect(page.getByRole('tab', { name: 'Настройки', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Следующий экран' }).click();
   await expect(page.getByRole('tab', { name: 'Сегодня', exact: true })).toHaveAttribute('aria-selected', 'true');
-  for (const width of [390, 1440]) {
+});
+
+for (const width of [390, 1440]) {
+  test(`loads all diary gallery images at ${width}px`, async ({ page }) => {
+    await page.goto('/');
     await page.setViewportSize({ width, height: 900 });
-    for (const title of ['Сегодня', 'Неделя', 'Месяц', 'История', 'Журнал', 'Настройки']) {
+    for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки']) {
       await page.getByRole('tab', { name: title, exact: true }).click();
       const image = page.getByRole('tabpanel').getByRole('img');
       await expect(image).toHaveJSProperty('complete', true);
       await expect(image).toHaveJSProperty('naturalWidth', width === 390 ? 390 : 1200);
       await expectPageFitsViewport(page, `${title} gallery at ${width}px`);
     }
-  }
-});
+  });
+}
 
 test.describe('image load recovery', () => {
   test.use({ allowedBrowserErrors: [/Failed to load resource.*503|503.*Service Unavailable/] });

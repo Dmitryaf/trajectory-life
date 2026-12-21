@@ -1,9 +1,11 @@
+import { compareCourse, normalizeCourse, type CourseVersion } from '../model/course';
 import { defineStore } from 'pinia';
 import type { Table } from 'dexie';
 import { editorDraftKey, logicalEditorDraftKey, type EditorDraft } from '../model/editorDraft';
+import { normalizeSelfReminder, type SelfReminder, type SelfReminderText } from '../model/selfReminder';
 import { assertJournalVersion } from '../features/journal/version';
 import { DailyEntryChangedError } from '../features/daily-entry/model';
-import { db } from '../db';
+import { db, readDeviceDiary } from '../db';
 import {
   CloudRevisionConflictError,
   getCloudSyncMeta,
@@ -150,6 +152,8 @@ export const useAppStore = defineStore('app', {
     editorDraftGeneration: 0,
     results: [] as ResultRecord[],
     lifeEvents: [] as LifeEventRecord[],
+    courses: [] as CourseVersion[],
+    selfReminders: [] as SelfReminder[],
     weeklyReviews: [] as WeeklyReview[],
     monthlyReviews: [] as MonthlyReview[],
     settings: structuredClone(defaultSettings) as AppSettings,
@@ -181,9 +185,11 @@ export const useAppStore = defineStore('app', {
     async loadLocalData(scope: CloudOperationScope) {
       this.loadError = '';
       try {
-        const [results, lifeEvents, weeklyReviews, monthlyReviews] = await Promise.all([
+        const [results, lifeEvents, courses, selfReminders, weeklyReviews, monthlyReviews] = await Promise.all([
           db.results.toArray(),
           db.lifeEvents.toArray(),
+          db.courses.toArray(),
+          db.selfReminders.toArray(),
           db.weeklyReviews.toArray(),
           db.monthlyReviews.toArray(),
         ]);
@@ -220,8 +226,10 @@ export const useAppStore = defineStore('app', {
                 editorDrafts.push(draft);
               }
             }
+            // Normalization and legacy linking preserve row order. Compare the same JSON shape as plainCopy.
+            const changedDays = linkedEntries.filter((entry, i) => JSON.stringify(entry) !== JSON.stringify(dailyEntries[i]));
             await Promise.all([
-              linkedEntries.length ? db.dailyEntries.bulkPut(plainCopy(linkedEntries)) : Promise.resolve(),
+              changedDays.length ? db.dailyEntries.bulkPut(plainCopy(changedDays)) : Promise.resolve(),
               linkedDrafts.length ? db.dailyEntryDrafts.bulkPut(plainCopy(linkedDrafts)) : Promise.resolve(),
               db.settings.put(plainCopy(activeSettings)),
             ]);
@@ -235,6 +243,8 @@ export const useAppStore = defineStore('app', {
         this.editorDrafts = editorDrafts;
         this.results = results.map((result) => normalizeResult(result)).sort((a, b) => b.date.localeCompare(a.date));
         this.lifeEvents = lifeEvents.map((event) => normalizeLifeEvent(event)).sort((a, b) => b.date.localeCompare(a.date));
+        this.courses = courses.map(normalizeCourse).sort(compareCourse);
+        this.selfReminders = selfReminders.map(normalizeSelfReminder);
         this.weeklyReviews = weeklyReviews.map((review) => normalizeWeeklyReview(review));
         this.monthlyReviews = monthlyReviews.map((review) => normalizeMonthlyReview(review));
         this.settings = activeSettings;
@@ -361,7 +371,7 @@ export const useAppStore = defineStore('app', {
         this.forgetEditorDraft(key);
       });
     },
-    async addResult(result: Omit<ResultRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<void> {
+    async addResult(result: Omit<ResultRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<number | undefined> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
         if (!validDate(result.date)) {
@@ -379,6 +389,7 @@ export const useAppStore = defineStore('app', {
         this.results.unshift({ ...record, id });
         void this.requestLocalStoragePersistence();
         void this.syncCloudSnapshot();
+        return id;
       });
     },
     async updateResult(result: ResultRecord, expected?: ResultRecord | null, draftKey?: string): Promise<void> {
@@ -423,7 +434,7 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
-    async addLifeEvent(event: Omit<LifeEventRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<void> {
+    async addLifeEvent(event: Omit<LifeEventRecord, 'id' | 'createdAt'>, draftKey?: string): Promise<number | undefined> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
         if (!validDate(event.date)) {
@@ -442,6 +453,7 @@ export const useAppStore = defineStore('app', {
         this.lifeEvents.sort((a, b) => b.date.localeCompare(a.date));
         void this.requestLocalStoragePersistence();
         void this.syncCloudSnapshot();
+        return id;
       });
     },
     async updateLifeEvent(event: LifeEventRecord, expected?: LifeEventRecord | null, draftKey?: string): Promise<void> {
@@ -483,6 +495,102 @@ export const useAppStore = defineStore('app', {
         scope.assertCurrent();
         this.lifeEvents = this.lifeEvents.filter((event) => event.id !== id);
         void this.requestLocalStoragePersistence();
+        void this.syncCloudSnapshot();
+      });
+    },
+    async saveCourse(input: CourseVersion, expected: CourseVersion | null, draftKey: string) {
+      const scope = this.createCloudOperationScope();
+      const version = normalizeCourse(input);
+      return serializeLocalData(this, scope.assertCurrent, async () => {
+        const versions = await writeWithDraft(
+          scope,
+          db.courses,
+          async () => {
+            const rows = (await db.courses.toArray()).sort(compareCourse);
+            const correction = expected?.id === version.id;
+            const current = correction ? rows.find((row) => row.id === version.id) : rows.at(-1);
+            if (JSON.stringify(current ? normalizeCourse(current) : null) !== JSON.stringify(expected ? normalizeCourse(expected) : null)) {
+              throw new Error('Ориентиры уже изменились. Ваш текст остался в черновике.');
+            }
+            if (correction) {
+              await db.courses.put(version);
+            } else {
+              await db.courses.add(version);
+            }
+            return (await db.courses.toArray()).sort(compareCourse);
+          },
+          draftKey,
+        );
+        scope.assertCurrent();
+        this.forgetEditorDraft(draftKey);
+        this.courses = versions;
+        void this.requestLocalStoragePersistence();
+        void this.syncCloudSnapshot();
+      });
+    },
+    async saveSelfReminder(input: SelfReminderText, expected: SelfReminder | null, draftKey?: string): Promise<SelfReminder> {
+      const scope = this.createCloudOperationScope();
+      return serializeLocalData(this, scope.assertCurrent, async () => {
+        const reminder = normalizeSelfReminder({
+          ...expected,
+          ...input,
+          id: expected?.id ?? crypto.randomUUID(),
+          createdAt: expected?.createdAt ?? new Date().toISOString(),
+        });
+        await writeWithDraft(
+          scope,
+          db.selfReminders,
+          async () => {
+            const current = await db.selfReminders.get(reminder.id);
+            assertJournalVersion(current && normalizeSelfReminder(current), expected && normalizeSelfReminder(expected));
+            await db.selfReminders.put(reminder);
+          },
+          draftKey,
+        );
+        scope.assertCurrent();
+        this.forgetEditorDraft(draftKey);
+        this.selfReminders = [...this.selfReminders.filter((item) => item.id !== reminder.id), reminder];
+        void this.requestLocalStoragePersistence();
+        void this.syncCloudSnapshot();
+        return reminder;
+      });
+    },
+    async importSelfReminders(items: readonly SelfReminder[], previewScope?: CloudOperationScope) {
+      const scope = previewScope ?? this.createCloudOperationScope();
+      const prepared = items.map(normalizeSelfReminder);
+      return serializeLocalData(this, scope.assertCurrent, async () => {
+        const { added, reminders } = await runStorageWrite(() =>
+          db.transaction('rw', db.selfReminders, async () => {
+            const existing = new Set(await db.selfReminders.toCollection().primaryKeys());
+            const additions = prepared.filter((item) => !existing.has(item.id));
+            scope.assertCurrent();
+            if (additions.length) {
+              await db.selfReminders.bulkAdd(additions);
+            }
+            const reminders = (await db.selfReminders.toArray()).map(normalizeSelfReminder);
+            scope.assertCurrent();
+            return { added: additions.length, reminders };
+          }),
+        );
+        scope.assertCurrent();
+        this.selfReminders = reminders;
+        if (added) {
+          void this.requestLocalStoragePersistence();
+          void this.syncCloudSnapshot();
+        }
+        return { added, existing: prepared.length - added };
+      });
+    },
+    async removeSelfReminder(expected: SelfReminder): Promise<void> {
+      const scope = this.createCloudOperationScope();
+      return serializeLocalData(this, scope.assertCurrent, async () => {
+        await writeWithDraft(scope, db.selfReminders, async () => {
+          const current = await db.selfReminders.get(expected.id);
+          assertJournalVersion(current && normalizeSelfReminder(current), normalizeSelfReminder(expected));
+          await db.selfReminders.delete(expected.id);
+        });
+        scope.assertCurrent();
+        this.selfReminders = this.selfReminders.filter((item) => item.id !== expected.id);
         void this.syncCloudSnapshot();
       });
     },
@@ -552,14 +660,15 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
-    async saveSettings(settings: AppSettings): Promise<void> {
+    async saveSettings(settings: AppSettings, fields?: readonly (keyof AppSettings)[]): Promise<void> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
-        const integrityError = experimentIntegrityError(settings);
+        const next = fields ? { ...this.settings, ...Object.fromEntries(fields.map((field) => [field, settings[field]])) } : settings;
+        const integrityError = experimentIntegrityError(next);
         if (integrityError) {
           throw new Error(integrityError);
         }
-        const normalized = plainCopy(normalizeSettings(settings));
+        const normalized = plainCopy(normalizeSettings(next));
         const entryLinkError = experimentEntryLinkError(this.dailyEntries, normalized);
         if (entryLinkError) {
           throw new Error(entryLinkError);
@@ -578,6 +687,8 @@ export const useAppStore = defineStore('app', {
         dailyEntries: this.dailyEntries,
         results: this.results,
         lifeEvents: this.lifeEvents,
+        courses: this.courses,
+        selfReminders: this.selfReminders,
         weeklyReviews: this.weeklyReviews,
         monthlyReviews: this.monthlyReviews,
         settings: this.settings,
@@ -607,7 +718,38 @@ export const useAppStore = defineStore('app', {
         }
       });
     },
-    async importLocalData(payload: unknown, options: { syncCloud?: boolean; preserveDailyDrafts?: boolean }, scope: CloudOperationScope) {
+    async transferSource(scope: CloudOperationScope) {
+      scope.assertCurrent();
+      if (!scope.userId || import.meta.env.VITE_ENABLE_DIARY_PROTECTION !== 'true') {
+        throw new Error('Для копирования нужен аккаунт с поддержкой шифрования.');
+      }
+      const source = await readDeviceDiary();
+      scope.assertCurrent();
+      if (!source.settings) {
+        throw new Error('Дневник на устройстве ещё не открыт.');
+      }
+      return normalizeSnapshot({ ...source, version: BACKUP_VERSION, exportedAt: new Date().toISOString() });
+    },
+    async assertTransferTarget(scope: CloudOperationScope) {
+      scope.assertCurrent();
+      const others = db.tables.filter((table) => table.name !== 'settings' && table.name !== 'cloudSyncBases');
+      const counts = await Promise.all(others.map((table) => table.count()));
+      const settings = await db.settings.get('main');
+      scope.assertCurrent();
+      if (
+        !scope.userId ||
+        localStorage.getItem('trajectory:local-owner-id') !== scope.userId ||
+        counts.some(Boolean) ||
+        JSON.stringify(normalizeSettings(settings)) !== JSON.stringify(defaultSettings)
+      ) {
+        throw new Error('Аккаунт изменился или в нём уже есть данные. Оба дневника сохранены отдельно.');
+      }
+    },
+    async importLocalData(
+      payload: unknown,
+      options: { syncCloud?: boolean; preserveDailyDrafts?: boolean; requireEmpty?: boolean },
+      scope: CloudOperationScope,
+    ) {
       const prepared = normalizeSnapshot(payload);
       await runStorageWrite(() =>
         db.transaction(
@@ -618,24 +760,34 @@ export const useAppStore = defineStore('app', {
             db.editorDrafts,
             db.results,
             db.lifeEvents,
+            db.courses,
+            db.selfReminders,
             db.weeklyReviews,
             db.monthlyReviews,
             db.settings,
           ],
           async () => {
-            await Promise.all([
-              db.dailyEntries.clear(),
-              options.preserveDailyDrafts ? Promise.resolve() : db.dailyEntryDrafts.clear(),
-              options.preserveDailyDrafts ? Promise.resolve() : db.editorDrafts.clear(),
-              db.results.clear(),
-              db.lifeEvents.clear(),
-              db.weeklyReviews.clear(),
-              db.monthlyReviews.clear(),
-              db.settings.clear(),
-            ]);
+            if (options.requireEmpty) {
+              await this.assertTransferTarget(scope);
+            } else {
+              await Promise.all([
+                db.dailyEntries.clear(),
+                options.preserveDailyDrafts ? Promise.resolve() : db.dailyEntryDrafts.clear(),
+                options.preserveDailyDrafts ? Promise.resolve() : db.editorDrafts.clear(),
+                db.results.clear(),
+                db.lifeEvents.clear(),
+                db.courses.clear(),
+                db.selfReminders.clear(),
+                db.weeklyReviews.clear(),
+                db.monthlyReviews.clear(),
+                db.settings.clear(),
+              ]);
+            }
             await db.dailyEntries.bulkPut(prepared.dailyEntries);
             await db.results.bulkPut(prepared.results);
             await db.lifeEvents.bulkPut(prepared.lifeEvents ?? []);
+            await db.courses.bulkPut(prepared.courses ?? []);
+            await db.selfReminders.bulkPut(prepared.selfReminders ?? []);
             await db.weeklyReviews.bulkPut(prepared.weeklyReviews);
             await db.monthlyReviews.bulkPut(prepared.monthlyReviews ?? []);
             await db.settings.put(plainCopy(prepared.settings));
@@ -665,6 +817,8 @@ export const useAppStore = defineStore('app', {
               db.editorDrafts,
               db.results,
               db.lifeEvents,
+              db.courses,
+              db.selfReminders,
               db.weeklyReviews,
               db.monthlyReviews,
               db.settings,
@@ -677,6 +831,8 @@ export const useAppStore = defineStore('app', {
                 db.editorDrafts.clear(),
                 db.results.clear(),
                 db.lifeEvents.clear(),
+                db.courses.clear(),
+                db.selfReminders.clear(),
                 db.weeklyReviews.clear(),
                 db.monthlyReviews.clear(),
                 db.settings.clear(),
@@ -695,6 +851,8 @@ export const useAppStore = defineStore('app', {
         this.results = [];
         scope.assertCurrent();
         this.lifeEvents = [];
+        this.courses = [];
+        this.selfReminders = [];
         this.weeklyReviews = [];
         this.monthlyReviews = [];
         scope.assertCurrent();
@@ -872,6 +1030,8 @@ export const useAppStore = defineStore('app', {
       this.editorDrafts = [];
       this.results = [];
       this.lifeEvents = [];
+      this.courses = [];
+      this.selfReminders = [];
       this.weeklyReviews = [];
       this.monthlyReviews = [];
       this.settings = structuredClone(defaultSettings);

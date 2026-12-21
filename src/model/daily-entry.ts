@@ -19,6 +19,7 @@ const dailyRecordedFieldIds: DailyRecordedFieldId[] = [
   'wakeTime',
   'sleepMinutes',
   'timeInBedMinutes',
+  'sleepNote',
   'sleepQuality',
   'energy',
   'contextFactors',
@@ -70,6 +71,7 @@ export function emptyDailyEntry(date: string): DailyEntry {
     wakeTime: '',
     sleepMinutes: null,
     timeInBedMinutes: null,
+    sleepNote: '',
     sleepQuality: null,
     energy: null,
     contextFactors: [],
@@ -113,6 +115,7 @@ const recordedFieldFallbacks: Record<DailyRecordedFieldId, (entry: DailyEntry) =
   wakeTime: (entry) => Boolean(entry.wakeTime),
   sleepMinutes: (entry) => entry.sleepMinutes !== null,
   timeInBedMinutes: (entry) => entry.timeInBedMinutes !== null,
+  sleepNote: (entry) => Boolean(entry.sleepNote.trim()),
   sleepQuality: (entry) => entry.sleepQuality !== null,
   energy: (entry) => entry.energy !== null,
   contextFactors: (entry) => entry.contextFactorsRecorded,
@@ -200,7 +203,9 @@ function normalizedDailyBlocks(value: unknown): DailyBlockId[] | null {
   if (!Array.isArray(value)) {
     return null;
   }
-  return Array.from(new Set(value.filter((block): block is DailyBlockId => dailyBlockOptions.some((option) => option.id === block))));
+  return Array.from(
+    new Set(value.filter((block): block is DailyBlockId => block === 'context' || dailyBlockOptions.some((option) => option.id === block))),
+  );
 }
 
 export function normalizeDailyEntry(entry: LegacyDailyEntry & { date: string }): DailyEntry {
@@ -252,6 +257,7 @@ export function normalizeDailyEntry(entry: LegacyDailyEntry & { date: string }):
     wakeTime,
     sleepMinutes,
     timeInBedMinutes,
+    sleepNote: stringOrEmpty(entry.sleepNote),
     sleepQuality,
     energy,
     careerState: careerStates[0] ?? null,

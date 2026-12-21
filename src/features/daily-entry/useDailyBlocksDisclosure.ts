@@ -1,20 +1,21 @@
-import { nextTick, ref, watch, type Ref } from 'vue';
+import { watch, type Ref } from 'vue';
+import type { DailyEntryError } from './model';
 
-export function useDailyBlocksDisclosure(validationMessage: Ref<string>) {
-  const additionalBlocksOpen = ref(false);
-
-  function syncAdditionalBlocksOpen(event: Event) {
-    additionalBlocksOpen.value = (event.currentTarget as HTMLDetailsElement).open;
-  }
-
-  watch(validationMessage, async (message) => {
-    if (!message.startsWith('Заметка к эксперименту')) {
-      return;
-    }
-    additionalBlocksOpen.value = true;
-    await nextTick();
-    document.getElementById('experiment-note')?.focus();
-  });
-
-  return { additionalBlocksOpen, syncAdditionalBlocksOpen };
+export function useDailyBlocksDisclosure(error: Ref<DailyEntryError | null>) {
+  watch(
+    error,
+    (issue) => {
+      if (!issue) {
+        return;
+      }
+      const field = document.getElementById(issue.field);
+      const group = field?.closest('details');
+      if (group) {
+        group.open = true;
+      }
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView?.({ block: 'center' });
+    },
+    { flush: 'post' },
+  );
 }

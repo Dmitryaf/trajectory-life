@@ -1,3 +1,5 @@
+export const startupFailure = 'Не удалось загрузить приложение. Проверьте соединение.';
+
 export async function startApplication(load: () => Promise<void>, timeoutMs = 12_000): Promise<void> {
   const showMessage = (message: string) => {
     const status = document.getElementById('startup-status');
@@ -6,12 +8,12 @@ export async function startApplication(load: () => Promise<void>, timeoutMs = 12
     }
   };
   const timer = window.setTimeout(() => {
-    showMessage('Загрузка занимает больше времени, чем обычно. Проверьте соединение и обновите страницу.');
+    showMessage('Загрузка занимает больше времени. Проверьте соединение.');
   }, timeoutMs);
   try {
     await load();
   } catch {
-    showMessage('Не удалось загрузить приложение. Проверьте соединение и попробуйте обновить страницу.');
+    showMessage(startupFailure);
   } finally {
     window.clearTimeout(timer);
   }

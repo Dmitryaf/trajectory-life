@@ -30,7 +30,7 @@ watch(
     >
     <article v-for="entry in visible" :key="entry.date" class="month-daily-notes__entry">
       <RouterLink
-        :to="`/today?date=${entry.date}`"
+        :to="`/today?date=${entry.date}#day-note`"
         :aria-label="`Открыть запись за ${formatDate(entry.date, { day: 'numeric', month: 'long', year: 'numeric' })}`"
       >
         {{ formatDate(entry.date, { day: 'numeric', month: 'long' }) }}

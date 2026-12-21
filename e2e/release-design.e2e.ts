@@ -15,9 +15,7 @@ test.beforeEach(async ({ page }) => {
 for (const period of ['week', 'month']) {
   test(`protects an unsaved ${period} review across period and route navigation`, async ({ page }) => {
     await page.goto(period === 'week' ? '/week?week=2026-08-24' : '/month');
-    const input = page.getByPlaceholder(
-      period === 'week' ? 'Можно продолжить как есть или пока ничего не решать' : 'Что стоит продолжить, изменить или проверить',
-    );
+    const input = page.locator('#' + period + '-impression');
     await input.fill('Собственный вывод, который ещё не сохранён');
     const periodTitle = await page.locator('.period-nav__label strong').textContent();
     const dialogs: string[] = [];
@@ -29,8 +27,11 @@ for (const period of ['week', 'month']) {
     await expect(page.locator('.period-nav__label strong')).not.toHaveText(periodTitle!);
     await page.getByRole('button', { name: 'Следующий период' }).click();
     await expect(input).toHaveValue('Собственный вывод, который ещё не сохранён');
-    await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'История' }).click();
+    await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Моя история' }).click();
+    await page.getByRole('link', { name: 'Наблюдения', exact: true }).click();
     await expect(page).toHaveURL(/\/trends$/);
+    await page.goBack();
+    await expect(page.locator('.page--journal')).toBeVisible();
     await page.goBack();
     await expect(input).toHaveValue('Собственный вывод, который ещё не сохранён');
     expect(dialogs).toEqual([]);
@@ -39,6 +40,8 @@ for (const period of ['week', 'month']) {
     await expect(page.getByText(period === 'week' ? 'Обзор недели сохранён' : 'Итог месяца сохранён', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Предыдущий период' }).click();
     await page.getByRole('button', { name: 'Следующий период' }).click();
+    await expect(page.locator('.reading')).toContainText('Собственный вывод, который ещё не сохранён');
+    await page.getByRole('button', { name: 'Редактировать обзор' }).click();
     await expect(input).toHaveValue('Собственный вывод, который ещё не сохранён');
 
     await input.fill('Следующий несохранённый черновик');
@@ -60,10 +63,10 @@ test('exposes selected scales and analysis controls to assistive technology', as
     await expect(group.getByRole('button', { pressed: true })).toHaveText('4');
   }
   await page.goto('/trends');
-  const range = page.getByRole('group', { name: 'Период истории' });
+  const range = page.getByRole('group', { name: 'Период динамики' });
   await range.getByRole('button', { name: '6 месяцев' }).click();
   await expect(range.getByRole('button', { pressed: true })).toHaveText('6 месяцев');
-  await page.locator('.trends-metric-details > summary').click();
+  await expect(page.locator('.trends-metric-details')).toHaveAttribute('open', '');
   const metrics = page.locator('.metric-switcher');
   await metrics.getByRole('button', { name: 'Энергия', exact: true }).click();
   await expect(metrics.getByRole('button', { pressed: true })).toHaveText('Энергия');
@@ -86,11 +89,12 @@ test('lets keyboard users reach and scroll the full week map', async ({ page }) 
 test('wraps a long custom activity without clipping the mobile form', async ({ page }) => {
   const label = 'Ш'.repeat(40);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Настроить: Физическая активность' }).click();
   await page.locator('#new-activity-option').fill(label);
   await page.locator('#movement-options').getByRole('button', { name: 'Добавить', exact: true }).click();
   await expect(page.getByText('Варианты активности сохранены', { exact: true })).toBeVisible();
   await page.goto('/today');
-  await page.getByText('Дополнительные разделы', { exact: true }).click();
+  await expect(page.locator('#movement')).toBeVisible();
   const chip = page.getByRole('button', { name: label });
   await chip.scrollIntoViewIfNeeded();
   const bounds = await chip.boundingBox();
@@ -112,7 +116,7 @@ for (const route of ['/today', '/settings']) {
     });
     await expectPageFitsViewport(page, `${route} enlarged root font`);
     if (route === '/settings') {
-      await page.getByRole('button', { name: 'Аккаунт и безопасность', exact: true }).click();
+      await page.getByRole('button', { name: 'Аккаунт', exact: true }).click();
       await expect(page.locator('#account-settings')).toBeVisible();
     }
   });

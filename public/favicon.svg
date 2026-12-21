@@ -1,5 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="30" fill="#11182b"/>
-  <path d="M25 86c18-2 21-26 37-27 15-1 18 17 38 3" fill="none" stroke="#51d7a5" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="101" cy="61" r="9" fill="#ffca68"/>
+  <style>
+    @media (max-width: 24px) {
+      .pines { display: none; }
+      .window { transform: scale(1.25); transform-origin: 72px 66px; }
+    }
+  </style>
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#203e4a"/><stop offset=".63" stop-color="#668077"/><stop offset="1" stop-color="#123537"/></linearGradient>
+  <linearGradient id="water" x2=".1" y2="1"><stop stop-color="#42776d"/><stop offset="1" stop-color="#13363c"/></linearGradient>
+  <clipPath id="frame"><rect width="128" height="128" rx="29"/></clipPath>
+ </defs>
+ <g clip-path="url(#frame)">
+  <rect width="128" height="128" fill="url(#sky)"/>
+  <circle cx="41" cy="43" r="20" fill="#ffda91"/>
+  <path d="M0 72 Q17 45 38 55T84 57L128 38V85H0" fill="#234e4b"/>
+  <path class="pines" d="M0 72L10 54H6L18 29 28 54H24L33 71 52 75H96L108 54H104L116 24 126 53H122L130 66V92H0" fill="#102f32"/>
+  <path d="M49 78V56L72 33 96 55V78Z" fill="#a45835"/>
+  <path d="M51 78V56L72 34 92 55V77Z" fill="#703b30"/>
+  <path d="M43 59L72 28 102 59 95 62 72 40 49 62Z" fill="#ffe6ba"/>
+  <path class="window" d="M63 56H81V75H63Z" fill="#ffcc68"/>
+  <path d="M0 78Q42 74 75 78T128 76V130H0" fill="url(#water)"/>
+  <path d="M23 85Q50 81 104 85Q75 89 23 85M46 96Q67 91 89 96Q70 99 46 96M54 105Q64 102 79 105Q69 109 54 105" fill="#ffda91"/>
+ </g>
 </svg>

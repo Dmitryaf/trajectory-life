@@ -1,19 +1,27 @@
-# Trajectory
+# Траектория · Trajectory Life
 
-A personal journal connecting daily notes with weekly and monthly reflection. [Open the app](https://trajectory-life.ru) · [Data policy](https://trajectory-life.ru/data-policy).
+[Открыть дневник](https://trajectory-life.ru) · [Политика конфиденциальности](https://trajectory-life.ru/data-policy) · [Документация для разработки](docs/README.md)
 
-## Current workflows
+Что я делал всё лето? Когда мы в последний раз собирались вместе? Почему я решил сменить работу? В Траектории можно записать пару слов про обычный день, а через несколько месяцев перечитать, чем вы жили и что тогда было для вас важно. Писать каждый день необязательно.
 
-- Daily notes with optional sleep, energy, activities, context and nutrition fields.
-- Weekly and monthly reviews, a current goal, concrete next steps and personal experiments.
-- Separate archives of results and life events, search and charts over time.
-- Compatible JSON backup and restore, plus a manual export for external analysis.
-- Local IndexedDB storage, optional account sync and PWA installation.
+![Сегодня — первая строка и записи дня](src/features/landing/assets/today-desktop.webp)
 
-There is no score for a person or a day. Missing fields stay missing; you choose what to record.
+## Как устроен дневник
 
-![Daily view with sample data](src/features/landing/assets/today-desktop.webp)
-![Weekly review with sample data](src/features/landing/assets/week-desktop.webp)
+- **Сегодня.** Запишите итог, мысль или событие. По желанию добавьте заметку о сне, отметьте энергию или тренировку.
+- **Ориентиры.** Запишите, как хотите жить и что требует внимания сейчас. Сформулируйте принципы и вопросы к себе. Сравните, как меняются ваши ответы. Здесь же можно начать эксперимент.
+- **Обзоры.** Перечитайте неделю или месяц рядом с планами того времени. Для обзора достаточно одного впечатления.
+- **Моя история.** Листайте месяцы в «Записях», сравнивайте сон, энергию и темы записей в «Наблюдениях». Найдите запись по словам, датам, области или виду и откройте исходный текст.
+
+| Неделя | Наблюдения | Записи |
+| --- | --- | --- |
+| ![Обзор недели](src/features/landing/assets/week.webp) | ![Сравнение месяцев](src/features/landing/assets/history.webp) | ![История записей](src/features/landing/assets/journal.webp) |
+
+На снимках вымышленные записи. Дневник можно установить как PWA.
+
+## Хранение записей
+
+Без регистрации дневник остаётся в этом браузере. Скачайте резервную копию до очистки данных или смены устройства. У аккаунта отдельный дневник с синхронизацией. Файл для анализа в нейросети отличается от резервной копии. Вы сами решаете, передавать ли его внешнему сервису.
 
 ## Local development
 
@@ -21,22 +29,23 @@ Use Node.js 22.22.2 or a later 22.x release, matching [package.json](package.jso
 
 ```sh
 npm ci
-cp .env.example .env.local
 npm run dev
 ```
 
 The supplied environment defaults to local browser storage without mandatory authentication. Cloud sync requires a configured Supabase-compatible backend, migrations and Edge Functions. Keep privileged credentials out of all `VITE_*` values. Signup, feedback, error monitoring and product telemetry have separate configuration gates.
 
+During development, run the tests for the behavior you changed and its direct dependencies. For example, to check backup downloads in Chromium, run the following commands.
+
 ```sh
-npm run check
-npx playwright install chromium webkit
-npm run test:e2e
+npm test -- src/features/backup/__tests__/regular.test.ts
+npx playwright install chromium
+npm run test:e2e -- e2e/regular-backup.e2e.ts --project=chromium
 ```
 
 Built with Vue 3, TypeScript, Pinia, Vue Router, Dexie, Supabase, ECharts and Vite. `npm run storybook` opens the component catalogue; `npm run landing:capture` refreshes screenshots using synthetic data.
 
 ## Data boundary
 
-The account snapshot uses Auth and row-level security. Administrators retain technical access; client-side encryption is not implemented. Product telemetry is opt-in and excludes journal text and recorded values. Local backup, cloud sync and analysis export are different operations.
+Product telemetry is opt-in and excludes journal text and recorded values. Local backup, cloud sync and analysis export are different operations. Unsaved editor drafts stay on the device, outside cloud sync and JSON backups.
 
 [MIT License](LICENSE)

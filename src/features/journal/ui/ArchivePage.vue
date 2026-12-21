@@ -5,30 +5,39 @@ import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import type { UiIconName } from '@/shared/ui/icons/icons';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
-import PageHeading from '@/shared/ui/layout/PageHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import JournalSectionHeader from './JournalSectionHeader.vue';
+
 const props = defineProps<{
   tone: 'results' | 'events';
   editingId: number | null;
   emptyArchive: boolean;
   openComposer?: boolean;
-  headingEyebrow: string;
-  headingTitle: string;
   headingDescription: string;
   archiveEyebrow: string;
   archiveTitle: string;
   count: number;
   activeFilters: number;
   hasItems: boolean;
+  selectedEntry?: boolean;
   emptyIcon: UiIconName;
   emptyTitle: string;
   emptyDescription: string;
 }>();
-const composer = ref<HTMLDetailsElement | null>(null);
+const composer = ref<HTMLElement | null>(null);
 const filtersOpen = ref(false);
-const composerOpen = ref(props.editingId !== null || props.emptyArchive || Boolean(props.openComposer));
+const composerOpen = ref(props.editingId !== null || Boolean(props.openComposer));
+
+async function toggleComposer() {
+  composerOpen.value = !composerOpen.value;
+  if (composerOpen.value) {
+    await nextTick();
+    composer.value?.querySelector('textarea')?.focus();
+  }
+}
+
 watch(
   () => props.openComposer,
   (open) => {
@@ -42,7 +51,7 @@ watch(
   () => props.editingId,
   async (id, previousId) => {
     if (id === null) {
-      composerOpen.value = props.emptyArchive || Boolean(props.openComposer);
+      composerOpen.value = Boolean(props.openComposer);
       if (previousId !== null && returnFocus?.isConnected) {
         const target = returnFocus;
         await nextTick();
@@ -57,47 +66,45 @@ watch(
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     await nextTick();
     if (props.editingId === id) {
-      composer.value?.querySelector<HTMLInputElement>('input[type="text"]')?.focus();
+      const title = composer.value?.querySelector<HTMLInputElement>('input[type="text"]');
+      title?.focus({ preventScroll: true });
+      title?.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
   },
 );
 </script>
 
 <template>
-  <PageShell class="page--archive" :class="`page--${tone}`">
-    <PageHeading>
-      <div>
-        <EyebrowText>{{ headingEyebrow }}</EyebrowText>
-        <h1>{{ headingTitle }}</h1>
-        <p>{{ headingDescription }}</p>
-      </div>
-    </PageHeading>
-
-    <nav class="archive-navigation" aria-label="Разделы журнала">
-      <RouterLink to="/results" :aria-current="tone === 'results' ? 'page' : undefined">Итоги</RouterLink>
-      <RouterLink to="/events" :aria-current="tone === 'events' ? 'page' : undefined">События и мысли</RouterLink>
-    </nav>
-    <details
-      ref="composer"
-      class="archive-add"
-      :open="composerOpen"
-      @toggle="composerOpen = ($event.currentTarget as HTMLDetailsElement).open"
-    >
-      <summary>{{ tone === 'results' ? 'Новый итог' : 'Новое событие или мысль' }}</summary>
+  <PageShell inner class="page--archive" :class="`page--${tone}`">
+    <JournalSectionHeader :section="tone" :description="headingDescription">
+      <template #action>
+        <ActionButton
+          v-if="editingId !== null || (openComposer && !selectedEntry)"
+          :variant="composerOpen ? 'secondary' : 'primary'"
+          :aria-expanded="composerOpen"
+          :aria-controls="`archive-editor-${tone}`"
+          @click="toggleComposer"
+        >
+          <span v-if="!composerOpen" aria-hidden="true">+</span>
+          {{ composerOpen ? 'Свернуть форму' : tone === 'results' ? 'Добавить итог' : 'Добавить событие или мысль' }}
+        </ActionButton>
+      </template>
+    </JournalSectionHeader>
+    <div v-show="composerOpen && (!selectedEntry || editingId !== null)" :id="`archive-editor-${tone}`" ref="composer" class="archive-add">
       <SurfaceCard kind="form" class="result-composer archive-composer" :class="`archive-composer--${tone}`">
         <slot name="composer"></slot>
       </SurfaceCard>
-    </details>
+    </div>
 
     <section class="archive-panel">
       <SectionHeading>
         <div>
           <EyebrowText>{{ archiveEyebrow }}</EyebrowText>
-          <h2>{{ archiveTitle }}</h2>
+          <h2>{{ selectedEntry ? 'Выбранная запись' : archiveTitle }}</h2>
         </div>
-        <span class="archive-count">{{ count }}</span>
+        <span v-if="!selectedEntry" class="archive-count">{{ count }}</span>
       </SectionHeading>
-      <div class="archive-filters">
+      <div v-if="!selectedEntry" class="archive-filters">
         <slot name="search"></slot>
         <ActionButton
           type="button"
@@ -116,9 +123,15 @@ watch(
       <slot v-if="hasItems"></slot>
       <div v-else class="archive-empty">
         <span><UiIcon :name="emptyIcon" /></span>
-        <h3>{{ emptyTitle }}</h3>
-        <p>{{ emptyDescription }}</p>
+        <h3>{{ selectedEntry ? 'Запись не найдена' : emptyTitle }}</h3>
+        <p>{{ selectedEntry ? 'Возможно, её уже удалили.' : emptyDescription }}</p>
       </div>
+      <RouterLink
+        v-if="selectedEntry"
+        class="archive-show-all"
+        :to="{ path: '/more', query: { kind: tone === 'results' ? 'result' : 'event' } }"
+        >{{ tone === 'results' ? 'Все итоги' : 'Все события' }}</RouterLink
+      >
     </section>
   </PageShell>
 </template>
@@ -130,6 +143,12 @@ watch(
   border: 0;
   min-width: 0;
 }
+:deep(.journal-fields textarea) {
+  display: block;
+}
+:deep(.journal-title[open]:focus-within)::details-content {
+  transition: none;
+}
 :deep(.journal-title) {
   margin-block: 12px;
 }
@@ -140,7 +159,7 @@ watch(
 }
 :deep(.journal-date) {
   max-width: 210px;
-  margin-block: 12px;
+  margin: 0;
 }
 :deep(.journal-note-label) {
   display: block;
@@ -148,109 +167,35 @@ watch(
   font-weight: 700;
 }
 
-.page--archive > .page-heading {
-  position: relative;
-  min-height: 132px;
+.archive-show-all {
+  display: inline-flex;
   align-items: center;
-  overflow: hidden;
-  margin: 8px 0 14px;
-  padding: 22px 24px;
-  border-radius: 24px;
-  box-shadow: var(--shadow-soft);
-}
-.page--archive > .page-heading::after {
-  content: '';
-  position: absolute;
-  width: 168px;
-  height: 168px;
-  right: -42px;
-  bottom: -128px;
-  border-radius: 50%;
-  opacity: 0.5;
-}
-.page--archive > .page-heading > * {
-  position: relative;
-  z-index: 1;
-}
-.page--archive > .page-heading h1 {
-  margin-top: 3px;
-  font-size: clamp(34px, 4vw, 44px);
-  letter-spacing: -0.035em;
-}
-.page--archive > .page-heading p {
-  font-size: 14px;
-}
-.page--results > .page-heading {
-  border: 1px solid var(--archive-result-border);
-  background: linear-gradient(135deg, var(--archive-result-surface-start), var(--archive-result-surface-end));
-}
-.page--results > .page-heading::after {
-  background: var(--mint);
-}
-.page--events > .page-heading {
-  border: 1px solid var(--archive-event-border);
-  background: linear-gradient(135deg, var(--archive-event-surface-start), var(--archive-event-surface-end));
-}
-.page--events > .page-heading::after {
-  background: var(--brand-mark-highlight);
-}
-.archive-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-.archive-navigation a {
-  color: var(--brand-strong);
-  text-underline-offset: 4px;
-}
-.archive-navigation a[aria-current] {
-  font-weight: 750;
-}
-.archive-add {
-  margin-bottom: 16px;
-}
-.archive-add > summary {
-  width: fit-content;
   min-height: 44px;
-  margin-bottom: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--utility-action-hover-border);
-  border-radius: 14px;
-  background: var(--chip-selected-surface);
-  color: var(--action-secondary-text);
-  cursor: pointer;
-  font-weight: 750;
+  color: var(--brand-strong);
+  font-weight: 650;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--action-secondary-surface);
+  text-decoration: none;
 }
-.archive-add > summary:hover {
+.archive-show-all:hover {
   background: var(--action-secondary-hover-surface);
 }
-.archive-add > summary:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+.archive-add {
+  animation: content-in var(--motion-content) var(--motion-ease);
 }
 .archive-composer {
   position: relative;
   margin-bottom: 16px;
   padding: 20px 22px;
-  border-radius: 22px;
-  overflow: hidden;
-  box-shadow: 0 12px 30px var(--archive-card-shadow);
-}
-.archive-composer::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--status-success);
-}
-.archive-composer--events::before {
-  background: var(--amber);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 3px 8px var(--desk-shadow);
 }
 :deep(.composer-actions) {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   margin-top: 16px;
 }
@@ -258,11 +203,8 @@ watch(
   margin-bottom: 16px;
 }
 .archive-panel {
-  padding: 20px;
-  border: 1px solid var(--archive-group-border);
-  border-radius: 22px;
-  background: var(--archive-group-surface);
-  box-shadow: 0 12px 34px var(--archive-group-shadow);
+  padding: 16px 6px;
+  border-top: 1px solid var(--desk-rule);
 }
 .archive-panel > .section-heading {
   padding-bottom: 12px;
@@ -288,10 +230,7 @@ watch(
   gap: 10px;
   align-items: start;
   margin-bottom: 14px;
-  padding: 12px;
-  border: 1px solid var(--archive-entry-border);
-  border-radius: 17px;
-  background: var(--archive-entry-surface);
+  padding-block: 4px;
 }
 .archive-filters > :deep(.archive-filter-field) {
   flex: 1.35 1 220px;
@@ -304,10 +243,6 @@ watch(
 }
 .archive-filter-toggle {
   display: none;
-}
-.page--events .archive-filters {
-  border-color: var(--archive-event-entry-border);
-  background: var(--archive-event-entry-surface);
 }
 :deep(.archive-filter-field) {
   width: 100%;
@@ -329,8 +264,8 @@ watch(
 }
 .archive-empty {
   padding: 34px 22px;
-  border: 1px dashed var(--archive-empty-border);
-  border-radius: 20px;
+  border-block: 1px solid var(--desk-rule);
+  background: var(--desk-wash);
   color: var(--muted);
   text-align: center;
 }
@@ -355,7 +290,7 @@ watch(
 :deep(.archive-list-enter-from),
 :deep(.archive-list-leave-to) {
   opacity: 0;
-  transform: translateY(-6px) scale(0.99);
+  transform: translateY(-3px);
 }
 :deep(.archive-list-leave-active) {
   position: absolute;
@@ -368,30 +303,8 @@ watch(
   }
 }
 @media (max-width: 720px) {
-  .page--archive > .page-heading {
-    min-height: 102px;
-    margin: 4px 0 12px;
-    padding: 15px 18px;
-    border-radius: 20px;
-  }
-  .page--archive > .page-heading :deep(.eyebrow) {
-    display: none;
-  }
-  .page--archive > .page-heading h1 {
-    margin-bottom: 6px;
-    font-size: 32px;
-  }
-  .page--archive > .page-heading p {
-    font-size: 13px;
-  }
-  .page--archive > .page-heading::after {
-    right: -82px;
-    bottom: -142px;
-  }
-  .archive-composer,
-  .archive-panel {
-    padding: 16px;
-    border-radius: 18px;
+  .archive-composer {
+    padding: 14px;
   }
 }
 @media (max-width: 520px) {
@@ -412,6 +325,7 @@ watch(
   }
   .archive-extra-filters--open {
     display: grid;
+    animation: content-in var(--motion-content) var(--motion-ease);
   }
   .archive-extra-filters > :deep(*) {
     grid-column: 1;

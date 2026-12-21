@@ -61,7 +61,7 @@ describe('application startup', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
-        { path: '/access', component: { template: '<div>Вход</div>' } },
+        { path: '/login', component: { template: '<div>Вход</div>' } },
         { path: '/today', component: { template: '<div>Сегодня</div>' } },
         { path: '/trends', component: { template: '<div>Тренды</div>' } },
         { path: '/password-reset', component: { template: '<div>Новый пароль</div>' } },
@@ -83,18 +83,18 @@ describe('application startup', () => {
 
     await flushPromises();
 
-    expect(router.currentRoute.value.fullPath).toBe('/access?mode=sign-in');
+    expect(router.currentRoute.value.fullPath).toBe('/login');
     expect(wrapper.find('.auth-shell').exists()).toBe(true);
     expect(wrapper.find('.app-main').classes()).toContain('app-main--auth');
     wrapper.unmount();
   });
 
   it('does not mount working screens before the required cloud reconciliation finishes', async () => {
-    let finishCloudCheck!: () => void;
+    let finishCloudCheck!: (result?: 'retry') => void;
     sync.prepareLocalCacheOwner.mockResolvedValue(undefined);
     sync.reconcileCloudSnapshotOnStartup.mockImplementation(
       () =>
-        new Promise<void>((resolve) => {
+        new Promise<'retry' | undefined>((resolve) => {
           finishCloudCheck = resolve;
         }),
     );
@@ -138,7 +138,7 @@ describe('application startup', () => {
     await flushPromises();
     expect(store.loaded).toBe(true);
     expect(sync.reconcileCloudSnapshotOnStartup).toHaveBeenCalledWith(store, 'user-1');
-    expect(wrapper.text()).toContain('Сверяю записи с облаком…');
+    expect(wrapper.get('.startup-screen[data-cabin-atmosphere] [role="status"]').text()).toBe('Сверяю записи с облаком…');
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(false);
     expect(wrapper.find('.bottom-nav').exists()).toBe(false);
     expect(wrapper.find('[data-testid="consent-slot"]').exists()).toBe(false);
@@ -147,6 +147,7 @@ describe('application startup', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(true);
+    expect(wrapper.find('.startup-screen').exists()).toBe(false);
     expect(wrapper.find('.bottom-nav').exists()).toBe(true);
     expect(wrapper.find('[data-testid="consent-slot"]').exists()).toBe(true);
     expect(funnel.clearFirstUseFunnel).toHaveBeenCalledOnce();
@@ -175,9 +176,12 @@ describe('application startup', () => {
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(false);
     expect(sync.prepareLocalCacheOwner).toHaveBeenLastCalledWith(store, 'user-2');
     expect(sync.reconcileCloudSnapshotOnStartup).toHaveBeenLastCalledWith(store, 'user-2');
-    finishCloudCheck();
+    resume.request.mockClear();
+    finishCloudCheck('retry');
     await flushPromises();
     expect(wrapper.find('[data-testid="working-screen"]').exists()).toBe(true);
+    expect(wrapper.find('.sync-banner').exists()).toBe(false);
+    expect(resume.request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ authenticated: true, loaded: true }), true);
     expect(cloud.subscribe).toHaveBeenLastCalledWith('user-2', expect.any(Function));
     wrapper.unmount();
   });
@@ -270,9 +274,14 @@ describe('bounded startup cloud reconciliation', () => {
       await reconciliation;
 
       expect(finished).toHaveBeenCalledOnce();
-      expect(setCloudSyncState).toHaveBeenCalledWith('pending', expect.any(String), {
-        error: 'Не удалось проверить облако за 5 секунд',
-      });
+      if (reconcile === 'reconcileCloudSnapshotOnStartup') {
+        expect(finished).toHaveBeenCalledWith('retry');
+        expect(setCloudSyncState).toHaveBeenCalledWith('idle', 'Повторяю проверку облака…');
+      } else {
+        expect(setCloudSyncState).toHaveBeenCalledWith('pending', expect.any(String), {
+          error: 'Не удалось проверить облако за 5 секунд',
+        });
+      }
       expect(vi.getTimerCount()).toBe(0);
       finish({
         userId: 'user-1',

@@ -12,22 +12,17 @@ const reportThresholds = new Map([
   ['.css', 500],
 ]);
 const hotspotContentBudgets = new Map([
-  ['src/views/TodayView.vue', 23680],
-  ['src/views/SettingsView.vue', 13378],
-  ['src/views/WeekView.vue', 17128],
-  ['src/views/MonthView.vue', 19785],
-  // Separate entry defaults from historical catalogs; the settings responsibilities remain unchanged.
-  ['src/features/settings/useSettingsForm.ts', 11803],
+  // The Today route delegates its layout, review invitations and dated follow-ups to feature components.
+  ['src/views/TodayView.vue', 14674],
+  ['src/views/WeekView.vue', 13005],
+  ['src/views/MonthView.vue', 16705],
+  // File protection and restore are handled by BackupActions.
+  ['src/features/settings/useSettingsForm.ts', 7479],
 ]);
 const allowedDbOwners = new Set(['src/stores/app.ts', 'src/features/sync/base.ts']);
 const allowedServiceFeatureEdges = new Set();
 const allowedNonRuntimeModules = new Set();
-const legacyRouteImplementations = new Set([
-  'src/views/MonthView.vue',
-  'src/views/SettingsView.vue',
-  'src/views/TodayView.vue',
-  'src/views/WeekView.vue',
-]);
+const legacyRouteImplementations = new Set(['src/views/MonthView.vue', 'src/views/TodayView.vue', 'src/views/WeekView.vue']);
 const forbiddenRouteDependencyLayers = new Set(['db.ts', 'model', 'services', 'stores', 'types.ts']);
 const styleOwnerRules = [
   { selector: 'bottom-nav', owner: 'src/App.css' },

@@ -1,15 +1,68 @@
 import { expect, test, type Page } from './fixtures';
 import { readDemoPayload } from './demo-data';
-import { expectPageFitsViewport } from './layout-assertions';
+import { expectPageFitsViewport, expectSamePosition, readDocumentLayoutBox } from './layout-assertions';
 
-async function seed(page: Page, entries: Array<{ date: string; importantFact?: string }> = []) {
-  const payload = { ...readDemoPayload(), dailyEntries: entries, results: [], lifeEvents: [], weeklyReviews: [], monthlyReviews: [] };
+async function seed(
+  page: Page,
+  entries: Array<{ date: string; importantFact?: string }> = [],
+  journal: Partial<Pick<ReturnType<typeof readDemoPayload>, 'results' | 'lifeEvents'>> = {},
+) {
+  const payload = {
+    ...readDemoPayload(),
+    dailyEntries: entries,
+    results: [],
+    lifeEvents: [],
+    weeklyReviews: [],
+    monthlyReviews: [],
+    ...journal,
+  };
   await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
   await page.goto('/settings');
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: 'synthetic-journal.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
   await expect(page.locator('input[type="file"]')).toHaveValue('');
+}
+
+for (const [period, query, label, link, storedTable, saveLabel] of [
+  ['week', 'week=2026-11-02', 'Какой для вас была эта неделя?', 'Посмотреть записи недели', 'weeklyReviews', 'Сохранить обзор'],
+  ['month', 'month=2026-10-01', 'Каким для вас был этот месяц?', 'Посмотреть записи месяца', 'monthlyReviews', 'Сохранить обзор месяца'],
+] as const) {
+  test(`saves a standalone ${period} impression and keeps the draft when revisiting period records`, async ({ page }, testInfo) => {
+    const recordTitle = 'Запись выбранного периода';
+    await seed(page, [], {
+      results: [{ date: '2026-11-05', area: 'career', title: recordTitle, note: '', createdAt: '2026-11-05T12:00:00Z' }],
+      lifeEvents: [{ date: '2026-10-16', type: 'insight', title: recordTitle, note: '', createdAt: '2026-10-16T12:00:00Z' }],
+    });
+    const field = page.getByLabel(label, { exact: false });
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${period}?${query}#${period}-review`);
+      const initial = width === 390 ? '' : 'Было время выдохнуть. 390';
+      const text = `Было время выдохнуть. ${width}`;
+      await expect(field).toHaveValue(initial);
+      await field.fill(text);
+      await page.getByRole('link', { name: link }).click();
+      await expect(page).toHaveURL(new RegExp(`\\?${query}#${period}-journal$`));
+      const recordList = page.locator(`#${period}-journal`);
+      await expect(recordList.getByRole('listitem').filter({ hasText: recordTitle })).toBeInViewport();
+      await expect(field).toHaveValue(text);
+      await expectPageFitsViewport(page, `${period} review at ${width}px`);
+      await page.locator('.period-impression').screenshot({ path: testInfo.outputPath(`${period}-${width}.png`) });
+      await page.getByLabel('Предыдущий период').click();
+      await expect(page.getByRole('link', { name: link })).toHaveCount(0);
+      await page.getByLabel('Следующий период').click();
+      await expect(field).toHaveValue(text);
+      await page.getByRole('button', { name: saveLabel, exact: true }).click();
+      await expect.poll(() => records(page, storedTable)).toMatchObject([{ impression: text }]);
+      await expect.poll(() => records(page, 'editorDrafts')).toEqual([]);
+      expect(await records(page, 'dailyEntries')).toEqual([]);
+    }
+    if (period === 'week') {
+      await page.goto('/month?month=2026-11-01');
+      await expect(page.locator('.month-week-reviews')).toContainText('Было время выдохнуть. 1280');
+    }
+  });
 }
 
 async function records(page: Page, table: string) {
@@ -42,10 +95,9 @@ test('keeps an independent new journal draft when another tab saves its own', as
   const firstNote = page.locator('.archive-composer textarea');
   const secondNote = second.locator('.archive-composer textarea');
   await firstNote.fill('Итог из первой вкладки');
-  await expect(page.getByText(/Черновик сохранён на этом устройстве/)).toBeVisible();
+  await expect.poll(() => records(page, 'editorDrafts')).toHaveLength(1);
   await secondNote.fill('Черновик из второй вкладки');
-  await expect(second.getByText(/Черновик сохранён на этом устройстве/)).toBeVisible();
-  expect(await records(page, 'editorDrafts')).toHaveLength(2);
+  await expect.poll(() => records(page, 'editorDrafts')).toHaveLength(2);
 
   await page.getByRole('button', { name: 'Добавить итог', exact: true }).click();
   await expect(page.getByText('Итог добавлен', { exact: true })).toBeVisible();
@@ -84,15 +136,52 @@ for (const [route, other, table, saved] of [
   ['results', 'events', 'results', 'Итог добавлен'],
   ['events', 'results', 'lifeEvents', 'Событие добавлено'],
 ] as const) {
+  test(`keeps the ${route} editor stable while autosaving without listing the active draft`, async ({ page }) => {
+    await seed(page);
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/${route}?create=1`);
+      const composer = page.locator('.archive-composer');
+      const note = composer.locator('textarea');
+      const notice = composer.locator('.editor-draft-notice');
+      const controls = [note, composer.locator('.primary-button'), composer.locator('input[type="date"]'), page.locator('.archive-panel')];
+      await expect(note).toHaveValue('');
+      await expect(notice).toHaveText('Черновик сохраняется на этом устройстве.');
+      const message = await notice.innerText();
+      const before = await Promise.all(controls.map((control) => readDocumentLayoutBox(control, `${route} at ${width}px`)));
+      for (const value of ['Новая запись', 'Новая запись с уточнением']) {
+        await note.fill(value);
+        await expect(notice).toHaveText(message);
+        await expect
+          .poll(async () => (await records(page, 'editorDrafts')).map((draft) => JSON.parse(String(draft.value)).note))
+          .toEqual([value]);
+        await expect(notice).toHaveText(message);
+        for (const [index, control] of controls.entries()) {
+          const context = `${route} control ${index + 1} at ${width}px`;
+          expectSamePosition(before[index]!, await readDocumentLayoutBox(control, context), context);
+        }
+        await expect(composer.locator('.journal-drafts')).toHaveCount(0);
+      }
+      await expectPageFitsViewport(page, `${route} composer at ${width}px`);
+      await composer.locator('.primary-button').click();
+      await expect(note).toHaveValue('');
+    }
+  });
+
   test(`protects a text-only ${route} draft across navigation and reload, then clears it atomically`, async ({ page }) => {
     await seed(page, [{ date: '2026-11-12', importantFact: 'Предыдущая дневная запись' }]);
-    await page.goto('/today');
-    await page.locator(`.quick-capture a[href="/${route}?create=1"]`).click();
-    await expect(page.locator('.archive-add')).toHaveAttribute('open', '');
+    await page.goto(`/${route}?create=1&date=2026-11-14`);
+    await expect(page.locator('.archive-add')).toBeVisible();
     const note = page.locator('.archive-composer textarea');
     await note.fill('Текст без отдельного названия. '.repeat(12));
-    await page.locator(`.archive-navigation a[href="/${other}"]`).click();
-    await page.locator(`.archive-navigation a[href="/${route}"]`).click();
+    await page.locator('.journal-section-header__back').click();
+    await expect(page.locator('.page--journal')).toBeVisible();
+    await expect.poll(() => records(page, 'editorDrafts')).toHaveLength(1);
+    await page.goto(`/${other}`);
+    await expect(
+      page.getByRole('heading', { name: other === 'events' ? 'События и мысли' : 'Итоги', level: 1, exact: true }),
+    ).toBeVisible();
+    await page.goto(`/${route}`);
     await expect(note).toHaveValue('Текст без отдельного названия. '.repeat(12));
     await expect(page.getByText(/Восстановлен черновик/)).toBeVisible();
     await page.reload();
@@ -128,11 +217,15 @@ for (const [route, other, table, saved] of [
     expect(String(stored[0]!.title).length).toBeLessThanOrEqual(route === 'results' ? 160 : 140);
     expect(await records(page, 'editorDrafts')).toEqual([]);
     await page.reload();
-    await expect(page.locator('.archive-add')).not.toHaveAttribute('open', '');
+    // An empty document also satisfies all three negative assertions while WebKit is loading the archive.
+    await expect(
+      page.getByRole('heading', { name: route === 'events' ? 'События и мысли' : 'Итоги', level: 1, exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
+    await expect(page.locator('.archive-add')).toBeHidden();
     await expect(page.getByText(/Восстановлен черновик/)).toHaveCount(0);
     // The quick action must open an editor even after the archive has records.
-    await page.goto('/today');
-    await page.locator(`.quick-capture a[href="/${route}?create=1"]`).click();
+    await page.goto(`/${route}?create=1&date=2026-11-14`);
     await expect(note).toBeVisible();
   });
 }
@@ -148,13 +241,16 @@ test('keeps separate edit drafts and requires an explicit choice before replacin
   }
   const first = page.locator('.result-item').filter({ hasText: 'Первая запись' });
   const second = page.locator('.result-item').filter({ hasText: 'Вторая запись' });
+  await first.locator('.archive-entry__actions summary').first().click();
   await first.getByLabel('Редактировать итог').click();
   await note.fill('Черновик первой записи');
+  await second.locator('.archive-entry__actions summary').first().click();
   await second.getByLabel('Редактировать итог').click();
   await note.fill('Черновик второй записи');
   await page.locator('.journal-drafts > summary').click();
   await page.locator('.journal-drafts').getByRole('button', { name: 'Первая запись', exact: true }).click();
   await expect(note).toHaveValue('Черновик первой записи');
+  await expect(page.locator('.journal-drafts button')).toHaveText(['Вторая запись']);
   const firstRecord = (await records(page, 'results')).find((item) => item.title === 'Первая запись')!;
   await page.evaluate(
     (record) =>
@@ -195,17 +291,16 @@ for (const period of ['week', 'month'] as const) {
     await seed(page, []);
     await page.goto(`/${period}`);
     await page.getByLabel('Предыдущий период').click();
-    const field = page.getByPlaceholder(
-      period === 'week' ? 'Можно продолжить как есть или пока ничего не решать' : 'Что стоит продолжить, изменить или проверить',
-    );
+    const field = page.locator('#' + period + '-impression');
     await expect(field).toBeVisible();
+    await expect(page.locator(`#${period}-impression`)).toBeVisible();
+    await expect(page.locator('.period-impression a')).toHaveCount(0);
     await page.screenshot({ path: `qa/drafts-20261114/empty-${period}.png`, fullPage: true, animations: 'disabled' });
     await field.fill(`Вспомнил ${period} без ежедневных отметок`);
     await page.getByLabel('Следующий период').click();
     await page.getByLabel('Предыдущий период').click();
     await expect(field).toHaveValue(`Вспомнил ${period} без ежедневных отметок`);
     await page.reload();
-    await page.getByLabel('Предыдущий период').click();
     await expect(field).toHaveValue(`Вспомнил ${period} без ежедневных отметок`);
     await page.getByRole('button', { name: period === 'week' ? 'Сохранить обзор' : 'Сохранить обзор месяца', exact: true }).click();
     await expect(page.getByText(period === 'week' ? 'Обзор недели сохранён' : 'Итог месяца сохранён', { exact: true })).toBeVisible();
@@ -216,6 +311,8 @@ for (const period of ['week', 'month'] as const) {
       await page.goto('/month');
       await expect(page.locator('.month-week-reviews')).toContainText('Вспомнил week без ежедневных отметок');
       await page.locator('.month-week-reviews a').click();
+      await expect(page.locator('.reading')).toContainText('Вспомнил week без ежедневных отметок');
+      await page.getByRole('button', { name: 'Редактировать обзор' }).click();
       await expect(field).toHaveValue('Вспомнил week без ежедневных отметок');
     }
   });
@@ -238,8 +335,14 @@ test('shows text-only monthly memories, opens their source dates and restores da
     await page.getByLabel('Заметка дня').fill('Черновик дневной заметки');
     await expect(page.getByText(/Черновик сохранён на этом устройстве|Восстановлены несохранённые изменения/)).toBeVisible();
   }
+});
+
+test('falls back to today for invalid or future source dates', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
   for (const date of ['2026-02-30', '2099-01-01', 'bad']) {
     await page.goto(`/today?date=${date}`);
     await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-11-14');
+    // Let the lazy header finish loading before the next navigation cancels its requests in WebKit.
+    await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   }
 });

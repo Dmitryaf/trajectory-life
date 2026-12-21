@@ -6,6 +6,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     labelledby: string;
+    open: boolean;
     backdropClass?: string;
     panelClass?: string;
     mobile?: 'card' | 'sheet';
@@ -17,19 +18,26 @@ const props = withDefaults(
 
 const element = ref<HTMLElement>();
 defineExpose({ element });
+
+function disableClosingDialog(backdrop: Element) {
+  backdrop.setAttribute('inert', '');
+}
 </script>
 
 <template>
-  <div
-    class="dialog-backdrop"
-    :class="[backdropClass, `dialog-backdrop--${mobile}`]"
-    :style="{ '--dialog-width': props.width, '--dialog-padding': props.padding }"
-    v-bind="$attrs"
-  >
-    <section ref="element" class="dialog-surface" :class="panelClass" role="dialog" aria-modal="true" :aria-labelledby="labelledby">
-      <slot />
-    </section>
-  </div>
+  <Transition name="dialog" appear @before-leave="disableClosingDialog">
+    <div
+      v-if="open"
+      class="dialog-backdrop"
+      :class="[backdropClass, `dialog-backdrop--${mobile}`]"
+      :style="{ '--dialog-width': props.width, '--dialog-padding': props.padding }"
+      v-bind="$attrs"
+    >
+      <section ref="element" class="dialog-surface" :class="panelClass" role="dialog" aria-modal="true" :aria-labelledby="labelledby">
+        <slot />
+      </section>
+    </div>
+  </Transition>
 </template>
 
 <style scoped>
@@ -45,15 +53,34 @@ defineExpose({ element });
   backdrop-filter: blur(5px);
 }
 .dialog-surface {
+  transition: box-shadow var(--motion-layout) var(--motion-ease);
   width: var(--dialog-width);
   max-height: 100%;
   padding: var(--dialog-padding);
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--dialog-border);
-  border-radius: 26px;
-  background: var(--surface);
+  border-radius: 12px;
+  background: var(--desk-sheet, var(--surface));
   box-shadow: 0 30px 80px var(--dialog-shadow);
+}
+.dialog-enter-active {
+  transition: opacity var(--motion-layout) var(--motion-ease);
+}
+.dialog-leave-active {
+  pointer-events: none;
+  transition: opacity var(--motion-exit) var(--motion-ease);
+}
+.dialog-leave-active .dialog-surface {
+  transition-duration: var(--motion-exit);
+}
+.dialog-enter-from,
+.dialog-leave-to {
+  opacity: 0;
+}
+.dialog-enter-from .dialog-surface,
+.dialog-leave-to .dialog-surface {
+  box-shadow: none;
 }
 .dialog-surface :deep(.dialog-heading) {
   display: flex;
@@ -64,6 +91,8 @@ defineExpose({ element });
 .dialog-surface :deep(.dialog-heading h2) {
   margin: 0;
   color: var(--navy);
+  font-family: var(--desk-type, inherit);
+  font-weight: 500;
 }
 .dialog-surface :deep(.dialog-actions) {
   display: flex;
@@ -77,7 +106,7 @@ defineExpose({ element });
   }
   .dialog-backdrop--card .dialog-surface {
     padding: 20px;
-    border-radius: 22px;
+    border-radius: 12px;
   }
   .dialog-backdrop--sheet {
     align-items: end;

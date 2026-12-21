@@ -43,7 +43,7 @@ const { startBackdropClose, finishBackdropClose, cancelBackdropClose } = useDial
 async function submit() {
   const value = message.value.trim();
   if (value.length < 3) {
-    notifyError('Напиши хотя бы несколько слов');
+    notifyError('Напишите хотя бы несколько слов');
     return;
   }
 
@@ -75,8 +75,8 @@ async function submit() {
 
   <Teleport to="body">
     <DialogSurface
-      v-if="isOpen"
       ref="dialogSurface"
+      :open="isOpen"
       backdrop-class="feedback-backdrop"
       panel-class="feedback-dialog"
       labelledby="feedback-title"
@@ -100,14 +100,15 @@ async function submit() {
           id="feedback-message"
           ref="messageInput"
           v-model="message"
+          :readonly="isSending"
           rows="7"
           minlength="3"
           maxlength="4000"
           required
-          placeholder="Расскажи, что произошло или чего не хватило. Для ошибки можно добавить короткие шаги воспроизведения."
+          placeholder="Расскажите, что произошло или чего не хватило. Для ошибки можно добавить короткие шаги воспроизведения."
         ></textarea>
         <p class="feedback-dialog__hint">
-          К сообщению будет приложен email аккаунта, чтобы при необходимости уточнить детали. Не отправляй пароли, код приглашения и
+          К сообщению будет приложен email аккаунта, чтобы при необходимости уточнить детали. Не отправляйте пароли, код приглашения и
           содержимое личных записей.
         </p>
         <div class="dialog-actions feedback-dialog__actions">
@@ -129,6 +130,8 @@ async function submit() {
 <style scoped>
 .feedback-dialog__heading {
   margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 .feedback-dialog__heading h2 {
   font-size: 25px;
@@ -136,13 +139,13 @@ async function submit() {
 .feedback-dialog__actions {
   margin-top: 20px;
 }
-:deep(.feedback-dialog textarea) {
+#feedback-message {
   min-height: 150px;
 }
 .feedback-dialog__hint {
   margin: 10px 0 0;
   color: var(--dialog-helper-text);
-  font-size: 12px;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .feedback-dialog__actions button {

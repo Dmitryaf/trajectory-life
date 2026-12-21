@@ -25,14 +25,6 @@
 .page--week .review-card .primary-button {
   margin-top: 8px;
 }
-.review-plan-field {
-  min-height: 88px;
-}
-.period-records--featured {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 16px;
-}
 .note-list,
 .factor-note-list,
 .special-day-list {
@@ -240,19 +232,6 @@
   .heatmap {
     grid-template-columns: 120px repeat(7, 38px);
   }
-}
-.previous-plan {
-  margin-bottom: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--week-data-border);
-  border-radius: 12px;
-  background: var(--week-data-surface);
-}
-.previous-plan p {
-  margin: 5px 0 0;
-  color: var(--week-data-text);
-  font-size: 13px;
-  line-height: 1.45;
 }
 .context-action {
   min-height: 40px;

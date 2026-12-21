@@ -26,6 +26,7 @@ export type DailyRecordedFieldId =
   | 'wakeTime'
   | 'sleepMinutes'
   | 'timeInBedMinutes'
+  | 'sleepNote'
   | 'sleepQuality'
   | 'energy'
   | 'contextFactors'
@@ -57,6 +58,7 @@ export type DailyEntry = {
   wakeTime: string;
   sleepMinutes: number | null;
   timeInBedMinutes: number | null;
+  sleepNote: string;
   sleepQuality: number | null;
   energy: number | null;
   contextFactors: ContextFactorId[];
@@ -103,6 +105,7 @@ export type ResultRecord = {
 };
 
 export type LifeEventRecord = {
+  question?: { id: string; text: string };
   id?: number;
   date: string;
   type: LifeEventType;
@@ -121,6 +124,7 @@ export type WeeklyReview = {
   stateContext: string;
   support: string;
   obstacle: string;
+  impression: string;
   nextLever: string;
   ifThenPlan: string;
 };
@@ -132,6 +136,7 @@ export type MonthlyReview = {
   support: string;
   obstacle: string;
   courseChange: string;
+  impression: string;
   nextFocus: string;
   ifThenPlan: string;
 };
@@ -176,6 +181,9 @@ export type AppSettings = {
   aiAnalysisNudgeDismissed: boolean;
   firstUse: FirstUseState;
   activeDailyBlocks: DailyBlockId[];
+  showDailyNote: boolean;
+  showCourseFocus: boolean;
+  showWeeklyDecision: boolean;
   activeLifeAreas: LifeAreaId[];
   customActivityOptions: Option<ActivityId>[];
   hiddenActivityIds: ActivityId[];

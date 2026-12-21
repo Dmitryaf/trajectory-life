@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 
-defineProps<{ title: string; subtitle?: string; hint?: string }>();
+defineProps<{ title: string; subtitle?: string; hint?: string; returnLabel?: string }>();
 defineEmits<{ previous: []; next: []; current: [] }>();
 </script>
 
@@ -10,10 +10,14 @@ defineEmits<{ previous: []; next: []; current: [] }>();
     <button class="icon-button" type="button" aria-label="Предыдущий период" @click="$emit('previous')">
       <UiIcon name="arrow-left" />
     </button>
-    <button class="period-nav__label" type="button" @click="$emit('current')">
+    <button v-if="returnLabel" class="period-nav__label" type="button" @click="$emit('current')">
+      <strong>{{ title }}</strong>
+      <span>{{ returnLabel }}</span>
+    </button>
+    <div v-else class="period-nav__label">
       <strong>{{ title }}</strong>
       <span v-if="subtitle">{{ subtitle }}</span>
-    </button>
+    </div>
     <button class="icon-button" type="button" aria-label="Следующий период" @click="$emit('next')">
       <UiIcon name="arrow-right" />
     </button>
@@ -30,9 +34,9 @@ defineEmits<{ previous: []; next: []; current: [] }>();
   max-width: 560px;
   margin: 0 auto 22px;
   padding: 7px;
-  border-radius: 20px;
-  background: var(--navy);
-  box-shadow: 0 14px 32px var(--period-navigator-shadow);
+  border-radius: 10px;
+  background: var(--desk-wash, var(--brand-surface));
+  box-shadow: inset 0 0 0 1px var(--desk-rule, var(--period-navigator-shadow));
 }
 .icon-button {
   display: grid;
@@ -40,28 +44,35 @@ defineEmits<{ previous: []; next: []; current: [] }>();
   height: 46px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
-  background: var(--period-navigator-control-surface);
-  color: var(--period-navigator-control-text);
+  border-radius: 6px;
+  background: var(--desk-sheet, var(--period-navigator-control-surface));
+  color: var(--desk-accent, var(--period-navigator-control-text));
   cursor: pointer;
   font-size: 18px;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
 }
 .icon-button:hover {
-  background: var(--period-navigator-control-hover);
-  color: var(--text-inverse);
+  background: var(--desk-rule, var(--period-navigator-control-hover));
+  color: var(--desk-ink, var(--text-inverse));
 }
 .period-nav__label {
+  display: grid;
+  align-content: center;
   min-width: 0;
   min-height: 46px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-inverse);
-  cursor: pointer;
+  color: var(--desk-ink, var(--text-inverse));
   text-align: center;
+}
+button.period-nav__label {
+  cursor: pointer;
+}
+button.period-nav__label:hover {
+  background: var(--desk-rule, var(--period-navigator-control-hover));
+}
+button.period-nav__label span {
+  color: var(--desk-leaf);
 }
 .period-nav__label strong,
 .period-nav__label span {
@@ -72,17 +83,19 @@ defineEmits<{ previous: []; next: []; current: [] }>();
 }
 .period-nav__hint {
   margin: 0 0 16px;
-  color: var(--muted);
+  color: var(--desk-leaf, var(--text-inverse-muted));
   font-size: 13px;
   text-align: center;
 }
 .period-nav__label strong {
-  font-size: 17px;
+  font-family: var(--desk-type);
+  font-weight: 400;
+  font-size: 21px;
   text-transform: capitalize;
 }
 .period-nav__label span {
   margin-top: 3px;
-  color: var(--text-inverse-muted);
+  color: var(--desk-leaf, var(--text-inverse-muted));
   font-size: 11px;
 }
 
@@ -91,7 +104,7 @@ defineEmits<{ previous: []; next: []; current: [] }>();
     grid-template-columns: 42px minmax(0, 1fr) 42px;
     margin-bottom: 16px;
     padding: 6px;
-    border-radius: 18px;
+    border-radius: 8px;
   }
   .icon-button,
   .period-nav__label {
@@ -99,7 +112,7 @@ defineEmits<{ previous: []; next: []; current: [] }>();
     height: 42px;
   }
   .period-nav__label strong {
-    font-size: 16px;
+    font-size: 18px;
   }
 }
 </style>

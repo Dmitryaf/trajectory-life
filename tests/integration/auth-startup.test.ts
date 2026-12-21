@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
+import { AuthRetryableFetchError, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth';
@@ -86,6 +86,21 @@ describe('startup Auth decisions', () => {
     emit('SIGNED_IN', refreshed);
     expect(auth.session).toBeNull();
     expect(auth.isAuthenticated).toBe(false);
+  });
+  it('keeps the gate closed on temporary failure and retries without accepting stale responses', async () => {
+    const { auth, pending, init } = start();
+    const old = options;
+    pending.reject(new AuthRetryableFetchError('Timeout', 0));
+    await init;
+    expect(auth.initialized).toBe(false);
+    expect(auth.isAuthenticated).toBe(false);
+    expect(auth.error).toBeTruthy();
+    cloud.startup.mockResolvedValue(session('A'));
+    await auth.init();
+    old.onAuthRejected(new Error('Late response'), session('A'));
+    expect(auth.initialized).toBe(true);
+    expect(auth.isAuthenticated).toBe(true);
+    expect(auth.error).toBe('');
   });
   it('accepts the validated offline fallback and ignores a late initial SDK snapshot', async () => {
     const { auth, pending, init } = start();

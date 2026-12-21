@@ -59,16 +59,12 @@ function toggle(id: T) {
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
 }
 .chip:active {
-  transform: scale(0.98);
+  opacity: 0.86;
+  transition-duration: var(--motion-press);
 }
-.chip:hover {
+.chip:not(.chip--selected):hover {
   border-color: var(--chip-border);
   background: var(--surface);
   box-shadow: 0 3px 10px var(--chip-shadow);

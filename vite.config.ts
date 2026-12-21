@@ -1,8 +1,17 @@
+import { landingBuild } from './scripts/landing-build';
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
+
+function workerScript(file: string) {
+  const contents = readFileSync(new URL(`./public/${file}`, import.meta.url));
+  const version = createHash('sha256').update(contents).digest('hex').slice(0, 12);
+  return `/${file}?v=${version}`;
+}
 
 export default defineConfig({
   define: {
@@ -27,14 +36,21 @@ export default defineConfig({
     },
   },
   server: {
-    watch: {
-      ignored: ['**/qa/**'],
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**'],
     },
+    watch: {
+      ignored: ['**/qa/**', '**/.local/**'],
+    },
+  },
+  test: {
+    exclude: [...configDefaults.exclude, '**/.local/**'],
   },
   plugins: [
     vue(),
+    landingBuild(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Траектория',
@@ -54,9 +70,12 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: [workerScript('reminder-push.js'), workerScript('public-update.js')],
+        clientsClaim: true,
+        skipWaiting: false,
         cleanupOutdatedCaches: true,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/],
+        navigateFallback: '/diary.html',
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/, /^\/assets(?:\/|$)/, /^\/guide\.html(?:\?|$)/],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         globIgnores: ['**/analytics-charts-*.js'],
         runtimeCaching: [

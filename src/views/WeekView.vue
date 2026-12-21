@@ -1,115 +1,67 @@
 <script setup lang="ts">
+import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
+import CourseReview from '@/features/course/ui/CourseReview.vue';
 import PeriodReviewActions from '@/features/reviews/ui/PeriodReviewActions.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { RouterLink as Link } from 'vue-router';
 import WeeklyExperimentCards from '../features/experiments/ui/WeeklyExperimentCards.vue';
 import { buildWeeklyExperimentCards } from '../features/experiments/weeklyReview';
 import PeriodAnalysisCard from '../features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodDetails from '../features/reviews/ui/PeriodDetails.vue';
-import PeriodRecordCard from '../features/reviews/ui/PeriodRecordCard.vue';
+import PeriodJournalRecords from '../features/reviews/ui/PeriodJournalRecords.vue';
 import Pill from '../features/reviews/ui/PeriodPill.vue';
-import ReviewHeading from '../features/reviews/ui/ReviewPageHeading.vue';
+import ReviewHeader from '@/features/reviews/ui/ReviewHeader.vue';
 import ReviewNotice from '../features/reviews/ui/ReviewNotice.vue';
 import WeeklyReviewJournalLinks from '../features/reviews/ui/WeeklyReviewJournalLinks.vue';
 import Insight from '@/features/reviews/ui/WeeklyInsightCard.vue';
+import WeeklyReviewContext from '../features/reviews/ui/WeeklyReviewContext.vue';
 import WeeklyReviewOverview from '../features/reviews/ui/WeeklyReviewOverview.vue';
+import PeriodImpressionField from '../features/reviews/ui/PeriodImpressionField.vue';
 import WeeklyRhythmCard from '../features/reviews/ui/WeeklyRhythmCard.vue';
 import DecisionFollowUp from '../features/reviews/ui/DecisionFollowUp.vue';
 import { buildDecisionFollowUp } from '../features/reviews/decisionFollowUp';
+import WeeklyDecisionFields from '../features/reviews/ui/WeeklyDecisionFields.vue';
 import { usePeriodReview } from '../features/reviews/usePeriodReview';
-import AutoGrowTextarea from '../shared/ui/forms/AutoGrowTextarea.vue';
-import FormFieldLabel from '../shared/ui/forms/FormFieldLabel.vue';
-import PeriodNavigator from '../shared/ui/navigation/PeriodNavigator.vue';
 import Badge from '../shared/ui/data-display/CountBadge.vue';
 import PageShell from '../shared/ui/layout/PageShell.vue';
-import ReviewEmptyPeriod from '@/features/reviews/ui/ReviewEmptyPeriod.vue';
+import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
 import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
 import {
-  actionDirectionLabel,
-  buildReviewCues,
-  selectPrimaryReviewCues,
+  historicalActionLabel,
   contextFactorLabel,
   entriesForWeek,
   hasArea,
+  mentionedAreas,
+  weeklyAreaRows,
   resultsForPeriod,
   specialDayLabel,
   summarize,
   weekSummaryText,
 } from '../features/analytics';
-import { addDays, endOfWeek, formatDate, fromDateKey, startOfWeek, todayKey, toDateKey } from '../services/dates';
+import { addDays, endOfWeek, formatDate, startOfWeek, todayKey } from '../services/dates';
+import { validDate } from '@/model/normalization';
 import { useAppStore } from '../stores/app';
-import {
-  contextFactorOptions,
-  emptyWeeklyReview,
-  externalCareerIdsForOptions,
-  lifeAreaOptions,
-  lifeEventTypeOptions,
-  resultAreaOptions,
-  type WeeklyReview,
-} from '../types';
+import { contextFactorOptions, emptyWeeklyReview, externalCareerIdsForOptions, type WeeklyReview } from '../types';
 
-const props = defineProps<{ initialWeek?: string }>();
+const props = defineProps<{ initialWeek?: string; initialHash?: string }>();
 const store = useAppStore();
 
-function validAnchor(value: string | undefined) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return todayKey();
-  }
-  return toDateKey(fromDateKey(value)) === value ? value : todayKey();
-}
-
-function initialAnchor(value: string | undefined) {
-  return value ? validAnchor(value) : todayKey();
-}
-
-const anchor = ref(initialAnchor(props.initialWeek));
+const anchor = computed(() => validDate(props.initialWeek) || todayKey());
 const start = computed(() => startOfWeek(anchor.value));
 const end = computed(() => endOfWeek(anchor.value));
 const days = computed(() => Array.from({ length: 7 }, (_, index) => addDays(start.value, index)));
 const entries = computed(() => entriesForWeek(store.dailyEntries, anchor.value));
 const entriesByDate = computed(() => new Map(entries.value.map((entry) => [entry.date, entry])));
-const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
+
 const contextFactorItems = computed(() => [...contextFactorOptions, ...store.settings.customContextFactorOptions]);
 const externalCareerIds = computed(() => externalCareerIdsForOptions(store.settings.customCareerOptions));
 const summary = computed(() => summarize(entries.value, externalCareerIds.value));
 const results = computed(() => resultsForPeriod(store.results, start.value, end.value));
 const lifeEvents = computed(() =>
   store.lifeEvents.filter((event) => event.date >= start.value && event.date <= end.value).sort((a, b) => b.date.localeCompare(a.date)),
-);
-const resultAreaItems = computed(() => [...resultAreaOptions, ...store.settings.customLifeAreaOptions]);
-const resultAreaSummary = computed(() => {
-  const knownAreas = resultAreaItems.value;
-  const unknownAreas = [...new Set(results.value.map((result) => result.area))]
-    .filter((area) => !knownAreas.some((option) => option.id === area))
-    .map((area) => ({ id: area, label: area, icon: '·' }));
-
-  return [...knownAreas, ...unknownAreas]
-    .map((option) => ({ ...option, count: results.value.filter((result) => result.area === option.id).length }))
-    .filter((option) => option.count > 0);
-});
-const eventTypeSummary = computed(() =>
-  lifeEventTypeOptions
-    .map((option) => ({ ...option, count: lifeEvents.value.filter((event) => event.type === option.id).length }))
-    .filter((option) => option.count > 0),
-);
-const resultRecordItems = computed(() =>
-  results.value.map((result) => ({
-    id: result.id ?? result.createdAt,
-    icon: resultAreaItems.value.find((option) => option.id === result.area)?.icon ?? '·',
-    title: result.title,
-    dateLabel: formatDate(result.date, { weekday: 'short', day: 'numeric' }),
-  })),
-);
-const eventRecordItems = computed(() =>
-  lifeEvents.value.map((event) => ({
-    id: event.id ?? event.createdAt,
-    icon: lifeEventTypeOptions.find((option) => option.id === event.type)?.icon ?? '·',
-    title: event.title,
-    dateLabel: formatDate(event.date, { weekday: 'short', day: 'numeric' }),
-  })),
 );
 const experimentCards = computed(() =>
   buildWeeklyExperimentCards({
@@ -121,21 +73,16 @@ const experimentCards = computed(() =>
     experimentHistory: store.settings.experimentHistory,
   }),
 );
-const primaryReviewCues = computed(() =>
-  selectPrimaryReviewCues(
-    buildReviewCues('week', entries.value, results.value, lifeEvents.value, externalCareerIds.value, contextFactorItems.value),
-  ),
-);
 const {
   navigation,
-  copyPrompt,
-  downloadJson,
+  loadExport,
+  dirty,
   hasSavedReview,
-  promptCopying,
   review,
   reviewAvailable,
   reviewHint,
   reviewContextOpen,
+  previousFields,
   reviewHasContext,
   actions,
   savedReview,
@@ -144,22 +91,13 @@ const {
   period: 'week',
   anchor,
   start,
-  end,
   emptyReview: emptyWeeklyReview,
   findReview: (weekStart) => store.reviewByWeek(weekStart),
   persistReview: (draft, expected, key) => store.saveReview(draft, expected, key),
   hasContext: (draft) =>
-    draft.results.some((value) => value.trim()) ||
-    draft.highlights.some((value) => value.trim()) ||
-    Boolean(draft.stateContext.trim() || draft.support.trim() || draft.obstacle.trim()),
-  prepareDraft: (draft) => {
-    while (draft.results.length < 3) {
-      draft.results.push('');
-    }
-    while (draft.highlights.length < 3) {
-      draft.highlights.push('');
-    }
-  },
+    [...draft.results, ...draft.highlights, draft.stateContext, draft.ifThenPlan, draft.support, draft.obstacle].some((value) =>
+      value.trim(),
+    ),
 });
 const previousReview = computed(() => store.reviewByWeek(addDays(start.value, -7)));
 const decisionFollowUp = computed(() =>
@@ -182,13 +120,9 @@ const isRecoveredReview = computed(
     store.settings.firstUse.overviewSeen &&
     (store.settings.firstUse.status === 'in_progress' || store.settings.firstUse.status === 'completed'),
 );
-const showRecoveredOverview = computed(() => isRecoveredReview.value && window.location.hash === '#first-use-overview');
-const navigatorSubtitle = computed(() => {
-  if (showRecoveredOverview.value) {
-    return 'Ваш первый обзор недели';
-  }
-  return start.value === startOfWeek(todayKey()) ? 'Текущая неделя' : '';
-});
+const activeHash = computed(() => props.initialHash ?? window.location.hash);
+const showRecoveredOverview = computed(() => isRecoveredReview.value && activeHash.value === '#first-use-overview');
+
 const recoveredPeriodIsIncomplete = computed(
   () => Boolean(savedReview.value?.coveredThrough) && savedReview.value!.coveredThrough < addDays(savedReview.value!.weekStart, 6),
 );
@@ -197,41 +131,40 @@ const hasJournalData = computed(() => results.value.length > 0 || lifeEvents.val
 const hasPeriodData = computed(
   () => hasDailyData.value || hasJournalData.value || hasSavedReview.value || experimentCards.value.length > 0,
 );
-const rows = computed(() => [
-  { id: 'career', label: 'Работа', icon: '↗' },
-  { id: 'sport', label: 'Спорт', icon: '△' },
-  ...lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)),
-]);
-const summaryText = computed(() => weekSummaryText(summary.value, store.settings.activeLifeAreas, lifeAreaItems.value));
+const topics = computed(() => mentionedAreas(summary.value, store.settings.customLifeAreaOptions));
+const rows = computed(() => weeklyAreaRows(summary.value, topics.value));
+const summaryText = computed(() =>
+  weekSummaryText(
+    summary.value,
+    topics.value.map((topic) => topic.id),
+    topics.value,
+  ),
+);
 const contextNotes = computed(() =>
   entries.value.filter((entry) => entry.contextFactors.length || entry.contextNote.trim()).sort((a, b) => a.date.localeCompare(b.date)),
 );
 const actionNotes = computed(() =>
-  entries.value.filter((entry) => entry.actionDirection !== null).sort((a, b) => a.date.localeCompare(b.date)),
+  entries.value
+    .filter((entry) => entry.actionDirection !== null || entry.recordedFields.includes('actionDirection') || entry.actionNote.trim())
+    .sort((a, b) => a.date.localeCompare(b.date)),
 );
 const specialDays = computed(() => entries.value.filter((entry) => entry.specialDay !== null).sort((a, b) => a.date.localeCompare(b.date)));
 const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entriesByDate.value.get(day) })));
-watch(
-  () => props.initialWeek,
-  (value) => {
-    anchor.value = initialAnchor(value);
-  },
-);
 </script>
 
 <template>
   <PageShell class="page--review page--week">
-    <ReviewHeading
-      title="Неделя"
-      summary="Вспомните события недели и посмотрите свои записи."
-      :href="reviewAvailable ? '#week-review' : undefined"
+    <ReviewHeader
       period="week"
-    />
-    <PeriodNavigator
-      :title="`${formatDate(start, { day: 'numeric', month: 'short' })} — ${formatDate(end, { day: 'numeric', month: 'short' })}`"
-      :subtitle="navigatorSubtitle"
+      :start="start"
+      :end="end"
+      :anchor="anchor"
+      :empty="!hasPeriodData"
       :hint="reviewHint"
-      v-on="navigation"
+      :available="reviewAvailable"
+      :saved="hasSavedReview"
+      :navigation="navigation"
+      :first="showRecoveredOverview"
     />
 
     <ReviewNotice v-if="recoveredReview && !hasSavedReview" tag="section" class="recovered-week-link">
@@ -253,23 +186,16 @@ watch(
       </ActionButton>
     </ReviewNotice>
 
-    <ReviewEmptyPeriod v-if="!hasPeriodData" period="week" :available="reviewAvailable" />
-
     <template v-if="hasPeriodData || reviewAvailable">
-      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
-        <strong>{{ experimentCards.length ? 'Есть только отметки эксперимента' : 'За эту неделю нет дневных записей' }}</strong>
-        <p>
-          {{ experimentCards.length ? 'Отметки эксперимента показаны ниже.' : 'Итоги, события и сохранённый обзор показаны ниже.' }} Данных
-          для сравнения сна, состояния и действий пока нет.
-        </p>
-      </ReviewNotice>
-
+      <SectionIntro topic="reviews" title="Как прошла эта неделя?"
+        >Перечитайте записи. Что занимало ваши мысли? Удалось ли уделить время тому, что вы считали важным? Запишите, как вы сами оцениваете
+        эту неделю и что хотелось бы изменить.</SectionIntro
+      >
       <article v-if="showRecoveredOverview && savedReview" id="first-use-overview" class="restored-week-overview">
         <div class="restored-week-overview__heading">
           <div>
             <EyebrowText tag="p">По вашим воспоминаниям</EyebrowText>
             <h2>Ваш обзор недели</h2>
-            <p>Здесь ваши записи и ответы за неделю.</p>
             <p v-if="recoveredPeriodIsIncomplete" class="restored-week-overview__coverage">
               Ответы собраны по {{ formatDate(savedReview.coveredThrough, { day: 'numeric', month: 'long' }) }}. Остальные дни этой недели
               не считаются пропущенными.
@@ -283,46 +209,53 @@ watch(
           <ActionButton :as="Link" variant="secondary" to="/today?first-use=edit">Исправить ответы</ActionButton>
         </div>
       </article>
+      <PeriodJournalRecords
+        :can-return="reviewAvailable && !showRecoveredOverview"
+        period="week"
+        :results="results"
+        :events="lifeEvents"
+        :custom-areas="store.settings.customLifeAreaOptions"
+      />
+      <ReviewPaper
+        v-if="reviewAvailable"
+        :key="start"
+        :compact="showRecoveredOverview"
+        period="week"
+        :saved="savedReview"
+        :dirty="dirty || actions.saving || !!actions.notice || actions.draftError"
+      >
+        <SectionHeading>
+          <h2>Короткий обзор</h2>
+          <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
+        </SectionHeading>
+        <CourseReview :start="start" :end="end" />
+        <WeeklyDecisionFields
+          v-model:decision="review.nextLever"
+          v-model:outcome="review.previousPlanOutcome"
+          :previous-review
+          :previous-fields
+        >
+          <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
+        </WeeklyDecisionFields>
+        <WeeklyReviewContext
+          v-if="reviewHasContext"
+          v-model:results="review.results"
+          v-model:highlights="review.highlights"
+          v-model:state-context="review.stateContext"
+          v-model:if-then-plan="review.ifThenPlan"
+          v-model:support="review.support"
+          v-model:obstacle="review.obstacle"
+          :previous-fields="previousFields"
+          :open="reviewContextOpen"
+          @toggle="updateReviewContextOpen"
+        />
+
+        <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
+      </ReviewPaper>
 
       <PeriodDetails v-if="hasDailyData" title="Сводка записей недели"
         ><Insight>{{ summaryText }}</Insight></PeriodDetails
       >
-
-      <section
-        v-if="results.length || lifeEvents.length"
-        class="period-records period-records--featured"
-        aria-label="Главные записи недели"
-      >
-        <PeriodRecordCard
-          v-if="results.length"
-          eyebrow="Сделанные дела"
-          title="Итоги недели"
-          :items="resultRecordItems"
-          :breakdown="resultAreaSummary"
-          breakdown-label="Итоги по областям"
-          pagination-label="итогов недели"
-        />
-
-        <PeriodRecordCard
-          v-if="lifeEvents.length"
-          eyebrow="Из журнала"
-          title="События недели"
-          :items="eventRecordItems"
-          :breakdown="eventTypeSummary"
-          breakdown-label="События по типам"
-          pagination-label="событий недели"
-        />
-      </section>
-
-      <PeriodAnalysisCard
-        v-if="hasDailyData || hasJournalData"
-        content="cues"
-        title="На что обратить внимание"
-        :cues="primaryReviewCues"
-        :copying="promptCopying"
-        @copy="copyPrompt"
-        @download="downloadJson"
-      />
 
       <DecisionFollowUp v-if="decisionFollowUp" :follow-up="decisionFollowUp" />
 
@@ -330,17 +263,16 @@ watch(
         v-if="hasDailyData || hasJournalData || experimentCards.length"
         class="week-data-details"
         :title="hasDailyData ? 'Показать записи по дням' : 'Записи недели'"
-        :open="!hasDailyData"
+        :open="!hasDailyData || activeHash.startsWith('#experiment-')"
       >
         <WeeklyRhythmCard v-if="hasDailyData" :days="rhythmDays" />
 
-        <WeeklyExperimentCards v-if="experimentCards.length" :experiments="experimentCards" />
+        <WeeklyExperimentCards v-if="experimentCards.length" :experiments="experimentCards" :initial-hash="activeHash" />
 
         <SurfaceCard v-if="hasDailyData && actionNotes.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Действия по цели</EyebrowText>
-              <h2>Конкретные действия и подготовка</h2>
+              <h2>Прежние отметки по целям</h2>
             </div>
             <Badge>{{ actionNotes.length }}</Badge>
           </SectionHeading>
@@ -348,7 +280,7 @@ watch(
             <article v-for="entry in actionNotes" :key="entry.date" class="note-item">
               <time>{{ formatDate(entry.date, { weekday: 'short', day: 'numeric' }) }}</time>
               <p>
-                <strong>{{ actionDirectionLabel(entry.actionDirection) }}</strong
+                <strong>{{ historicalActionLabel(entry) }}</strong
                 ><span v-if="entry.focusTitle"><br />Цель: {{ entry.focusTitle }}</span
                 ><span v-if="entry.actionNote"><br />{{ entry.actionNote }}</span>
               </p>
@@ -375,7 +307,6 @@ watch(
         <SurfaceCard v-if="hasDailyData && contextNotes.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Условия дня</EyebrowText>
               <h2>Повторяющиеся условия и заметки</h2>
             </div>
             <Badge>{{ contextNotes.length }}</Badge>
@@ -393,10 +324,10 @@ watch(
           </div>
         </SurfaceCard>
 
-        <SurfaceCard v-if="hasDailyData" kind="dashboard">
+        <SurfaceCard v-if="rows.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Каким сферам жизни вы уделяли внимание</EyebrowText>
+              <EyebrowText>Занятия и темы записей</EyebrowText>
               <h2>Карта недели</h2>
             </div>
           </SectionHeading>
@@ -406,7 +337,7 @@ watch(
               <strong>{{ formatDate(day, { weekday: 'short' }) }}</strong
               ><small>{{ formatDate(day, { day: '2-digit' }) }}</small>
             </div>
-            <template v-for="row in rows" :key="row.id">
+            <template v-for="row in rows" :key="`${row.metric}-${row.id}`">
               <div class="heatmap__label">
                 <span>{{ row.icon }}</span
                 >{{ row.label }}
@@ -415,7 +346,9 @@ watch(
                 v-for="day in days"
                 :key="`${row.id}-${day}`"
                 class="heatmap__cell"
-                :class="{ active: hasArea(entriesByDate.get(day), row.id) }"
+                :class="{
+                  active: row.metric ? hasArea(entriesByDate.get(day), row.id) : entriesByDate.get(day)?.lifeAreas.includes(row.id),
+                }"
               >
                 <span></span>
               </div>
@@ -424,81 +357,12 @@ watch(
         </SurfaceCard>
       </PeriodDetails>
 
-      <SurfaceCard v-if="reviewAvailable" id="week-review" kind="review">
-        <SectionHeading>
-          <div>
-            <EyebrowText>Обзор недели</EyebrowText>
-            <h2>Короткий обзор</h2>
-          </div>
-          <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
-        </SectionHeading>
-        <template v-if="previousReview?.nextLever || previousReview?.ifThenPlan">
-          <div class="previous-plan">
-            <EyebrowText>Решение из прошлого обзора</EyebrowText>
-            <p v-if="previousReview.nextLever"><strong>Вы решили:</strong> {{ previousReview.nextLever }}</p>
-            <p v-if="previousReview.ifThenPlan"><strong>План:</strong> {{ previousReview.ifThenPlan }}</p>
-          </div>
-          <FormFieldLabel>Что получилось с этим решением?</FormFieldLabel
-          ><AutoGrowTextarea
-            v-model="review.previousPlanOutcome"
-            :rows="2"
-            placeholder="Сработало, не сработало или данных пока недостаточно — и почему"
-          />
-        </template>
-        <PeriodDetails
-          class="review-context-details"
-          :title="reviewHasContext ? 'Дела и события' : 'Добавить дела и события'"
-          :open="reviewContextOpen"
-          @toggle="updateReviewContextOpen"
-        >
-          <FormFieldLabel>До трёх итогов или сделанных дел</FormFieldLabel>
-          <input
-            v-for="(_, index) in review.results"
-            :key="index"
-            v-model="review.results[index]"
-            type="text"
-            :placeholder="`${index + 1}. Сделанное дело или результат`"
-          />
-          <FormFieldLabel>До трёх событий, решений или мыслей</FormFieldLabel>
-          <input
-            v-for="(_, index) in review.highlights"
-            :key="`highlight-${index}`"
-            v-model="review.highlights[index]"
-            type="text"
-            :placeholder="`${index + 1}. Что важно запомнить`"
-          />
-          <FormFieldLabel>Обстоятельства недели</FormFieldLabel>
-          <AutoGrowTextarea v-model="review.stateContext" :rows="2" placeholder="Что повлияло на эту неделю" />
-          <FormFieldLabel>Что помогало?</FormFieldLabel
-          ><AutoGrowTextarea v-model="review.support" :rows="2" placeholder="Например: режим или помощь близких" />
-          <FormFieldLabel>Что мешало?</FormFieldLabel><AutoGrowTextarea v-model="review.obstacle" :rows="2" placeholder="Например: шум" />
-        </PeriodDetails>
-        <FormFieldLabel>Что продолжить или изменить на следующей неделе?</FormFieldLabel
-        ><AutoGrowTextarea v-model="review.nextLever" :rows="2" placeholder="Можно продолжить как есть или пока ничего не решать" />
-        <FormFieldLabel>План на похожую ситуацию</FormFieldLabel
-        ><AutoGrowTextarea
-          v-model="review.ifThenPlan"
-          class="review-plan-field"
-          :rows="2"
-          placeholder="Например: если не могу начать, то выделю 10 минут на черновик"
-        />
-        <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
-      </SurfaceCard>
-      <ReviewNotice v-else id="week-review" tag="section">
+      <ReviewNotice v-if="!reviewAvailable" id="week-review" tag="section">
         <strong>Короткий обзор появится в конце недели</strong>
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
 
-      <PeriodAnalysisCard
-        v-if="hasDailyData || hasJournalData"
-        section-id="ai-analysis"
-        content="external"
-        title="Внешний разбор недели"
-        :cues="primaryReviewCues"
-        :copying="promptCopying"
-        @copy="copyPrompt"
-        @download="downloadJson"
-      />
+      <PeriodAnalysisCard v-if="hasPeriodData" section-id="ai-analysis" title="Внешний разбор недели" :load-export="loadExport" />
     </template>
   </PageShell>
 </template>

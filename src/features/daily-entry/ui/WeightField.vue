@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 
+defineProps<{ error?: string }>();
 const model = defineModel<string>({ required: true });
 </script>
 
@@ -8,13 +9,28 @@ const model = defineModel<string>({ required: true });
   <div>
     <FormFieldLabel for="weight-kg">Вес</FormFieldLabel>
     <div class="number-field">
-      <input id="weight-kg" v-model="model" type="text" inputmode="decimal" autocomplete="off" placeholder="82.4" />
+      <input
+        id="weight-kg"
+        v-model="model"
+        :aria-invalid="!!error"
+        :aria-describedby="error ? 'weight-error' : undefined"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        placeholder="82.4"
+      />
       <span>кг</span>
     </div>
+    <p v-if="error" id="weight-error" role="alert">{{ error }}</p>
   </div>
 </template>
 
 <style scoped>
+#weight-error {
+  color: var(--field-error-text);
+  font-size: 0.875rem;
+  margin: 6px 0;
+}
 .number-field {
   width: 185px;
   display: flex;

@@ -37,7 +37,7 @@ vi.mock('@/services/cloudSync', () => ({
 }));
 
 import { useAuthStore } from '../auth';
-import { readViewedReviews, reviewReminderStorageKey, writeViewedReviews } from '@/features/reviews/reminders';
+import { readDismissedReviews, reviewReminderStorageKey, writeDismissedReviews } from '@/features/reviews/reminders';
 
 describe('auth store lifecycle', () => {
   it('distinguishes a failed password update from a failed sign-out and retains the recovery gate', async () => {
@@ -134,14 +134,14 @@ describe('auth store lifecycle', () => {
   });
 
   it.each([
-    [{ status: 429, message: 'rate limit exceeded' }, 'Слишком много попыток. Подожди несколько минут и попробуй ещё раз.'],
-    [{ code: 'signup_disabled' }, 'Регистрация временно закрыта. Попробуй позже.'],
-    [{ message: 'Регистрация временно закрыта' }, 'Регистрация временно закрыта. Попробуй позже.'],
+    [{ status: 429, message: 'rate limit exceeded' }, 'Слишком много попыток. Попробуйте ещё раз через несколько минут.'],
+    [{ code: 'signup_disabled' }, 'Регистрация временно закрыта. Попробуйте позже.'],
+    [{ message: 'Регистрация временно закрыта' }, 'Регистрация временно закрыта. Попробуйте позже.'],
     [{ message: 'Набор участников завершён' }, 'Набор участников завершён. Новый аккаунт сейчас создать нельзя.'],
-    [{ code: 'email_address_invalid' }, 'Не удалось использовать этот email. Проверь адрес и попробуй ещё раз.'],
-    [{ code: 'weak_password' }, 'Пароль не подходит. Используй не меньше 8 символов и попробуй ещё раз.'],
-    [{ message: 'Failed to fetch' }, 'Нет связи с сервисом. Проверь интернет — введённые данные остались в форме.'],
-    [{ status: 503 }, 'Сервис регистрации временно недоступен. Попробуй ещё раз позже.'],
+    [{ code: 'email_address_invalid' }, 'Не удалось использовать этот email. Проверьте адрес и попробуйте ещё раз.'],
+    [{ code: 'weak_password' }, 'Пароль не подходит. Выберите другой пароль.'],
+    [{ message: 'Failed to fetch' }, 'Нет связи с сервисом. Проверьте подключение и введите пароль ещё раз.'],
+    [{ status: 503 }, 'Сервис регистрации временно недоступен. Попробуйте позже.'],
   ])('turns a signup failure into an actionable message', async (error, message) => {
     cloud.signUp.mockRejectedValue(error);
     const auth = useAuthStore();
@@ -230,7 +230,7 @@ describe('auth store lifecycle', () => {
     cloud.clearLocalSession.mockResolvedValue(undefined);
     const auth = useAuthStore();
     auth.session = { user: { id: 'user-1' } } as typeof auth.session;
-    writeViewedReviews('user-1', { week: '2026-10-12' });
+    writeDismissedReviews('user-1', { week: '2026-10-12' });
 
     await auth.deleteAccount();
 
@@ -243,14 +243,14 @@ describe('auth store lifecycle', () => {
   it('retains review preferences when deletion fails and never clears another owner', async () => {
     const auth = useAuthStore();
     auth.session = { user: { id: 'user-1' } } as typeof auth.session;
-    writeViewedReviews('user-1', { week: '2026-10-12' });
+    writeDismissedReviews('user-1', { week: '2026-10-12' });
     cloud.deleteAccount.mockRejectedValueOnce(new Error('offline'));
     await expect(auth.deleteAccount()).rejects.toThrow('offline');
-    expect(readViewedReviews('user-1')).toEqual({ week: '2026-10-12' });
-    writeViewedReviews('user-2', { week: '2026-10-12' });
+    expect(readDismissedReviews('user-1')).toEqual({ week: '2026-10-12' });
+    writeDismissedReviews('user-2', { week: '2026-10-12' });
     cloud.deleteAccount.mockResolvedValueOnce(undefined);
     await auth.deleteAccount();
-    expect(readViewedReviews('user-2')).toEqual({ week: '2026-10-12' });
+    expect(readDismissedReviews('user-2')).toEqual({ week: '2026-10-12' });
   });
 });
 import { currentTermsAcceptance } from '@/model/legalDocuments';

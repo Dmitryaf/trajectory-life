@@ -1,11 +1,11 @@
-import { lifeEventTypeOptions } from './options';
+import { lifeEventTypeOptions, unassignedResultArea } from './options';
 import { validDate } from './normalization';
 import type { LifeEventRecord, LifeEventType, MonthlyReview, ResultRecord, WeeklyReview } from './schema';
 
 export function normalizeResult(result: Partial<ResultRecord> & { date: string; title: string }): ResultRecord {
   return {
     date: result.date,
-    area: typeof result.area === 'string' ? result.area : 'career',
+    area: typeof result.area === 'string' && result.area.trim() ? result.area : unassignedResultArea,
     title: typeof result.title === 'string' ? result.title : '',
     note: typeof result.note === 'string' ? result.note : '',
     createdAt: typeof result.createdAt === 'string' ? result.createdAt : '',
@@ -23,6 +23,13 @@ export function normalizeLifeEvent(event: Partial<LifeEventRecord> & { date: str
   return {
     date: event.date,
     type,
+    ...(type === 'insight' &&
+    typeof event.question?.id === 'string' &&
+    event.question.id.trim() &&
+    typeof event.question.text === 'string' &&
+    event.question.text.trim()
+      ? { question: { id: event.question.id, text: event.question.text } }
+      : {}),
     title: typeof event.title === 'string' ? event.title : '',
     note: typeof event.note === 'string' ? event.note : '',
     createdAt: typeof event.createdAt === 'string' ? event.createdAt : '',
@@ -41,6 +48,7 @@ export function emptyWeeklyReview(weekStart: string): WeeklyReview {
     stateContext: '',
     support: '',
     obstacle: '',
+    impression: '',
     nextLever: '',
     ifThenPlan: '',
   };
@@ -60,6 +68,7 @@ export function normalizeWeeklyReview(review: Partial<WeeklyReview> & { weekStar
     stateContext: typeof review.stateContext === 'string' ? review.stateContext : '',
     support: typeof review.support === 'string' ? review.support : '',
     obstacle: typeof review.obstacle === 'string' ? review.obstacle : '',
+    impression: typeof review.impression === 'string' ? review.impression : '',
     nextLever: typeof review.nextLever === 'string' ? review.nextLever : '',
     ifThenPlan: typeof review.ifThenPlan === 'string' ? review.ifThenPlan : '',
   };
@@ -83,6 +92,7 @@ export function emptyMonthlyReview(monthStart: string): MonthlyReview {
     support: '',
     obstacle: '',
     courseChange: '',
+    impression: '',
     nextFocus: '',
     ifThenPlan: '',
   };
@@ -97,6 +107,7 @@ export function normalizeMonthlyReview(review: Partial<MonthlyReview> & { monthS
     support: typeof review.support === 'string' ? review.support : '',
     obstacle: typeof review.obstacle === 'string' ? review.obstacle : '',
     courseChange: typeof review.courseChange === 'string' ? review.courseChange : '',
+    impression: typeof review.impression === 'string' ? review.impression : '',
     nextFocus: typeof review.nextFocus === 'string' ? review.nextFocus : '',
     ifThenPlan: typeof review.ifThenPlan === 'string' ? review.ifThenPlan : '',
   };

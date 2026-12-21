@@ -1,72 +1,68 @@
 <script setup lang="ts">
+import TodayFollowUps from '@/features/daily-entry/ui/TodayFollowUps.vue';
 import TodayWeeklyPlan from '@/features/daily-entry/ui/TodayWeeklyPlan.vue';
+import ReviewInvitations from '@/features/reviews/ui/ReviewInvitations.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { RouterLink } from 'vue-router';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
-import DataNote from '@/shared/ui/content/DataNote.vue';
+import PastGoal from '@/features/daily-entry/ui/PastGoal.vue';
 import { computed, ref } from 'vue';
 import AiAnalysisNudge from '../features/analysis/ui/AiAnalysisNudge.vue';
-import CurrentGoalDialog from '../features/daily-entry/ui/CurrentGoalDialog.vue';
 import { resolveTodayContextCue } from '../features/daily-entry/contextCue';
-import DailyLayoutSettings from '../features/daily-entry/ui/DailyLayoutSettings.vue';
+import TodayHeading from '@/features/daily-entry/ui/TodayHeading.vue';
 import WeightField from '../features/daily-entry/ui/WeightField.vue';
 import { useDailyBlocksDisclosure } from '../features/daily-entry/useDailyBlocksDisclosure';
-import { useCurrentGoalDialog } from '../features/daily-entry/useCurrentGoalDialog';
-import { useTodayContext } from '../features/daily-entry/useTodayContext';
+import { useTodayContext, hasDailyNote } from '../features/daily-entry/useTodayContext';
 import FirstUseRecovery from '../features/first-use/ui/FirstUseRecovery.vue';
-import { isFirstUsePrimary } from '../features/first-use/priority';
+import RecentDays from '../features/first-use/ui/RecentDays.vue';
+import RecallActions from '@/features/first-use/ui/RecallActions.vue';
+import RecallQuestion from '../features/first-use/ui/RecallQuestion.vue';
+import { firstUseScreen } from '../features/first-use/priority';
 import PwaInstallNudge from '../features/pwa/ui/PwaInstallNudge.vue';
 import JournalQuickCapture from '../features/journal/ui/JournalQuickCapture.vue';
-import AutoGrowTextarea from '../shared/ui/forms/AutoGrowTextarea.vue';
+import DiaryMemory from '@/features/journal/ui/DiaryMemory.vue';
 import FormCardHeading from '../shared/ui/forms/FormCardHeading.vue';
-import UiIcon from '../shared/ui/icons/UiIcon.vue';
+import TodaySaveAction from '@/features/daily-entry/ui/TodaySaveAction.vue';
+import TodayNote from '@/features/daily-entry/ui/TodayNote.vue';
+import DailyBlockLayout from '@/features/daily-entry/ui/DailyBlockLayout.vue';
+import { useFirstWeek } from '@/features/first-use/useFirstWeek';
+import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
 import FormFieldLabel from '../shared/ui/forms/FormFieldLabel.vue';
-import FormDisclosure from '../shared/ui/forms/FormDisclosure.vue';
-import FormHint from '../shared/ui/forms/FormHint.vue';
 import FormRow from '../shared/ui/forms/FormRow.vue';
-import DateInput from '../shared/ui/forms/DateInput.vue';
-import PageHeading from '../shared/ui/layout/PageHeading.vue';
-import PageShell from '../shared/ui/layout/PageShell.vue';
-import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
+import TodayWorkspace from '@/features/self-reminders/ui/TodayWorkspace.vue';
+import TodayPrinciplesDisclosure from '@/features/self-reminders/ui/TodayPrinciplesDisclosure.vue';
 import ChipGroup from '../shared/ui/forms/ChipGroup.vue';
 import DurationInput from '../shared/ui/forms/DurationInput.vue';
 import ScalePicker from '../shared/ui/forms/ScalePicker.vue';
-import ExperimentCompletionPicker from '@/features/experiments/ui/ExperimentCompletionPicker.vue';
+import TodayExperimentEntry from '@/features/experiments/ui/TodayExperimentEntry.vue';
 import EmptyChoiceButton from '@/features/daily-entry/ui/EmptyChoiceButton.vue';
-import { experimentTextLimits } from '../features/experiments/model';
 import { useDailyEntryForm } from '../features/daily-entry/useDailyEntryForm';
 import { useAppStore } from '../stores/app';
 import { notifyUnknownError } from '../services/notifications';
-import { formatDate } from '../services/dates';
 import {
-  actionDirectionEntryOptions,
   activityOptions,
   careerOptions,
   careerEntryOptions,
   experimentAppliesToDate,
   contextFactorOptions,
-  contextFactorEntryOptions,
   legacyContextFactorOptions,
   legacyActivityOptions,
   legacyCareerOptions,
-  lifeAreaOptions,
   nutritionOptions,
   specialDayOptions,
-  type ActionDirectionId,
   type ActivityId,
   type CareerState,
-  type DailyEntry,
   type DailyRecordedFieldId,
   type LifeAreaId,
   type NutritionState,
 } from '../types';
 
+const props = defineProps<{ initialHash?: string; firstUseMode?: string }>();
+const remembering = computed(() => props.firstUseMode === 'remember');
 const store = useAppStore();
-const entryDateInput = ref<InstanceType<typeof DateInput>>();
 const firstUsePromptHidden = ref(false);
 const pwaNudgeAvailable = ref(false);
-const { goalDialogOpen, goalSaving, openCurrentGoalDialog, closeCurrentGoalDialog, saveCurrentGoal, removeCurrentGoal } =
-  useCurrentGoalDialog(store);
+
 const {
   selectedDate,
   localToday,
@@ -74,23 +70,19 @@ const {
   sleepDurationMinutes,
   timeInBedDurationMinutes,
   weightKg,
-  validationMessage,
+  validationError,
   form,
   hasSavedEntry,
   isDirty,
-  entryChangeNotice,
+  saveAction,
   draftConflict,
-  saveButtonText,
-  saveButtonDisabled,
-  blockIsActive,
   changeSelectedDate,
   selectDate,
   resolveDraftConflict,
   save,
 } = useDailyEntryForm(store);
-const { additionalBlocksOpen, syncAdditionalBlocksOpen } = useDailyBlocksDisclosure(validationMessage);
-
-const selectedDateLabel = computed(() => selectedDate.value.split('-').reverse().join('.'));
+useDailyBlocksDisclosure(validationError);
+const { returning, offer } = useFirstWeek(store, localToday);
 
 const careerItems = computed(() => {
   return [
@@ -116,83 +108,53 @@ const activityItems = computed(() => {
   ).filter((option) => form.activities.includes(option.id) && !configuredIds.has(option.id));
   return [...configured, ...historical];
 });
-const contextFactorItems = computed(() => {
-  const configured = [
-    ...contextFactorEntryOptions.filter((option) => !store.settings.hiddenContextFactorIds.includes(option.id)),
-    ...store.settings.customContextFactorOptions.filter((option) => !option.archived),
-  ];
-  const configuredIds = new Set(configured.map((option) => option.id));
-  const historical = Array.from(
-    new Map(
-      [...contextFactorOptions, ...legacyContextFactorOptions, ...store.settings.customContextFactorOptions].map((option) => [
-        option.id,
-        option,
-      ]),
-    ).values(),
-  ).filter((option) => form.contextFactors.includes(option.id) && !configuredIds.has(option.id));
-  return [...configured, ...historical];
+const previousContext = computed(() => {
+  const options = [...contextFactorOptions, ...legacyContextFactorOptions, ...store.settings.customContextFactorOptions];
+  const labels = form.contextFactors.map((id) => options.find((item) => item.id === id)?.label ?? id);
+  const special = specialDayOptions.find((item) => item.id === form.specialDay);
+  return [
+    labels.join(', ') || (form.contextFactorsRecorded ? 'Ничего из списка' : ''),
+    form.contextNote,
+    special?.label,
+    form.specialDayNote,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 });
-const actionDirectionItems = computed(() =>
-  form.actionDirection === 'recovery'
-    ? [...actionDirectionEntryOptions, { id: 'recovery' as const, label: 'Восстановление (старая отметка)', icon: '◌' }]
-    : actionDirectionEntryOptions,
-);
-const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
-const activeLifeOptions = computed(() => lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)));
-const dailyLifeAreaItems = computed(() => [
-  ...activeLifeOptions.value,
-  ...lifeAreaItems.value.filter(
-    (option) => form.lifeAreas.includes(option.id) && !activeLifeOptions.value.some((active) => active.id === option.id),
-  ),
-]);
 const isFirstEntry = computed(() => store.loaded && store.dailyEntries.length === 0);
-const firstUseEditRequested = new URL(window.location.href).searchParams.get('first-use') === 'edit';
-const firstUseTakesPriority = computed(() => isToday.value && isFirstUsePrimary(store.settings.firstUse, firstUseEditRequested));
-const displayedFocusTitle = computed(() => (hasSavedEntry.value ? form.focusTitle : form.focusTitle || store.settings.activeFocusTitle));
-const displayedFocusOutcomeCriterion = computed(() =>
-  hasSavedEntry.value ? form.focusOutcomeCriterion : form.focusOutcomeCriterion || store.settings.focusOutcomeCriterion,
-);
-const displayedFocusReviewDate = computed(() =>
-  hasSavedEntry.value ? form.focusReviewDate : form.focusReviewDate || store.settings.focusReviewDate,
-);
-const displayedExternalEvidenceCriterion = computed(() =>
-  hasSavedEntry.value ? form.externalEvidenceCriterion : form.externalEvidenceCriterion || store.settings.externalEvidenceCriterion,
+const firstScreen = computed(() => firstUseScreen(store, props.firstUseMode, localToday.value));
+const opensSleepNote = computed(() => props.initialHash === '#sleep-note');
+const opensDayNote = computed(() => props.initialHash === '#day-note');
+const showDailyNote = computed(() => remembering.value || opensDayNote.value || hasDailyNote(store, selectedDate.value));
+const firstUseTakesPriority = computed(
+  () =>
+    isToday.value &&
+    !opensSleepNote.value &&
+    !opensDayNote.value &&
+    firstScreen.value !== 'day' &&
+    (!isDirty.value || props.firstUseMode === 'start' || firstScreen.value === 'review'),
 );
 const displayedNutritionCriterion = computed(() =>
   hasSavedEntry.value ? form.nutritionCriterion : form.nutritionCriterion || store.settings.nutritionGoalCriterion,
 );
-const hasSelectedFocus = computed(() => Boolean(displayedFocusTitle.value.trim()));
-const hasRecordedGoalAction = computed(() => form.recordedFields.includes('actionDirection'));
-const showGoalActionChoices = computed(() => hasSelectedFocus.value || hasRecordedGoalAction.value);
-const showLifeAreas = computed(() => activeLifeOptions.value.length > 0 || form.lifeAreas.length > 0 || form.lifeAreasRecorded);
-const { currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayMissing } = useTodayContext(store, isToday);
+const { recordedDays, currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayMissing } = useTodayContext(
+  store,
+  isToday,
+  () => props.initialHash,
+);
 const experimentAppliesToSelectedDate = computed(() => {
   return experimentAppliesToDate(store.settings.experiment, selectedDate.value);
 });
-const experimentPeriodLabel = computed(
-  () =>
-    `${formatDate(store.settings.experiment.startDate, { day: 'numeric', month: 'long' })} — ${formatDate(
-      store.settings.experiment.endDate,
-      { day: 'numeric', month: 'long', year: 'numeric' },
-    )}`,
-);
-const hasAdditionalDayBlocks = computed(
-  () =>
-    blockIsActive('career') ||
-    blockIsActive('movement') ||
-    blockIsActive('nutrition') ||
-    showLifeAreas.value ||
-    experimentAppliesToSelectedDate.value,
-);
 const activeContextCue = computed(() =>
-  resolveTodayContextCue({
-    firstUse:
-      isToday.value && store.settings.firstUse.status === 'available' && store.dailyEntries.length > 0 && !firstUsePromptHidden.value,
-    recovery: yesterdayMissing.value,
-    plan: isToday.value && Boolean(currentWeeklyPlan.value.plan),
-    pwa: isToday.value && pwaNudgeAvailable.value,
-    ai: showAiAnalysisNudge.value,
-  }),
+  returning.value
+    ? null
+    : resolveTodayContextCue({
+        firstUse: isToday.value && !opensDayNote.value && offer.value && !firstUsePromptHidden.value,
+        recovery: yesterdayMissing.value,
+        plan: isToday.value && Boolean(currentWeeklyPlan.value.decision || currentWeeklyPlan.value.plan),
+        pwa: isToday.value && pwaNudgeAvailable.value,
+        ai: showAiAnalysisNudge.value,
+      }),
 );
 
 async function dismissAiAnalysisNudge() {
@@ -201,16 +163,6 @@ async function dismissAiAnalysisNudge() {
   } catch (error) {
     notifyUnknownError(error, 'Не удалось скрыть подсказку');
   }
-}
-
-function fillYesterday() {
-  changeSelectedDate(yesterday.value);
-}
-
-function setContextFactors(value: string | string[] | null) {
-  form.contextFactors = Array.isArray(value) ? (value as DailyEntry['contextFactors']) : [];
-  form.contextFactorsRecorded = true;
-  markRecorded('contextFactors');
 }
 
 function setActivities(value: string | string[] | null) {
@@ -231,21 +183,6 @@ function setCareerStates(value: string | string[] | null) {
   markRecorded('careerStates');
 }
 
-function setActionDirection(value: string | string[] | null) {
-  form.actionDirection = typeof value === 'string' ? (value as ActionDirectionId) : null;
-  if (form.actionDirection) {
-    markRecorded('actionDirection');
-  } else {
-    unmarkRecorded('actionDirection');
-  }
-}
-
-function setNoActionDirection() {
-  form.actionDirection = null;
-  form.actionNote = '';
-  markRecorded('actionDirection');
-}
-
 function setNutritionState(value: string | string[] | null) {
   form.nutritionState = typeof value === 'string' ? (value as NutritionState) : null;
   if (form.nutritionState) {
@@ -264,437 +201,235 @@ function markRecorded(field: DailyRecordedFieldId) {
 function unmarkRecorded(field: DailyRecordedFieldId) {
   form.recordedFields = form.recordedFields.filter((item) => item !== field);
 }
-
-function openEntryDatePicker() {
-  const input = entryDateInput.value?.element;
-  if (!input) {
-    return;
-  }
-  if (typeof input.showPicker === 'function') {
-    input.showPicker();
-  } else {
-    input.click();
-  }
-}
 </script>
 
 <template>
-  <PageShell class="page--today">
-    <PageHeading :class="{ 'page-heading--historical': !isToday }">
-      <div>
-        <EyebrowText>Ежедневная запись</EyebrowText>
-        <h1>{{ isToday ? 'Сегодня' : formatDate(selectedDate, { day: 'numeric', month: 'long', weekday: 'long' }) }}</h1>
-      </div>
-      <div class="entry-date-picker">
-        <span class="entry-date-control">
-          <button class="entry-date-control__trigger" type="button" aria-label="Выбрать дату записи" @click="openEntryDatePicker">
-            <span aria-hidden="true">{{ selectedDateLabel }}</span>
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
-            </svg>
-          </button>
-          <DateInput
-            ref="entryDateInput"
-            :display-value="selectedDate"
-            :max="localToday"
-            tabindex="-1"
-            aria-hidden="true"
-            aria-label="Дата записи"
-            @click.stop
-            @change="selectDate"
-          />
-        </span>
-        <DailyLayoutSettings v-if="!firstUseTakesPriority && !isFirstEntry" />
-        <button
-          v-if="!firstUseTakesPriority && activeContextCue === 'recovery'"
-          class="yesterday-recovery"
-          type="button"
-          aria-label="Добавить запись за вчера"
-          @click="fillYesterday"
-        >
-          Записать вчера
-        </button>
-      </div>
-    </PageHeading>
-
-    <FirstUseRecovery
-      v-if="isToday"
-      :show-available-prompt="activeContextCue === 'first-use'"
-      @available-hidden="firstUsePromptHidden = true"
+  <TodayWorkspace v-slot="{ principles }">
+    <TodayHeading
+      :selected-date="selectedDate"
+      :local-today="localToday"
+      :welcome="firstUseTakesPriority && firstScreen === 'choice' && firstUseMode !== 'start'"
+      :compact="firstUseTakesPriority || remembering"
+      :show-settings="!firstUseTakesPriority"
+      :show-yesterday="activeContextCue === 'recovery'"
+      @select="selectDate"
+      @yesterday="changeSelectedDate(yesterday)"
     />
 
-    <section v-if="isFirstEntry && !firstUseTakesPriority" class="first-entry-guide" aria-label="Первая запись">
-      <div>
-        <EyebrowText>С чего начать</EyebrowText>
-        <h2>Отметьте несколько деталей сегодняшнего дня</h2>
-        <p>Не нужно заполнять всё. Разделы на главной можно добавить или убрать в настройках — уже сохранённые записи не пропадут.</p>
-      </div>
-      <div class="first-entry-guide__actions">
-        <ActionButton :as="RouterLink" variant="secondary" class="context-action" to="/settings#daily-blocks">Настроить блоки</ActionButton>
-      </div>
-    </section>
+    <FirstUseRecovery
+      v-if="firstUseTakesPriority"
+      :key="firstUseMode"
+      :welcome="firstScreen === 'choice'"
+      :repeat="firstUseMode === 'start'"
+    />
+    <ReviewInvitations v-if="firstUseTakesPriority && firstScreen === 'review'" />
+    <RecentDays v-if="remembering" :selected="selectedDate" :today="localToday" :recorded="recordedDays" @select="changeSelectedDate" />
+    <div v-if="!firstUseTakesPriority" class="day-spread">
+      <JournalQuickCapture :key="selectedDate" :selected-date="selectedDate" :remember="remembering" :returning />
 
-    <JournalQuickCapture v-if="!firstUseTakesPriority && !isFirstEntry" />
+      <section v-if="draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
+        <div>
+          <strong>Черновик и сохранённая запись отличаются</strong>
+          <p>Выберите локальный черновик или другую сохранённую версию. До выбора запись нельзя сохранить.</p>
+        </div>
+        <div class="goal-dialog__actions">
+          <ActionButton variant="secondary" type="button" @click="resolveDraftConflict(false)">Оставить сохранённую</ActionButton>
+          <ActionButton variant="primary" type="button" @click="resolveDraftConflict(true)">Продолжить с черновиком</ActionButton>
+        </div>
+      </section>
 
-    <section v-if="!firstUseTakesPriority && draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
-      <div>
-        <strong>Черновик и сохранённая запись отличаются</strong>
-        <p>Выберите локальный черновик или другую сохранённую версию. До выбора запись нельзя сохранить.</p>
-      </div>
-      <div class="goal-dialog__actions">
-        <ActionButton variant="secondary" type="button" @click="resolveDraftConflict(false)">Оставить сохранённую</ActionButton>
-        <ActionButton variant="primary" type="button" @click="resolveDraftConflict(true)">Продолжить с черновиком</ActionButton>
-      </div>
-    </section>
-
-    <section v-else-if="!firstUseTakesPriority && entryChangeNotice" class="entry-change-notice" aria-live="polite">
-      <div>
-        <strong>{{ hasSavedEntry ? 'Изменения не сохранены' : 'Новая запись не сохранена' }}</strong>
-        <p>{{ entryChangeNotice }}</p>
-      </div>
-    </section>
-
-    <form v-if="!firstUseTakesPriority" class="checkin-grid" :class="{ 'checkin-grid--dirty': isDirty }" @submit.prevent="save">
-      <SurfaceCard kind="form" class="form-card--daily-summary form-card--wide">
-        <FormCardHeading icon="note">
-          <div>
-            <h2>Заметка дня</h2>
-            <p v-if="isFirstEntry">Что сегодня произошло или что вы заметили — даже если день был обычным.</p>
-          </div>
-        </FormCardHeading>
-        <textarea
+      <form class="checkin-grid" :class="{ 'checkin-grid--dirty': isDirty }" @submit.prevent="save">
+        <TodayNote
+          v-if="showDailyNote"
+          :key="selectedDate"
           v-model="form.importantFact"
-          aria-label="Заметка дня"
-          rows="2"
-          maxlength="240"
-          placeholder="Например: после прогулки стало легче собраться с мыслями"
-        ></textarea>
-      </SurfaceCard>
-      <TodayWeeklyPlan v-if="activeContextCue === 'plan'" v-bind="currentWeeklyPlan" />
-      <div v-if="blockIsActive('sleep') || blockIsActive('context')" class="checkin-group-heading">
-        <span>Состояние и условия</span>
-      </div>
-      <SurfaceCard v-if="blockIsActive('sleep')" id="sleep" kind="form" class="form-card--sleep form-card--wide">
-        <FormCardHeading icon="sleep" tone="purple">
-          <div>
-            <h2>Сон и состояние</h2>
-            <p v-if="isFirstEntry">Сон перед этой датой и сколько сил было в этот день.</p>
-          </div>
-          <RouterLink class="card-settings-link" to="/settings#daily-blocks">Настроить</RouterLink>
-        </FormCardHeading>
-        <FormHint>Время в кровати посчитается по времени отбоя и подъёма. «Примерно спал» — ваша оценка самого сна.</FormHint>
-        <div class="sleep-field-grid">
-          <div class="sleep-timing-field">
-            <FormFieldLabel for="bedtime">Лёг спать</FormFieldLabel>
-            <input id="bedtime" v-model="form.bedtime" type="time" />
-          </div>
-          <div class="sleep-timing-field">
-            <FormFieldLabel for="wake-time">Встал</FormFieldLabel>
-            <input id="wake-time" v-model="form.wakeTime" type="time" />
-          </div>
-          <div>
-            <FormFieldLabel for="sleep-hours">Примерно спал</FormFieldLabel>
-            <DurationInput id="sleep-hours" v-model="sleepDurationMinutes" :max-hours="16" />
-          </div>
-          <div>
-            <FormFieldLabel for="time-in-bed-hours">В кровати</FormFieldLabel>
-            <DurationInput id="time-in-bed-hours" v-model="timeInBedDurationMinutes" :max-hours="18" />
-          </div>
-        </div>
-        <FormRow>
-          <ScalePicker v-model="form.sleepQuality" class="form-control" label="Качество сна" low-label="плохо" high-label="хорошо" />
-          <ScalePicker v-model="form.energy" class="form-control" label="Энергия за день" low-label="нет сил" high-label="много сил" />
-        </FormRow>
-        <p v-if="validationMessage" class="field-error" role="alert">{{ validationMessage }}</p>
-      </SurfaceCard>
+          :areas="form.lifeAreas"
+          :first="isFirstEntry && !remembering"
+          @areas="setLifeAreas"
+        >
+          <template #default
+            ><RouterLink v-if="!remembering && isFirstEntry && !opensDayNote" class="card-settings-link" to="/settings#daily-blocks"
+              >Настроить блоки</RouterLink
+            ></template
+          >
+          <template v-if="remembering" #ideas><RecallQuestion /></template>
+        </TodayNote>
+        <RecallActions v-if="remembering" :save-action="saveAction" />
+        <template v-if="!remembering || validationError">
+          <details v-if="previousContext" class="form-card--wide previous-context" data-disclosure>
+            <summary>Прежние отметки об этом дне</summary>
+            <p>{{ previousContext }}</p>
+          </details>
+          <TodayWeeklyPlan v-if="isToday" v-bind="currentWeeklyPlan" :hash="initialHash" />
+          <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
+          <TodayFollowUps v-if="isToday" :today="localToday" />
+          <ReviewInvitations v-if="isToday && !returning" />
+          <RouterLink
+            v-if="isToday && store.settings.firstUse.status === 'in_progress'"
+            class="card-settings-link form-card--wide"
+            to="/today?first-use=resume"
+            >Продолжить начатый обзор</RouterLink
+          >
+          <FirstUseRecovery v-if="activeContextCue === 'first-use'" @available-hidden="firstUsePromptHidden = true" />
+          <DailyBlockLayout :reveal-sleep="opensSleepNote" :active="store.settings.activeDailyBlocks">
+            <template #sleep>
+              <SurfaceCard id="sleep" kind="form" class="form-card--sleep form-card--wide">
+                <FormCardHeading icon="sleep" tone="purple">
+                  <div>
+                    <h2>Сон и состояние</h2>
+                    <p v-if="isFirstEntry">Как спалось перед этим днём?</p>
+                  </div>
+                  <RouterLink class="card-settings-link" to="/settings#daily-blocks">Настроить</RouterLink>
+                </FormCardHeading>
 
-      <SurfaceCard v-if="blockIsActive('context')" id="day-conditions" kind="form" class="form-card--context form-card--wide">
-        <FormCardHeading icon="context" tone="orange">
-          <div>
-            <h2>Что могло повлиять на день</h2>
-            <p v-if="isFirstEntry">Например: шум, поздний кофе или помощь близких.</p>
-          </div>
-          <RouterLink class="card-settings-link" to="/settings#context-options">Настроить</RouterLink>
-        </FormCardHeading>
-        <div class="factor-block">
-          <FormFieldLabel>Что из этого было сегодня?</FormFieldLabel>
-          <ChipGroup :model-value="form.contextFactors" :options="contextFactorItems" multiple @update:model-value="setContextFactors" />
-          <EmptyChoiceButton :selected="form.contextFactorsRecorded && !form.contextFactors.length" @click="setContextFactors([])">
-            Ничего из списка
-          </EmptyChoiceButton>
-        </div>
-        <FormFieldLabel for="context-note">Короткое пояснение</FormFieldLabel>
-        <textarea
-          id="context-note"
-          v-model="form.contextNote"
-          rows="3"
-          maxlength="400"
-          placeholder="Например: поздний кофе, тревога, шум, перегруз или частые пробуждения"
-        ></textarea>
-        <div class="context-special-day">
-          <FormFieldLabel>Необычный день</FormFieldLabel>
-          <FormHint>Эта отметка помогает не смешивать особые обстоятельства с обычными днями.</FormHint>
-          <ChipGroup v-model="form.specialDay" :options="specialDayOptions" allow-clear />
-          <template v-if="form.specialDay">
-            <FormFieldLabel for="special-day-note">Короткое уточнение</FormFieldLabel>
-            <input
-              id="special-day-note"
-              v-model="form.specialDayNote"
-              type="text"
-              maxlength="120"
-              placeholder="Например: перелёт, простуда, дедлайн или семейное событие"
-            />
-          </template>
-        </div>
-      </SurfaceCard>
-
-      <div v-if="showGoalActionChoices" class="checkin-group-heading">
-        <span>Текущая цель</span>
-      </div>
-      <SurfaceCard
-        v-if="showGoalActionChoices"
-        id="goal-actions"
-        kind="form"
-        class="form-card--direction form-card--wide"
-        aria-label="Текущая цель"
-      >
-        <FormCardHeading icon="goal" tone="blue">
-          <div>
-            <h2>Шаг по текущей цели</h2>
-            <p>
-              {{
-                hasSelectedFocus
-                  ? `${hasSavedEntry ? 'Цель на эту дату' : 'Текущая цель'}: ${displayedFocusTitle}`
-                  : hasRecordedGoalAction
-                    ? 'Для этой записи цель не была сохранена.'
-                    : hasSavedEntry
-                      ? 'Для этой даты цель не была сохранена. Текущие настройки не изменяют историю.'
-                      : 'Цель необязательна. Выберите её, если хотите записывать шаги к ней.'
-              }}
-            </p>
-          </div>
-          <button
-            v-if="hasSelectedFocus && isToday"
-            class="card-settings-link"
-            type="button"
-            aria-haspopup="dialog"
-            @click="openCurrentGoalDialog"
-          >
-            {{ store.settings.activeFocusTitle.trim() ? 'Изменить' : 'Выбрать новую' }}
-          </button>
-        </FormCardHeading>
-        <template v-if="showGoalActionChoices">
-          <FormHint>Что лучше всего описывает этот день относительно выбранной цели?</FormHint>
-          <ChipGroup
-            :model-value="form.actionDirection"
-            :options="actionDirectionItems"
-            allow-clear
-            @update:model-value="setActionDirection"
-          />
-          <EmptyChoiceButton
-            :selected="form.recordedFields.includes('actionDirection') && form.actionDirection === null"
-            @click="setNoActionDirection"
-          >
-            Шага по цели не было
-          </EmptyChoiceButton>
-          <DataNote v-if="form.actionDirection === 'recovery'">
-            Это значение сохранено из старой записи. Для новых дней восстановление отмечается в активности или условиях дня.
-          </DataNote>
-          <template v-if="form.actionDirection">
-            <FormFieldLabel for="goal-action-note">Что именно произошло?</FormFieldLabel>
-            <textarea
-              id="goal-action-note"
-              v-model="form.actionNote"
-              rows="2"
-              maxlength="180"
-              placeholder="Коротко опишите одно действие или полученный результат"
-            ></textarea>
-          </template>
-          <FormDisclosure
-            v-if="displayedFocusOutcomeCriterion || displayedFocusReviewDate || displayedExternalEvidenceCriterion"
-            class="analysis-range goal-context-details"
-          >
-            <template #summary>Показать критерии цели</template>
-            <p v-if="displayedFocusOutcomeCriterion" class="form-context">
-              Как понять, что получилось: {{ displayedFocusOutcomeCriterion }}
-            </p>
-            <p v-if="displayedFocusReviewDate" class="form-context">
-              Проверить цель:
-              {{ formatDate(displayedFocusReviewDate, { day: 'numeric', month: 'long', year: 'numeric' }) }}
-            </p>
-            <p v-if="displayedExternalEvidenceCriterion" class="form-context">
-              Что считать шагом: {{ displayedExternalEvidenceCriterion }}
-            </p>
-          </FormDisclosure>
+                <div class="sleep-field-grid">
+                  <div class="sleep-timing-field">
+                    <FormFieldLabel for="bedtime">Лёг спать</FormFieldLabel>
+                    <input id="bedtime" v-model="form.bedtime" type="time" />
+                  </div>
+                  <div class="sleep-timing-field">
+                    <FormFieldLabel for="wake-time">Встал</FormFieldLabel>
+                    <input id="wake-time" v-model="form.wakeTime" type="time" />
+                  </div>
+                  <div>
+                    <FormFieldLabel for="sleep-hours">Примерно спал</FormFieldLabel>
+                    <DurationInput id="sleep-hours" v-model="sleepDurationMinutes" :max-hours="16" />
+                  </div>
+                  <div>
+                    <FormFieldLabel for="time-in-bed-hours">В кровати</FormFieldLabel>
+                    <DurationInput id="time-in-bed-hours" v-model="timeInBedDurationMinutes" :max-hours="18" />
+                  </div>
+                </div>
+                <FormRow>
+                  <ScalePicker
+                    v-model="form.sleepQuality"
+                    class="form-control"
+                    label="Качество сна"
+                    low-label="плохо"
+                    high-label="хорошо"
+                  />
+                  <ScalePicker
+                    v-model="form.energy"
+                    class="form-control"
+                    label="Энергия за день"
+                    low-label="нет сил"
+                    high-label="много сил"
+                  />
+                </FormRow>
+                <div class="sleep-note-field">
+                  <FormFieldLabel for="sleep-note">Заметка о сне</FormFieldLabel>
+                  <AutoGrowTextarea
+                    id="sleep-note"
+                    v-model="form.sleepNote"
+                    :rows="2"
+                    placeholder="Например, проснулся в пять и долго не мог уснуть."
+                  />
+                </div>
+                <p v-if="validationError?.field === 'sleep-hours'" class="field-error" role="alert">{{ validationError.message }}</p>
+              </SurfaceCard>
+            </template>
+            <template #goal>
+              <PastGoal :entry="form" />
+              <TodayExperimentEntry
+                v-if="experimentAppliesToSelectedDate"
+                v-model:completed="form.experimentCompleted"
+                v-model:note="form.experimentNote"
+                :experiment="store.settings.experiment"
+                :error="validationError?.field === 'experiment-note' ? validationError.message : undefined"
+              />
+            </template>
+            <template #career>
+              <SurfaceCard id="career" kind="form">
+                <FormCardHeading icon="goal" tone="blue">
+                  <div>
+                    <h2>Что было на работе</h2>
+                    <p>Отметьте занятия за день.</p>
+                  </div>
+                  <RouterLink class="card-settings-link" to="/settings#work-settings">Настроить</RouterLink>
+                </FormCardHeading>
+                <ChipGroup
+                  :model-value="form.careerStates as CareerState[]"
+                  :options="careerItems"
+                  multiple
+                  @update:model-value="setCareerStates"
+                />
+                <EmptyChoiceButton
+                  :selected="form.recordedFields.includes('careerStates') && !form.careerStates.length"
+                  @click="setCareerStates([])"
+                >
+                  Ничего из списка
+                </EmptyChoiceButton>
+              </SurfaceCard>
+            </template>
+            <template #movement>
+              <SurfaceCard id="movement" kind="form">
+                <FormCardHeading icon="activity" tone="green">
+                  <div>
+                    <h2>Физическая активность</h2>
+                  </div>
+                  <RouterLink class="card-settings-link" to="/settings#movement-options">Настроить</RouterLink>
+                </FormCardHeading>
+                <ChipGroup
+                  :model-value="form.activities as ActivityId[]"
+                  :options="activityItems"
+                  multiple
+                  @update:model-value="setActivities"
+                />
+                <EmptyChoiceButton :selected="form.activitiesRecorded && !form.activities.length" @click="setActivities([])">
+                  Без активности
+                </EmptyChoiceButton>
+              </SurfaceCard>
+            </template>
+            <template #nutrition>
+              <SurfaceCard id="nutrition" kind="form" class="form-card--nutrition">
+                <FormCardHeading icon="nutrition" tone="green">
+                  <div>
+                    <h2>Питание</h2>
+                    <p>
+                      {{ displayedNutritionCriterion || 'Отметьте, как прошёл день относительно вашего ориентира в питании.' }}
+                    </p>
+                  </div>
+                  <RouterLink class="card-settings-link" to="/settings#nutrition-settings">Настроить</RouterLink>
+                </FormCardHeading>
+                <ChipGroup
+                  :model-value="form.nutritionState"
+                  :options="nutritionOptions"
+                  allow-clear
+                  @update:model-value="setNutritionState"
+                />
+                <div class="sleep-field-grid">
+                  <WeightField v-model="weightKg" :error="validationError?.field === 'weight-kg' ? validationError.message : undefined" />
+                </div>
+                <textarea
+                  v-model="form.nutritionNote"
+                  rows="2"
+                  maxlength="180"
+                  placeholder="Например: много перекусов вечером, ел по плану, пропустил нормальный ужин"
+                ></textarea>
+              </SurfaceCard>
+            </template>
+          </DailyBlockLayout>
+          <DiaryMemory v-if="isToday && !remembering" :today="localToday" />
         </template>
-      </SurfaceCard>
-
-      <div v-if="!showGoalActionChoices && !hasSavedEntry" class="optional-goal">
-        <button class="card-settings-link" type="button" aria-haspopup="dialog" @click="openCurrentGoalDialog">Выбрать цель</button>
-        <span>Если хотите отмечать шаги к ней</span>
-      </div>
-
-      <details
-        v-if="hasAdditionalDayBlocks"
-        class="daily-additional-blocks"
-        :open="additionalBlocksOpen"
-        @toggle="syncAdditionalBlocksOpen"
-      >
-        <summary>
-          <span>Дополнительные разделы</span>
-          <small>Работа, движение, питание и другое — по вашим настройкам</small>
-        </summary>
-        <div class="daily-additional-blocks__grid">
-          <SurfaceCard v-if="blockIsActive('career')" id="career" kind="form">
-            <FormCardHeading icon="goal" tone="blue">
-              <div>
-                <h2>Что было на работе</h2>
-                <p>Отметьте занятия за день. Шаги к цели записываются отдельно.</p>
-              </div>
-              <RouterLink class="card-settings-link" to="/settings#work-settings">Настроить</RouterLink>
-            </FormCardHeading>
-            <ChipGroup
-              :model-value="form.careerStates as CareerState[]"
-              :options="careerItems"
-              multiple
-              @update:model-value="setCareerStates"
-            />
-            <EmptyChoiceButton
-              :selected="form.recordedFields.includes('careerStates') && !form.careerStates.length"
-              @click="setCareerStates([])"
-            >
-              Ничего из списка
-            </EmptyChoiceButton>
-            <DataNote>Конкретное действие по выбранной цели записывается только в блоке выше.</DataNote>
-          </SurfaceCard>
-
-          <SurfaceCard v-if="blockIsActive('movement')" id="movement" kind="form">
-            <FormCardHeading icon="activity" tone="green">
-              <div>
-                <h2>Физическая активность</h2>
-                <p v-if="isFirstEntry">Отметьте, была ли сегодня активность и какая.</p>
-              </div>
-              <RouterLink class="card-settings-link" to="/settings#movement-options">Настроить</RouterLink>
-            </FormCardHeading>
-            <ChipGroup
-              :model-value="form.activities as ActivityId[]"
-              :options="activityItems"
-              multiple
-              @update:model-value="setActivities"
-            />
-            <EmptyChoiceButton :selected="form.activitiesRecorded && !form.activities.length" @click="setActivities([])">
-              Без активности
-            </EmptyChoiceButton>
-          </SurfaceCard>
-
-          <SurfaceCard v-if="blockIsActive('nutrition')" id="nutrition" kind="form" class="form-card--nutrition">
-            <FormCardHeading icon="nutrition" tone="green">
-              <div>
-                <h2>Питание</h2>
-                <p>
-                  {{ displayedNutritionCriterion || 'Отметьте, как прошёл день относительно вашего ориентира в питании.' }}
-                </p>
-              </div>
-              <RouterLink class="card-settings-link" to="/settings#nutrition-settings">Настроить</RouterLink>
-            </FormCardHeading>
-            <ChipGroup :model-value="form.nutritionState" :options="nutritionOptions" allow-clear @update:model-value="setNutritionState" />
-            <div class="sleep-field-grid">
-              <WeightField v-model="weightKg" />
-            </div>
-            <textarea
-              v-model="form.nutritionNote"
-              rows="2"
-              maxlength="180"
-              placeholder="Например: много перекусов вечером, ел по плану, пропустил нормальный ужин"
-            ></textarea>
-          </SurfaceCard>
-
-          <SurfaceCard v-if="showLifeAreas" id="life-areas" kind="form">
-            <FormCardHeading icon="event" tone="amber">
-              <div>
-                <h2>Области жизни</h2>
-                <p v-if="isFirstEntry">Каким сферам жизни вы сегодня уделяли внимание?</p>
-              </div>
-              <RouterLink class="card-settings-link" to="/settings#life-areas">Настроить</RouterLink>
-            </FormCardHeading>
-            <ChipGroup
-              :model-value="form.lifeAreas as LifeAreaId[]"
-              :options="dailyLifeAreaItems"
-              multiple
-              @update:model-value="setLifeAreas"
-            />
-            <EmptyChoiceButton :selected="form.lifeAreasRecorded && !form.lifeAreas.length" @click="setLifeAreas([])">
-              Ничего не отмечаю
-            </EmptyChoiceButton>
-          </SurfaceCard>
-
-          <SurfaceCard v-if="experimentAppliesToSelectedDate" id="experiment" kind="form" class="form-card--experiment">
-            <FormCardHeading icon="context" tone="orange">
-              <div>
-                <h2>Эксперимент</h2>
-                <p>{{ store.settings.experiment.title }}</p>
-              </div>
-              <RouterLink class="card-settings-link" to="/settings#experiment-settings">Настроить</RouterLink>
-            </FormCardHeading>
-            <p class="form-context experiment-period">Период: {{ experimentPeriodLabel }}</p>
-            <p v-if="store.settings.experiment.hypothesis" class="form-context">
-              Что хотите узнать: {{ store.settings.experiment.hypothesis }}
-            </p>
-            <ExperimentCompletionPicker v-model="form.experimentCompleted" />
-            <FormFieldLabel for="experiment-note" optional>Что помогло или помешало?</FormFieldLabel>
-            <AutoGrowTextarea
-              id="experiment-note"
-              v-model="form.experimentNote"
-              :rows="2"
-              :max-length="experimentTextLimits.dailyNote"
-              placeholder="Например: заранее убрал телефон; поздний звонок сбил план"
-            />
-          </SurfaceCard>
-        </div>
-      </details>
-    </form>
+      </form>
+    </div>
 
     <AiAnalysisNudge
-      v-if="!firstUseTakesPriority && activeContextCue === 'ai'"
+      v-if="!firstUseTakesPriority && !remembering && activeContextCue === 'ai'"
       @dismiss="dismissAiAnalysisNudge()"
       @prepare="dismissAiAnalysisNudge()"
     />
 
     <PwaInstallNudge
-      v-if="!firstUseTakesPriority && isToday"
+      v-if="!firstUseTakesPriority && !remembering && isToday"
       :active="activeContextCue === 'pwa'"
       :saved-entry-count="store.dailyEntries.length"
       @availability-change="pwaNudgeAvailable = $event"
     />
 
-    <Teleport to="body">
-      <Transition name="floating-save">
-        <ActionButton
-          v-if="isDirty"
-          variant="primary"
-          class="floating-save-button"
-          type="button"
-          :disabled="saveButtonDisabled"
-          @click="save"
-        >
-          <span>{{ saveButtonText }}</span
-          ><span><UiIcon name="arrow-right" /></span>
-        </ActionButton>
-      </Transition>
-    </Teleport>
-
-    <CurrentGoalDialog
-      :open="goalDialogOpen"
-      :title="store.settings.activeFocusTitle"
-      :outcome-criterion="store.settings.focusOutcomeCriterion"
-      :review-date="store.settings.focusReviewDate"
-      :external-evidence-criterion="store.settings.externalEvidenceCriterion"
-      :saving="goalSaving"
-      @close="closeCurrentGoalDialog"
-      @remove="removeCurrentGoal"
-      @save="saveCurrentGoal"
-    />
-  </PageShell>
+    <TodaySaveAction v-if="!remembering && !firstUseTakesPriority" v-bind="saveAction" @save="save" />
+  </TodayWorkspace>
 </template>
 
 <style scoped src="./TodayView.css"></style>
+<style scoped src="../features/daily-entry/ui/todayInteractions.css"></style>

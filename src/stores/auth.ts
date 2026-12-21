@@ -1,7 +1,12 @@
+import { clearDailyLayout } from '@/features/daily-entry/dailyLayout';
+import { clearMemoryPreference } from '@/features/journal/memory';
+import { forgetDevice } from '@/services/deviceTrust';
+import { removeBackupPlan } from '@/services/backupPlan';
 import { productTelemetry } from '@/features/telemetry/productTelemetry';
-import { clearViewedReviews } from '@/features/reviews/reminders';
+import { clearDismissedReviews } from '@/features/reviews/reminders';
+import { removeReminderPreferences } from '@/features/scheduled-reminders/preferences';
 import { defineStore } from 'pinia';
-import type { Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import type { TermsAcceptance } from '@/model/legalDocuments';
 import {
   clearCloudSyncMeta,
@@ -74,33 +79,33 @@ function authErrorDetails(error: unknown): AuthErrorDetails {
 function signupErrorMessage(error: unknown): string {
   const details = authErrorDetails(error);
   if (details.code === 'request_timeout') {
-    return 'Сервис долго не отвечает. Проверь интернет и почту: аккаунт мог быть создан. Затем попробуй войти или повтори позже.';
+    return 'Сервис долго не отвечает. Проверьте почту. Возможно, аккаунт уже создан. Попробуйте войти или повторите регистрацию позже.';
   }
   if (details.message.includes('актуальные условия использования')) {
-    return 'Обнови приложение и прими актуальные Условия использования при регистрации.';
+    return 'Обновите приложение и примите актуальные Условия использования при регистрации.';
   }
   if (details.status === 429 || details.code.includes('rate_limit') || details.message.includes('rate limit')) {
-    return 'Слишком много попыток. Подожди несколько минут и попробуй ещё раз.';
+    return 'Слишком много попыток. Попробуйте ещё раз через несколько минут.';
   }
   if (details.code === 'signup_disabled' || details.message.includes('регистрация временно закрыта')) {
-    return 'Регистрация временно закрыта. Попробуй позже.';
+    return 'Регистрация временно закрыта. Попробуйте позже.';
   }
   if (details.message.includes('набор участников завершён')) {
     return 'Набор участников завершён. Новый аккаунт сейчас создать нельзя.';
   }
   if (details.code.includes('email') || details.message.includes('email address') || details.message.includes('invalid email')) {
-    return 'Не удалось использовать этот email. Проверь адрес и попробуй ещё раз.';
+    return 'Не удалось использовать этот email. Проверьте адрес и попробуйте ещё раз.';
   }
   if (details.code.includes('weak_password') || details.message.includes('password')) {
-    return 'Пароль не подходит. Используй не меньше 8 символов и попробуй ещё раз.';
+    return 'Пароль не подходит. Выберите другой пароль.';
   }
   if (details.message.includes('fetch') || details.message.includes('network') || details.message.includes('offline')) {
-    return 'Нет связи с сервисом. Проверь интернет — введённые данные остались в форме.';
+    return 'Нет связи с сервисом. Проверьте подключение и введите пароль ещё раз.';
   }
   if (details.status !== null && details.status >= 500) {
-    return 'Сервис регистрации временно недоступен. Попробуй ещё раз позже.';
+    return 'Сервис регистрации временно недоступен. Попробуйте позже.';
   }
-  return 'Не удалось создать аккаунт. Проверь введённые данные и попробуй ещё раз.';
+  return 'Не удалось создать аккаунт. Проверьте данные и попробуйте ещё раз.';
 }
 
 function hasPasswordRecoveryRedirect() {
@@ -145,7 +150,7 @@ export const useAuthStore = defineStore('auth', {
       if (this.initialized || this.loading) {
         return;
       }
-      const revision = this.sessionRevision;
+      const revision = ++this.sessionRevision;
       this.operation = 'initializing';
       this.error = '';
       try {
@@ -212,6 +217,9 @@ export const useAuthStore = defineStore('auth', {
         if (this.sessionRevision === revision) {
           this.session = null;
           this.error = error instanceof Error ? error.message : 'Не удалось проверить вход';
+          if (isAuthRetryableFetchError(error) && getCachedCloudSession()) {
+            return;
+          }
         }
         this.initialized = true;
       } finally {
@@ -228,7 +236,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         this.session = await signInToCloud(email, password);
       } catch (error) {
-        this.error = 'Не удалось войти. Проверь email и пароль.';
+        this.error = 'Не удалось войти. Проверьте email и пароль.';
         throw error;
       } finally {
         this.operation = null;
@@ -255,7 +263,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         await requestCloudPasswordReset(email);
       } catch (error) {
-        this.error = 'Не удалось отправить письмо. Попробуй ещё раз позже.';
+        this.error = 'Не удалось отправить письмо. Попробуйте позже.';
         throw error;
       } finally {
         this.operation = null;
@@ -267,7 +275,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         await resendCloudSignupConfirmation(email);
       } catch (error) {
-        this.error = 'Не удалось отправить письмо повторно. Попробуй ещё раз позже.';
+        this.error = 'Не удалось отправить письмо повторно. Попробуйте позже.';
         throw error;
       } finally {
         this.operation = null;
@@ -279,7 +287,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         await updateCloudPassword(password);
       } catch (error) {
-        this.error = 'Не удалось изменить пароль. Попробуй ещё раз.';
+        this.error = 'Не удалось изменить пароль. Попробуйте ещё раз.';
         throw error;
       } finally {
         this.operation = null;
@@ -345,14 +353,22 @@ export const useAuthStore = defineStore('auth', {
       }
 
       productTelemetry.clearDeletedAccount(userId);
-      clearViewedReviews(userId);
+      clearDismissedReviews(userId);
       clearCloudSyncMeta(userId);
       try {
-        await clearLocalCloudSession();
+        await Promise.all([clearLocalCloudSession(), removeBackupPlan(userId)]);
       } catch {
         this.error = 'Аккаунт удалён. Локальный выход завершится после обновления страницы.';
       } finally {
         this.session = null;
+        removeReminderPreferences(userId);
+        clearDailyLayout(userId);
+        clearMemoryPreference(userId);
+        try {
+          forgetDevice(userId);
+        } catch {
+          /* Storage is inaccessible. */
+        }
         this.operation = null;
       }
     },

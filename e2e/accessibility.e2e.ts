@@ -7,7 +7,7 @@ import { expectPageFitsViewport } from './layout-assertions';
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const criticalRoutes = ['/today', '/week', '/month', '/trends', '/more', '/results', '/events', '/settings'];
+const criticalRoutes = ['/today', '/course', '/week', '/month', '/trends', '/more', '/results', '/events', '/self-reminders', '/settings'];
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/settings');
@@ -65,7 +65,7 @@ test('keeps the critical path keyboard-visible and traps focus in dialogs', asyn
   }
 
   await page.goto('/today');
-  const reviewLink = page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Обзор' });
+  const reviewLink = page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Обзоры' });
   await reachWithTab(reviewLink);
   await expect(reviewLink).toBeFocused();
   expect(await reviewLink.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
@@ -114,7 +114,7 @@ for (const route of criticalRoutes) {
 
 test('gives chart users the same facts, sample size and limitations in text', async ({ page }) => {
   await page.goto('/trends');
-  await page.locator('.trends-metric-details > summary').click();
+  await expect(page.locator('.trends-metric-details')).toHaveAttribute('open', '');
   const chart = page.getByRole('img', { name: /Динамика:/ });
   const descriptionId = await chart.getAttribute('aria-describedby');
   expect(descriptionId).toBeTruthy();
@@ -126,7 +126,7 @@ test('gives chart users the same facts, sample size and limitations in text', as
 
 test('announces an asynchronous save result without relying on a visual toast', async ({ page }) => {
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'Данные и синхронизация' }).click();
+  await page.getByRole('button', { name: 'Данные' }).click();
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
   const message = page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true }).last();
   await expect(message).toBeVisible();

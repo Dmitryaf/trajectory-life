@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import CourseReview from '@/features/course/ui/CourseReview.vue';
 import PeriodReviewActions from '@/features/reviews/ui/PeriodReviewActions.vue';
 import MonthDailyNotes from '@/features/reviews/ui/MonthDailyNotes.vue';
+import MonthReviewContext from '@/features/reviews/ui/MonthReviewContext.vue';
+import PeriodImpressionField from '@/features/reviews/ui/PeriodImpressionField.vue';
+import SelfReminderReview from '@/features/self-reminders/ui/SelfReminderReview.vue';
 import MonthSectionLinks from '@/features/reviews/ui/MonthSectionLinks.vue';
 import MonthWeekReviews from '@/features/reviews/ui/MonthWeekReviews.vue';
 import MonthWeekComparison from '@/features/reviews/ui/MonthWeekComparison.vue';
@@ -11,49 +15,38 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { EChartsCoreOption } from 'echarts/core';
 import ArchivePagination from '@/features/journal/ui/ArchivePagination.vue';
-import PeriodRecordCard from '@/features/reviews/ui/PeriodRecordCard.vue';
+import PeriodJournalRecords from '@/features/reviews/ui/PeriodJournalRecords.vue';
 import PeriodAnalysisCard from '@/features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodDetails from '@/features/reviews/ui/PeriodDetails.vue';
-import ReviewHeading from '@/features/reviews/ui/ReviewPageHeading.vue';
+import ReviewHeader from '@/features/reviews/ui/ReviewHeader.vue';
 import ReviewNotice from '@/features/reviews/ui/ReviewNotice.vue';
 import MetricSwitcher from '@/features/reviews/ui/MetricSwitcher.vue';
 import { usePeriodReview } from '@/features/reviews/usePeriodReview';
+import { validDate } from '@/model/normalization';
 import EChartPanel from '@/shared/ui/charts/EChartPanel.vue';
-import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
-import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
-import PeriodNavigator from '@/shared/ui/navigation/PeriodNavigator.vue';
 import Badge from '@/shared/ui/data-display/CountBadge.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
-import ReviewEmptyPeriod from '@/features/reviews/ui/ReviewEmptyPeriod.vue';
+import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
 import { chartColors as c, chartStyles as s } from '@/shared/theme/colors';
 import {
-  actionDirectionLabel,
+  historicalActionLabel,
   buildObservations,
-  buildReviewCues,
-  selectPrimaryReviewCues,
   entriesForMonth,
   resultsForPeriod,
   specialDayLabel,
+  mentionedAreas,
   summarize,
 } from '@/features/analytics';
 import { dateRange, endOfMonth, formatDate, startOfMonth, todayKey } from '@/services/dates';
 import { buildWeightSeries } from '@/features/analytics/weightSeries';
 import { pageCount, pageItems } from '@/services/pagination';
 import { useAppStore } from '@/stores/app';
-import {
-  actionDirectionOptions,
-  contextFactorOptions,
-  emptyMonthlyReview,
-  externalCareerIdsForOptions,
-  lifeAreaOptions,
-  lifeEventTypeOptions,
-  resultAreaOptions,
-  type MonthlyReview,
-} from '@/types';
+import { contextFactorOptions, emptyMonthlyReview, externalCareerIdsForOptions, type MonthlyReview } from '@/types';
 
 const store = useAppStore();
-const anchor = ref(todayKey());
+const { initialMonth = '' } = defineProps<{ initialMonth?: string }>();
+const anchor = computed(() => validDate(initialMonth) || todayKey());
 const start = computed(() => startOfMonth(anchor.value));
 const end = computed(() => endOfMonth(anchor.value));
 const archiveEnd = computed(() => (end.value > todayKey() ? todayKey() : end.value));
@@ -65,11 +58,6 @@ const observations = computed(() => buildObservations(entries.value, contextFact
 const results = computed(() => resultsForPeriod(store.results, start.value, end.value));
 const lifeEvents = computed(() =>
   store.lifeEvents.filter((event) => event.date >= start.value && event.date <= end.value).sort((a, b) => b.date.localeCompare(a.date)),
-);
-const primaryReviewCues = computed(() =>
-  selectPrimaryReviewCues(
-    buildReviewCues('month', entries.value, results.value, lifeEvents.value, externalCareerIds.value, contextFactorItems.value),
-  ),
 );
 const additionalObservations = computed(() =>
   observations.value.filter((observation) => !['special-days', 'context-factor'].includes(observation.id)),
@@ -254,7 +242,9 @@ const monthMetricDescription = computed(() => {
 });
 const contextNotes = computed(() => entries.value.filter((entry) => entry.contextNote.trim()).sort((a, b) => b.date.localeCompare(a.date)));
 const actionNotes = computed(() =>
-  entries.value.filter((entry) => entry.actionDirection !== null).sort((a, b) => b.date.localeCompare(a.date)),
+  entries.value
+    .filter((entry) => entry.actionDirection !== null || entry.recordedFields.includes('actionDirection') || entry.actionNote.trim())
+    .sort((a, b) => b.date.localeCompare(a.date)),
 );
 const specialDays = computed(() => entries.value.filter((entry) => entry.specialDay !== null).sort((a, b) => b.date.localeCompare(a.date)));
 const contextEntries = computed(() =>
@@ -267,55 +257,19 @@ const visibleActionNotes = computed(() => pageItems(actionNotes.value, actionPag
 const actionPageCount = computed(() => pageCount(actionNotes.value.length, recordPageSize));
 const visibleContextEntries = computed(() => pageItems(contextEntries.value, contextPage.value, recordPageSize));
 const contextPageCount = computed(() => pageCount(contextEntries.value.length, recordPageSize));
-const actionDirectionSummary = computed(() =>
-  actionDirectionOptions
-    .map((option) => ({ ...option, count: actionNotes.value.filter((entry) => entry.actionDirection === option.id).length }))
-    .filter((option) => option.count > 0),
-);
-const resultAreaItems = computed(() => [...resultAreaOptions, ...store.settings.customLifeAreaOptions]);
-const resultAreaSummary = computed(() => {
-  const knownAreas = resultAreaItems.value;
-  const unknownAreas = [...new Set(results.value.map((result) => result.area))]
-    .filter((area) => !knownAreas.some((option) => option.id === area))
-    .map((area) => ({ id: area, label: area, icon: '·' }));
 
-  return [...knownAreas, ...unknownAreas]
-    .map((option) => ({ ...option, count: results.value.filter((result) => result.area === option.id).length }))
-    .filter((option) => option.count > 0);
-});
-const eventTypeSummary = computed(() =>
-  lifeEventTypeOptions
-    .map((option) => ({ ...option, count: lifeEvents.value.filter((event) => event.type === option.id).length }))
-    .filter((option) => option.count > 0),
-);
-const resultRecordItems = computed(() =>
-  results.value.map((result) => ({
-    id: result.id ?? result.createdAt,
-    icon: resultAreaItems.value.find((option) => option.id === result.area)?.icon ?? '·',
-    title: result.title,
-    dateLabel: formatDate(result.date, { day: 'numeric', month: 'short' }),
-  })),
-);
-const eventRecordItems = computed(() =>
-  lifeEvents.value.map((event) => ({
-    id: event.id ?? event.createdAt,
-    icon: lifeEventTypeOptions.find((option) => option.id === event.type)?.icon ?? '·',
-    title: event.title,
-    dateLabel: formatDate(event.date, { day: 'numeric', month: 'short' }),
-  })),
-);
-const lifeAreaItems = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
-const activeAreas = computed(() => lifeAreaItems.value.filter((option) => store.settings.activeLifeAreas.includes(option.id)));
+const activeAreas = computed(() => mentionedAreas(summary.value, store.settings.customLifeAreaOptions));
 const {
   navigation,
-  copyPrompt,
-  downloadJson,
+  loadExport,
+  savedReview,
+  dirty,
   hasSavedReview,
-  promptCopying,
   review,
   reviewAvailable,
   reviewHint,
   reviewContextOpen,
+  previousFields,
   reviewHasContext,
   actions,
   updateReviewContextOpen,
@@ -323,11 +277,18 @@ const {
   period: 'month',
   anchor,
   start,
-  end,
   emptyReview: emptyMonthlyReview,
   findReview: (monthStart) => store.reviewByMonth(monthStart),
   persistReview: (draft, expected, key) => store.saveMonthlyReview(draft, expected, key),
-  hasContext: (draft) => Boolean(draft.mainPattern.trim() || draft.support.trim() || draft.obstacle.trim() || draft.courseChange.trim()),
+  hasContext: (draft) =>
+    Boolean(
+      draft.mainPattern.trim() ||
+      draft.support.trim() ||
+      draft.obstacle.trim() ||
+      draft.courseChange.trim() ||
+      draft.ifThenPlan.trim() ||
+      draft.nextFocus.trim(),
+    ),
   afterLoad: () => {
     actionPage.value = 1;
     contextPage.value = 1;
@@ -347,104 +308,73 @@ function minutesToHours(value: number | null): number | null {
 
 <template>
   <PageShell class="page--review page--month">
-    <ReviewHeading
-      title="Месяц"
-      summary="Сравните недели, вспомните важные события и сделанные дела. При желании запишите планы."
-      :href="reviewAvailable ? '#month-review' : undefined"
+    <ReviewHeader
       period="month"
-    />
-    <PeriodNavigator
-      :title="formatDate(start, { month: 'long', year: 'numeric' })"
-      :subtitle="start === startOfMonth(todayKey()) ? 'Текущий месяц' : ''"
+      :start="start"
+      :end="end"
+      :anchor="anchor"
+      :empty="!hasPeriodData"
       :hint="reviewHint"
-      v-on="navigation"
+      :available="reviewAvailable"
+      :saved="hasSavedReview"
+      :navigation="navigation"
     />
     <MonthSectionLinks :daily-notes="hasDailyNotes" :week-reviews="Boolean(savedWeeks.length)" />
 
-    <ReviewEmptyPeriod v-if="!hasPeriodData" period="month" :available="reviewAvailable" />
-
     <template v-if="hasPeriodData || reviewAvailable">
-      <ReviewNotice v-if="hasPeriodData && !hasDailyData" tag="section" class="period-data-guide">
-        <strong>За этот месяц нет дневных записей</strong>
-        <p>Сохранённые обзоры, итоги и события показаны ниже. Для воспоминаний о месяце дневные измерения не обязательны.</p>
-      </ReviewNotice>
-
-      <MonthWeekComparison v-if="hasDailyData" :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount" />
-
-      <section v-if="hasJournal" class="period-records period-records--featured">
-        <PeriodRecordCard
-          v-if="results.length"
-          eyebrow="Сделанные дела"
-          title="Итоги месяца"
-          :items="resultRecordItems"
-          :breakdown="resultAreaSummary"
-          breakdown-label="Итоги по областям"
-          pagination-label="итогов месяца"
+      <PeriodJournalRecords
+        :can-return="reviewAvailable"
+        period="month"
+        :results="results"
+        :events="lifeEvents"
+        :custom-areas="store.settings.customLifeAreaOptions"
+      />
+      <ReviewPaper
+        v-if="reviewAvailable"
+        :key="start"
+        period="month"
+        :saved="savedReview"
+        :dirty="dirty || actions.saving || !!actions.notice || actions.draftError"
+      >
+        <SectionHeading>
+          <h2>Обзор месяца</h2>
+          <small>{{ formatDate(end, { day: 'numeric', month: 'long' }) }}</small>
+        </SectionHeading>
+        <CourseReview :start="start" :end="end" />
+        <PeriodImpressionField v-model="review.impression" period="month" :has-journal="hasJournal" />
+        <MonthReviewContext
+          v-if="reviewHasContext"
+          v-model:main-pattern="review.mainPattern"
+          v-model:next-focus="review.nextFocus"
+          v-model:support="review.support"
+          v-model:obstacle="review.obstacle"
+          v-model:course-change="review.courseChange"
+          :previous-fields="previousFields"
+          :open="reviewContextOpen"
+          @toggle="updateReviewContextOpen"
         />
-        <PeriodRecordCard
-          v-if="lifeEvents.length"
-          eyebrow="Из журнала"
-          title="События месяца"
-          :items="eventRecordItems"
-          :breakdown="eventTypeSummary"
-          breakdown-label="События по типам"
-          pagination-label="событий месяца"
-        />
-      </section>
+        <SelfReminderReview :key="start" />
+        <PeriodReviewActions :actions="actions" label="Сохранить обзор месяца" />
+      </ReviewPaper>
+
+      <PeriodDetails v-if="hasDailyData" title="Сравнить недели"
+        ><MonthWeekComparison :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount"
+      /></PeriodDetails>
 
       <MonthDailyNotes :entries="entries" />
       <MonthWeekReviews :weeks="savedWeeks" />
 
-      <SurfaceCard v-if="reviewAvailable" id="month-review" kind="review">
-        <SectionHeading>
-          <div>
-            <EyebrowText>Сохранить вывод</EyebrowText>
-            <h2>Обзор месяца</h2>
-          </div>
-          <small>{{ formatDate(end, { day: 'numeric', month: 'long' }) }}</small>
-        </SectionHeading>
-        <PeriodDetails
-          class="month-review-context"
-          :title="reviewHasContext ? 'Разбор месяца' : 'Добавить разбор месяца'"
-          :open="reviewContextOpen"
-          @toggle="updateReviewContextOpen"
-        >
-          <FormFieldLabel>Что чаще всего повторялось?</FormFieldLabel
-          ><AutoGrowTextarea v-model="review.mainPattern" :rows="2" placeholder="Например: часто гулял по вечерам и легче засыпал" />
-          <FormFieldLabel>Что помогало?</FormFieldLabel
-          ><AutoGrowTextarea v-model="review.support" :rows="2" placeholder="Условия, решения или люди, которые помогали" />
-          <FormFieldLabel>Что мешало сильнее всего?</FormFieldLabel
-          ><AutoGrowTextarea v-model="review.obstacle" :rows="2" placeholder="Например: частые переработки" />
-          <FormFieldLabel>После какого события вы заметили изменения?</FormFieldLabel
-          ><AutoGrowTextarea
-            v-model="review.courseChange"
-            :rows="2"
-            placeholder="Например: смена работы, поездка или завершение большого дела"
-          />
-        </PeriodDetails>
-        <FormFieldLabel>Чему хотите уделить внимание в следующем месяце?</FormFieldLabel
-        ><AutoGrowTextarea v-model="review.nextFocus" :rows="2" placeholder="Что стоит продолжить, изменить или проверить" />
-        <PeriodReviewActions :actions="actions" label="Сохранить обзор месяца" />
-      </SurfaceCard>
-      <ReviewNotice v-else id="month-review" tag="section">
+      <ReviewNotice v-if="!reviewAvailable" id="month-review" tag="section">
         <strong>Обзор появится в конце месяца</strong>
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>
 
-      <PeriodAnalysisCard
-        v-if="hasDailyData || hasJournal"
-        title="На что обратить внимание"
-        :cues="primaryReviewCues"
-        :copying="promptCopying"
-        @copy="copyPrompt"
-        @download="downloadJson"
-      />
+      <PeriodAnalysisCard v-if="hasPeriodData" title="Экспорт для разбора в нейросети" :load-export="loadExport" />
 
       <PeriodDetails v-if="hasDailyData" v-slot="{ expanded }" class="month-analysis-details" title="Показать графики и сравнения">
         <SurfaceCard v-if="additionalObservations.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Сравнение дней</EyebrowText>
               <h2>Что ещё видно по данным</h2>
             </div>
           </SectionHeading>
@@ -459,7 +389,6 @@ function minutesToHours(value: number | null): number | null {
         <SurfaceCard v-if="monthMetricOptions.length" kind="dashboard" class="month-metric-card">
           <SectionHeading>
             <div>
-              <EyebrowText>Один показатель за раз</EyebrowText>
               <h2>{{ selectedMonthMetricInfo?.label }}</h2>
             </div>
             <small>{{ selectedMonthMetricInfo?.samples }} изм. · особые дни исключены</small>
@@ -481,10 +410,10 @@ function minutesToHours(value: number | null): number | null {
           </p>
         </ReviewNotice>
 
-        <SurfaceCard kind="dashboard">
+        <SurfaceCard v-if="activeAreas.length" kind="dashboard">
           <SectionHeading>
             <div>
-              <EyebrowText>Сколько дней появлялось</EyebrowText>
+              <EyebrowText>В скольких записях отмечена каждая область</EyebrowText>
               <h2>Области жизни</h2>
             </div>
           </SectionHeading>
@@ -516,13 +445,8 @@ function minutesToHours(value: number | null): number | null {
           <details v-if="actionNotes.length" class="period-record-card period-record-card--disclosure">
             <summary>
               <span class="period-record-card__heading">
-                <span><EyebrowText>Действия по цели</EyebrowText><strong>Конкретные действия и подготовка</strong></span>
+                <span><EyebrowText>Действия по цели</EyebrowText><strong>Прежние отметки по целям</strong></span>
                 <Badge>{{ actionNotes.length }}</Badge>
-              </span>
-              <span class="period-record-card__breakdown" aria-label="Действия по направлению">
-                <span v-for="direction in actionDirectionSummary" :key="direction.id"
-                  >{{ direction.icon }} {{ direction.label }} · {{ direction.count }}</span
-                >
               </span>
             </summary>
             <div class="period-record-card__details">
@@ -532,7 +456,7 @@ function minutesToHours(value: number | null): number | null {
                     ><time>{{ formatDate(entry.date, { day: 'numeric', month: 'short' }) }}</time></RouterLink
                   >
                   <p>
-                    <strong>{{ actionDirectionLabel(entry.actionDirection) }}</strong
+                    <strong>{{ historicalActionLabel(entry) }}</strong
                     ><span v-if="entry.focusTitle"><br />Цель: {{ entry.focusTitle }}</span
                     ><span v-if="entry.actionNote"><br />{{ entry.actionNote }}</span>
                   </p>

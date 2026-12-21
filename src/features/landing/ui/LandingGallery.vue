@@ -17,42 +17,36 @@ const screens = [
   {
     title: 'Сегодня',
     heading: 'Сохраните важное за день',
-    text: 'Запишите мысль или событие. Заполняйте только нужные разделы.',
     image: today,
     desktop: todayDesktop,
   },
   {
     title: 'Неделя',
     heading: 'Вернитесь к прошедшей неделе',
-    text: 'Посмотрите записи по дням и сохраните свои выводы. Если составите план на следующую неделю, он появится на главной.',
     image: week,
     desktop: weekDesktop,
   },
   {
     title: 'Месяц',
     heading: 'Соберите месяц в одном обзоре',
-    text: 'Вернитесь к выводам недель, событиям и итогам. Запишите, чем вам запомнился месяц.',
     image: month,
     desktop: monthDesktop,
   },
   {
-    title: 'История',
+    title: 'Наблюдения',
     heading: 'Проследите изменения со временем',
-    text: 'Посмотрите графики за несколько месяцев рядом с событиями и решениями из ваших записей.',
     image: history,
     desktop: historyDesktop,
   },
   {
-    title: 'Журнал',
-    heading: 'Найдите то, что уже сделали',
-    text: 'Сохраняйте отдельные итоги и события. Ищите записи по словам, датам и категориям.',
+    title: 'Записи',
+    heading: 'Найдите свою запись',
     image: journal,
     desktop: journalDesktop,
   },
   {
     title: 'Настройки',
     heading: 'Настройте дневник под себя',
-    text: 'Выберите нужные разделы, сохраните личную цель и скачайте резервную копию записей.',
     image: settings,
     desktop: settingsDesktop,
   },
@@ -115,10 +109,7 @@ async function selectScreenWithKeyboard(event: KeyboardEvent) {
       </button>
     </div>
     <div id="screen-example" role="tabpanel" :aria-labelledby="`screen-tab-${selectedScreen}`" tabindex="0">
-      <div class="landing-gallery__caption" aria-live="polite" aria-atomic="true">
-        <h3>{{ currentScreen.heading }}</h3>
-        <p>{{ currentScreen.text }}</p>
-      </div>
+      <h3 class="landing-gallery__caption" aria-live="polite" aria-atomic="true">{{ currentScreen.heading }}</h3>
       <div v-if="imageFailed" class="landing-gallery__screen landing-gallery__error" role="status">
         <p>Не удалось загрузить изображение. Проверьте соединение или обновите страницу.</p>
         <button type="button" @click="retryImage">Попробовать ещё раз</button>

@@ -48,6 +48,7 @@ interface Dependencies {
 export class TelemetryQueue {
   private owner = '';
   private token = '';
+  private expiresAt?: number;
   private revision = '';
   private generation = 0;
   private events: ProductEvent[] = [];
@@ -104,17 +105,19 @@ export class TelemetryQueue {
     }
   }
 
-  setSession(owner: string, token: string) {
+  setSession(owner: string, token: string, expiresAt?: number) {
     if (!this.owner && !this.deps.collectionEnabled && !this.read(TELEMETRY_STORAGE_KEY) && !this.read(WITHDRAWAL_KEY + owner)) {
       return;
     }
     if (owner === this.owner) {
+      this.expiresAt = expiresAt;
       this.token = token;
       return;
     }
     const previousOwner = this.owner;
     this.stop();
     this.owner = owner;
+    this.expiresAt = expiresAt;
     this.token = token;
     if (previousOwner) {
       this.write(TELEMETRY_STORAGE_KEY, null);
@@ -137,6 +140,7 @@ export class TelemetryQueue {
     this.retryAfter = 0;
     this.owner = '';
     this.token = '';
+    this.expiresAt = undefined;
     Object.assign(this.deps.state, {
       available: false,
       enabled: false,
@@ -167,6 +171,10 @@ export class TelemetryQueue {
 
   private async request(body: Record<string, unknown>) {
     const generation = this.generation;
+    // On resume the browser can regain connectivity before Auth refreshes its session.
+    if (this.expiresAt !== undefined && this.expiresAt * 1000 <= this.deps.now()) {
+      throw new Error('expired_session');
+    }
     const result = await this.deps.request(this.token, body, this.abort.signal);
     if (generation !== this.generation) {
       throw new Error('stale_session');
@@ -205,20 +213,20 @@ export class TelemetryQueue {
     this.persist();
     return true;
   }
-  async refresh() {
+  async refresh(): Promise<boolean> {
     if (!this.owner || !this.token || this.deps.state.busy || this.deps.now() < this.retryAfter) {
-      return;
+      return false;
     }
     if (this.deps.state.pendingWithdrawal) {
       await this.withdraw(this.read(WITHDRAWAL_KEY + this.owner) === 'snooze' ? 'snooze' : 'withdraw');
-      return;
+      return false;
     }
     const generation = this.generation;
     this.deps.state.busy = true;
     try {
       const result = await this.request({ operation: 'status' });
       if (result.status === 200) {
-        this.applyConsent(result.body);
+        return this.applyConsent(result.body);
       }
       if (result.status === 401) {
         this.deps.state.enabled = false;
@@ -230,6 +238,7 @@ export class TelemetryQueue {
         this.deps.state.busy = false;
       }
     }
+    return false;
   }
   async grant() {
     if (!this.deps.collectionEnabled || !this.revision || this.deps.state.busy || this.deps.state.pendingWithdrawal) {
@@ -341,8 +350,8 @@ export class TelemetryQueue {
     if (!this.owner || !this.token || this.flushing || this.deps.state.busy || this.deps.now() < this.retryAfter) {
       return;
     }
-    await this.refresh();
-    if (this.flushing || this.deps.now() < this.retryAfter) {
+    const verified = await this.refresh();
+    if (!verified || this.flushing || this.deps.now() < this.retryAfter) {
       return;
     }
     if (!this.deps.state.enabled || !this.deps.collectionEnabled || this.deps.state.pendingWithdrawal) {

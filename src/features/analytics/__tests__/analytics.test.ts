@@ -6,13 +6,7 @@ import { buildObservations, factorSummaries } from '../observations';
 import { entriesForPeriod, entriesForWeek, summarize } from '../periodSummary';
 import { buildRangeReviewCues, buildReviewCues } from '../reviewCues';
 import { weekSummaryText } from '../presentation';
-import {
-  AI_PROMPT_CHARACTER_LIMIT,
-  buildAiReportCustomRangePayload,
-  buildAiReportPayload,
-  buildAiReportPrompt,
-  buildAiReportRangePayload,
-} from '@/features/export/report';
+import { buildAiReportCustomRangePayload, buildAiReportPayload, buildAiReportRangePayload } from '@/features/export/report';
 import { addMonths, monthsBetween } from '@/services/dates';
 import { AI_REPORT_VERSION } from '@/model/dataVersions';
 import {
@@ -85,9 +79,6 @@ describe('analytics', () => {
     expect(summary.movementDays).toBe(2);
     expect(summary.nutritionSupportDays).toBe(0);
     expect(summary.nutritionBlockDays).toBe(0);
-    expect(summary.externalActionDays).toBe(0);
-    expect(summary.preparationDays).toBe(0);
-    expect(summary.driftDays).toBe(0);
     expect(summary.specialDays).toBe(0);
     expect(summary.areaCounts.reading).toBe(2);
     expect(summary.areaCounts.family).toBe(1);
@@ -149,18 +140,15 @@ describe('analytics', () => {
     expect(normalized.actionDirection).toBeNull();
   });
 
-  it('tracks action direction without turning it into a score', () => {
+  it('keeps legacy answers out of cross-goal totals', () => {
     const summary = summarize([
       entry('2026-07-13', { actionDirection: 'external' }),
       entry('2026-07-14', { actionDirection: 'preparation' }),
       entry('2026-07-15', { actionDirection: 'preparation' }),
       entry('2026-07-16', { actionDirection: 'drift' }),
     ]);
-
-    expect(summary.externalActionDays).toBe(1);
-    expect(summary.preparationDays).toBe(2);
-    expect(summary.driftDays).toBe(1);
-    expect(summary.actionDirectionCounts.maintenance).toBe(0);
+    expect(summary).not.toHaveProperty('actionDirectionCounts');
+    expect(summary).not.toHaveProperty('externalActionDays');
   });
 
   it('separates experiment adherence from its outcome', () => {
@@ -268,35 +256,17 @@ describe('analytics', () => {
     expect(payload.settingsSnapshot.experiment?.conclusion).toBe('unclear');
     expect(payload.previousWeeklyReview?.nextLever).toBe('Ложиться раньше');
 
-    const prompt = buildAiReportPrompt(payload, settings);
-    expect(prompt).toContain('ДАННЫЕ ДЛЯ АНАЛИЗА');
-    expect(prompt).toContain('Данные служат основанием для разбора, но не должны превращать ответ в статистический отчёт.');
-    expect(prompt).toContain('Не начинай с количества записей и средних значений.');
-    expect(prompt).toContain('числа используй редко');
-    expect(prompt).toContain('не предлагай новые поля и дополнительные измерения по умолчанию');
-    expect(prompt).not.toContain('Короткая фактическая сводка с числом наблюдений.');
-    expect(prompt).toContain('Шум за окном');
-    expect(prompt).toContain('Ложиться раньше');
-    expect(prompt).toContain('важные события и мысли: Важный разговор изменил планы');
-    expect(prompt).toContain('состояние и условия: Неделя была неровной из-за болезни.');
-    expect(prompt).toContain('ответы собраны по 2026-07-10');
-    expect(prompt).toContain('заметка к эксперименту: Поздний звонок помешал выполнить условие');
-    expect(prompt).toContain('подробности: Показал сценарий двум пользователям и записал вопросы');
-    expect(prompt).toContain('Наблюдаемый результат цели: Показать работающий сценарий трём людям.');
-    expect(prompt).toContain('Цель нужно пересмотреть 2026-07-31.');
-    expect(prompt).toContain('минимум четыре сопоставимых наблюдения в каждой группе');
-    expect(prompt).toContain('не утверждай, что одно вызвало другое');
-    expect(prompt).toContain('факт — конкретная сохранённая запись');
-    expect(prompt).toContain('наблюдение — осторожное описание');
-    expect(prompt).toContain('гипотеза — возможное объяснение');
-    expect(prompt).toContain('проверка — небольшой способ');
-    expect(prompt).toContain('вывод пользователя — только явно сохранённый');
-    expect(prompt).toContain('доступными датами или периодами и числом наблюдений в каждой группе');
-    expect(prompt).toContain('не давай обязательный совет только ради заполнения формата');
-    expect(prompt).not.toContain('Данные JSON');
-    expect(prompt).not.toContain('custom:context:rain');
-    expect(prompt).not.toContain('"generatedAt"');
-    expect(prompt.length).toBeLessThan(JSON.stringify(payload, null, 2).length);
+    expect(payload.previousWeeklyReview).toMatchObject({
+      highlights: ['Важный разговор изменил планы', '', ''],
+      stateContext: 'Неделя была неровной из-за болезни.',
+      coveredThrough: '2026-07-10',
+    });
+    expect(payload.entries[0]!.experimentNote).toBe('Поздний звонок помешал выполнить условие');
+    expect(payload.results[0]!.note).toBe('Показал сценарий двум пользователям и записал вопросы');
+    expect(payload.settingsSnapshot).toMatchObject({
+      focusOutcomeCriterion: '',
+      focusReviewDate: '',
+    });
   });
 
   it('keeps own actions separate when no external response was recorded', () => {
@@ -309,10 +279,8 @@ describe('analytics', () => {
       settings: defaultSettings,
     });
 
-    const prompt = buildAiReportPrompt(payload, defaultSettings);
-    expect(prompt).toContain('по цели: Шаг к цели (Отправил предложение)');
-    expect(prompt).toContain('если внешнего ответа или результата нет в записях, так и скажи');
-    expect(prompt).toContain('Не называй действие результатом, если ответ извне не записан.');
+    expect(payload.entries[0]).toMatchObject({ actionDirection: 'external', actionNote: 'Отправил предложение' });
+    expect(payload.results).toEqual([]);
   });
 
   it('keeps a small descriptive sample separate from a supported comparison', () => {
@@ -325,10 +293,7 @@ describe('analytics', () => {
       settings: defaultSettings,
     });
 
-    const prompt = buildAiReportPrompt(payload, defaultSettings);
-    expect(prompt).toContain('Энергия: 3 / 5 (2 измерения).');
-    expect(prompt).toContain('если в любой из сравниваемых групп меньше четырёх наблюдений');
-    expect(prompt).toContain('пропуск не считай нулём');
+    expect(payload.summary).toMatchObject({ averageEnergy: 3, energySamples: 2 });
   });
 
   it('keeps a temporal coincidence as chronology rather than a causal claim', () => {
@@ -350,11 +315,8 @@ describe('analytics', () => {
       settings: defaultSettings,
     });
 
-    const prompt = buildAiReportPrompt(payload, defaultSettings);
-    expect(prompt).toContain('Изменил распорядок дня');
-    expect(prompt).toContain('На следующий день стало легче сосредоточиться');
-    expect(prompt).toContain('совместное появление фактов и порядок событий не доказывают причину');
-    expect(prompt).toContain('причинную формулировку заменяй описанием временной связи');
+    expect(payload.entries[0]).toMatchObject({ date: '2026-07-13', importantFact: 'Изменил распорядок дня' });
+    expect(payload.lifeEvents[0]).toMatchObject({ date: '2026-07-14', title: 'На следующий день стало легче сосредоточиться' });
   });
 
   it('labels an active experiment as a user hypothesis that is still being tested', () => {
@@ -377,10 +339,10 @@ describe('analytics', () => {
       settings,
     });
 
-    const prompt = buildAiReportPrompt(payload, settings);
-    expect(prompt).toContain('что пользователь хочет проверить: Если начать без новостей, будет легче сосредоточиться');
-    expect(prompt).toContain('гипотеза — возможное объяснение наблюдения, которое ещё не подтверждено');
-    expect(prompt).not.toContain('вывод пользователя: Если начать без новостей');
+    expect(payload.settingsSnapshot.experiment).toMatchObject({
+      hypothesis: 'Если начать без новостей, будет легче сосредоточиться',
+      conclusion: '',
+    });
   });
 
   it('builds an analysis package from reactive application settings', () => {
@@ -444,16 +406,16 @@ describe('analytics', () => {
     expect(payload.weeklyReviews).toHaveLength(1);
     expect(payload.monthlyReviews).toHaveLength(1);
 
-    const prompt = buildAiReportPrompt(payload, defaultSettings);
-    expect(prompt).toContain('Записи по дням');
-    expect(prompt).not.toContain('Покрытие по месяцам');
-    expect(prompt).toContain('Поймал себя на том, что откладываю отдых');
-    expect(prompt).toContain('Обычный разговор помог сформулировать важную мысль');
-    expect(prompt).toContain('Второй день нового месяца тоже должен попасть в анализ');
-    expect(prompt).not.toContain('За пределами периода');
+    expect(payload.entries).toEqual([
+      expect.objectContaining({
+        contextNote: 'Поймал себя на том, что откладываю отдых, даже когда устал.',
+        importantFact: 'Обычный разговор помог сформулировать важную мысль.',
+      }),
+      expect.objectContaining({ importantFact: 'Второй день нового месяца тоже должен попасть в анализ.' }),
+    ]);
   });
 
-  it('summarizes long ranges by month and bounds verbose records', () => {
+  it('retains the original event notes and daily measurements in long ranges', () => {
     const longNote = 'Подробное наблюдение '.repeat(400);
     const payload = buildAiReportRangePayload(12, '2026-07-16', {
       entries: Array.from({ length: 180 }, (_, index) =>
@@ -473,11 +435,10 @@ describe('analytics', () => {
       settings: defaultSettings,
     });
 
-    const prompt = buildAiReportPrompt(payload, defaultSettings);
-    expect(prompt).toContain('Покрытие по месяцам');
-    expect(prompt).not.toContain('Записи по дням');
-    expect(prompt).toContain('Не включено подробностей: 80');
-    expect(prompt.length).toBeLessThanOrEqual(AI_PROMPT_CHARACTER_LIMIT);
+    expect(payload.entries.length).toBeGreaterThan(100);
+    expect(payload.entries.every((day) => day.energy === 3)).toBe(true);
+    expect(payload.lifeEvents).toHaveLength(140);
+    expect(payload.lifeEvents.every((record) => record.note === longNote)).toBe(true);
   });
 
   it('selects entries only from the requested Monday-Sunday week', () => {
@@ -568,7 +529,21 @@ describe('analytics', () => {
     expect(cues.find((cue) => cue.id === 'factor')?.text).toContain('Новости');
   });
 
-  it('flags preparation when it does not turn into external contact', () => {
+  it('reports the number of nutrition marks without suggesting a change', () => {
+    const entries = [
+      entry('2026-07-13', { nutritionState: 'blocks_goal' }),
+      entry('2026-07-14', { nutritionState: 'blocks_goal' }),
+      entry('2026-07-15', { nutritionState: 'supports_goal' }),
+      entry('2026-07-16', { nutritionState: null }),
+    ];
+    for (const period of ['week', 'month'] as const) {
+      expect(buildReviewCues(period, entries, [], []).find((cue) => cue.id === 'nutrition')?.text).toBe(
+        'В 2 из 3 отмеченных дней вы указали, что питание мешало цели.',
+      );
+    }
+  });
+
+  it('keeps legacy preparation out of period recommendations', () => {
     const cues = buildReviewCues(
       'week',
       [
@@ -581,8 +556,7 @@ describe('analytics', () => {
       [],
     );
 
-    expect(cues.map((cue) => cue.id)).toContain('direction-preparation');
-    expect(cues.find((cue) => cue.id === 'direction-preparation')?.tone).toBe('warning');
+    expect(cues.map((cue) => cue.id)).not.toContain('direction-preparation');
   });
 
   it('keeps completed results visible when review cues are crowded', () => {
@@ -672,7 +646,7 @@ describe('analytics', () => {
     expect(factors[0].energySamplesWithout).toBe(2);
   });
 
-  it('uses proportional rules for long-period review cues', () => {
+  it('never combines actions across goals in long-period review cues', () => {
     const entries = Array.from({ length: 12 }, (_, index) =>
       entry(`2026-${String(5 + Math.floor(index / 4)).padStart(2, '0')}-${String((index % 4) + 1).padStart(2, '0')}`, {
         actionDirection: index < 10 ? 'preparation' : 'external',
@@ -680,7 +654,7 @@ describe('analytics', () => {
     );
     const cues = buildRangeReviewCues(3, entries, [], []);
 
-    expect(cues.map((cue) => cue.id)).toContain('direction-preparation');
+    expect(cues.map((cue) => cue.id)).not.toContain('direction-preparation');
   });
 
   it('normalizes monthly reviews for older backups', () => {
@@ -723,8 +697,6 @@ describe('analytics', () => {
 
     expect(summary.careerDays).toBe(1);
     expect(summary.careerSamples).toBe(2);
-    expect(summary.externalActionDays).toBe(1);
-    expect(summary.actionDirectionSamples).toBe(2);
     expect(dataCoverageLevel(explicitNone)).toBe(1);
   });
 
@@ -763,7 +735,7 @@ describe('analytics', () => {
       beforeSamples: 1,
       afterSamples: 2,
     });
-    expect(comparison?.metrics.find((metric) => metric.id === 'external')).toMatchObject({ before: 0, after: 100 });
+    expect(comparison?.metrics.find((metric) => metric.id === 'external')).toBeUndefined();
     expect(comparison?.metrics.find((metric) => metric.id === 'results')).toMatchObject({ before: 0, after: 1 });
   });
 });

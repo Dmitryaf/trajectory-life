@@ -31,28 +31,37 @@ export type ExperimentSummary = {
   metrics: ExperimentMetricComparison[];
 };
 
-export function buildExperimentSummary(entries: DailyEntry[], experiment: ExperimentPeriod): ExperimentSummary | null {
+export function buildExperimentSummary(
+  entries: DailyEntry[],
+  experiment: ExperimentPeriod,
+  range?: { start: string; end: string },
+): ExperimentSummary | null {
   if (!experiment.startDate || !experiment.endDate || experiment.startDate > experiment.endDate) {
     return null;
   }
 
-  const plannedDays = dateRange(experiment.startDate, experiment.endDate).length;
+  const experimentStart = range && range.start > experiment.startDate ? range.start : experiment.startDate;
+  const experimentEnd = range && range.end < experiment.endDate ? range.end : experiment.endDate;
+  if (experimentStart > experimentEnd) {
+    return null;
+  }
+  const plannedDays = dateRange(experimentStart, experimentEnd).length;
+  // A partial export must not turn earlier days of the experiment into its baseline.
+  const baselineDays = range ? dateRange(experiment.startDate, experiment.endDate).length : plannedDays;
   const baselineEnd = addDays(experiment.startDate, -1);
-  const baselineStart = addDays(experiment.startDate, -plannedDays);
-  const baselineEntries = ordinaryEntriesInRange(entries, baselineStart, baselineEnd);
-  const experimentEntries = ordinaryEntriesInRange(entries, experiment.startDate, experiment.endDate);
+  const baselineStart = addDays(experiment.startDate, -baselineDays);
+  const baselineEntries = ordinaryEntriesInRange(entries, range && range.start > baselineStart ? range.start : baselineStart, baselineEnd);
+  const experimentEntries = ordinaryEntriesInRange(entries, experimentStart, experimentEnd);
   const plannedExperimentEntries = experiment.id
-    ? entries.filter(
-        (entry) => entry.experimentId === experiment.id && entry.date >= experiment.startDate && entry.date <= experiment.endDate,
-      )
-    : entries.filter((entry) => entry.date >= experiment.startDate && entry.date <= experiment.endDate);
+    ? entries.filter((entry) => entry.experimentId === experiment.id && entry.date >= experimentStart && entry.date <= experimentEnd)
+    : entries.filter((entry) => entry.date >= experimentStart && entry.date <= experimentEnd);
   const markedDays = plannedExperimentEntries.filter((entry) => entry.experimentCompleted !== null);
 
   return {
     baselineStart,
     baselineEnd,
-    experimentStart: experiment.startDate,
-    experimentEnd: experiment.endDate,
+    experimentStart,
+    experimentEnd,
     plannedDays,
     adherenceMarkedDays: markedDays.length,
     adherenceCompletedDays: markedDays.filter((entry) => entry.experimentCompleted === true).length,

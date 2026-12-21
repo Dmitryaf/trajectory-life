@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import QuickLine from '@/features/journal/ui/QuickLine.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import type { Router } from 'vue-router';
+import { RouterLink, type Router } from 'vue-router';
 import { captureProductEvent, emitProductEvent } from '@/features/telemetry/productTelemetry';
 import { captureDecisionSave, captureReviewSave } from '@/features/reviews/telemetry';
 import { firstUsePeriodOptions, recommendedFirstUsePeriod, type FirstUsePeriodOption } from '../period';
@@ -9,7 +10,7 @@ import WeeklyReviewJournalLinks from '@/features/reviews/ui/WeeklyReviewJournalL
 import WeeklyReviewOverview from '@/features/reviews/ui/WeeklyReviewOverview.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import EyebrowText from '@/shared/ui/typography/EyebrowText.vue';
-import { addDays, formatDate } from '@/services/dates';
+import { addDays, formatDate, todayKey } from '@/services/dates';
 import { plainCopy } from '@/services/plain';
 import { useAppStore } from '@/stores/app';
 import { emptyWeeklyReview, type FirstUseState, type FirstUseStep, type WeeklyReview } from '@/types';
@@ -19,7 +20,9 @@ import { editorDraftKey } from '@/model/editorDraft';
 import { setSyncEditorDirty } from '@/features/sync/editing';
 import { ReviewChangedError } from '@/features/reviews/version';
 
-const props = withDefaults(defineProps<{ showAvailablePrompt?: boolean }>(), { showAvailablePrompt: true });
+const props = withDefaults(defineProps<{ showAvailablePrompt?: boolean; welcome?: boolean; repeat?: boolean }>(), {
+  showAvailablePrompt: true,
+});
 const emit = defineEmits<{ availableHidden: [] }>();
 
 const store = useAppStore();
@@ -39,17 +42,30 @@ const ifThenPlan = ref('');
 const periodOptions = firstUsePeriodOptions();
 const selectedWeekStart = ref(recommendedFirstUsePeriod().weekStart);
 
-const steps: FirstUseStep[] = ['results', 'highlights', 'state_context', 'support_obstacle', 'decision'];
+const hasPreviousPlan = ref(false);
 const firstUse = computed(() => store.settings.firstUse);
 const isChoice = computed(
-  () => firstUse.value.status === 'not_started' || (firstUse.value.status === 'in_progress' && firstUse.value.lastStep === 'choice'),
+  () =>
+    props.welcome ||
+    firstUse.value.status === 'not_started' ||
+    (firstUse.value.status === 'in_progress' && firstUse.value.lastStep === 'choice'),
 );
 const availablePromptVisible = computed(
   () => props.showAvailablePrompt && firstUse.value.status === 'available' && store.dailyEntries.length > 0,
 );
 const isRecovery = computed(() => firstUse.value.status === 'in_progress' && !isChoice.value);
-const currentStep = computed(() => firstUse.value.lastStep);
-const currentStepIndex = computed(() => steps.indexOf(currentStep.value));
+// The replay screen has no answer. Its route guard must never flush an empty
+// value into the draft belonging to an unfinished review.
+const currentStep = computed(() => (props.repeat ? 'choice' : firstUse.value.lastStep));
+const steps = computed<FirstUseStep[]>(() => {
+  const { weekStart, lastStep } = firstUse.value;
+  // An older session may still have an unfinished answer under this step's draft key.
+  if (lastStep === 'state_context' || (weekStart && store.editorDraftByKey(editorDraftKey(`first-use:${weekStart}:state_context`)))) {
+    return ['results', 'highlights', 'state_context', 'support_obstacle', 'decision'];
+  }
+  return ['results', 'highlights', 'support_obstacle', 'decision'];
+});
+const currentStepIndex = computed(() => steps.value.indexOf(currentStep.value));
 const selectedPeriod = computed(() => periodOptions.find((option) => option.weekStart === selectedWeekStart.value) ?? periodOptions[0]!);
 const targetWeekStart = computed(() => firstUse.value.weekStart || selectedPeriod.value.weekStart);
 const targetPeriodEnd = computed(() => firstUse.value.periodEnd || selectedPeriod.value.periodEnd);
@@ -142,7 +158,7 @@ function periodStatus(option: FirstUsePeriodOption) {
 }
 
 function loadDraft() {
-  if (!firstUse.value.weekStart) {
+  if (props.repeat || !firstUse.value.weekStart) {
     return;
   }
   draft.suspended.value = true;
@@ -169,6 +185,7 @@ function loadDraft() {
   answerBaseline.value = answer();
   draft.suspended.value = false;
   draft.restore();
+  hasPreviousPlan.value = Boolean(ifThenPlan.value.trim());
 }
 
 async function saveFirstUse(next: FirstUseState) {
@@ -186,6 +203,9 @@ async function beginRecovery() {
     const periodEnd = targetPeriodEnd.value;
     await saveFirstUse({ status: 'in_progress', weekStart, periodEnd, lastStep: 'results', overviewSeen: false, updatedAt: '' });
     recordStart();
+    if (props.repeat) {
+      await router?.replace('/today');
+    }
   } catch {
     saveError.value = 'Не удалось начать. Попробуйте ещё раз.';
   } finally {
@@ -212,11 +232,22 @@ async function reopenRecovery() {
   }
 }
 
-async function continueWithToday() {
+async function continueWithToday(destination: 'today' | 'guide' | 'remember' = 'today') {
   saveError.value = '';
   saving.value = true;
   try {
-    await saveFirstUse({ status: 'available', weekStart: '', periodEnd: '', lastStep: 'choice', overviewSeen: false, updatedAt: '' });
+    const preserveReview = props.repeat && firstUse.value.status === 'in_progress';
+    if (!props.repeat || firstUse.value.status === 'not_started' || (firstUse.value.status === 'available' && !firstUse.value.updatedAt)) {
+      await saveFirstUse({ status: 'available', weekStart: '', periodEnd: '', lastStep: 'choice', overviewSeen: false, updatedAt: '' });
+    }
+    const day = preserveReview ? '/today?first-use=day' : '/today';
+    if (destination === 'guide') {
+      await router?.replace(day + (preserveReview ? '&' : '?') + 'guide=start');
+    } else if (destination === 'remember') {
+      await router?.replace({ path: '/today', query: { 'first-use': 'remember', date: addDays(todayKey(), -1) } });
+    } else if (props.repeat) {
+      await router?.replace(day);
+    }
   } catch {
     saveError.value = 'Не удалось сохранить выбор. Попробуйте ещё раз.';
   } finally {
@@ -264,7 +295,7 @@ function applyCurrentAnswer() {
       nextLever = decisionText.value.trim();
     }
     review.nextLever = nextLever;
-    review.ifThenPlan = decision.value === 'change' ? ifThenPlan.value.trim() : '';
+    review.ifThenPlan = ifThenPlan.value.trim();
   }
 }
 
@@ -309,7 +340,7 @@ function nextStep() {
     return 'overview';
   }
   const index = currentStepIndex.value;
-  return steps[index + 1] ?? 'overview';
+  return steps.value[index + 1] ?? 'overview';
 }
 
 function previousStep() {
@@ -317,7 +348,7 @@ function previousStep() {
     return 'decision';
   }
   const index = currentStepIndex.value;
-  return index <= 0 ? 'choice' : steps[index - 1]!;
+  return index <= 0 ? 'choice' : steps.value[index - 1]!;
 }
 
 async function completeRecovery() {
@@ -368,16 +399,67 @@ async function completeRecovery() {
 
   <section v-else-if="isChoice" class="first-use-card first-use-card--choice" aria-labelledby="first-use-choice-title">
     <div>
-      <EyebrowText tag="p">Начало работы</EyebrowText>
-      <h2 id="first-use-choice-title">С чего начнём?</h2>
-      <p>Можно записать сегодняшний день или вспомнить недавнюю неделю.</p>
-      <div class="first-use-card__actions first-use-card__daily-action">
-        <ActionButton variant="primary" type="button" :disabled="saving" @click="continueWithToday">Начать с сегодняшнего дня</ActionButton>
-      </div>
-      <details class="first-use-retrospective" :open="firstUse.status === 'in_progress'">
-        <summary>Вспомнить недавнюю неделю</summary>
-        <p>Выберите период. Точные цифры и записи за каждый день не нужны.</p>
-        <div class="first-use-periods" role="radiogroup" aria-label="Период первого обзора">
+      <h2 id="first-use-choice-title">{{ repeat ? 'С чего начнём?' : 'Что запомнилось за последние дни?' }}</h2>
+      <p v-if="!repeat">Подойдёт и обычный день. Можно писать, когда хочется.</p>
+      <QuickLine v-if="!repeat" @busy="saving = $event">
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">Пока пропустить</button>
+      </QuickLine>
+      <button v-else class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">
+        Начать с сегодняшнего дня
+      </button>
+      <details class="first-use-help" :open="repeat">
+        <summary>Другие способы начать</summary>
+        <button
+          v-if="repeat || firstUse.status !== 'in_progress'"
+          class="first-use-card__text-button"
+          type="button"
+          :disabled="saving"
+          @click="continueWithToday('remember')"
+        >
+          Вспомнить последние дни
+        </button>
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday('guide')">
+          Познакомиться с дневником
+        </button>
+        <RouterLink v-if="repeat && firstUse.status === 'in_progress'" to="/today">Продолжить начатый обзор</RouterLink>
+        <details
+          v-else-if="!repeat || firstUse.status !== 'completed'"
+          class="first-use-retrospective"
+          :open="firstUse.status === 'in_progress'"
+        >
+          <summary>Вспомнить недавнюю неделю</summary>
+          <p>Выберите период. Точные цифры и записи за каждый день не нужны.</p>
+          <div class="first-use-periods" role="radiogroup" aria-label="Период первого обзора">
+            <button
+              v-for="option in periodOptions"
+              :key="option.id"
+              type="button"
+              role="radio"
+              :aria-checked="selectedWeekStart === option.weekStart"
+              @click="selectedWeekStart = option.weekStart"
+            >
+              <span>
+                <strong>{{ periodTitle(option) }}</strong>
+                <small>{{ periodRange(option) }}</small>
+              </span>
+              <em>{{ option.recommended ? `Советуем · ${periodStatus(option)}` : periodStatus(option) }}</em>
+            </button>
+          </div>
+          <ActionButton variant="secondary" type="button" :disabled="saving" @click="beginRecovery">
+            {{ firstUse.status === 'in_progress' ? 'Продолжить' : 'Начать обзор' }}
+          </ActionButton>
+        </details>
+      </details>
+    </div>
+    <p v-if="saveError" class="first-use-card__error" role="alert">{{ saveError }}</p>
+  </section>
+
+  <section v-else-if="availablePromptVisible" class="first-use-card first-use-card--available" aria-label="Первый обзор недели">
+    <details>
+      <summary>Вспомнить недавнюю неделю?</summary>
+      <div>
+        <p>Выберите неделю и ответьте на несколько вопросов о её событиях и делах.</p>
+        <div class="first-use-periods first-use-periods--compact" role="radiogroup" aria-label="Период первого обзора">
           <button
             v-for="option in periodOptions"
             :key="option.id"
@@ -393,43 +475,16 @@ async function completeRecovery() {
             <em>{{ option.recommended ? `Советуем · ${periodStatus(option)}` : periodStatus(option) }}</em>
           </button>
         </div>
-        <ActionButton variant="secondary" type="button" :disabled="saving" @click="beginRecovery">
-          {{ firstUse.status === 'in_progress' ? 'Продолжить' : 'Начать обзор' }}
-        </ActionButton>
-      </details>
-    </div>
-    <p v-if="saveError" class="first-use-card__error" role="alert">{{ saveError }}</p>
-  </section>
-
-  <section v-else-if="availablePromptVisible" class="first-use-card first-use-card--available" aria-label="Первый обзор недели">
-    <div>
-      <strong>Вспомнить недавнюю неделю?</strong>
-      <p>Выберите неделю и ответьте на несколько вопросов о её событиях и делах.</p>
-      <div class="first-use-periods first-use-periods--compact" role="radiogroup" aria-label="Период первого обзора">
-        <button
-          v-for="option in periodOptions"
-          :key="option.id"
-          type="button"
-          role="radio"
-          :aria-checked="selectedWeekStart === option.weekStart"
-          @click="selectedWeekStart = option.weekStart"
-        >
-          <span>
-            <strong>{{ periodTitle(option) }}</strong>
-            <small>{{ periodRange(option) }}</small>
-          </span>
-          <em>{{ option.recommended ? `Советуем · ${periodStatus(option)}` : periodStatus(option) }}</em>
-        </button>
       </div>
-    </div>
-    <div class="first-use-card__actions">
-      <ActionButton variant="secondary" class="context-action" type="button" :disabled="saving" @click="beginRecovery"
-        >Открыть обзор</ActionButton
-      >
-      <button class="first-use-card__text-button" type="button" @click="hideAvailablePrompt">Не сейчас</button>
-      <button class="first-use-card__text-button" type="button" :disabled="saving" @click="dismiss">Больше не показывать</button>
-    </div>
-    <p v-if="saveError" class="first-use-card__error" role="alert">{{ saveError }}</p>
+      <div class="first-use-card__actions">
+        <ActionButton variant="secondary" class="context-action" type="button" :disabled="saving" @click="beginRecovery"
+          >Открыть обзор</ActionButton
+        >
+        <button class="first-use-card__text-button" type="button" @click="hideAvailablePrompt">Не сейчас</button>
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="dismiss">Больше не показывать</button>
+      </div>
+      <p v-if="saveError" class="first-use-card__error" role="alert">{{ saveError }}</p>
+    </details>
   </section>
 
   <section v-else-if="isRecovery" class="first-use-card first-use-recovery" aria-labelledby="first-use-step-title">
@@ -464,16 +519,9 @@ async function completeRecovery() {
     </div>
 
     <div v-else-if="currentStep === 'state_context'" class="first-use-recovery__step">
-      <h2 id="first-use-step-title">Какие обстоятельства повлияли на неделю?</h2>
-      <p>Запишите то, что важно для обзора. Этот шаг можно пропустить.</p>
-      <FormFieldLabel for="first-use-state">Обстоятельства недели</FormFieldLabel>
-      <textarea
-        id="first-use-state"
-        v-model="stateContext"
-        :disabled="saving"
-        rows="5"
-        placeholder="Например: несколько дней работал над одним большим проектом"
-      ></textarea>
+      <h2 id="first-use-step-title">Незавершённый обзор</h2>
+      <FormFieldLabel for="first-use-state">Что влияло на неделю</FormFieldLabel>
+      <textarea id="first-use-state" v-model="stateContext" :disabled="saving" rows="5"></textarea>
     </div>
 
     <div v-else-if="currentStep === 'support_obstacle'" class="first-use-recovery__step">
@@ -507,15 +555,11 @@ async function completeRecovery() {
         <p class="first-use-recovery__field-note">
           В следующем обзоре этот ответ появится как ваше прошлое решение — так будет проще посмотреть, что получилось.
         </p>
-        <FormFieldLabel for="first-use-plan">Что сделаете, если ситуация повторится? — необязательно</FormFieldLabel>
-        <textarea
-          id="first-use-plan"
-          v-model="ifThenPlan"
-          :disabled="saving"
-          rows="3"
-          placeholder="Если снова не будет сил, то перенесу одну необязательную задачу"
-        ></textarea>
         <p v-if="!currentAnswerIsValid" class="first-use-recovery__hint">Напишите одно изменение или выберите другой вариант.</p>
+      </template>
+      <template v-if="hasPreviousPlan">
+        <FormFieldLabel for="first-use-plan">Мой план</FormFieldLabel>
+        <textarea id="first-use-plan" v-model="ifThenPlan" :disabled="saving" rows="3"></textarea>
       </template>
     </div>
 
@@ -528,9 +572,7 @@ async function completeRecovery() {
       <WeeklyReviewOverview :review="review" />
       <WeeklyReviewJournalLinks :review="review" />
 
-      <p v-if="meaningfulAnswerCount < 2" class="first-use-overview__empty">
-        При желании добавьте события или обстоятельства, которые хочется запомнить.
-      </p>
+      <p v-if="meaningfulAnswerCount < 2" class="first-use-overview__empty">Можно добавить событие, которое хочется запомнить.</p>
     </div>
 
     <EditorDraftNotice :notice="draft.notice.value" :error="draft.error.value" @retry="draft.flush" />
@@ -545,7 +587,7 @@ async function completeRecovery() {
         </ActionButton>
       </div>
       <div v-else>
-        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday">
+        <button class="first-use-card__text-button" type="button" :disabled="saving" @click="continueWithToday()">
           Вернуться к сегодняшнему дню
         </button>
         <ActionButton variant="primary" type="button" :disabled="saving || meaningfulAnswerCount < 2" @click="completeRecovery">

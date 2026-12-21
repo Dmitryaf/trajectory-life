@@ -1,56 +1,31 @@
-import { confirmDataReset } from './confirmDataReset';
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { confirmDataReset, resetJournal } from './confirmDataReset';
+import { computed, ref } from 'vue';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
-import { useExperimentSettings } from '../experiments/useExperimentSettings';
-import { notifyInfo, notifySaved, notifyUnknownError } from '@/services/notifications';
-import { plainCopy } from '@/services/plain';
-import { setSyncEditorDirty } from '../sync/editing';
-import { confirmBackupImport, downloadBackup } from '../backup/browser';
+import { notifyInfo } from '@/services/notifications';
+import { useSettingsCards } from './useSettingsCards';
 import {
   activityOptions,
   careerOptions,
   careerEntryOptions,
-  contextFactorEntryOptions,
   createCustomOption,
   dailyBlockOptions,
   legacyActivityOptions,
   legacyCareerOptions,
   lifeAreaOptions,
   type ActivityId,
-  type AppSettings,
   type CareerState,
-  type ContextFactorId,
+  type DailyBlockId,
   type LifeAreaId,
   type Option,
 } from '@/types';
 
 export function useSettingsForm() {
   const store = useAppStore();
-  const settings = reactive<AppSettings>(plainCopy(store.settings));
-  const settingsBaseline = ref(JSON.stringify(store.settings));
-  const settingsDirty = computed(() => JSON.stringify(settings) !== settingsBaseline.value);
-  watch(settingsDirty, (dirty) => setSyncEditorDirty('settings', dirty), { immediate: true });
-  function replaceSettingsFromStore() {
-    Object.assign(settings, plainCopy(store.settings));
-    settingsBaseline.value = JSON.stringify(store.settings);
-  }
-  function handleCloudSnapshotApplied() {
-    if (!settingsDirty.value) {
-      replaceSettingsFromStore();
-    }
-  }
-  window.addEventListener('trajectory:cloud-snapshot-applied', handleCloudSnapshotApplied);
-  onBeforeUnmount(() => {
-    setSyncEditorDirty('settings', false);
-    window.removeEventListener('trajectory:cloud-snapshot-applied', handleCloudSnapshotApplied);
-  });
-  const importInput = ref<HTMLInputElement>();
+  const { settings, save, runAction, isSaving, cardDirty, replaceSettingsFromStore } = useSettingsCards(store);
   const newCareerLabel = ref('');
   const newActivityLabel = ref('');
   const newLifeAreaLabel = ref('');
-  const newContextFactorLabel = ref('');
-  const savingActions = reactive(new Set<string>());
   const auth = useAuthStore();
   const allCareerOptions = computed(() => {
     const usedIds = new Set(
@@ -75,68 +50,43 @@ export function useSettingsForm() {
     ...settings.customActivityOptions.filter((option) => option.archived),
   ]);
   const allLifeAreaOptions = computed(() => [...lifeAreaOptions, ...settings.customLifeAreaOptions.filter((option) => !option.archived)]);
-  const activeContextFactorOptions = computed(() => [
-    ...contextFactorEntryOptions.filter((option) => !settings.hiddenContextFactorIds.includes(option.id)),
-    ...settings.customContextFactorOptions.filter((option) => !option.archived),
-  ]);
-  const hiddenContextFactorOptions = computed(() => [
-    ...contextFactorEntryOptions.filter((option) => settings.hiddenContextFactorIds.includes(option.id)),
-    ...settings.customContextFactorOptions.filter((option) => option.archived),
-  ]);
   const cloudSession = computed(() => auth.session);
   const storageProtectionTitle = computed(() => {
     if (store.storagePersistenceStatus === 'persisted') {
-      return 'Локальное хранилище защищено';
+      return 'Включено постоянное хранение';
     }
     if (store.storagePersistenceStatus === 'checking' || store.storagePersistenceStatus === 'unknown') {
       return 'Проверяю локальное хранилище';
     }
     if (store.storagePersistenceStatus === 'best-effort') {
-      return 'Локальное хранилище работает без дополнительной защиты';
+      return 'Браузер может удалить локальные записи';
     }
     if (store.storagePersistenceStatus === 'unsupported') {
-      return 'Режим хранения не сообщается браузером';
+      return 'Браузер не сообщил, как долго хранит записи';
     }
     return 'Не удалось проверить режим хранения';
   });
   const storageProtectionText = computed(() => {
     if (store.storagePersistenceStatus === 'persisted') {
-      return 'Браузер постарается не удалять локальные записи автоматически. Это не заменяет облачную копию или экспорт JSON.';
+      return 'Если очистить данные сайта, записи на устройстве исчезнут. Сохраните копию отдельно.';
     }
     if (store.storagePersistenceStatus === 'checking' || store.storagePersistenceStatus === 'unknown') {
       return 'Записи уже доступны. Проверка не блокирует работу приложения.';
     }
-    return 'Записи сохраняются на устройстве, но браузер может очистить их при нехватке места. Используйте облачную копию и периодически скачивайте JSON.';
+    return 'Если на устройстве закончится место, можно потерять записи. Сохраните копию отдельно.';
   });
-  function isSaving(action: string) {
-    return savingActions.has(action);
+  async function toggleDailyBlock(id: DailyBlockId) {
+    const blocks = settings.activeDailyBlocks;
+    const active = blocks.includes(id);
+    const activeDailyBlocks = active ? blocks.filter((block) => block !== id) : [...blocks, id];
+    return save(active ? 'Блок скрыт' : 'Блок показан', 'daily-blocks', { ...settings, activeDailyBlocks });
   }
 
-  async function runAction(action: string, fallback: string, operation: () => Promise<void>) {
-    if (isSaving(action)) {
-      return false;
-    }
-    savingActions.add(action);
-    try {
-      await operation();
-      return true;
-    } catch (error) {
-      notifyUnknownError(error, fallback);
-      return false;
-    } finally {
-      savingActions.delete(action);
+  async function selectLifeAreas(value: LifeAreaId | LifeAreaId[] | null) {
+    if (Array.isArray(value)) {
+      await save('Области сохранены', 'life-areas', { ...settings, activeLifeAreas: value });
     }
   }
-
-  async function save(message = 'Настройки сохранены', action = 'settings', nextSettings: AppSettings = plainCopy(settings)) {
-    return runAction(action, 'Не удалось сохранить настройки', async () => {
-      await store.saveSettings(nextSettings);
-      settingsBaseline.value = JSON.stringify(nextSettings);
-      notifySaved(message);
-    });
-  }
-  const { completeExperiment, experimentCanConclude, experimentIdentityLocked, experimentSaveLabel, saveExperiment } =
-    useExperimentSettings(settings, isSaving, save);
 
   async function addCareerOption() {
     if (isSaving('career')) {
@@ -267,62 +217,6 @@ export function useSettingsForm() {
     await save('Настройки сохранены', 'life-areas');
   }
 
-  async function addContextFactor() {
-    if (isSaving('context')) {
-      return;
-    }
-    const label = newContextFactorLabel.value.trim();
-    if (!label) {
-      return;
-    }
-    const hiddenBuiltIn = contextFactorEntryOptions.find(
-      (option) => settings.hiddenContextFactorIds.includes(option.id) && sameLabel(option.label, label),
-    );
-    if (hiddenBuiltIn) {
-      settings.hiddenContextFactorIds = settings.hiddenContextFactorIds.filter((id) => id !== hiddenBuiltIn.id);
-      newContextFactorLabel.value = '';
-      await save('Фактор дня возвращён', 'context');
-      return;
-    }
-    if (hasOption(contextFactorEntryOptions, label)) {
-      return;
-    }
-    const archived = findArchived(settings.customContextFactorOptions, label);
-    if (archived) {
-      archived.archived = false;
-    } else if (!hasOption(settings.customContextFactorOptions, label)) {
-      settings.customContextFactorOptions.push(createCustomOption(label, 'context'));
-    }
-    newContextFactorLabel.value = '';
-    await save('Факторы дня сохранены', 'context');
-  }
-
-  async function removeContextFactor(id: ContextFactorId) {
-    if (isSaving('context')) {
-      return;
-    }
-    const option = settings.customContextFactorOptions.find((item) => item.id === id);
-    if (option) {
-      option.archived = true;
-    } else if (!settings.hiddenContextFactorIds.includes(id)) {
-      settings.hiddenContextFactorIds.push(id);
-    }
-    await save('Фактор убран из ежедневной записи', 'context');
-  }
-
-  async function restoreContextFactor(id: ContextFactorId) {
-    if (isSaving('context')) {
-      return;
-    }
-    const option = settings.customContextFactorOptions.find((item) => item.id === id);
-    if (option) {
-      option.archived = false;
-    } else {
-      settings.hiddenContextFactorIds = settings.hiddenContextFactorIds.filter((factorId) => factorId !== id);
-    }
-    await save('Фактор дня возвращён', 'context');
-  }
-
   function hasOption(options: { label: string }[], label: string) {
     return options.some((option) => sameLabel(option.label, label));
   }
@@ -335,43 +229,12 @@ export function useSettingsForm() {
     return options.find((option) => option.archived && option.label.trim().toLocaleLowerCase('ru-RU') === label.toLocaleLowerCase('ru-RU'));
   }
 
-  function exportData() {
-    try {
-      downloadBackup(store.exportData());
-      notifyInfo('Скачивание резервной копии начато');
-    } catch (error) {
-      notifyUnknownError(error, 'Не удалось скачать резервную копию');
-    }
-  }
-
-  async function importData(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file || isSaving('import')) {
-      return;
-    }
-    try {
-      await runAction('import', 'Не удалось восстановить копию', async () => {
-        const payload = JSON.parse(await file.text());
-        if (!confirmBackupImport(payload, file.name, Boolean(cloudSession.value))) {
-          return;
-        }
-        await store.importData(payload, { syncCloud: Boolean(cloudSession.value) });
-        replaceSettingsFromStore();
-        notifySaved('Резервная копия восстановлена на этом устройстве');
-      });
-    } finally {
-      if (importInput.value) {
-        importInput.value.value = '';
-      }
-    }
-  }
-
   async function clearAll() {
     if (isSaving('clear-data') || !confirmDataReset(Boolean(cloudSession.value))) {
       return;
     }
     await runAction('clear-data', 'Не удалось удалить данные', async () => {
-      await store.clearAll({ syncCloud: Boolean(cloudSession.value) });
+      await resetJournal(store, cloudSession.value);
       replaceSettingsFromStore();
       notifyInfo('Записи и настройки на этом устройстве удалены');
     });
@@ -381,26 +244,20 @@ export function useSettingsForm() {
     dailyBlockOptions,
     store,
     settings,
-    importInput,
+    cardDirty,
     newCareerLabel,
     newActivityLabel,
     newLifeAreaLabel,
-    newContextFactorLabel,
     allCareerOptions,
     activeActivityOptions,
     hiddenActivityOptions,
     allLifeAreaOptions,
-    activeContextFactorOptions,
-    hiddenContextFactorOptions,
     storageProtectionTitle,
     storageProtectionText,
-    experimentCanConclude,
-    experimentIdentityLocked,
-    experimentSaveLabel,
     isSaving,
     save,
-    saveExperiment,
-    completeExperiment,
+    toggleDailyBlock,
+    selectLifeAreas,
     addCareerOption,
     addActivityOption,
     removeActivityOption,
@@ -408,11 +265,6 @@ export function useSettingsForm() {
     removeCareerOption,
     addLifeArea,
     removeLifeArea,
-    addContextFactor,
-    removeContextFactor,
-    restoreContextFactor,
-    exportData,
-    importData,
     clearAll,
     replaceSettingsFromStore,
   };

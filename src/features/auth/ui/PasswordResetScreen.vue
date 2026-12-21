@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import AuthPaper from './AuthPaper.vue';
 import BrandMark from '@/shared/ui/branding/BrandMark.vue';
 import FormFieldLabel from '@/shared/ui/forms/FormFieldLabel.vue';
 import PasswordField from '@/shared/ui/forms/PasswordField.vue';
@@ -32,16 +33,16 @@ async function savePassword() {
 
   try {
     await auth.completePasswordRecovery(password.value);
-    await router.replace({ path: '/access', query: { mode: 'sign-in' } });
+    await router.replace('/login');
   } catch {
     status.value = auth.error || 'Не удалось изменить пароль.';
   }
 }
 
-async function returnToSignIn() {
+async function returnToSignIn(destination = '/login') {
   try {
     await auth.cancelPasswordRecovery();
-    await router.replace({ path: '/access', query: { mode: 'sign-in' } });
+    await router.replace(destination);
   } catch {
     status.value = auth.error || 'Не удалось вернуться ко входу.';
   }
@@ -49,11 +50,10 @@ async function returnToSignIn() {
 </script>
 
 <template>
-  <main class="password-reset-shell">
-    <article class="password-reset-card">
+  <main class="password-reset-shell" data-cabin-atmosphere>
+    <AuthPaper class="password-reset-card">
       <div class="password-reset-card__brand">
-        <BrandMark />
-        <div><strong>Траектория</strong></div>
+        <button type="button" class="auth-home" :disabled="auth.loading" @click="returnToSignIn('/')"><BrandMark /> На главную</button>
       </div>
 
       <template v-if="auth.session">
@@ -71,7 +71,6 @@ async function returnToSignIn() {
               required
               minlength="8"
               aria-describedby="reset-password-hint"
-              placeholder="Не меньше 8 символов"
             />
             <small id="reset-password-hint" class="password-reset-field-hint">Не меньше 8 символов.</small>
           </div>
@@ -97,12 +96,12 @@ async function returnToSignIn() {
         <EyebrowText tag="p">Восстановление доступа</EyebrowText>
         <h1>Ссылка больше не действует</h1>
         <p class="password-reset-card__intro">Вернитесь ко входу и запросите новое письмо для восстановления.</p>
-        <ActionButton variant="primary" type="button" :disabled="auth.loading" @click="returnToSignIn">Вернуться ко входу</ActionButton>
+        <ActionButton variant="primary" type="button" :disabled="auth.loading" @click="returnToSignIn()">Вернуться ко входу</ActionButton>
       </template>
-      <ActionButton v-if="auth.session" variant="secondary" type="button" :disabled="auth.loading" @click="returnToSignIn"
+      <ActionButton v-if="auth.session" variant="secondary" type="button" :disabled="auth.loading" @click="returnToSignIn()"
         >Вернуться ко входу</ActionButton
       >
-    </article>
+    </AuthPaper>
   </main>
 </template>
 

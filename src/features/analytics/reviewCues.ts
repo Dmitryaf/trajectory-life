@@ -9,20 +9,13 @@ export type ReviewCue = {
   id: string;
   title: string;
   text: string;
+  shortText?: string;
   tone: 'good' | 'warning' | 'neutral';
   detailOnly?: boolean;
 };
 
 export function selectPrimaryReviewCues(cues: ReviewCue[]): ReviewCue[] {
-  const priority = [
-    'factor',
-    'direction-preparation',
-    'direction-external',
-    'direction-drift',
-    'sleep-regularity',
-    'short-sleep',
-    'nutrition',
-  ];
+  const priority = ['factor', 'sleep-regularity', 'short-sleep', 'nutrition'];
   return cues
     .filter((cue) => !cue.detailOnly && priority.includes(cue.id))
     .sort((a, b) => priority.indexOf(a.id) - priority.indexOf(b.id))
@@ -51,8 +44,8 @@ export function buildReviewCues(
     id: 'coverage',
     title: enoughEntries ? 'Есть записи для сравнения' : 'Данных пока мало',
     text: enoughEntries
-      ? `${summary.ordinaryCoveredEntriesCount} заполненных дней, из них ${summary.ordinaryCoreEntriesCount} с основными полями, можно посмотреть в обзоре.`
-      : `Для сравнения записей ориентир — ${minTarget} без отметки «особый день». Сейчас: ${summary.ordinaryCoveredEntriesCount} и ${summary.ordinaryCoreEntriesCount}.`,
+      ? `${summary.ordinaryCoveredEntriesCount} заполненных дней, из них ${summary.ordinaryCoreEntriesCount} с основными полями.`
+      : `Для сравнения нужно ${minTarget}. Без особых дней заполнено ${summary.ordinaryCoveredEntriesCount}, с основными полями — ${summary.ordinaryCoreEntriesCount}.`,
     tone: enoughEntries ? 'good' : 'warning',
   });
 
@@ -65,6 +58,7 @@ export function buildReviewCues(
       id: 'factor',
       title: 'Повторяющееся условие',
       text: `Отметка «${leadingFactor.label}» встречалась ${leadingFactor.count} ${plural(leadingFactor.count, 'раз', 'раза', 'раз')}.${comparison ? ` ${comparison}` : ' Для сравнения пока мало записей.'}`,
+      shortText: factorComparisonText(leadingFactor, true),
       tone: 'neutral',
       detailOnly: !comparison,
     });
@@ -74,12 +68,11 @@ export function buildReviewCues(
     cues.push({
       id: 'career',
       title: 'Работа была частью этого периода',
-      text: `Работа отмечена в ${summary.careerDays} из ${summary.careerSamples} заполненных дней этого блока. Сравните эти дни с состоянием и другими условиями, не считая совпадение причиной.`,
+      text: `Работа отмечена в ${summary.careerDays} из ${summary.careerSamples} заполненных дней этого блока.`,
       tone: 'neutral',
     });
   }
 
-  appendDirectionCues(cues, summary);
   appendPeriodOutcomeCues(cues, summary, results, lifeEvents);
 
   return limitCues(cues, ['coverage', 'results', 'context']);
@@ -93,7 +86,7 @@ function appendSleepCues(cues: ReviewCue[], entries: DailyEntry[], summary: Peri
     cues.push({
       id: 'short-sleep',
       title: 'Были дни со сном меньше 7 часов',
-      text: `${shortSleepDays} ${plural(shortSleepDays, 'день был', 'дня были', 'дней были')} со сном меньше 7 часов. Это стоит проверить перед выводами про действия и состояние.`,
+      text: `Сон короче 7 часов отмечен в ${shortSleepDays} из ${summary.sleepSamples} дней с данными о сне.`,
       tone: 'warning',
     });
   } else if (summary.averageSleep !== null) {
@@ -110,38 +103,12 @@ function appendSleepCues(cues: ReviewCue[], entries: DailyEntry[], summary: Peri
   }
 }
 
-function appendDirectionCues(cues: ReviewCue[], summary: PeriodSummary): void {
-  if (summary.preparationDays >= 3 && summary.externalActionDays <= 1) {
-    cues.push({
-      id: 'direction-preparation',
-      title: 'Подготовка и шаги к цели',
-      text: `${summary.preparationDays} ${plural(summary.preparationDays, 'день', 'дня', 'дней')} отмечены как подготовка, конкретных действий — ${summary.externalActionDays}. Проверьте, приводит ли подготовка к заметному результату.`,
-      tone: 'warning',
-    });
-  } else if (summary.externalActionDays >= 2) {
-    cues.push({
-      id: 'direction-external',
-      title: 'Были конкретные действия по цели',
-      text: `${summary.externalActionDays} ${plural(summary.externalActionDays, 'день', 'дня', 'дней')} с действиями, после которых мог появиться заметный результат или обратная связь.`,
-      tone: 'good',
-    });
-  }
-  if (summary.driftDays >= 2) {
-    cues.push({
-      id: 'direction-drift',
-      title: 'Другие дела занимали день',
-      text: `${summary.driftDays} ${plural(summary.driftDays, 'день', 'дня', 'дней')} были заняты другими делами. Можно вернуться к заметкам и вспомнить, чем вы занимались.`,
-      tone: 'warning',
-    });
-  }
-}
-
 function appendPeriodOutcomeCues(cues: ReviewCue[], summary: PeriodSummary, results: ResultRecord[], lifeEvents: LifeEventRecord[]): void {
   if (results.length) {
     cues.push({
       id: 'results',
       title: 'Сохранённые итоги',
-      text: `${results.length} ${plural(results.length, 'итог', 'итога', 'итогов')} за период. Это итоги, которые вы сохранили отдельно от записи за день.`,
+      text: `${results.length} ${plural(results.length, 'итог', 'итога', 'итогов')} за период.`,
       tone: 'good',
     });
   }
@@ -149,10 +116,10 @@ function appendPeriodOutcomeCues(cues: ReviewCue[], summary: PeriodSummary, resu
     const blocksGoal = summary.nutritionBlockDays >= 2;
     cues.push({
       id: 'nutrition',
-      title: blocksGoal ? 'Питание мешало цели' : 'Питание поддерживало цель',
+      title: 'Питание',
       text: blocksGoal
-        ? `${summary.nutritionBlockDays} ${plural(summary.nutritionBlockDays, 'день', 'дня', 'дней')} питание отмечено как мешающее цели. Лучше искать один повторяющийся сценарий, а не менять всё сразу.`
-        : `${summary.nutritionSupportDays} ${plural(summary.nutritionSupportDays, 'день', 'дня', 'дней')} питание поддерживало цель. Можно посмотреть в заметках, что вы ели в эти дни.`,
+        ? `В ${summary.nutritionBlockDays} из ${summary.nutritionSamples} отмеченных дней вы указали, что питание мешало цели.`
+        : `В ${summary.nutritionSupportDays} из ${summary.nutritionSamples} отмеченных дней вы указали, что питание помогало цели.`,
       tone: blocksGoal ? 'warning' : 'good',
     });
   }
@@ -160,7 +127,7 @@ function appendPeriodOutcomeCues(cues: ReviewCue[], summary: PeriodSummary, resu
     cues.push({
       id: 'experiment',
       title: 'Есть данные эксперимента',
-      text: `Получилось сделать выбранное изменение в ${summary.experimentCompletedDays} из ${summary.experimentMarkedDays} отмеченных дней. Посмотрите, что ещё менялось до и во время эксперимента.`,
+      text: `Получилось сделать выбранное изменение в ${summary.experimentCompletedDays} из ${summary.experimentMarkedDays} отмеченных дней.`,
       tone: 'neutral',
     });
   }
@@ -168,7 +135,7 @@ function appendPeriodOutcomeCues(cues: ReviewCue[], summary: PeriodSummary, resu
     cues.push({
       id: 'context',
       title: 'Особые дни и события',
-      text: `${summary.specialDays} особых ${plural(summary.specialDays, 'день', 'дня', 'дней')} и ${lifeEvents.length} ${plural(lifeEvents.length, 'важное событие', 'важных события', 'важных событий')}. При сравнении с другими неделями или месяцами учитывайте эти обстоятельства.`,
+      text: `${summary.specialDays} особых ${plural(summary.specialDays, 'день', 'дня', 'дней')} и ${lifeEvents.length} ${plural(lifeEvents.length, 'важное событие', 'важных события', 'важных событий')}.`,
       tone: 'neutral',
     });
   }
@@ -206,45 +173,17 @@ export function buildRangeReviewCues(
       id: 'factor',
       title: 'Повторяющееся условие',
       text: `Отметка «${factor.label}» встречалась ${factor.count} ${plural(factor.count, 'раз', 'раза', 'раз')}.${comparison ? ` ${comparison}` : ' Для сравнения пока мало записей.'}`,
+      shortText: factorComparisonText(factor, true),
       tone: 'neutral',
       detailOnly: !comparison,
     });
-  }
-
-  if (summary.actionDirectionSamples >= Math.max(6, rangeMonths * 2)) {
-    const externalRate = ratioPercent(summary.externalActionDays, summary.actionDirectionSamples) ?? 0;
-    const preparationRate = ratioPercent(summary.preparationDays, summary.actionDirectionSamples) ?? 0;
-    const driftRate = ratioPercent(summary.driftDays, summary.actionDirectionSamples) ?? 0;
-    if (preparationRate >= 60 && externalRate <= 20) {
-      cues.push({
-        id: 'direction-preparation',
-        title: 'Подготовка отмечалась чаще шагов к цели',
-        text: `Подготовка — ${preparationRate}% отмеченных дней, шаги к цели — ${externalRate}%. Проверьте, что может привести к заметному результату.`,
-        tone: 'warning',
-      });
-    } else if (externalRate >= 35) {
-      cues.push({
-        id: 'direction-external',
-        title: 'Вы отмечали шаги к цели',
-        text: `Конкретные действия появлялись в ${externalRate}% дней с отметкой по текущей цели. Сверьте это с итогами периода.`,
-        tone: 'good',
-      });
-    }
-    if (driftRate >= 30) {
-      cues.push({
-        id: 'direction-drift',
-        title: 'Были дни с другими занятиями',
-        text: `${driftRate}% дней с отметкой по текущей цели были заняты другим. Ищите повторяющееся условие, а не одну причину всего периода.`,
-        tone: 'warning',
-      });
-    }
   }
 
   if (results.length) {
     cues.push({
       id: 'results',
       title: 'Сохранённые итоги',
-      text: `${results.length} ${plural(results.length, 'итог', 'итога', 'итогов')} за период. Эти записи сохранены в Журнале.`,
+      text: `${results.length} ${plural(results.length, 'итог', 'итога', 'итогов')} за период.`,
       tone: 'good',
     });
   }
@@ -305,7 +244,7 @@ function sleepContextText(summary: PeriodSummary, entries: DailyEntry[]): string
     summary.averageSleepEfficiency === null
       ? ''
       : `, доля сна около ${Math.round(summary.averageSleepEfficiency)}% (пар измерений: ${pairedSamples})`;
-  return `Средний сон за период: ${sleep}${inBed}${efficiency}. Длительность сна и время в кровати показаны отдельно.`;
+  return `Средний сон за период: ${sleep}${inBed}${efficiency}.`;
 }
 
 function plural(value: number, one: string, few: string, many: string): string {

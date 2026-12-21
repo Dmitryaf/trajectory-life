@@ -63,7 +63,7 @@ function signOut() {
       <RouterLink to="/settings" class="account-menu__action" @click="close">
         <span><UiIcon name="settings" /></span><strong>Настройки</strong>
       </RouterLink>
-      <RouterLink v-if="pwaPlatform !== 'other'" to="/settings#install-settings" class="account-menu__action" @click="close">
+      <RouterLink v-if="pwaPlatform !== 'other'" to="/install" class="account-menu__action" @click="close">
         <span><UiIcon name="install" /></span><strong>Установить приложение</strong>
       </RouterLink>
       <button class="account-menu__action account-menu__logout" type="button" :disabled="loading" @click="signOut">
@@ -111,7 +111,7 @@ function signOut() {
   place-items: center;
   border-radius: 10px;
   background: var(--account-menu-avatar-surface);
-  color: var(--range-tab-active-text);
+  color: var(--chip-selected-text);
   font-size: 12px;
   font-weight: 850;
 }
@@ -129,7 +129,7 @@ function signOut() {
   height: 16px;
   flex: 0 0 auto;
   color: var(--account-menu-meta);
-  transition: transform var(--motion-fast);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .account-menu[open] .account-menu__chevron {
   transform: rotate(180deg);
@@ -140,33 +140,44 @@ function signOut() {
   right: 0;
   display: grid;
   width: 220px;
-  gap: 4px;
+  gap: var(--space-control);
   padding: 7px;
   border: 1px solid var(--account-menu-border);
   border-radius: 16px;
   background: var(--account-menu-popover-surface);
   box-shadow: 0 18px 44px var(--history-range-shadow);
 }
+.account-menu[open] .account-menu__panel {
+  animation: menu-in var(--motion-base) var(--motion-ease);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
 .account-menu__action {
   display: flex;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 10px;
   padding: 9px 11px;
   border: 0;
   border-radius: 11px;
   background: transparent;
-  color: var(--form-disclosure-text);
+  color: var(--text);
+  /* Match the panel immediately when the page theme changes. */
+  transition-property: background-color, box-shadow;
   cursor: pointer;
   font-size: 13px;
   text-align: left;
   text-decoration: none;
 }
-.account-menu__action:hover,
+.account-menu__action:is(:hover, :focus-visible),
 .account-menu__action.router-link-active {
   background: var(--account-menu-status-surface);
-  color: var(--range-tab-active-text);
+  color: var(--chip-selected-text);
 }
 .account-menu__action span {
   width: 18px;

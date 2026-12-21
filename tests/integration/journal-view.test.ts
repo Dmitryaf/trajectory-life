@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { notifyError, notifyInfo, notifyUnknownError } from '@/services/notifications';
 import EventsView from '@/views/EventsView.vue';
 import ResultsView from '@/views/ResultsView.vue';
+import MoreView from '@/views/MoreView.vue';
+import { emptyDailyEntry, emptyMonthlyReview, emptyWeeklyReview } from '@/types';
 import { createStore, routerLinkStub } from '../helpers/viewScenario';
 
 vi.mock('@/services/notifications', () => ({
@@ -15,6 +17,78 @@ vi.mock('@/services/notifications', () => ({
 }));
 
 describe('journal scenarios', () => {
+  it('finds a review once and links to the matching field, including partial weeks and historical plans', async () => {
+    const { pinia, store } = createStore();
+    store.weeklyReviews = [
+      {
+        ...emptyWeeklyReview('2026-07-13'),
+        coveredThrough: '2026-07-15',
+        impression: 'Северное сияние',
+        highlights: ['', 'Долго обсуждали сияние'],
+        results: ['', 'Вечерняя поездка'],
+        previousPlanOutcome: 'Успел на встречу',
+      },
+      emptyWeeklyReview('2026-07-20'),
+    ];
+    store.monthlyReviews = [
+      {
+        ...emptyMonthlyReview('2026-07-01'),
+        impression: 'Особенный июль',
+        obstacle: 'Дождь. '.repeat(60) + 'После дождя увидели сияние.',
+        ifThenPlan: 'Если ясно, поеду за город',
+      },
+    ];
+    const wrapper = mount(MoreView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    const search = wrapper.get('input[type="search"]');
+    const links = () => wrapper.findAll('.journal-entry-link');
+    expect(links()).toHaveLength(2);
+    await search.setValue('СИЯНИЕ');
+    expect(links()).toHaveLength(2);
+    expect(
+      links()
+        .map((link) => link.attributes('href'))
+        .sort(),
+    ).toEqual(['/month?month=2026-07-01#month-obstacle', '/week?week=2026-07-13#week-impression']);
+    expect(wrapper.text()).toContain('После дождя увидели сияние');
+    expect(wrapper.text()).toContain('15 июл.');
+    await wrapper.get('select').setValue('week');
+    expect(links()).toHaveLength(1);
+    for (const [query, field] of [
+      ['поездка', 'result-1'],
+      ['обсуждали', 'highlight-1'],
+      ['встречу', 'outcome'],
+    ] as const) {
+      await search.setValue(query);
+      expect(wrapper.get('.journal-entry-link').attributes('href')).toBe('/week?week=2026-07-13#week-' + field);
+    }
+    await wrapper.get('select').setValue('month');
+    await search.setValue('за город');
+    expect(wrapper.get('.journal-entry-link').attributes('href')).toBe('/month?month=2026-07-01#month-plan');
+  });
+
+  it('finds dated records by text without mixing principles into the feed', async () => {
+    const { pinia, store } = createStore();
+    const date = '2026-07-19';
+    const createdAt = '2026-07-19T09:00:00Z';
+    store.dailyEntries = [{ ...emptyDailyEntry(date), importantFact: 'Заметка про созвон' }, emptyDailyEntry('2026-07-20')];
+    store.results = [{ id: 5, date, area: 'career', title: 'Итог', note: 'Созвон с командой', createdAt }];
+    store.lifeEvents = [{ id: 8, date, type: 'event', title: 'Встреча', note: 'Организовал созвон', createdAt }];
+    store.selfReminders = [{ id: 'note/1', category: 'principle', title: 'Правило', text: 'Подготовка к созвону', createdAt }];
+    const wrapper = mount(MoreView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    await wrapper.get('input[type="search"]').setValue('Созвон');
+    expect(
+      wrapper
+        .findAll('.journal-entry-link')
+        .map((link) => link.attributes('href'))
+        .sort(),
+    ).toEqual(['/events?entry=8', '/results?entry=5', '/today?date=2026-07-19#day-note']);
+    await wrapper.get('select').setValue('event');
+    expect(wrapper.get('[role="status"]').text()).toContain('1');
+    expect(wrapper.get('.journal-entry-link').text()).toContain('Организовал созвон');
+    await wrapper.get('input[type="search"]').setValue('Отсутствующая запись');
+    expect(wrapper.findAll('.journal-entry-link')).toHaveLength(0);
+  });
+
   it('opens the edit form, focuses its title and returns focus after cancel without changing the record', async () => {
     const { pinia, store } = createStore();
     store.results = [
@@ -26,13 +100,13 @@ describe('journal scenarios', () => {
     await edit.trigger('click');
     await flushPromises();
     const title = wrapper.get('.result-composer input[type="text"]');
-    expect(wrapper.get('.archive-add').attributes('open')).toBeDefined();
+    expect(wrapper.get('.archive-add').isVisible()).toBe(true);
     expect(document.activeElement).toBe(title.element);
     await title.setValue('Несохранённое изменение');
     vi.mocked(window.confirm).mockReturnValueOnce(true);
     await wrapper.get('.composer-cancel').trigger('click');
     await flushPromises();
-    expect(wrapper.get('.archive-add').attributes('open')).toBeUndefined();
+    expect(wrapper.get('.archive-add').isVisible()).toBe(false);
     expect(document.activeElement).toBe(edit.element);
     expect(store.results[0]!.title).toBe('Прежняя запись');
   });
@@ -111,7 +185,7 @@ describe('journal scenarios', () => {
       { id: 1, date: '2026-07-20', area: 'reading', title: 'Дочитал книгу', note: '', createdAt: '2026-07-20T10:00:00.000Z' },
       { id: 2, date: '2026-07-19', area: 'career', title: 'Получил ответ', note: '', createdAt: '2026-07-19T10:00:00.000Z' },
     ];
-    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(undefined);
+    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(1);
     const wrapper = mount(ResultsView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
 
     expect(wrapper.text()).toContain('Сделанное дело или полученный результат.');
@@ -146,7 +220,7 @@ describe('journal scenarios', () => {
     expect(addResult).toHaveBeenCalledWith(
       {
         date: '2026-07-21',
-        area: 'career',
+        area: 'unassigned',
         title: 'Закончил курс',
         note: 'Собрал финальный проект и получил обратную связь',
       },
@@ -156,8 +230,8 @@ describe('journal scenarios', () => {
 
   it('does not send an outcome or event without a date to the store', async () => {
     const { pinia, store } = createStore();
-    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(undefined);
-    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(undefined);
+    const addResult = vi.spyOn(store, 'addResult').mockResolvedValue(1);
+    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(1);
     const global = { plugins: [pinia], stubs: { RouterLink: routerLinkStub } };
     const results = mount(ResultsView, { global });
     const events = mount(EventsView, { global });
@@ -215,7 +289,7 @@ describe('journal scenarios', () => {
       },
       { id: 2, date: '2026-07-19', type: 'event', title: 'Встреча', note: 'Обсудили планы', createdAt: '2026-07-19T10:00:00.000Z' },
     ];
-    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(undefined);
+    const addLifeEvent = vi.spyOn(store, 'addLifeEvent').mockResolvedValue(1);
     const wrapper = mount(EventsView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
 
     expect(wrapper.text()).toContain('Важная ситуация, мысль или деталь дня.');
@@ -232,9 +306,7 @@ describe('journal scenarios', () => {
     expect(wrapper.text()).not.toContain('Встреча');
 
     await wrapper.get('[aria-label="Поиск по событиям"]').setValue('');
-    const insightChoice = wrapper.findAll('.result-composer .chip').find((chip) => chip.text().includes('Мысль или наблюдение'));
-    expect(insightChoice).toBeDefined();
-    await insightChoice!.trigger('click');
+    await wrapper.get('select.journal-kind').setValue('insight');
     await wrapper.get('.result-composer input[type="text"]').setValue('Понял причину усталости');
     await wrapper.get('.result-composer textarea').setValue(longNote);
     await wrapper.get('.result-composer .primary-button').trigger('click');

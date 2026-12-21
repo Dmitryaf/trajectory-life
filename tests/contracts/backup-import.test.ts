@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { createPinia, setActivePinia } from 'pinia';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { normalizeSnapshot } from '@/features/backup/snapshot';
 import { BACKUP_VERSION, SETTINGS_VERSION } from '@/model/dataVersions';
@@ -18,6 +18,89 @@ afterAll(async () => {
 });
 
 describe('backup import', () => {
+  it('retains the exact question across IndexedDB, editing, snapshots, JSON without the source question', async () => {
+    const store = useAppStore();
+    const question = { id: 'q-7', text: 'Какие взгляды я пересмотрел?' };
+    const answer = { date: '2026-07-14', type: 'insight' as const, title: 'Мысль', note: 'Изменил мнение после разговора', question };
+    await store.addLifeEvent(answer);
+    await store.load();
+    const saved = store.lifeEvents[0]!;
+    expect(saved.question).toEqual(question);
+    await store.updateLifeEvent({ ...saved, note: 'Новый ответ' }, saved);
+    const copy = JSON.parse(JSON.stringify(store.exportData()));
+    const snapshot = normalizeSnapshot(copy);
+    expect(snapshot.lifeEvents).toMatchObject([{ question, note: 'Новый ответ' }]);
+    await store.importData(snapshot);
+    expect((await db.lifeEvents.toArray())[0]?.question).toEqual(question);
+    expect(normalizeSnapshot(validBackup({ lifeEvents: [{ ...answer, type: 'event' }] })).lifeEvents?.[0]).not.toHaveProperty('question');
+  });
+
+  it('only writes changed days on startup and leaves the migrated archive alone on reload', async () => {
+    const store = useAppStore();
+    const saved = await store.saveEntry({ ...emptyDailyEntry('2026-07-20'), energy: 3 });
+    const old = { ...emptyDailyEntry('2026-07-21'), importantFact: 'Прогулка', recordedFields: [] };
+    await db.dailyEntries.put(old);
+    const writes = vi.spyOn(db.dailyEntries, 'bulkPut');
+    try {
+      await store.load();
+      expect(writes).toHaveBeenCalledTimes(1);
+      expect(writes.mock.calls[0]?.[0]).toEqual([
+        expect.objectContaining({ date: old.date, recordedFields: expect.arrayContaining(['importantFact']) }),
+      ]);
+      expect(await db.dailyEntries.get(saved.date)).toEqual(saved);
+      expect(await db.dailyEntries.get(old.date)).toEqual(store.entryByDate(old.date));
+      writes.mockClear();
+      await store.load();
+      expect(writes).not.toHaveBeenCalled();
+    } finally {
+      writes.mockRestore();
+    }
+  });
+
+  it('preserves saved result areas and leaves uncategorized results unassigned after restore', async () => {
+    const store = useAppStore();
+    const record = { date: '2026-08-12', title: 'Синтетическая запись' };
+    await store.importData({
+      ...validBackup(),
+      version: 11,
+      results: [record, { ...record, area: 'career' }, { ...record, area: 'custom:life:existing' }],
+    });
+    const areas = () => store.results.map((result) => result.area).sort();
+    expect(areas()).toEqual(['career', 'custom:life:existing', 'unassigned']);
+    await store.importData(store.exportData());
+    expect(areas()).toEqual(['career', 'custom:life:existing', 'unassigned']);
+    await expect(store.importData({ ...validBackup(), results: [{ ...record, area: 17 }] })).rejects.toThrow('area');
+  });
+
+  it('keeps saved self-reminders through local reload and backup restore, rejects stale deletes, and reads old backups', async () => {
+    const store = useAppStore();
+    const first = await store.saveSelfReminder({ category: 'principle', text: '  Проверять предположения  ' }, null);
+    const edited = await store.saveSelfReminder(
+      { category: 'question', title: '  Вопрос месяца  ', text: 'Что можно проверить сегодня?' },
+      first,
+    );
+    expect(edited.title).toBe('Вопрос месяца');
+    await expect(store.removeSelfReminder(first)).rejects.toMatchObject({ name: 'JournalChangedError' });
+    expect(store.selfReminders).toEqual([edited]);
+    expect(first.text).toBe('Проверять предположения');
+
+    const backup = store.exportData();
+    store.unload();
+    await store.load();
+    expect(store.selfReminders).toEqual([edited]);
+    await store.clearAll({ syncCloud: false });
+    expect(await db.selfReminders.count()).toBe(0);
+    await store.importData(backup);
+    expect(store.selfReminders).toEqual([edited]);
+    await expect(store.importData({ ...backup, selfReminders: [edited, edited] })).rejects.toThrow('Повторяющееся поле');
+    expect(store.selfReminders).toEqual([edited]);
+
+    await store.importData({ ...backup, version: 12, selfReminders: [first] });
+    expect(store.selfReminders).toEqual([first]);
+    await store.importData({ ...validBackup(), version: 11 });
+    expect(store.selfReminders).toEqual([]);
+  });
+
   it('keeps a newer day and its draft when an editor saves against a stale version', async () => {
     const store = useAppStore();
     const initial = await store.saveEntry({ ...emptyDailyEntry('2026-07-21'), importantFact: 'Исходный текст' });

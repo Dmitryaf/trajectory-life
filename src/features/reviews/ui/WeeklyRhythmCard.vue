@@ -27,12 +27,6 @@ function dayFacts(item: RhythmDay): string[] {
   if (careerStatesForEntry(entry).length) {
     facts.push('Работа');
   }
-  if (entry.actionDirection === 'external') {
-    facts.push('Шаг к цели');
-  }
-  if (entry.actionDirection === 'drift') {
-    facts.push('Другие дела');
-  }
   if (entry.activities.some((activity) => activity !== 'recovery')) {
     facts.push('Физическая активность');
   }

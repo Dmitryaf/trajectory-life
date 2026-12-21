@@ -1,6 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasLocalUserData, prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '../startup';
+import {
+  hasLocalUserData,
+  prepareLocalCacheOwner,
+  reconcileCloudSnapshotAfterResume,
+  reconcileCloudSnapshotOnStartup,
+  samePayloadData,
+} from '../startup';
 import type { CloudSnapshot, CloudSyncMeta } from '@/services/cloudSync';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
@@ -48,6 +54,42 @@ function createServices(
 beforeEach(() => vi.clearAllMocks());
 
 describe('startup cloud reconciliation', () => {
+  it('does not replace a more recent confirmed local save with a late cloud read', async () => {
+    const store = createStore();
+    const snapshot = { payload: store.exportData(), userId: 'user-1', revision: 3, updatedAt: '2026-09-20T11:00:00Z' };
+    const meta = { lastCloudRevision: 3 };
+    const services = createServices(snapshot, meta);
+    const read = reconcileCloudSnapshotAfterResume(store, 'user-1', services);
+    store.dailyEntries = [emptyDailyEntry('2026-09-21')];
+    meta.lastCloudRevision = 4;
+    services.loadBase.mockResolvedValue({ revision: 4, snapshot: store.exportData() });
+    await read;
+    expect(store.importLocalData).not.toHaveBeenCalled();
+    expect(services.markSynced).not.toHaveBeenCalled();
+    expect(store.syncCloudSnapshot).not.toHaveBeenCalled();
+  });
+  it('does not replace an in-flight save status after a background read fails', async () => {
+    const store = createStore();
+    const services = createServices(null);
+    services.loadSnapshot.mockRejectedValue(new TypeError('Failed to fetch'));
+    const read = reconcileCloudSnapshotAfterResume(store, 'user-1', services);
+    store.cloudSyncStatus = 'syncing';
+    await read;
+    expect(store.setCloudSyncState).not.toHaveBeenCalled();
+  });
+  it('compares supported cloud formats by data and detects newly saved self-reminders', () => {
+    const current = createStore().exportData();
+    const old = { ...current, version: 11, selfReminders: undefined };
+    expect(samePayloadData(current, old)).toBe(true);
+    expect(
+      samePayloadData(
+        { ...current, selfReminders: [{ id: 'one', category: 'principle', text: 'Сохранённая запись', createdAt: current.exportedAt }] },
+        old,
+      ),
+    ).toBe(false);
+    expect(samePayloadData(current, { ...current, version: current.version + 1 })).toBe(false);
+  });
+
   it.each([reconcileCloudSnapshotOnStartup, reconcileCloudSnapshotAfterResume])('discards a previous owner response', async (reconcile) => {
     const store = createStore();
     let finish!: (snapshot: CloudSnapshot) => void;
@@ -281,6 +323,26 @@ describe('startup cloud reconciliation', () => {
     expect(store.syncCloudSnapshot).toHaveBeenCalledWith({ force: true });
     expect(store.importLocalData).not.toHaveBeenCalled();
     expect(services.markSynced).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { pending: false, conflict: false, retry: true },
+    { pending: true, conflict: false, retry: false },
+    { pending: false, conflict: true, retry: false },
+  ])('retries a transient read only for a clean snapshot ($pending, $conflict)', async ({ pending, conflict, retry }) => {
+    const store = createStore();
+    const services = createServices(null, { pending, conflict });
+    services.loadSnapshot.mockRejectedValue(new TypeError('Failed to fetch'));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const result = await reconcileCloudSnapshotOnStartup(store, 'user-1', services);
+      expect(result).toBe(retry ? 'retry' : undefined);
+      const failureStatus = conflict ? 'conflict' : 'pending';
+      expect(vi.mocked(store.setCloudSyncState).mock.calls[0][0]).toBe(retry ? 'idle' : failureStatus);
+      expect(store.syncCloudSnapshot).not.toHaveBeenCalled();
+    } finally {
+      warning.mockRestore();
+    }
   });
 
   it('keeps local data available when the cloud check fails', async () => {

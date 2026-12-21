@@ -49,7 +49,7 @@ describe('first-use week recovery', () => {
     const { pinia, store } = setupStore();
     const wrapper = mount(FirstUseRecovery, { global: { plugins: [pinia] } });
 
-    expect(wrapper.text()).toContain('С чего начнём?');
+    expect(wrapper.text()).toContain('Что запомнилось за последние дни?');
     expect(wrapper.text()).toContain('3 августа — 8 августа 2026 г.');
     expect(wrapper.text()).toContain('27 июля — 2 августа 2026 г.');
     expect(wrapper.get('[role="radio"][aria-checked="true"]').text()).toContain('Эта неделя');
@@ -89,7 +89,7 @@ describe('first-use week recovery', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain('Не удалось начать. Попробуйте ещё раз.'));
 
     expect(store.settings.firstUse.status).toBe('not_started');
-    expect(wrapper.text()).toContain('С чего начнём?');
+    expect(wrapper.text()).toContain('Что запомнилось за последние дни?');
     expect(wrapper.get('.first-use-retrospective .secondary-button').attributes('disabled')).toBeUndefined();
     expect(recordedEvents).not.toContain('first_use_started');
   });
@@ -168,7 +168,23 @@ describe('first-use week recovery', () => {
 
     expect(store.saveReview).not.toHaveBeenCalled();
     expect(store.reviewByWeek(weekStart)?.highlights).toEqual(['Важный разговор']);
-    expect(store.settings.firstUse.lastStep).toBe('state_context');
+    expect(store.settings.firstUse.lastStep).toBe('support_obstacle');
+  });
+
+  it.each([
+    ['state_context', ['Долгая дорога'], '#first-use-state', 'stateContext'],
+    ['decision', ['change', 'Читать в пути', 'Взять книгу'], '#first-use-plan', 'ifThenPlan'],
+  ] as const)('resumes the previous %s draft without dropping its answer', async (lastStep, values, field, key) => {
+    const { pinia, store } = setupStore();
+    const weekStart = '2026-07-27';
+    store.settings.firstUse = { status: 'in_progress', weekStart, periodEnd: '2026-08-02', lastStep, overviewSeen: false, updatedAt: '' };
+    store.editorDrafts = [{ key: `first-use:${weekStart}:${lastStep}`, value: JSON.stringify(values), baseline: '', updatedAt: '' }];
+    const wrapper = mount(FirstUseRecovery, { global: { plugins: [pinia] } });
+    expect((wrapper.get(field).element as HTMLTextAreaElement).value).toBe(values.at(-1));
+    await wrapper.get('.first-use-recovery__footer .primary-button').trigger('click');
+    await flushPromises();
+    expect(store.reviewByWeek(weekStart)?.[key]).toBe(values.at(-1));
+    wrapper.unmount();
   });
 
   it('shows saved answers together and completes only a useful overview', async () => {
@@ -221,6 +237,7 @@ describe('first-use week recovery', () => {
     await wrapper.findAll('.first-use-recovery__choices button')[1]!.trigger('click');
 
     expect(wrapper.text()).toContain('Какое одно изменение хотите попробовать?');
+    expect(wrapper.find('#first-use-plan').exists()).toBe(false);
     expect(wrapper.text()).toContain('этот ответ появится как ваше прошлое решение');
   });
 

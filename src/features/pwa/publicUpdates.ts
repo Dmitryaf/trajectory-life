@@ -6,6 +6,7 @@ export function observePublicPageUpdates(isPublicPage: () => boolean, reload = (
   let checking = false;
   let lastCheck = -Infinity;
   let stopped = false;
+  let observedRegistration: ServiceWorkerRegistration | undefined;
 
   function onUpdate() {
     updated = true;
@@ -20,6 +21,29 @@ export function observePublicPageUpdates(isPublicPage: () => boolean, reload = (
       onUpdate();
     }
     hadController = Boolean(serviceWorker?.controller);
+  }
+
+  function activatePublicUpdate(registration: ServiceWorkerRegistration) {
+    const worker = registration.waiting ?? registration.installing;
+    if (!worker) {
+      return;
+    }
+    function onStateChange() {
+      if (worker?.state === 'installed' && !stopped && isPublicPage()) {
+        worker.postMessage({ type: 'ACTIVATE_PUBLIC_UPDATE' });
+      }
+    }
+    if (worker.state === 'installing') {
+      worker.addEventListener('statechange', onStateChange, { once: true });
+    } else {
+      onStateChange();
+    }
+  }
+
+  function onUpdateFound() {
+    if (observedRegistration && isPublicPage()) {
+      activatePublicUpdate(observedRegistration);
+    }
   }
 
   function check() {
@@ -37,7 +61,17 @@ export function observePublicPageUpdates(isPublicPage: () => boolean, reload = (
     checking = true;
     void serviceWorker
       .getRegistration()
-      .then((registration) => registration?.update())
+      .then((registration) => {
+        if (registration) {
+          if (registration !== observedRegistration) {
+            observedRegistration?.removeEventListener('updatefound', onUpdateFound);
+            observedRegistration = registration;
+            registration.addEventListener('updatefound', onUpdateFound);
+          }
+          activatePublicUpdate(registration);
+          return registration.update();
+        }
+      })
       .catch(() => undefined)
       .finally(() => {
         checking = false;
@@ -58,6 +92,7 @@ export function observePublicPageUpdates(isPublicPage: () => boolean, reload = (
     onUpdate,
     stop() {
       stopped = true;
+      observedRegistration?.removeEventListener('updatefound', onUpdateFound);
       serviceWorker?.removeEventListener('controllerchange', onControllerChange);
       window.removeEventListener('focus', check);
       document.removeEventListener('visibilitychange', onVisibilityChange);

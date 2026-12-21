@@ -1,4 +1,5 @@
 .agents/
+.local/
 .codex/
 .vercel/
 blob-report/
@@ -20,3 +21,8 @@ supabase/functions/
 *.log
 *.tsbuildinfo
 **/*.md
+
+/standard.lock.json
+/scripts/tasks.mjs
+/scripts/skills.lock.json
+/docs/work/

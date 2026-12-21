@@ -31,6 +31,9 @@ export const defaultSettings: AppSettings = {
     updatedAt: '',
   },
   activeDailyBlocks: dailyBlockOptions.filter((option) => option.id !== 'career').map((option) => option.id),
+  showDailyNote: true,
+  showCourseFocus: true,
+  showWeeklyDecision: true,
   activeLifeAreas: ['family', 'reading', 'creativity', 'rest'],
   customActivityOptions: [],
   hiddenActivityIds: [],
@@ -64,6 +67,19 @@ type LegacyAppSettings = Omit<Partial<AppSettings>, 'firstUse'> & {
   firstUse?: Partial<FirstUseState>;
   customEveningFactorOptions?: unknown;
 };
+
+function normalizedDailyBlocks(settings: LegacyAppSettings | null | undefined): DailyBlockId[] {
+  if (!settings) {
+    return defaultSettings.activeDailyBlocks;
+  }
+  const legacy = (settings.settingsVersion ?? 1) < 5;
+  if (!Array.isArray(settings.activeDailyBlocks)) {
+    // Restore legacy block order without offering context for new entries.
+    return legacy ? ['sleep', 'context', 'career', 'movement', 'nutrition'] : dailyBlockOptions.map((option) => option.id);
+  }
+  const blocks = settings.activeDailyBlocks.filter((id) => id === 'context' || dailyBlockOptions.some((option) => option.id === id));
+  return legacy && !blocks.includes('context') ? [...blocks, 'context'] : blocks;
+}
 
 export function normalizeSettings(settings: LegacyAppSettings | null | undefined): AppSettings {
   const source = settings ?? {};
@@ -102,21 +118,6 @@ export function normalizeSettings(settings: LegacyAppSettings | null | undefined
       )
     : [];
 
-  let parsedDailyBlocks: DailyBlockId[];
-  if (Array.isArray(source.activeDailyBlocks)) {
-    parsedDailyBlocks = source.activeDailyBlocks.filter((block): block is DailyBlockId =>
-      dailyBlockOptions.some((option) => option.id === block),
-    );
-  } else if (settings == null) {
-    parsedDailyBlocks = defaultSettings.activeDailyBlocks;
-  } else {
-    parsedDailyBlocks = dailyBlockOptions.map((option) => option.id);
-  }
-  const activeDailyBlocks =
-    (source.settingsVersion ?? 1) < 5 && !parsedDailyBlocks.includes('context')
-      ? [...parsedDailyBlocks, 'context' as const]
-      : parsedDailyBlocks;
-
   return {
     ...structuredClone(defaultSettings),
     id: 'main',
@@ -124,7 +125,10 @@ export function normalizeSettings(settings: LegacyAppSettings | null | undefined
     introSeen: source.introSeen === true,
     aiAnalysisNudgeDismissed: source.aiAnalysisNudgeDismissed === true,
     firstUse: normalizeFirstUseState(source.firstUse, settings == null),
-    activeDailyBlocks,
+    activeDailyBlocks: normalizedDailyBlocks(settings),
+    showDailyNote: source.showDailyNote !== false,
+    showCourseFocus: source.showCourseFocus !== false,
+    showWeeklyDecision: source.showWeeklyDecision !== false,
     activeLifeAreas: (source.settingsVersion ?? 1) < 2 ? activeLifeAreas.filter((area) => area !== 'spiritual') : activeLifeAreas,
     customActivityOptions,
     hiddenActivityIds,

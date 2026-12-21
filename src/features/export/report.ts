@@ -1,2 +1,2 @@
 export * from './payload';
-export * from './prompt';
+export * from './instructions';

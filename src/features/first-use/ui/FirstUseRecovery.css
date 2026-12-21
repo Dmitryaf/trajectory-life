@@ -6,10 +6,14 @@
   padding: 20px;
   overflow: hidden;
   border: 1px solid var(--line-success);
-  border-radius: 24px;
+  border-radius: 6px;
   background: var(--surface);
 }
 .first-use-card--choice {
+  width: min(100%, 720px);
+  margin: 12px auto;
+  padding: clamp(16px, 4vw, 36px);
+  background: var(--desk-sheet);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
@@ -19,6 +23,7 @@
   margin: 0 0 8px;
   color: var(--navy);
   font-size: clamp(25px, 4vw, 34px);
+  font-weight: 400;
 }
 .first-use-card p {
   margin: 0;
@@ -95,6 +100,20 @@
   flex-direction: column;
   align-items: stretch;
 }
+.first-use-help summary {
+  display: list-item;
+  padding: 12px 0;
+  color: var(--brand-strong);
+  font-size: 14px;
+  cursor: pointer;
+}
+.first-use-card--choice .quick-line .first-use-card__text-button {
+  padding-inline: 0;
+}
+.first-use-card--choice .first-use-card__text-button {
+  font-size: 14px;
+  min-height: 44px;
+}
 .first-use-card__text-button {
   min-height: 40px;
   padding: 8px 10px;
@@ -119,11 +138,21 @@
   font-size: 13px;
   font-weight: 750;
 }
-.first-use-card--available {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 18px 20px;
+.first-use-card.first-use-card--available {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+  padding: 0 16px;
+  border-radius: 14px;
+}
+.first-use-card--available summary {
+  cursor: pointer;
+  min-height: 48px;
+  padding: 13px 0;
+  font-weight: 700;
+  color: var(--brand-strong);
+}
+.first-use-card--available .first-use-card__actions {
+  margin-block: 16px;
 }
 .first-use-card--available strong {
   color: var(--navy);
@@ -215,7 +244,7 @@
 }
 .first-use-recovery__choices button[aria-pressed='true'] {
   border-color: var(--navy);
-  background: var(--navy);
+  background: var(--brand-surface);
   color: var(--text-inverse);
   box-shadow: 0 8px 18px var(--first-use-action-shadow);
 }
@@ -334,10 +363,15 @@
   padding-top: 14px;
 }
 .first-use-retrospective summary {
+  min-height: 44px;
   color: var(--brand-strong);
   font-weight: 650;
   cursor: pointer;
 }
 .first-use-retrospective > p {
   margin-top: 12px;
+}
+
+.first-use-card:has(.quick-line--dirty) .first-use-help {
+  display: none;
 }

@@ -15,9 +15,11 @@ function setup(existingResults: ResultRecord[] = []) {
   store.results = existingResults;
   store.addResult = vi.fn(async (result: Omit<ResultRecord, 'id' | 'createdAt'>) => {
     store.results.unshift({ ...result, id: 1, createdAt: '2026-08-08T12:00:00.000Z' });
+    return 1;
   });
   store.addLifeEvent = vi.fn(async (event: Omit<LifeEventRecord, 'id' | 'createdAt'>) => {
     store.lifeEvents.unshift({ ...event, id: 1, createdAt: '2026-08-08T12:00:00.000Z' });
+    return 1;
   });
   const review = {
     ...emptyWeeklyReview('2026-07-27'),
@@ -31,7 +33,7 @@ function setup(existingResults: ResultRecord[] = []) {
 describe('weekly review journal links', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('saves only explicitly dated and classified items', async () => {
+  it('saves dated results without requiring an area and uses the selected event type', async () => {
     const { store, wrapper } = setup();
     expect(wrapper.text()).toContain('только из периода обзора: 27 июля — 2 августа 2026 г.');
     const items = wrapper.findAll('.weekly-review-journal__item');
@@ -40,16 +42,16 @@ describe('weekly review journal links', () => {
 
     expect(result.get('button').attributes('disabled')).toBeDefined();
     await result.get('input[type="date"]').setValue('2026-07-29');
-    await result.get('select').setValue('career');
+    expect((result.get('select').element as HTMLSelectElement).selectedOptions[0]!.textContent).toBe('Без области');
     await result.get('button').trigger('click');
 
     expect(store.addResult).toHaveBeenCalledWith({
       date: '2026-07-29',
-      area: 'career',
+      area: 'unassigned',
       title: 'Закончил черновик',
       note: '',
     });
-    expect(result.text()).toContain('Уже есть в Журнале');
+    expect(result.text()).toContain('Уже есть в истории');
 
     await event.get('input[type="date"]').setValue('2026-07-30');
     await event.get('select').setValue('event');
@@ -61,7 +63,7 @@ describe('weekly review journal links', () => {
       title: 'Состоялся важный разговор',
       note: '',
     });
-    expect(event.text()).toContain('Уже есть в Журнале');
+    expect(event.text()).toContain('Уже есть в истории');
   });
 
   it('does not offer dates after an incomplete review boundary', async () => {
@@ -94,7 +96,7 @@ describe('weekly review journal links', () => {
     expect((result.get('input[type="date"]').element as HTMLInputElement).value).toBe('2026-07-29');
     expect((result.get('select').element as HTMLSelectElement).value).toBe('career');
     expect(result.get('button').attributes('disabled')).toBeDefined();
-    expect(result.text()).toContain('Уже есть в Журнале');
+    expect(result.text()).toContain('Уже есть в истории');
     await result.get('button').trigger('click');
     expect(store.addResult).not.toHaveBeenCalled();
   });
@@ -114,6 +116,6 @@ describe('weekly review journal links', () => {
     expect(result.get('button').attributes('disabled')).toBeUndefined();
 
     await result.get('button').trigger('click');
-    await vi.waitFor(() => expect(result.text()).toContain('Уже есть в Журнале'));
+    await vi.waitFor(() => expect(result.text()).toContain('Уже есть в истории'));
   });
 });

@@ -56,11 +56,19 @@ export function installAuthenticatedLandingRedirect(
   router: Router,
   hasAuthenticatedSession: () => Promise<boolean> = hasAuthenticatedStoredSession,
 ): void {
-  router.beforeEach(async (to) => {
+  router.beforeEach(async (to, from) => {
     if (to.path === '/' && to.hash === '#data-policy') {
       return { path: '/data-policy', replace: true };
     }
-    if (to.path !== '/' || !(await hasAuthenticatedSession())) {
+    if (to.path !== '/') {
+      return true;
+    }
+    if (['#top', '#example', '#product', '#features', '#privacy'].includes(to.hash)) {
+      // A section link is an explicit visit, including when returning from the diary.
+      to.meta.fromDiary = from.path === '/settings' || from.meta.fromDiary === true || (await hasAuthenticatedSession());
+      return true;
+    }
+    if (!(await hasAuthenticatedSession())) {
       return true;
     }
     return { path: '/today', replace: true };

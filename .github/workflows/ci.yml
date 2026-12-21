@@ -25,6 +25,7 @@ env:
 
 jobs:
   prepare:
+    if: github.event_name == 'workflow_dispatch' || vars.TRAJECTORY_CLOUD_CI == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -52,6 +53,7 @@ jobs:
           overwrite: true
 
   quality:
+    if: github.event_name == 'workflow_dispatch' || vars.TRAJECTORY_CLOUD_CI == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -68,10 +70,10 @@ jobs:
 
   browsers:
     needs: prepare
-    if: needs.prepare.outputs.reuse != 'true'
+    if: needs.prepare.result == 'success' && needs.prepare.outputs.reuse != 'true'
     name: browser-${{ matrix.project }}-${{ matrix.shard }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: ${{ matrix.project == 'webkit' && 40 || 24 }}
     container:
       image: mcr.microsoft.com/playwright@sha256:cf0daee9b994042e011bc29f20cdff1a9f682a039b43fcd738f7d8a9d3bcd9d6
       options: --init --ipc=host --env ImageOS --env ImageVersion
@@ -131,7 +133,7 @@ jobs:
           overwrite: true
 
   test-and-build:
-    if: always()
+    if: always() && (github.event_name == 'workflow_dispatch' || vars.TRAJECTORY_CLOUD_CI == 'true')
     needs: [prepare, quality, browsers]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

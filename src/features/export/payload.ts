@@ -1,3 +1,5 @@
+import type { CourseVersion } from '@/model/course';
+import { coursePeriods } from '@/services/coursePeriods';
 import { buildObservations, factorSummaries } from '@/features/analytics/observations';
 import { entriesForPeriod, resultsForPeriod, summarize } from '@/features/analytics/periodSummary';
 import { buildExperimentSummary, type ExperimentSummary } from '../analytics/experimentComparison';
@@ -28,7 +30,7 @@ import {
 } from '@/types';
 
 export type AiReportPeriod = 'week' | 'month' | 'range';
-export const AI_PROMPT_CHARACTER_LIMIT = 48_000;
+export type ReviewForAnalysis<T extends WeeklyReview | MonthlyReview> = Omit<T, 'impression'>;
 
 export type AiReportPayload = {
   app: 'trajectory';
@@ -44,15 +46,17 @@ export type AiReportPayload = {
   factorSummaries: ReturnType<typeof factorSummaries>;
   experimentSummary: ExperimentSummary | null;
   experimentHistory: Array<{ record: ExperimentRecord; summary: ExperimentSummary | null }>;
+  courses: CourseVersion[];
+  coursePeriods: Array<{ from: string; to: string; versionIds: string[] }>;
   entries: DailyEntry[];
   results: ResultRecord[];
   lifeEvents: LifeEventRecord[];
-  weeklyReview?: WeeklyReview;
-  previousWeeklyReview?: WeeklyReview;
-  weeklyReviews?: WeeklyReview[];
-  monthlyReview?: MonthlyReview;
-  previousMonthlyReview?: MonthlyReview;
-  monthlyReviews?: MonthlyReview[];
+  weeklyReview?: ReviewForAnalysis<WeeklyReview>;
+  previousWeeklyReview?: ReviewForAnalysis<WeeklyReview>;
+  weeklyReviews?: ReviewForAnalysis<WeeklyReview>[];
+  monthlyReview?: ReviewForAnalysis<MonthlyReview>;
+  previousMonthlyReview?: ReviewForAnalysis<MonthlyReview>;
+  monthlyReviews?: ReviewForAnalysis<MonthlyReview>[];
   labels: ReturnType<typeof buildLabelDictionary>;
   settingsSnapshot: {
     activeDailyBlocks: AppSettings['activeDailyBlocks'];
@@ -67,6 +71,7 @@ export type AiReportPayload = {
 };
 
 export type AiReportSourceData = {
+  courses?: CourseVersion[];
   entries: DailyEntry[];
   results: ResultRecord[];
   lifeEvents: LifeEventRecord[];
@@ -74,6 +79,16 @@ export type AiReportSourceData = {
   monthlyReviews: MonthlyReview[];
   settings: AppSettings;
 };
+
+function reviewForAnalysis<T extends WeeklyReview | MonthlyReview>(review: T): ReviewForAnalysis<T> {
+  const { impression, ...exported } = review;
+  return exported;
+}
+
+function findReviewForAnalysis<T extends WeeklyReview | MonthlyReview>(reviews: T[], match: (review: T) => boolean) {
+  const review = reviews.find(match);
+  return review && reviewForAnalysis(review);
+}
 
 export function buildAiReportPayload(
   period: Exclude<AiReportPeriod, 'range'>,
@@ -84,11 +99,12 @@ export function buildAiReportPayload(
   const end = period === 'week' ? endOfWeek(anchor) : endOfMonth(anchor);
   const dataThrough = end < todayKey() ? end : todayKey();
   return buildPayload(period, start, end, dataThrough, source, {
-    weeklyReview: period === 'week' ? source.reviews.find((review) => review.weekStart === start) : undefined,
-    previousWeeklyReview: period === 'week' ? source.reviews.find((review) => review.weekStart === addDays(start, -7)) : undefined,
-    monthlyReview: period === 'month' ? source.monthlyReviews.find((review) => review.monthStart === start) : undefined,
+    weeklyReview: period === 'week' ? findReviewForAnalysis(source.reviews, (review) => review.weekStart === start) : undefined,
+    previousWeeklyReview:
+      period === 'week' ? findReviewForAnalysis(source.reviews, (review) => review.weekStart === addDays(start, -7)) : undefined,
+    monthlyReview: period === 'month' ? findReviewForAnalysis(source.monthlyReviews, (review) => review.monthStart === start) : undefined,
     previousMonthlyReview:
-      period === 'month' ? source.monthlyReviews.find((review) => review.monthStart === addMonths(start, -1)) : undefined,
+      period === 'month' ? findReviewForAnalysis(source.monthlyReviews, (review) => review.monthStart === addMonths(start, -1)) : undefined,
   });
 }
 
@@ -97,22 +113,12 @@ export function buildAiReportRangePayload(rangeMonths: number, anchor: string, s
   const end = anchor < todayKey() ? anchor : todayKey();
   return buildPayload('range', start, end, end, source, {
     rangeMonths,
-    monthlyReviews: source.monthlyReviews
-      .filter((review) => review.monthStart >= start && review.monthStart <= end)
-      .sort((a, b) => a.monthStart.localeCompare(b.monthStart)),
   });
 }
 
 export function buildAiReportCustomRangePayload(start: string, end: string, source: AiReportSourceData): AiReportPayload {
   const dataThrough = end < todayKey() ? end : todayKey();
-  return buildPayload('range', start, end, dataThrough, source, {
-    weeklyReviews: source.reviews
-      .filter((review) => addDays(review.weekStart, 6) >= start && review.weekStart <= dataThrough)
-      .sort((a, b) => a.weekStart.localeCompare(b.weekStart)),
-    monthlyReviews: source.monthlyReviews
-      .filter((review) => endOfMonth(review.monthStart) >= start && review.monthStart <= dataThrough)
-      .sort((a, b) => a.monthStart.localeCompare(b.monthStart)),
-  });
+  return buildPayload('range', start, end, dataThrough, source, {});
 }
 
 function buildPayload(
@@ -123,6 +129,9 @@ function buildPayload(
   source: AiReportSourceData,
   extra: Partial<AiReportPayload>,
 ): AiReportPayload {
+  const periods = coursePeriods(source.courses ?? [], start, dataThrough);
+  const courses = periods.flatMap((period) => period.versions).map((v) => (v.date < start ? { ...v, reason: '', closedGoal: null } : v));
+  const last = courses.at(-1);
   const entries = dataThrough >= start ? entriesForPeriod(source.entries, start, dataThrough) : [];
   const factorItems = [...contextFactorOptions, ...source.settings.customContextFactorOptions];
   const externalCareerIds = externalCareerIdsForOptions(source.settings.customCareerOptions);
@@ -140,27 +149,67 @@ function buildPayload(
     summary: summarize(entries, externalCareerIds),
     observations: buildObservations(entries, factorItems),
     factorSummaries: factorSummaries(entries, factorItems),
-    experimentSummary: activeExperimentOverlaps ? buildExperimentSummary(source.entries, source.settings.experiment) : null,
+    experimentSummary: activeExperimentOverlaps
+      ? buildExperimentSummary(entries, source.settings.experiment, { start, end: dataThrough })
+      : null,
     experimentHistory: source.settings.experimentHistory
       .filter((record) => experimentOverlapsRange(record, start, dataThrough))
-      .map((record) => ({ record: { ...record }, summary: buildExperimentSummary(source.entries, record) })),
+      .map((record) => ({ record: { ...record }, summary: buildExperimentSummary(entries, record, { start, end: dataThrough }) })),
+    courses,
+    coursePeriods: periods.map(({ from, to, versions }) => ({ from, to, versionIds: versions.map((v) => v.id) })),
     entries,
     results: dataThrough >= start ? resultsForPeriod(source.results, start, dataThrough) : [],
     lifeEvents: source.lifeEvents
       .filter((event) => event.date >= start && event.date <= dataThrough)
       .sort((a, b) => b.date.localeCompare(a.date)),
+    weeklyReviews: source.reviews
+      .filter(
+        (review) =>
+          dataThrough >= start &&
+          review.weekStart !== extra.weeklyReview?.weekStart &&
+          (review.coveredThrough || addDays(review.weekStart, 6)) >= start &&
+          review.weekStart <= dataThrough,
+      )
+      .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+      .map(reviewForAnalysis),
+    monthlyReviews: source.monthlyReviews
+      .filter(
+        (review) =>
+          dataThrough >= start &&
+          review.monthStart !== extra.monthlyReview?.monthStart &&
+          endOfMonth(review.monthStart) >= start &&
+          review.monthStart <= dataThrough,
+      )
+      .sort((a, b) => a.monthStart.localeCompare(b.monthStart))
+      .map(reviewForAnalysis),
     labels: buildLabelDictionary(source.settings),
     settingsSnapshot: {
       activeDailyBlocks: source.settings.activeDailyBlocks,
       activeLifeAreas: source.settings.activeLifeAreas,
-      activeFocusTitle: source.settings.activeFocusTitle,
-      focusOutcomeCriterion: source.settings.focusOutcomeCriterion,
-      focusReviewDate: source.settings.focusReviewDate,
-      externalEvidenceCriterion: source.settings.externalEvidenceCriterion,
+      activeFocusTitle: last?.goal ?? '',
+      focusOutcomeCriterion: last?.criterion ?? '',
+      focusReviewDate: last?.reviewDate ?? '',
+      externalEvidenceCriterion: '',
       nutritionGoalCriterion: source.settings.nutritionGoalCriterion,
       experiment: activeExperimentOverlaps ? { ...source.settings.experiment } : null,
     },
     ...extra,
+  };
+}
+
+export function analysisRecordCounts(payload: AiReportPayload) {
+  return {
+    courses: payload.courses.length,
+    entries: payload.entries.length,
+    results: payload.results.length,
+    events: payload.lifeEvents.length,
+    reviews:
+      (payload.weeklyReviews?.length ?? 0) +
+      (payload.monthlyReviews?.length ?? 0) +
+      Number(Boolean(payload.weeklyReview)) +
+      Number(Boolean(payload.monthlyReview)),
+    previousReviews: Number(Boolean(payload.previousWeeklyReview)) + Number(Boolean(payload.previousMonthlyReview)),
+    experiments: payload.experimentHistory.length + Number(Boolean(payload.settingsSnapshot.experiment)),
   };
 }
 

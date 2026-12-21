@@ -16,18 +16,40 @@ export class CloudMergeConflictError extends Error {
   }
 }
 
+function divergingCourses(
+  base: ExportPayload['courses'] = [],
+  local: ExportPayload['courses'] = [],
+  remote: ExportPayload['courses'] = [],
+) {
+  const prior = new Set(base.map((v) => v.id));
+  const independent = (left: typeof base, right: typeof base) => left.some((v) => !prior.has(v.id) && !right.some((r) => r.id === v.id));
+  return independent(local, remote) && independent(remote, local);
+}
+
 export function mergeCloudSnapshots(baseInput: unknown, localInput: unknown, remoteInput: unknown): ExportPayload {
   const base = normalizeSnapshot(baseInput);
   const local = normalizeSnapshot(localInput);
   const remote = normalizeSnapshot(remoteInput);
   const conflicts: CloudMergeConflict[] = [];
 
+  if (divergingCourses(base.courses, local.courses, remote.courses)) {
+    conflicts.push({ path: 'courses', kind: 'both_changed' });
+  }
   const merged = normalizeSnapshot({
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     dailyEntries: mergeKeyed(base.dailyEntries, local.dailyEntries, remote.dailyEntries, (entry) => entry.date, 'dailyEntries', conflicts),
     results: mergeJournalRecords(base.results, local.results, remote.results, 'results', conflicts),
     lifeEvents: mergeJournalRecords(base.lifeEvents ?? [], local.lifeEvents ?? [], remote.lifeEvents ?? [], 'lifeEvents', conflicts),
+    courses: mergeKeyed(base.courses ?? [], local.courses ?? [], remote.courses ?? [], (v) => v.id, 'courses', conflicts),
+    selfReminders: mergeKeyed(
+      base.selfReminders ?? [],
+      local.selfReminders ?? [],
+      remote.selfReminders ?? [],
+      (reminder) => reminder.id,
+      'selfReminders',
+      conflicts,
+    ),
     weeklyReviews: mergeKeyed(
       base.weeklyReviews,
       local.weeklyReviews,

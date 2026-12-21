@@ -54,7 +54,23 @@ describe('decision follow-up', () => {
 
     expect(wrapper.get('.decision-follow-up__step--outcome').text()).toContain('Данных хватило только за два дня.');
     expect(wrapper.text()).toContain('Отдельных итогов, событий или важных условий за неделю не сохранено.');
-    expect(wrapper.text()).toContain('По ним нельзя точно сказать, что изменения произошли именно из-за него.');
+    expect(wrapper.text()).not.toContain('на следующей неделе');
     expect(wrapper.text()).toContain('Следующее решение пока не сохранено.');
+  });
+
+  it('labels both weeks by date and separates the date and type of a fact', () => {
+    const followUp = buildDecisionFollowUp(
+      { ...emptyWeeklyReview('2026-11-23'), nextLever: 'Оставить час для прогулки' },
+      { ...emptyWeeklyReview('2026-11-30'), previousPlanOutcome: 'Удалось выбраться дважды' },
+      [],
+      [{ date: '2026-12-02', area: 'career', title: 'Встретился с командой', note: '', createdAt: '2026-12-02T10:00:00Z' }],
+      [],
+    )!;
+    const wrapper = mount(DecisionFollowUp, { props: { followUp } });
+
+    expect(wrapper.findAll('h3').map((heading) => heading.text())).toContain('Решение за 23–29 ноября');
+    expect(wrapper.findAll('h3').map((heading) => heading.text())).toContain('Записи за 30 ноября — 6 декабря');
+    expect(wrapper.get('time').attributes('datetime')).toBe('2026-12-02');
+    expect(wrapper.get('li strong').text()).toBe('Итог');
   });
 });

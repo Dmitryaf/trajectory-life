@@ -1,45 +1,40 @@
-import { computed, onBeforeUnmount, reactive, ref, watch, type Ref } from 'vue';
-import { buildPeriodPackage, copyAiPrompt, downloadAiPackage } from '../export/browser';
-import { addDays, addMonths, formatDate, startOfMonth, startOfWeek, todayKey } from '@/services/dates';
-import { notifyInfo, notifySaved, notifyUnknownError } from '@/services/notifications';
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch, type Ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { buildAiReportPayload } from '../export/report';
+import { addDays, addMonths, formatDate, todayKey } from '@/services/dates';
+import { notifySaved, notifyUnknownError } from '@/services/notifications';
 import { plainCopy } from '@/services/plain';
 import { useAppStore } from '@/stores/app';
 import type { MonthlyReview, WeeklyReview } from '@/types';
 import { captureReviewSave } from './telemetry';
 import { setSyncEditorDirty } from '../sync/editing';
-import { ReviewChangedError } from './version';
+import { ReviewChangedError, sameReviewVersion } from './version';
 import { useEditorDraft } from '../editor-drafts/useEditorDraft';
-import { useViewedReview } from './useReviewReminders';
 import { editorDraftKey } from '@/model/editorDraft';
+import { reviewOpensOn, reviewPath, type ReviewPeriod } from './periods';
+import { useReviewReminders } from './useReviewReminders';
 
-type Period = 'week' | 'month';
 type PeriodReview = WeeklyReview | MonthlyReview;
 
 type PeriodReviewOptions<T extends PeriodReview> = {
-  period: Period;
-  anchor: Ref<string>;
+  period: ReviewPeriod;
+  anchor: Readonly<Ref<string>>;
   start: Readonly<Ref<string>>;
-  end: Readonly<Ref<string>>;
   emptyReview: (start: string) => T;
   findReview: (start: string) => T | undefined;
   persistReview: (review: T, expected: T | null, draftKey: string) => Promise<void>;
   hasContext: (review: T) => boolean;
-  prepareDraft?: (review: T) => void;
-  afterLoad?: () => void;
+  afterLoad?: (review: T) => void;
 };
 
 const periodLabels = {
   week: {
     saved: 'Обзор недели сохранён',
     saveError: 'Не удалось сохранить обзор недели',
-    downloaded: 'Скачивание данных недели начато',
-    downloadError: 'Не удалось скачать данные недели',
   },
   month: {
     saved: 'Итог месяца сохранён',
     saveError: 'Не удалось сохранить итог месяца',
-    downloaded: 'Скачивание данных месяца начато',
-    downloadError: 'Не удалось скачать данные месяца',
   },
 } as const;
 
@@ -50,32 +45,28 @@ function draftSignature(review: PeriodReview) {
 }
 
 export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOptions<T>) {
-  useViewedReview(options.period, options.start);
   const store = useAppStore();
+  const router = useRouter();
+  const calendar = useReviewReminders();
   const labels = periodLabels[options.period];
   const review = reactive(options.emptyReview(options.start.value)) as T;
   const reviewSaving = ref(false);
+  const saveResult = ref<'idle' | 'error' | 'saved'>('idle');
   const reviewConflict = ref(false);
   const editorId = `period-review:${++nextEditorId}`;
   const draftBaseline = ref('');
   let sourceBaseline: T | null = null;
   let loading = false;
   const dirty = computed(() => draftSignature(review) !== draftBaseline.value);
-  const promptCopying = ref(false);
   const reviewContextOpen = ref(false);
   const savedReview = computed(() => options.findReview(options.start.value));
   const hasSavedReview = computed(() => Boolean(savedReview.value));
-  const reviewHasContext = computed(() => options.hasContext(review));
-  const currentPeriodStart = () => (options.period === 'week' ? startOfWeek(todayKey()) : startOfMonth(todayKey()));
-  const availabilityLeadDays = options.period === 'week' ? 1 : 2;
-  const reviewOpensOn = computed(() => addDays(options.end.value, -availabilityLeadDays));
-  const reviewAvailable = computed(
-    () =>
-      hasSavedReview.value ||
-      options.end.value < todayKey() ||
-      (options.start.value === currentPeriodStart() && todayKey() >= reviewOpensOn.value),
-  );
-  const reviewHint = computed(() => (reviewAvailable.value ? undefined : `Обзор можно заполнить с ${formatDate(reviewOpensOn.value)}`));
+  // Clearing an old answer while editing must not unmount its input.
+  const previousFields = shallowRef<T>(options.emptyReview(options.start.value));
+  const reviewHasContext = computed(() => options.hasContext(previousFields.value));
+  const opensOn = computed(() => reviewOpensOn(options.period, options.start.value));
+  const reviewAvailable = computed(() => hasSavedReview.value || (calendar?.today.value ?? todayKey()) >= opensOn.value);
+  const reviewHint = computed(() => (reviewAvailable.value ? undefined : `Обзор можно заполнить с ${formatDate(opensOn.value)}`));
 
   const drafts = useEditorDraft({
     reset: loadReview,
@@ -95,18 +86,24 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   });
 
   function loadReview() {
+    saveResult.value = 'idle';
     loading = true;
     drafts.suspended.value = true;
     const existing = options.findReview(options.start.value);
     sourceBaseline = existing ? plainCopy(existing) : null;
     Object.assign(review, options.emptyReview(options.start.value), existing ? plainCopy(existing) : {});
-    options.prepareDraft?.(review);
-    options.afterLoad?.();
     draftBaseline.value = draftSignature(review);
     drafts.suspended.value = false;
     drafts.restore();
-    reviewContextOpen.value = reviewHasContext.value;
-    reviewConflict.value = dirty.value && JSON.stringify(savedReview.value ?? null) !== JSON.stringify(sourceBaseline);
+    previousFields.value = plainCopy(review);
+    options.afterLoad?.(review);
+    const anchor = window.location.hash;
+    reviewContextOpen.value =
+      reviewHasContext.value &&
+      /^#(week-(result-\d+|highlight-\d+|context|plan|support|obstacle)|month-(mainPattern|support|obstacle|courseChange|focus|plan))$/.test(
+        anchor,
+      );
+    reviewConflict.value = dirty.value && !sameReviewVersion(savedReview.value, sourceBaseline);
     loading = false;
     setSyncEditorDirty(editorId, dirty.value);
   }
@@ -115,6 +112,9 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
   watch(
     dirty,
     (value) => {
+      if (value) {
+        saveResult.value = 'idle';
+      }
       if (!loading) {
         setSyncEditorDirty(editorId, value);
       }
@@ -130,16 +130,13 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       if (!dirty.value) {
         loadReview();
       } else {
-        reviewConflict.value = JSON.stringify(savedReview.value ?? null) !== JSON.stringify(sourceBaseline);
+        reviewConflict.value = !sameReviewVersion(savedReview.value, sourceBaseline);
       }
     },
     { deep: true, flush: 'sync' },
   );
-  async function changePeriod(anchor: string) {
-    const nextStart = options.period === 'week' ? startOfWeek(anchor) : startOfMonth(anchor);
-    if (nextStart === options.start.value || (await drafts.beforeLeave())) {
-      options.anchor.value = anchor;
-    }
+  function changePeriod(anchor: string) {
+    return router.push(reviewPath(options.period, anchor));
   }
   function shiftPeriod(offset: number) {
     void changePeriod(options.period === 'week' ? addDays(options.anchor.value, offset * 7) : addMonths(options.start.value, offset));
@@ -159,6 +156,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     if (reviewSaving.value) {
       return;
     }
+    saveResult.value = 'idle';
     reviewSaving.value = true;
     await drafts.flush();
     if (!drafts.currentOwner()) {
@@ -178,10 +176,11 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
         reviewConflict.value = false;
         if (!dirty.value) {
           loadReview();
+          saveResult.value = 'saved';
+          notifySaved(labels.saved);
         }
       }
       recordSave();
-      notifySaved(labels.saved);
     } catch (error) {
       if (error instanceof ReviewChangedError) {
         if (options.start.value === savingStart) {
@@ -193,6 +192,9 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
           }
         }
       } else {
+        if (options.start.value === savingStart) {
+          saveResult.value = 'error';
+        }
         notifyUnknownError(error, labels.saveError);
       }
     } finally {
@@ -207,8 +209,9 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     await saveReview();
   }
 
-  function createPackage() {
-    return buildPeriodPackage(options.period, options.anchor.value, {
+  function loadExport() {
+    return buildAiReportPayload(options.period, options.anchor.value, {
+      courses: store.courses,
       entries: store.dailyEntries,
       results: store.results,
       lifeEvents: store.lifeEvents,
@@ -216,30 +219,6 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       monthlyReviews: store.monthlyReviews,
       settings: store.settings,
     });
-  }
-
-  async function copyPrompt() {
-    if (promptCopying.value) {
-      return;
-    }
-    promptCopying.value = true;
-    try {
-      await copyAiPrompt(createPackage(), store.settings);
-      notifySaved('Текст для нейросети скопирован');
-    } catch (error) {
-      notifyUnknownError(error, 'Не удалось подготовить текст для нейросети');
-    } finally {
-      promptCopying.value = false;
-    }
-  }
-
-  function downloadJson() {
-    try {
-      downloadAiPackage(createPackage());
-      notifyInfo(labels.downloaded);
-    } catch (error) {
-      notifyUnknownError(error, labels.downloadError);
-    }
   }
 
   return {
@@ -250,6 +229,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
     },
     actions: reactive({
       saving: reviewSaving,
+      result: saveResult,
       conflict: reviewConflict,
       save: saveReview,
       reload: reloadReview,
@@ -258,14 +238,14 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       draftError: drafts.error,
       retryDraft: drafts.flush,
     }),
-    copyPrompt,
-    downloadJson,
+    loadExport,
+    dirty,
     hasSavedReview,
-    promptCopying,
     review,
     reviewAvailable,
     reviewHint,
     reviewContextOpen,
+    previousFields,
     reviewHasContext,
     reviewSaving,
     reviewConflict,

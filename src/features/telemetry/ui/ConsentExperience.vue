@@ -118,8 +118,8 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <DialogSurface
-      v-if="isOpen"
       ref="dialogSurface"
+      :open="isOpen"
       labelledby="consent-offer-title"
       panel-class="consent-experience"
       @pointerdown="startBackdropClose"

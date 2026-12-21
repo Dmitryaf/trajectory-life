@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { WeeklyReview } from '@/types';
+import { weeklyDecisionText } from '../decisionText';
 
 const props = defineProps<{ review: WeeklyReview }>();
 const results = computed(() => props.review.results.filter((item) => item.trim()));
@@ -22,7 +23,7 @@ const highlights = computed(() => props.review.highlights.filter((item) => item.
       </ul>
     </div>
     <div v-if="review.stateContext" class="weekly-review-overview__group">
-      <strong>Обстоятельства недели</strong>
+      <strong>Что влияло на неделю</strong>
       <p>{{ review.stateContext }}</p>
     </div>
     <div v-if="review.support" class="weekly-review-overview__group">
@@ -33,12 +34,16 @@ const highlights = computed(() => props.review.highlights.filter((item) => item.
       <strong>Что мешало</strong>
       <p>{{ review.obstacle }}</p>
     </div>
+    <div v-if="review.impression.trim()" class="weekly-review-overview__group">
+      <strong>Впечатление от недели</strong>
+      <p>{{ review.impression }}</p>
+    </div>
     <div v-if="review.nextLever" class="weekly-review-overview__group">
-      <strong>Ваше решение</strong>
+      <strong>{{ weeklyDecisionText(review) ? 'Ваше решение' : 'После обзора' }}</strong>
       <p>{{ review.nextLever }}</p>
     </div>
     <div v-if="review.ifThenPlan" class="weekly-review-overview__group">
-      <strong>План на похожую ситуацию</strong>
+      <strong>Мой план</strong>
       <p>{{ review.ifThenPlan }}</p>
     </div>
   </div>

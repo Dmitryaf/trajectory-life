@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('keeps action buttons and their neighbours still during slow saves, success and errors', async ({ page }) => {
-  // Sixteen saves across four widths exceed the default budget on hosted WebKit.
+  // Repeated asynchronous saves across four widths exceed the default budget on hosted WebKit.
   test.slow();
   await page.route('**/api/client-error', (route) => route.fulfill({ status: 200, body: '{}' }));
   await page.evaluate(() => {
@@ -29,26 +29,45 @@ test('keeps action buttons and their neighbours still during slow saves, success
   });
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [name, id] of [
-      ['Сохранить разделы', 'daily-blocks'],
-      ['Сохранить области', 'life-areas'],
-    ]) {
-      const button = page.getByRole('button', { name, exact: true });
-      await button.scrollIntoViewIfNeeded();
-      const element = page.locator(`#${id}`);
+    const lifeAreaPanel = page.locator('#life-areas');
+    const lifeAreaSettings = lifeAreaPanel.getByRole('button', { name: 'Настроить области' });
+    if (await lifeAreaSettings.isVisible()) {
+      await lifeAreaSettings.click();
+    }
+    for (const [button, element, state] of [
+      [page.getByRole('switch', { name: /Прежние заметки дня/ }), page.locator('#daily-blocks'), 'aria-checked'],
+      [page.getByRole('combobox', { name: /Сегодня.*Работа/ }), page.locator('#daily-blocks'), 'value'],
+      [lifeAreaPanel.getByRole('button', { name: /Семья/ }), lifeAreaPanel, 'aria-pressed'],
+    ] as const) {
+      await button.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
       for (const fail of [false, true]) {
+        const checkedBefore = state === 'value' ? await button.inputValue() : await button.getAttribute(state);
         const before = await readLayoutBox(button);
         const container = await readLayoutBox(element);
-        await button.click();
-        const busy = element.locator('button[aria-busy="true"]');
-        await expect(busy).toBeDisabled();
-        expect(await readLayoutBox(busy)).toEqual(before);
+        const option = checkedBefore === 'hide' ? 'show' : 'hide';
+        if (state === 'value') {
+          await button.selectOption(option);
+        } else {
+          await button.click();
+        }
+        await expect(button).toBeDisabled();
+        if (state === 'value') {
+          await expect(button).toHaveValue(checkedBefore!);
+        } else {
+          await expect(button).toHaveAttribute(state, checkedBefore!);
+        }
+        await expect.poll(() => readLayoutBox(button, 'Saving control')).toEqual(before);
         expect(await readLayoutBox(element)).toEqual(container);
         await page.evaluate((shouldFail) => {
           (window as unknown as { finishTestSave: (fail: boolean) => void }).finishTestSave(shouldFail);
         }, fail);
         await expect(button).toBeEnabled();
-        expect(await readLayoutBox(button)).toEqual(before);
+        if (state === 'value') {
+          await expect(button).toHaveValue(fail ? checkedBefore! : option);
+        } else {
+          await expect(button).toHaveAttribute(state, String(fail ? checkedBefore === 'true' : checkedBefore !== 'true'));
+        }
+        await expect.poll(() => readLayoutBox(button, 'Saved control')).toEqual(before);
         expect(await readLayoutBox(element)).toEqual(container);
       }
     }
