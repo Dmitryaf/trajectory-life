@@ -125,9 +125,12 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await transition.getByRole('button', { name: 'Защитить облачную копию' }).click();
       await transition.getByLabel('Пароль дневника', { exact: true }).fill(password);
       await transition.getByLabel('Повторите пароль дневника').fill(password);
-      await transition.getByLabel('Я сохранил резервную копию', { exact: false }).check();
-      await transition.getByRole('button', { name: 'Получить код' }).click();
       const panel = transition.locator('.protection');
+      await expect(panel).not.toContainText('сохраните резервную копию');
+      await expect(panel).not.toContainText('Я сохранил резервную копию');
+      await expect(panel).toContainText('Резервную копию можно скачать позже');
+      await panel.getByRole('checkbox', { name: /Я проверил другие устройства/ }).check();
+      await transition.getByRole('button', { name: 'Получить код' }).click();
       await expect(panel).toContainText('Сохраните код восстановления');
       await expect(panel.getByRole('button', { name: 'Скопировать код' })).toBeVisible();
       await expect(panel.getByRole('button', { name: 'Скачать памятку в PDF' })).toBeVisible();
@@ -149,6 +152,15 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       expect(requests.join(' ')).not.toContain(code);
       const converted = (await unlockDiary(row.payload, { recoveryCode: code }, { ...context, revision: 2 })) as typeof payload;
       expect(converted.dailyEntries).toHaveLength(payload.dailyEntries.length);
+      const backups = transition.locator('.regular');
+      await backups.getByRole('button', { name: 'Сохранить копию' }).click();
+      await expect(backups.getByLabel('Придумайте пароль для копий')).toHaveCount(0);
+      await backups.getByLabel('Пароль дневника', { exact: true }).fill(password);
+      await backups.getByLabel('Код восстановления дневника').fill(code);
+      await backups.getByRole('button', { name: 'Связать копии' }).click();
+      const firstDownload = transition.waitForEvent('download');
+      await backups.getByRole('button', { name: 'Скачать первую копию' }).click();
+      const firstFile = JSON.parse(await readFile(await (await firstDownload).path(), 'utf8'));
       await panel.getByRole('button', { name: 'Сменить пароль и код' }).click();
       await panel.getByRole('button', { name: 'Подтвердить кодом' }).click();
       await panel.getByLabel('Действующий код').fill(code);
@@ -176,6 +188,10 @@ test('locks a protected profile and preserves in-app reminders without pushing d
         expect(await unlockDiary(fresh, secret, { purpose: 'backup' })).toEqual(decoded);
       }
       await expect(unlockDiary(row.payload, { recoveryCode: code }, { ...context, revision: 3 })).rejects.toThrow();
+      for (const secret of [{ password }, { recoveryCode: code }]) {
+        const restored = (await unlockDiary(firstFile, secret, { purpose: 'backup' })) as typeof payload;
+        expect(restored.dailyEntries).toEqual(converted.dailyEntries);
+      }
       expect(requests.join(' ')).not.toContain(renewed);
       expect(requests.join(' ')).not.toContain(replacement);
       await transition.reload();
