@@ -26,3 +26,6 @@ supabase/functions/
 /scripts/tasks.mjs
 /scripts/skills.lock.json
 /docs/work/
+/scripts/docs-check.mjs
+/scripts/docs.lock.json
+/docs/project.json

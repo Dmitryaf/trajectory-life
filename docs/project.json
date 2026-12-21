@@ -1,0 +1,42 @@
+{
+  "repository": "trajectory-life",
+  "branch": "develop",
+  "map": "docs/PROJECT_MAP.md",
+  "guides": [
+    "docs/README.md",
+    "docs/operations/DELIVERY.md",
+    "docs/flows/RESTORE_BACKUP.md",
+    "docs/PROJECT_MAP.md",
+    "docs/flows/PWA_UPDATE.md"
+  ],
+  "routes": {
+    "start": "docs/README.md#Запуск",
+    "restart": "docs/README.md#Перезапуск",
+    "diagnostics": "docs/operations/DELIVERY.md#Сбой",
+    "restore": "docs/flows/RESTORE_BACKUP.md#Резервная копия дневника",
+    "stage": "docs/operations/DELIVERY.md#Staging",
+    "rollback": "docs/operations/DELIVERY.md#Откат",
+    "tasks": "docs/README.md#Задачи",
+    "map": "docs/PROJECT_MAP.md#По симптому"
+  },
+  "watch": [
+    {
+      "revision": "71238f9",
+      "page": "docs/operations/DELIVERY.md",
+      "paths": [
+        "scripts/ci/local-release.mjs",
+        "scripts/ci/deploy.mjs",
+        "scripts/ci/release-policy.mjs"
+      ]
+    },
+    {
+      "revision": "71238f9",
+      "page": "docs/flows/RESTORE_BACKUP.md",
+      "paths": [
+        "src/features/backup/snapshot.ts",
+        "src/features/backup/browser.ts",
+        "src/services/diaryProtection.ts"
+      ]
+    }
+  ]
+}
