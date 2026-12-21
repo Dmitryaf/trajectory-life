@@ -76,7 +76,7 @@ test('keeps the experiment link clear of the title at 320px', async ({ page }) =
   ).toBe(true);
 });
 
-test('keeps all five sections in one row and restores the chosen area for an unfinished result', async ({ page }, info) => {
+test('keeps the three main sections in one row and restores the chosen area for an unfinished result', async ({ page }, info) => {
   await page.goto('/today');
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
   const input = page.locator('.today-writing');
@@ -86,7 +86,7 @@ test('keeps all five sections in one row and restores the chosen area for an unf
     await page.setViewportSize({ width, height: 920 });
     const nav = page.getByRole('navigation', { name: 'Основная навигация' });
     const items = nav.getByRole('link');
-    await expect(items).toHaveCount(4);
+    await expect(items).toHaveText(['Сегодня', 'Ориентиры', 'Моя история']);
     const top = await items.evaluateAll((links) => links.map((item) => item.getBoundingClientRect().top));
     expect(Math.max(...top) - Math.min(...top)).toBeLessThan(2);
     expect(await nav.locator('small').evaluateAll((labels) => labels.every((label) => label.scrollWidth <= label.clientWidth))).toBe(true);

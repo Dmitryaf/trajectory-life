@@ -45,7 +45,7 @@ for (const [period, query, label, link, storedTable, saveLabel] of [
       await page.getByRole('link', { name: link }).click();
       await expect(page).toHaveURL(new RegExp(`\\?${query}#${period}-journal$`));
       const recordList = page.locator(`#${period}-journal`);
-      await expect(recordList.getByRole('listitem').filter({ hasText: recordTitle })).toBeInViewport();
+      await expect(recordList.getByRole('article').getByText(recordTitle, { exact: true })).toBeInViewport();
       await expect(field).toHaveValue(text);
       await expectPageFitsViewport(page, `${period} review at ${width}px`);
       await page.locator('.period-impression').screenshot({ path: testInfo.outputPath(`${period}-${width}.png`) });
