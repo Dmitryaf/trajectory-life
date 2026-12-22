@@ -2,8 +2,7 @@ import { computed, ref, watch } from 'vue';
 
 type Preference = 'system' | 'light' | 'dark';
 const key = 'trajectory:appearance';
-const system = window.matchMedia?.('(prefers-color-scheme: dark)');
-const dark = ref(system?.matches ?? false);
+const dark = ref(false);
 export const preference = ref<Preference>('system');
 export const themeSaved = ref(true);
 export const appearance = computed(() => {
@@ -34,6 +33,8 @@ export function selectAppearance(value: Preference) {
 }
 
 export function installAppearance() {
+  const system = window.matchMedia?.('(prefers-color-scheme: dark)');
+  dark.value = system?.matches ?? false;
   read();
   watch(
     appearance,
