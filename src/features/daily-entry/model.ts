@@ -1,4 +1,4 @@
-import { currentDailyEntrySchemaVersion, type DailyBlockId, type DailyEntry } from '@/types';
+import { currentDailyEntrySchemaVersion, dailyBlockOptions, type DailyBlockId, type DailyEntry } from '@/types';
 import { plainCopy } from '@/services/plain';
 import { experimentTextLimits } from '../experiments/model';
 
@@ -80,7 +80,7 @@ export function prepareDailyEntryForSave(
   prepared.weightKg = normalizeWeight(metrics.weightKg);
   if (isNew) {
     prepared.entrySchemaVersion = currentDailyEntrySchemaVersion;
-    prepared.activeDailyBlocksSnapshot = defaults.activeDailyBlocks.filter((id) => id !== 'context');
+    prepared.activeDailyBlocksSnapshot = defaults.activeDailyBlocks.filter((id) => dailyBlockOptions.some((block) => block.id === id));
     if (!prepared.focusTitle.trim()) {
       prepared.focusTitle = defaults.focusTitle.trim();
     }

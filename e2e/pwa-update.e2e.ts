@@ -212,7 +212,7 @@ test('keeps unsaved input on the working screen while a new worker activates', a
   }
   await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
   await openLegacyNote(page);
-  const note = page.getByLabel('Заметка дня', { exact: true });
+  const note = page.getByLabel('Текст записи', { exact: true });
   await note.fill('Несохранённый текст во время обновления приложения');
   await expect(page.locator('.floating-save-button')).toBeVisible();
   await installNextVersion(page);

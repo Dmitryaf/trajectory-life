@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import DiaryMemory from '@/features/journal/ui/DiaryMemory.vue';
 import TodayHeaderTools from './TodayHeaderTools.vue';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
@@ -56,19 +55,18 @@ function openEntryDatePicker() {
           @change="$emit('select', $event)"
         />
       </span>
-      <TodayHeaderTools v-if="!compact" :show-settings="showSettings" :show-experiments="isToday" />
+      <TodayHeaderTools v-if="!compact" :show-settings="showSettings" />
       <button
         v-if="!compact && showYesterday"
         class="yesterday-recovery"
         type="button"
-        aria-label="Добавить запись за вчера"
+        aria-label="Продолжить вчерашний черновик"
         @click="$emit('yesterday')"
       >
-        Записать вчера
+        Вчерашний черновик
       </button>
     </div>
     <slot />
-    <DiaryMemory v-if="isToday && !compact" :today="localToday" />
   </CabinHeading>
 </template>
 <style scoped src="./TodayCabinControls.css"></style>

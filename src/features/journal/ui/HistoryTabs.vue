@@ -1,10 +1,11 @@
 <script setup lang="ts">
-defineProps<{ observations?: boolean }>();
+import type { HistoryState } from 'vue-router';
+defineProps<{ observations?: boolean; chartState?: HistoryState }>();
 </script>
 <template>
   <nav class="trend-sections" aria-label="Моя история">
     <RouterLink to="/more" :aria-current="!observations ? 'page' : 'false'">Дневник</RouterLink>
-    <RouterLink to="/trends" :aria-current="observations ? 'page' : 'false'">Наблюдения</RouterLink>
+    <RouterLink :to="{ path: '/trends', state: chartState }" :aria-current="observations ? 'page' : 'false'">Наблюдения</RouterLink>
   </nav>
 </template>
 <style scoped>

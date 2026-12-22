@@ -115,6 +115,7 @@ async function runRound(browser: Browser, verifyOffline: boolean): Promise<Round
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true }).last()).toBeVisible();
   await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Моя история' }).click();
+  await page.locator('.diary-periods summary').press('Enter');
   await page.getByRole('link', { name: 'Обзор недели', exact: true }).click();
   await page.locator('.page--week').waitFor();
   await page.evaluate(() => performance.clearResourceTimings());

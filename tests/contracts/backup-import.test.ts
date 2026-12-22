@@ -19,6 +19,33 @@ afterAll(async () => {
 });
 
 describe('backup import', () => {
+  it('distinguishes plain entries from outcomes in IndexedDB, JSON, snapshots, editing and export', async () => {
+    const store = useAppStore();
+    const date = '2026-07-14';
+    const base = { date, title: 'День у озера', note: 'День у озера', area: 'unassigned' as const };
+    const id = await store.addResult({ ...base, kind: 'entry' });
+    await store.addResult({ ...base, title: 'Собрал палатку' });
+    await store.load();
+    const saved = store.results.find((row) => row.id === id)!;
+    expect(saved.kind).toBe('entry');
+    await store.updateResult({ ...saved, note: 'Весь день у озера' }, saved);
+    const copy = normalizeSnapshot(JSON.parse(JSON.stringify(store.exportData())));
+    await store.importData(copy);
+    await store.load();
+    expect(store.results).toHaveLength(2);
+    expect(store.results.find((row) => row.id !== id)).not.toHaveProperty('kind');
+    expect(await db.results.get(id!)).toMatchObject({ kind: 'entry', note: 'Весь день у озера' });
+    const report = buildAiReportCustomRangePayload(date, date, {
+      entries: [],
+      results: store.results,
+      lifeEvents: [],
+      reviews: [],
+      monthlyReviews: [],
+      settings: store.settings,
+    });
+    expect(report.results.find((row) => row.id === id)?.kind).toBe('entry');
+  });
+
   it('keeps manual favorites in IndexedDB and JSON, outside the analysis export', async () => {
     const store = useAppStore();
     const date = '2026-07-20';
@@ -62,6 +89,34 @@ describe('backup import', () => {
     await store.importData(snapshot);
     expect((await db.lifeEvents.toArray())[0]?.question).toEqual(question);
     expect(normalizeSnapshot(validBackup({ lifeEvents: [{ ...answer, type: 'event' }] })).lifeEvents?.[0]).not.toHaveProperty('question');
+  });
+
+  it('retains the historical work layout and labels across JSON, snapshots, IndexedDB and analysis export', async () => {
+    const store = useAppStore();
+    const date = '2026-07-14';
+    const option = { id: 'custom:career:meeting', label: 'Планёрка' };
+    const entry = { date, activeDailyBlocksSnapshot: ['career', 'movement'], careerStates: [option.id] };
+    await store.importData(
+      validBackup({
+        settings: { ...defaultSettings, activeDailyBlocks: ['career', 'movement'], customCareerOptions: [option] },
+        dailyEntries: [{ ...emptyDailyEntry(date), ...entry, recordedFields: ['careerStates'] }],
+      }),
+    );
+    const copy = normalizeSnapshot(JSON.parse(JSON.stringify(store.exportData())));
+    await store.importData(copy);
+    await store.load();
+    expect(await db.dailyEntries.get(date)).toMatchObject(entry);
+    expect(store.settings.customCareerOptions).toMatchObject([option]);
+    const report = buildAiReportCustomRangePayload(date, date, {
+      entries: store.dailyEntries,
+      results: [],
+      lifeEvents: [],
+      reviews: [],
+      monthlyReviews: [],
+      settings: store.settings,
+    });
+    expect(report.entries).toMatchObject([entry]);
+    expect(report.labels.career).toContainEqual(expect.objectContaining(option));
   });
 
   it('only writes changed days on startup and leaves the migrated archive alone on reload', async () => {

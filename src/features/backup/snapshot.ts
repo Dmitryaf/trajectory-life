@@ -145,6 +145,7 @@ function normalizeSnapshotResult(value: unknown, index: number): ResultRecord {
   }
 
   return normalizeResult({
+    ...(result.kind === 'entry' ? { kind: 'entry' as const } : {}),
     ...(typeof id === 'number' ? { id } : {}),
     date: requireDate(result.date, `results[${index}].date`),
     ...(result.area === undefined ? {} : { area: requireString(result.area, `results[${index}].area`) }),

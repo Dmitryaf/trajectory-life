@@ -21,7 +21,7 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
 </script>
 
 <template>
-  <SettingsCard class="settings-card--account settings-card--career">
+  <SettingsCard class="settings-card--account">
     <header class="settings-card__heading">
       <h2>Аккаунт и безопасность</h2>
       <p v-if="!deviceDiary">Управляйте входом, паролем и удалением аккаунта отдельно от копий данных.</p>

@@ -16,7 +16,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.goto('/today');
 
     await openLegacyNote(page);
-    const note = page.getByLabel('Заметка дня', { exact: true });
+    const note = page.getByLabel('Текст записи', { exact: true });
     const entry = 'Прогулялся у озера';
     await note.fill(entry);
     await expect(note).toBeFocused();
@@ -32,8 +32,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await note.press('Backspace');
     await expect(note).toBeFocused();
     expect(await geometry()).toEqual(initial);
-    const ink = page.locator('.note-ink');
-    await expect(ink).toHaveCSS('stroke-dashoffset', '0px');
+    await expect(page.locator('.quick-line textarea')).toHaveCount(1);
     const picker = page.getByRole('group', { name: 'Качество сна' });
     const marker = picker.locator('.scale-picker__marker');
     await picker.getByRole('button', { name: '1', exact: true }).click();

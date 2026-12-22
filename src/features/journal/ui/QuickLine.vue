@@ -12,16 +12,33 @@ import AreaMenu from './AreaMenu.vue';
 import { notifyJournalAdded } from '../notifyJournalAdded';
 import { notifyUnknownError } from '@/services/notifications';
 
-const props = defineProps<{ day?: string; returning?: boolean; question?: { id: string; text: string } }>();
-const emit = defineEmits<{ busy: [boolean]; saved: [] }>();
+const props = defineProps<{
+  day?: string;
+  returning?: boolean;
+  editing?: boolean;
+  text?: string;
+  question?: { id: string; text: string };
+}>();
+const emit = defineEmits<{ busy: [boolean]; saved: []; text: [string]; save: []; close: [] }>();
 const store = useAppStore();
 const today = todayKey();
 const originalQuestion = ref(props.question?.text);
 const date = ref(props.day || today);
 const note = ref('');
-const kind = ref<'result' | 'thought' | 'event'>(props.question ? 'thought' : 'result');
+const input = computed({
+  get: () => (props.editing ? (props.text ?? '') : note.value),
+  set: (value: string) => {
+    if (props.editing) {
+      emit('text', value);
+    } else {
+      note.value = value;
+    }
+  },
+});
+const kind = ref<'entry' | 'result' | 'thought' | 'event'>(props.question ? 'thought' : 'entry');
 const area = ref<ResultRecord['area']>(unassignedResultArea);
 const examples = {
+  entry: 'Что запомнилось за день?',
   result: 'Например, после работы поужинал и лёг спать.',
   thought: 'Например, мне проще гулять сразу после работы.',
   event: 'Например, Саша позвал меня в бассейн.',
@@ -56,7 +73,7 @@ function reset() {
   originalQuestion.value = props.question?.text;
   note.value = '';
   area.value = unassignedResultArea;
-  kind.value = props.question ? 'thought' : 'result';
+  kind.value = props.question ? 'thought' : 'entry';
   date.value = props.day || today;
 }
 const drafts = useEditorDraft({
@@ -68,7 +85,7 @@ const drafts = useEditorDraft({
   baseline: () => '',
   restore(value) {
     const row = JSON.parse(value);
-    if (typeof row.note !== 'string' || !['result', 'thought', 'event'].includes(row.kind) || typeof row.date !== 'string') {
+    if (typeof row.note !== 'string' || !['entry', 'result', 'thought', 'event'].includes(row.kind) || typeof row.date !== 'string') {
       throw new Error('Invalid entry');
     }
     if (props.question && typeof row.questionText === 'string') {
@@ -105,10 +122,14 @@ async function save() {
       return;
     }
     drafts.suspended.value = true;
-    const record = { date: day, title: text.replace(/\s+/g, ' ').slice(0, selected === 'result' ? 160 : 140), note: text };
+    const record = {
+      date: day,
+      title: text.replace(/\s+/g, ' ').slice(0, selected === 'result' || selected === 'entry' ? 160 : 140),
+      note: text,
+    };
     const id =
-      selected === 'result'
-        ? await store.addResult({ ...record, area: area.value }, key.value)
+      selected === 'result' || selected === 'entry'
+        ? await store.addResult({ ...record, ...(selected === 'entry' ? { kind: 'entry' as const } : {}), area: area.value }, key.value)
         : await store.addLifeEvent(
             {
               ...record,
@@ -142,13 +163,14 @@ async function save() {
     class="quick-line"
     :data-answer="question ? true : undefined"
     :class="{ 'quick-line--dirty': dirty, 'quick-line--first': !day }"
-    @submit.prevent="save"
+    @submit.prevent="editing ? emit('save') : save()"
   >
     <small v-if="question"
       >Ответ сохранится в мыслях вместе с текстом вопроса.<span v-if="question.text !== originalQuestion">
         Формулировка из черновика — {{ originalQuestion }}</span
       ></small
     >
+    <h2 v-else-if="editing">Редактирование записи</h2>
     <h2 v-else-if="day">{{ returning ? 'Как прошёл сегодняшний день?' : 'Что хочется записать?' }}</h2>
     <div v-else class="first-date">
       <select v-model="date" aria-label="День первой записи" :disabled="saving">
@@ -158,48 +180,69 @@ async function save() {
       </select>
     </div>
     <textarea
-      v-model="note"
+      v-model="input"
       :readonly="saving"
       :aria-describedby="!day && !dirty ? 'first-example' : undefined"
-      maxlength="2000"
+      :maxlength="editing ? 4000 : 2000"
       rows="3"
       :aria-label="question ? 'Ответ на вопрос' : 'Текст записи'"
-      :placeholder="question ? 'Что я думаю об этом сейчас?' : day && kind === 'result' ? 'Пара слов об этом дне…' : examples[kind]"
+      :placeholder="question ? 'Что я думаю об этом сейчас?' : day && kind === 'entry' ? 'Пара слов об этом дне…' : examples[kind]"
     ></textarea>
-    <div v-if="!question" class="type-picker" role="group" aria-label="Вид записи">
-      <button
-        v-for="item in kinds"
-        :key="item.id"
-        type="button"
-        :disabled="saving"
-        :aria-pressed="kind === item.id"
-        @click="kind = item.id"
+    <template v-if="editing">
+      <slot name="previous" />
+      <button class="new-line" type="button" @click="emit('close')">К новой записи</button>
+    </template>
+    <template v-else>
+      <div v-if="!question" class="type-picker" role="group" aria-label="Вид записи по желанию">
+        <button
+          v-for="item in kinds"
+          :key="item.id"
+          type="button"
+          :disabled="saving"
+          :aria-pressed="kind === item.id"
+          @click="kind = kind === item.id ? 'entry' : item.id"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+      <span v-if="!day && !dirty" id="first-example" class="example-hint" role="status">{{ examples[kind] }}</span>
+      <div class="line-tools">
+        <AreaMenu v-if="day && (kind === 'entry' || kind === 'result')" v-model="area" :options="areas" :disabled="saving" />
+        <slot v-if="!dirty" /><small v-else-if="!day" role="status">{{ drafts.notice.value }}</small>
+        <ActionButton type="submit" variant="primary" :disabled="!note.trim() || saving" :busy="saving" busy-label="Записываю…">{{
+          question ? 'Сохранить ответ' : 'Записать'
+        }}</ActionButton>
+      </div>
+      <slot name="ideas">
+        <details v-if="day && !question && !store.results.length && !store.lifeEvents.length" class="note-ideas">
+          <summary>Не знаю, о чём написать</summary>
+          <ul>
+            <li>Как прошёл ваш день?</li>
+            <li>О чём вы думали по дороге домой?</li>
+            <li>Что сегодня порадовало или расстроило?</li>
+            <li>Чего хотелось, но так и не получилось сделать?</li>
+            <li>Чем запомнился вечер?</li>
+          </ul>
+        </details></slot
       >
-        {{ item.label }}
-      </button>
-    </div>
-    <span v-if="!day && !dirty" id="first-example" class="example-hint" role="status">{{ examples[kind] }}</span>
-    <div class="line-tools">
-      <AreaMenu v-if="day && kind === 'result'" v-model="area" :options="areas" :disabled="saving" />
-      <slot v-if="!dirty" /><small v-else-if="!day" role="status">{{ drafts.notice.value }}</small>
-      <ActionButton type="submit" variant="primary" :disabled="!note.trim() || saving" :busy="saving" busy-label="Записываю…">{{
-        question ? 'Сохранить ответ' : 'Записать'
-      }}</ActionButton>
-    </div>
-    <details v-if="day && !question && !store.results.length && !store.lifeEvents.length" class="note-ideas">
-      <summary>Не знаю, о чём написать</summary>
-      <ul>
-        <li>Как прошёл ваш день?</li>
-        <li>О чём вы думали по дороге домой?</li>
-        <li>Что сегодня порадовало или расстроило?</li>
-        <li>Чего хотелось, но так и не получилось сделать?</li>
-        <li>Чем запомнился вечер?</li>
-      </ul>
-    </details>
-    <small v-if="day" class="line-status" role="status">{{ dirty ? drafts.notice.value : '' }}</small>
+      <small v-if="day" class="line-status" role="status">{{ dirty ? drafts.notice.value : '' }}</small>
+    </template>
   </form>
 </template>
 <style scoped>
+.new-line {
+  grid-column: 1/-1;
+  justify-self: start;
+  min-height: 44px;
+  background: transparent;
+  color: var(--desk-leaf);
+  border: 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.new-line:hover {
+  background: var(--desk-wash);
+}
 .quick-line[data-answer] > * {
   grid-column: 1/-1;
 }
@@ -297,7 +340,7 @@ h2 {
 .type-picker button:enabled:is(:hover, :focus-visible) {
   color: var(--desk-ink);
   background: var(--surface-soft);
-  border-radius: 8px 8px 0 0;
+  border-radius: 9px;
   border-color: var(--desk-leaf);
 }
 .type-picker button:enabled:active {
@@ -311,17 +354,17 @@ h2 {
 .type-picker button {
   min-height: 44px;
   background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
   color: var(--muted);
   font-weight: 650;
   padding: 0 14px;
 }
 .type-picker button[aria-pressed='true'] {
-  border-color: var(--desk-accent);
+  border-color: var(--desk-rule);
   color: var(--desk-ink);
   background: var(--desk-wash);
-  border-radius: 8px 8px 0 0;
+  border-radius: 9px;
 }
 .line-status {
   grid-column: 1/-1;

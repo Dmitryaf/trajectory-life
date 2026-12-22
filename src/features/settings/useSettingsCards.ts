@@ -11,7 +11,6 @@ const cardFields = {
   showWeeklyDecision: ['showWeeklyDecision'],
   'life-areas': ['activeLifeAreas', 'customLifeAreaOptions'],
   activity: ['customActivityOptions', 'hiddenActivityIds'],
-  career: ['customCareerOptions'],
   nutrition: ['nutritionGoalCriterion'],
   experiment: ['experiment', 'experimentHistory'],
 } as const satisfies Record<string, readonly (keyof AppSettings)[]>;

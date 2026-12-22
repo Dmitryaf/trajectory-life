@@ -6,15 +6,11 @@ import { notifyInfo } from '@/services/notifications';
 import { useSettingsCards } from './useSettingsCards';
 import {
   activityOptions,
-  careerOptions,
-  careerEntryOptions,
   createCustomOption,
   dailyBlockOptions,
   legacyActivityOptions,
-  legacyCareerOptions,
   lifeAreaOptions,
   type ActivityId,
-  type CareerState,
   type DailyBlockId,
   type LifeAreaId,
   type Option,
@@ -23,24 +19,9 @@ import {
 export function useSettingsForm() {
   const store = useAppStore();
   const { settings, save, runAction, isSaving, cardDirty, replaceSettingsFromStore } = useSettingsCards(store);
-  const newCareerLabel = ref('');
   const newActivityLabel = ref('');
   const newLifeAreaLabel = ref('');
   const auth = useAuthStore();
-  const allCareerOptions = computed(() => {
-    const usedIds = new Set(
-      store.dailyEntries.flatMap((entry) => [...entry.careerStates, ...(entry.careerState ? [entry.careerState] : [])]),
-    );
-    return [
-      ...new Map(
-        [
-          ...careerEntryOptions,
-          ...settings.customCareerOptions.filter((option) => !option.archived),
-          ...[...careerOptions, ...legacyCareerOptions].filter((option) => usedIds.has(option.id)),
-        ].map((option) => [option.id, option]),
-      ).values(),
-    ];
-  });
   const activeActivityOptions = computed(() => [
     ...activityOptions.filter((option) => !settings.hiddenActivityIds.includes(option.id)),
     ...settings.customActivityOptions.filter((option) => !option.archived),
@@ -86,29 +67,6 @@ export function useSettingsForm() {
     if (Array.isArray(value)) {
       await save('Области сохранены', 'life-areas', { ...settings, activeLifeAreas: value });
     }
-  }
-
-  async function addCareerOption() {
-    if (isSaving('career')) {
-      return;
-    }
-    const label = newCareerLabel.value.trim();
-    if (!label || hasOption(careerEntryOptions, label)) {
-      return;
-    }
-    const archived = findArchived(settings.customCareerOptions, label);
-    if (archived) {
-      archived.archived = false;
-      newCareerLabel.value = '';
-      await save('Настройки сохранены', 'career');
-      return;
-    }
-    if (hasOption(settings.customCareerOptions, label)) {
-      return;
-    }
-    settings.customCareerOptions.push({ ...createCustomOption(label, 'career'), countsAsExternal: false });
-    newCareerLabel.value = '';
-    await save('Настройки сохранены', 'career');
   }
 
   async function addActivityOption() {
@@ -166,17 +124,6 @@ export function useSettingsForm() {
       settings.hiddenActivityIds = settings.hiddenActivityIds.filter((activityId) => activityId !== id);
     }
     await save('Вариант активности возвращён', 'activity');
-  }
-
-  async function removeCareerOption(id: CareerState) {
-    if (isSaving('career')) {
-      return;
-    }
-    const option = settings.customCareerOptions.find((item) => item.id === id);
-    if (option) {
-      option.archived = true;
-    }
-    await save('Настройки сохранены', 'career');
   }
 
   async function addLifeArea() {
@@ -245,10 +192,8 @@ export function useSettingsForm() {
     store,
     settings,
     cardDirty,
-    newCareerLabel,
     newActivityLabel,
     newLifeAreaLabel,
-    allCareerOptions,
     activeActivityOptions,
     hiddenActivityOptions,
     allLifeAreaOptions,
@@ -258,11 +203,9 @@ export function useSettingsForm() {
     save,
     toggleDailyBlock,
     selectLifeAreas,
-    addCareerOption,
     addActivityOption,
     removeActivityOption,
     restoreActivityOption,
-    removeCareerOption,
     addLifeArea,
     removeLifeArea,
     clearAll,

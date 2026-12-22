@@ -154,7 +154,7 @@ export function useJournalEditor<T extends Record>(options: {
       return;
     }
     const updated = { thought: 'Мысль обновлена', event: 'Событие обновлено', result: 'Итог обновлён' };
-    notifySaved(updated[kind]);
+    notifySaved('kind' in record && record.kind === 'entry' ? 'Запись обновлена' : updated[kind]);
   }
 
   function memoryDate(record: T) {
@@ -164,6 +164,16 @@ export function useJournalEditor<T extends Record>(options: {
     if (date && !dirty.value && drafts.currentOwner() && router && origin === router.currentRoute.value) {
       await router.replace({ path: '/today', query: { 'first-use': 'remember', date } });
     }
+  }
+
+  function titleForSave(record: T) {
+    const preview = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, options.titleLimit);
+    const generated =
+      'kind' in record && record.kind === 'entry' && expected && record.title === expected.title && record.title === preview(expected.note);
+    if (generated && record.note.trim()) {
+      return preview(record.note);
+    }
+    return record.title.trim() || preview(record.note);
   }
 
   async function save(replace = false) {
@@ -186,7 +196,7 @@ export function useJournalEditor<T extends Record>(options: {
     const originalKey = key.value;
     const originalValue = JSON.stringify(form);
     const record = plainCopy(form);
-    record.title = record.title.trim() || record.note.trim().replace(/\s+/g, ' ').slice(0, options.titleLimit);
+    record.title = titleForSave(record);
     record.note = record.note.trim();
     try {
       const createdId = await options.persist(record, replace ? plainCopy(source.value ?? null) : expected, originalKey);

@@ -30,7 +30,7 @@ export const defaultSettings: AppSettings = {
     overviewSeen: false,
     updatedAt: '',
   },
-  activeDailyBlocks: dailyBlockOptions.filter((option) => option.id !== 'career').map((option) => option.id),
+  activeDailyBlocks: ['sleep'],
   showDailyNote: true,
   showCourseFocus: true,
   showWeeklyDecision: true,
@@ -91,10 +91,12 @@ function normalizedDailyBlocks(settings: LegacyAppSettings | null | undefined): 
   }
   const legacy = (settings.settingsVersion ?? 1) < 5;
   if (!Array.isArray(settings.activeDailyBlocks)) {
-    // Restore legacy block order without offering context for new entries.
-    return legacy ? ['sleep', 'context', 'career', 'movement', 'nutrition'] : dailyBlockOptions.map((option) => option.id);
+    // Old snapshots without an explicit layout used a wider set than new profiles.
+    return legacy ? ['sleep', 'context', 'career', 'movement', 'nutrition'] : ['sleep', 'career', 'movement', 'nutrition'];
   }
-  const blocks = settings.activeDailyBlocks.filter((id) => id === 'context' || dailyBlockOptions.some((option) => option.id === id));
+  const blocks = settings.activeDailyBlocks.filter(
+    (id) => id === 'context' || id === 'career' || dailyBlockOptions.some((option) => option.id === id),
+  );
   return legacy && !blocks.includes('context') ? [...blocks, 'context'] : blocks;
 }
 

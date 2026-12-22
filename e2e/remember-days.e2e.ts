@@ -18,14 +18,14 @@ for (const width of [390, 1280]) {
     await days.getByRole('button', { name: /30 июня/ }).click();
     await expect(page.getByLabel('Дата записи')).toHaveValue('2026-06-30');
     await expectPageFitsViewport(page);
-    const note = page.getByLabel('Заметка дня', { exact: true });
+    const note = page.locator('.today-writing').getByLabel('Текст записи', { exact: true });
     const text = 'После работы созвонились с Димой. Два часа болтали.';
     await note.fill(text);
     await page.screenshot({ path: info.outputPath('remember.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Сохранить день' }).click();
+    await page.getByRole('button', { name: 'Записать', exact: true }).click();
     await expect(days.getByRole('button', { name: /30 июня.*есть запись/ })).toBeVisible();
     await page.reload();
-    await expect(note).toHaveValue(text);
+    await expect(page.locator('.today-lines')).toContainText(text);
     await page.getByRole('link', { name: 'Открыть мою историю', exact: true }).click();
     await expect(page.locator('.journal-entry-link')).toHaveCount(1);
     await expect(page.locator('.journal-entry-link')).toContainText(text);
@@ -71,8 +71,8 @@ test('keeps the unfinished first review while revisiting onboarding', async ({ p
   await page.getByRole('button', { name: 'Вспомнить последние дни' }).click();
   await expect(page.locator('.recent-days')).toBeVisible();
   expect(await reviewDraft()).toEqual(expected);
-  await page.getByLabel('Заметка дня', { exact: true }).fill('После бассейна поехал домой на автобусе.');
-  await page.getByRole('button', { name: 'Сохранить день' }).click();
+  await page.getByLabel('Текст записи', { exact: true }).fill('После бассейна поехал домой на автобусе.');
+  await page.getByRole('button', { name: 'Записать', exact: true }).click();
   await expect(page.locator('.days .recorded')).toHaveCount(1);
   await page.getByRole('link', { name: 'Открыть мою историю', exact: true }).click();
   await expect(page.locator('.journal-entry-link')).toHaveCount(1);
@@ -90,7 +90,7 @@ test('saves different memories in any order, with or without a question', async 
     await page.getByText('Другие способы начать').click();
   }
   await page.getByRole('button', { name: 'Вспомнить последние дни' }).click();
-  const note = page.getByLabel('Заметка дня', { exact: true });
+  const note = page.locator('.today-writing').getByLabel('Текст записи', { exact: true });
   await note.fill('Вечером пересматривал старый сериал');
   await page.getByText('Подсказать вопрос').click();
   const prompt = page.locator('.recall-question p');
@@ -100,7 +100,7 @@ test('saves different memories in any order, with or without a question', async 
   await page.getByText('Скрыть вопрос').click();
   await expect(prompt).toBeHidden();
   await expect(note).toHaveValue('Вечером пересматривал старый сериал');
-  await page.getByRole('button', { name: 'Сохранить день' }).click();
+  await page.getByRole('button', { name: 'Записать', exact: true }).click();
   await expect(page.locator('.days .recorded')).toHaveCount(1);
   await expectPageFitsViewport(page);
   for (const [kind, day, date, body] of [
@@ -109,14 +109,9 @@ test('saves different memories in any order, with or without a question', async 
     ['Событие', /19 июня/, '2026-06-19', 'Пришёл первый заказ'],
   ] as const) {
     await page.locator('.days').getByRole('button', { name: day }).click();
-    await page.getByRole('link', { name: kind, exact: true }).click();
-    const result = kind === 'Итог';
-    await expect(page.getByLabel(result ? 'Дата итога' : 'Дата события')).toHaveValue(date);
-    await page.locator(result ? '#result-note' : '#event-note').fill(body);
-    await page
-      .getByRole('button', { name: result ? 'Добавить итог' : 'Добавить запись', exact: true })
-      .first()
-      .click();
+    await page.getByRole('button', { name: kind, exact: true }).click();
+    await note.fill(body);
+    await page.getByRole('button', { name: 'Записать', exact: true }).click();
     await expect(page.locator('.days .recorded[aria-pressed=true]')).toHaveAccessibleName(day);
     await expect(page.getByLabel('Дата записи')).toHaveValue(date);
   }
@@ -130,7 +125,7 @@ test('saves different memories in any order, with or without a question', async 
     .getByRole('button', { name: /7 июля/ })
     .click();
   await page.reload();
-  await expect(note).toHaveValue('Вечером пересматривал старый сериал');
+  await expect(page.locator('.today-lines')).toContainText('Вечером пересматривал старый сериал');
   await page.screenshot({ path: info.outputPath('memories.png'), fullPage: true });
   await page.getByRole('link', { name: 'Открыть мою историю', exact: true }).click();
   const entries = page.locator('.journal-entry-link');

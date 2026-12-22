@@ -31,7 +31,7 @@ describe('public landing', () => {
     expect(wrapper.get('.landing-example').text()).toContain('Вымышленный пример записей');
     expect(wrapper.findAll('.landing-example__steps > li')).toHaveLength(4);
     expect(wrapper.text()).toContain('В конце месяца можно вернуться к выводам каждой недели');
-    expect(wrapper.text()).toContain('Запишите итог, мысль или событие');
+    expect(wrapper.text()).toContain('Запишите, чем запомнился день');
     expect(wrapper.text()).toContain('В «Дневнике» найдите запись по паре слов и добавьте её в избранное');
     expect(wrapper.text()).not.toContain('В заметке можно выбрать несколько тем');
     expect(wrapper.text()).toContain('Можно писать по одной строчке. Можно пропускать дни.');

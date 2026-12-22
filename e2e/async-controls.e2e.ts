@@ -36,7 +36,7 @@ test('keeps action buttons and their neighbours still during slow saves, success
     }
     for (const [button, element, state] of [
       [page.getByRole('switch', { name: /Решение на неделю/ }), page.locator('#daily-blocks'), 'aria-checked'],
-      [page.getByRole('combobox', { name: /Сегодня.*Работа/ }), page.locator('#daily-blocks'), 'value'],
+      [page.getByRole('combobox', { name: /Сегодня.*Физическая активность/ }), page.locator('#daily-blocks'), 'value'],
       [lifeAreaPanel.getByRole('button', { name: /Семья/ }), lifeAreaPanel, 'aria-pressed'],
     ] as const) {
       await button.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));

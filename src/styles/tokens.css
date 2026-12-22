@@ -22,6 +22,9 @@
   --cabin-line: #815e54;
   --cabin-control: #553b39;
   --cabin-focus: #ffd190;
+  --review-ribbon: #ffdaa0;
+  --review-ribbon-edge: #edb96e;
+  --review-ribbon-ink: #422a20;
   --brand-strong: #1d5148;
   --text-inverse-muted: #a9c8be;
   --toast-success-text: #16715e;
@@ -147,18 +150,9 @@
   --journal-link-success: #16715e;
   --journal-link-danger: #a44343;
   --review-notice-text: #315d50;
-  --review-cue-border: #e5eaf2;
-  --review-cue-surface: #f9fbfd;
-  --review-cue-marker: #aab5c4;
   --review-cue-title: #344055;
-  --review-cue-text: #5c687a;
   --review-cue-positive-border: #d9eee5;
   --review-cue-positive-surface: #f4fbf8;
-  --review-cue-positive-marker: #42b98f;
-  --review-cue-positive-text: #2f604e;
-  --review-cue-warning-border: #f2dfc6;
-  --review-cue-warning-marker: #dfa646;
-  --review-cue-warning-text: #71502a;
   --period-record-border: #dfe9e4;
   --period-record-surface: rgba(255, 255, 255, 0.78);
   --period-record-meta-surface: #eef4f1;
@@ -287,7 +281,6 @@
   --pwa-nudge-action: #6d7d76;
 
   /* Secondary screens */
-  --more-view-journal-text: #176d53;
   --more-view-event-text: #8b5b13;
   --settings-view-text: #4d586e;
   --settings-view-control-border: #bdcec6;
@@ -371,7 +364,6 @@
   --week-data-text: #5e697d;
 
   /* Today */
-  --quick-capture-border: rgba(209, 222, 215, 0.9);
   --quick-capture-surface: rgba(255, 255, 255, 0.96);
   --entry-change-border: #f0dec4;
   --entry-change-surface: #fff8ef;
@@ -521,7 +513,6 @@
     --dialog-border: var(--line);
     --dialog-helper-text: var(--muted);
 
-    --quick-capture-border: var(--line);
     --quick-capture-surface: var(--surface);
     --entry-change-border: #795848;
     --entry-change-surface: var(--cabin-night-warm);
@@ -565,15 +556,9 @@
     --journal-link-success: var(--brand-strong);
     --journal-link-danger: var(--status-danger-bright);
     --review-notice-text: var(--cabin-night-leaf-text);
-    --review-cue-border: var(--line);
-    --review-cue-surface: var(--surface-soft);
     --review-cue-title: var(--text);
-    --review-cue-text: var(--muted);
     --review-cue-positive-border: var(--line-success);
     --review-cue-positive-surface: var(--cabin-night-leaf);
-    --review-cue-positive-text: var(--cabin-night-leaf-text);
-    --review-cue-warning-border: #795848;
-    --review-cue-warning-text: var(--cabin-night-warm-text);
     --period-record-border: var(--line);
     --period-record-surface: var(--surface);
     --period-record-meta-surface: var(--surface-soft);
@@ -750,9 +735,6 @@
   --desk-accent: #8c4c2b;
   --desk-gilt: #e2a766;
   --desk-ink: #1c403c;
-  --desk-bookmark: #23594d;
-  --desk-bookmark-active: #163f36;
-  --desk-bookmark-text: #fff4d9;
   --desk-sky: #faf3e6ee;
   --desk-sheet: #fcf8ee;
   --desk-shadow: #47321e22;
@@ -772,7 +754,6 @@
   --line-soft: #e3dac7;
   --surface-card-border: var(--line-soft);
   --quick-capture-surface: var(--desk-wash);
-  --quick-capture-border: var(--desk-rule);
   --chip-text: #4a554f;
   --chip-border: var(--line);
   --chip-selected-border: #749388;

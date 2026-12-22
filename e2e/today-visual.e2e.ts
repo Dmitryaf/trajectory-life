@@ -52,7 +52,7 @@ test('keeps Today visually stable across its critical states', async ({ page }) 
   await page.getByLabel('Дата записи').fill(emptyPeriodDate(visualDemoFilePath));
   await page.locator('.page--today > .page-heading h1').evaluate((heading) => heading.classList.add('visual-dynamic-text'));
   await openLegacyNote(page);
-  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка новой записи на планшете');
+  await page.getByLabel('Текст записи', { exact: true }).fill('Проверка новой записи на планшете');
   await expect(page.getByText('Черновик сохранён на этом устройстве', { exact: false })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await expectTodayScreenshot(page, 'today-tablet-new-dirty-entry.png');
