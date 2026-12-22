@@ -40,7 +40,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
   await expect(page.getByRole('link', { name: /Обзор недели/ })).toHaveCount(0);
   await page.getByRole('link', { name: /Обзор месяца/ }).click();
-  await expect(page).toHaveURL(/\/month\?month=2026-10-01$/);
+  await expect(page).toHaveURL(/\/month\?month=2026-10-01#month-review$/);
   await expect(page.getByText('За этот месяц пока нет записей')).toBeVisible();
   await page.getByText('Вопросы месяца', { exact: true }).click();
   await expect(page.getByText(firstText, { exact: true })).toBeVisible();
