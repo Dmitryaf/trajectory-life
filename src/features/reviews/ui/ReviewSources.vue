@@ -50,7 +50,9 @@ const dates = computed(
 const dayUnit = new Intl.PluralRules('ru');
 function dayCount(n: number) {
   const unit = dayUnit.select(n);
-  if (unit === 'one') {return n + ' день';}
+  if (unit === 'one') {
+    return n + ' день';
+  }
   return n + (unit === 'few' ? ' дня' : ' дней');
 }
 const days = computed(() => Array.from({ length: 7 }, (_, i) => addDays(props.start, i)));
