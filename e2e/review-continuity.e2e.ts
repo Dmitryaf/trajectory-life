@@ -93,6 +93,8 @@ test('carries the outgoing Sunday plan into Monday and supports a text-only revi
   const plan = page.getByRole('region', { name: 'Текущий план недели' });
   await expect(plan).toContainText('Если устану, выйду на прогулку');
   await expect(plan).toContainText('24 авг.');
+  await expect(plan.locator('summary')).toContainText('На этой неделе для меня важно');
+  await plan.locator('summary').click();
   await plan.getByRole('link', { name: 'Из обзора прошлой недели' }).click();
   await expect(page).toHaveURL(/week\?week=2026-08-17#week-review/);
   await page.clock.setFixedTime(new Date('2026-08-30T12:00:00Z'));

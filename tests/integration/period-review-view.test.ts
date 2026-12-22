@@ -110,11 +110,7 @@ describe('period review navigation', () => {
     for (const view of [WeekView, MonthView, TrendsView]) {
       const wrapper = mount(view, { global });
       expect(wrapper.findAll('.review-cue')).toHaveLength(0);
-      if (view === TrendsView) {
-        expect(wrapper.get('.review-cue-empty').text()).toContain('Пока нет наблюдений по показателям.');
-      } else {
-        expect(wrapper.find('.review-cue-empty').exists()).toBe(false);
-      }
+      expect(wrapper.find('.review-cue-empty').exists()).toBe(false);
       expect(wrapper.text()).not.toContain('Данных пока мало');
       expect(wrapper.text()).not.toContain('Записей для сравнения пока мало');
     }
