@@ -33,6 +33,7 @@ withDefaults(defineProps<{ inner?: boolean; tag?: 'section' | 'main' | 'div' }>(
     radial-gradient(ellipse at 2% 50%, var(--desk-fibre) 0.6px, transparent 1px) 0 0/7px 5px,
     radial-gradient(ellipse at 80% 60%, var(--desk-fibre) 0.5px, transparent 1.4px) 0 0/5px 9px,
     linear-gradient(90deg, var(--desk-rule), transparent 3px 6px, var(--desk-rule) 7px, transparent 8px 99%, var(--desk-fibre)),
+    linear-gradient(98deg, var(--desk-fold), transparent 5%, transparent 77%, var(--desk-fold)),
     var(--desk-sheet);
   box-shadow:
     0 1px var(--line),

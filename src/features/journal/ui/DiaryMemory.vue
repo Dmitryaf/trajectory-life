@@ -88,7 +88,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', visibilit
 .diary-memory {
   margin: 0 var(--margin) 18px;
   color: var(--desk-ink);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--desk-gilt) 13%, var(--desk-sheet)), var(--desk-sheet));
+  background: linear-gradient(100deg, var(--desk-memory), var(--desk-sheet));
   border-inline-start: 3px solid var(--desk-gilt);
   scroll-margin-block-end: calc(100px + var(--safe-bottom));
 }

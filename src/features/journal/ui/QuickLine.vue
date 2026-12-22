@@ -411,12 +411,15 @@ select {
   font-weight: 600;
 }
 textarea {
-  background: repeating-linear-gradient(transparent 0 31px, var(--desk-rule) 31px 32px);
+  background: repeating-linear-gradient(transparent 0 31px, var(--desk-rule) 31px 32px), var(--desk-writing);
   width: 100%;
   border: 0;
   resize: vertical;
   font: 400 18px/32px var(--desk-type);
   padding: 0 4px;
   color: var(--desk-ink);
+}
+textarea:focus {
+  background-color: var(--surface);
 }
 </style>

@@ -96,7 +96,7 @@
   max-width: 1168px;
 }
 
-:global([data-sonner-toaster][data-theme='light']) {
+:global([data-sonner-toaster][data-theme]) {
   --success-text: var(--toast-success-text);
   --success-bg: var(--chip-selected-surface);
   --success-border: var(--chip-selected-border);

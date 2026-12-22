@@ -45,7 +45,7 @@ const still = ref(false);
   margin: 6px 0 0;
   border: 1px solid var(--cabin-line);
   border-radius: 8px 8px 0 0;
-  background: var(--cabin-heading);
+  background: linear-gradient(110deg, var(--desk-fold), transparent 30%), var(--cabin-heading);
 }
 .cabin-heading__content {
   display: grid;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppearancePicker from './AppearancePicker.vue';
 import DataNote from '@/shared/ui/content/DataNote.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -123,6 +124,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
       </nav>
       <div class="settings-content">
         <section v-show="activeSettingsGroup === 'daily'" id="daily-settings" aria-label="Настройка ежедневной записи">
+          <AppearancePicker />
           <div id="daily-blocks" class="settings-panel">
             <div class="settings-panel__heading">
               <h2>Ежедневная запись</h2>

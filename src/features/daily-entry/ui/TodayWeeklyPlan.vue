@@ -29,11 +29,20 @@ summary {
   position: relative;
   gap: 5px;
   padding: 14px 42px 14px 16px;
-  background: linear-gradient(100deg, var(--desk-wash), transparent);
+  background: linear-gradient(100deg, var(--desk-focus), transparent);
   border-bottom: 1px solid var(--desk-rule);
   cursor: pointer;
   list-style: none;
   color: var(--desk-ink);
+}
+summary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--desk-fold);
 }
 summary::-webkit-details-marker {
   display: none;
