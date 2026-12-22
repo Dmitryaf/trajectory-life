@@ -62,9 +62,10 @@ test('keeps pins in directions on desktop and mobile', async ({ page }) => {
     buffer: Buffer.from(JSON.stringify(payload)),
   });
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
-  await page.goto('/today');
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 844 });
+    await page.goto('/today');
+    await expect(page.locator('.today-writing textarea')).toBeVisible();
     await expect(page.locator('.mobile-principles,.today-principles')).toHaveCount(0);
     await page.goto('/self-reminders?entry=visible');
     await expect(page.getByText('Сделать перерыв', { exact: true })).toBeVisible();

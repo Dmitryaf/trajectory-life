@@ -85,12 +85,13 @@ test('shows yesterday recovery and journal shortcuts before the daily metrics', 
   await page.goto('/today');
   await page.getByRole('region', { name: 'Первый обзор недели' }).locator('summary').click();
   await page.getByRole('region', { name: 'Первый обзор недели' }).getByRole('button', { name: 'Больше не показывать' }).click();
+  await expect(page.getByRole('region', { name: 'Первый обзор недели' })).toBeHidden();
   const recovery = page.getByRole('button', { name: 'Продолжить вчерашний черновик' });
   const shortcuts = page.getByRole('region', { name: 'Быстрые записи' });
   await expect(recovery).toHaveCount(0);
   await page.goto('/today?date=2026-10-04');
   await page.locator('.quick-line textarea').fill('Незаконченный текст');
-  await expect(page.locator('.line-status')).not.toBeEmpty();
+  await expect(page.locator('.line-status')).toContainText('Черновик сохранён');
   await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
   await expect(recovery).toBeVisible();
   for (const width of [390, 768, 980, 1440]) {
@@ -108,4 +109,5 @@ test('shows yesterday recovery and journal shortcuts before the daily metrics', 
   await expect(shortcuts.locator('.type-picker button')).toHaveText(['Итог', 'Мысль', 'Событие']);
   await recovery.click();
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-10-04');
+  await expect(page.locator('.quick-line textarea')).toHaveValue('Незаконченный текст');
 });

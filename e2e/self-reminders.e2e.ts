@@ -123,6 +123,7 @@ test('keeps all principles in directions and shows the same optional topics acro
   });
   await expect(page.locator('input[type=file]')).toHaveValue('');
   await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await expect(page.locator('.today-principles,.mobile-principles')).toHaveCount(0);
