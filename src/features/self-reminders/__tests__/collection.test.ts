@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SelfReminder } from '@/model/selfReminder';
-import { activeReminders, groupPrinciples } from '../collection';
+import { activeReminders } from '../collection';
 import { parseReminderCollection, reminderCollection } from '../import';
 
 const row: SelfReminder = {
@@ -13,7 +13,7 @@ const row: SelfReminder = {
 const file = (items: unknown[]) => JSON.stringify({ format: 'trajectory-self-reminders', version: 1, items });
 
 describe('reminder collection', () => {
-  it('sorts active principles globally or by group, with explicit order before legacy rows', () => {
+  it('sorts active principles across legacy groups, with explicit order before legacy rows', () => {
     const records: SelfReminder[] = [
       row,
       { ...row, id: 'foundation', principleGroup: 'foundation', order: 0 },
@@ -25,12 +25,6 @@ describe('reminder collection', () => {
     ];
     const active = activeReminders(records, 'principle');
     expect(active.map(({ id }) => id)).toEqual(['pin-foresight', 'pin-practice', 'foundation', 'practice', 'legacy', 'legacy-a']);
-    expect(groupPrinciples(active).map(({ reminders }) => reminders.map(({ id }) => id))).toEqual([
-      ['foundation'],
-      ['pin-practice', 'practice'],
-      ['pin-foresight'],
-      ['legacy', 'legacy-a'],
-    ]);
   });
 
   it('round-trips reminder groups, order and archive without exporting private answers', () => {

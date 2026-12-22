@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import type { Table } from 'dexie';
 import { editorDraftKey, logicalEditorDraftKey, type EditorDraft } from '../model/editorDraft';
 import { normalizeSelfReminder, type SelfReminder, type SelfReminderText } from '../model/selfReminder';
+import { principlePeers } from '../features/self-reminders/collection';
 import { assertJournalVersion } from '../features/journal/version';
 import { DailyEntryChangedError } from '../features/daily-entry/model';
 import { db, readDeviceDiary } from '../db';
@@ -526,6 +527,31 @@ export const useAppStore = defineStore('app', {
         this.forgetEditorDraft(draftKey);
         this.courses = versions;
         void this.requestLocalStoragePersistence();
+        void this.syncCloudSnapshot();
+      });
+    },
+    async movePrinciple(source: SelfReminder, step: -1 | 1) {
+      const expected = principlePeers(this.selfReminders, !!source.pinned);
+      const index = expected.findIndex((item) => item.id === source.id);
+      if (index < 0 || !expected[index + step]) {
+        return;
+      }
+      const scope = this.createCloudOperationScope();
+      await serializeLocalData(this, scope.assertCurrent, async () => {
+        const updated = await writeWithDraft(scope, db.selfReminders, async () => {
+          const all = (await db.selfReminders.toArray()).map(normalizeSelfReminder);
+          const peers = principlePeers(all, !!source.pinned);
+          assertJournalVersion(peers, expected.map(normalizeSelfReminder));
+          peers.splice(index + step, 0, ...peers.splice(index, 1));
+          const changed = peers.filter((item, order) => item.order !== order);
+          peers.forEach((item, order) => {
+            item.order = order;
+          });
+          await db.selfReminders.bulkPut(changed);
+          return all;
+        });
+        scope.assertCurrent();
+        this.selfReminders = updated;
         void this.syncCloudSnapshot();
       });
     },

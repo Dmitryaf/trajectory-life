@@ -1,4 +1,4 @@
-import { isActiveReminder, principleGroups, type SelfReminder, type SelfReminderCategory } from '@/model/selfReminder';
+import { isActiveReminder, type SelfReminder, type SelfReminderCategory } from '@/model/selfReminder';
 
 export function compareReminders(left: SelfReminder, right: SelfReminder): number {
   const unordered = Number.POSITIVE_INFINITY;
@@ -14,13 +14,6 @@ export function activeReminders(reminders: readonly SelfReminder[], category?: S
   return reminders.filter((reminder) => isActiveReminder(reminder) && (!category || reminder.category === category)).sort(compareReminders);
 }
 
-const groupOptions = [...principleGroups, { value: undefined, label: 'Без группы' }] as const;
-
-export function groupPrinciples(principles: readonly SelfReminder[]) {
-  return groupOptions
-    .map((group) => ({
-      ...group,
-      reminders: principles.filter((reminder) => reminder.principleGroup === group.value).sort(compareReminders),
-    }))
-    .filter((group) => group.reminders.length);
+export function principlePeers(reminders: readonly SelfReminder[], pinned: boolean) {
+  return activeReminders(reminders, 'principle').filter((item) => Boolean(item.pinned) === pinned);
 }
