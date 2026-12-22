@@ -110,13 +110,13 @@ test('keeps an independent new journal draft when another tab saves its own', as
 test('a stale daily editor requires a choice before replacing the persisted entry', async ({ page, context }) => {
   const date = '2026-11-14';
   await seed(page, [{ date, importantFact: 'Исходный текст' }]);
-  await page.goto(`/today?date=${date}`);
+  await page.goto(`/today?date=${date}#day-note`);
   const other = await context.newPage();
   await other.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
-  await other.goto(`/today?date=${date}`);
-  const note = other.getByLabel('Заметка дня');
+  await other.goto(`/today?date=${date}#day-note`);
+  const note = other.getByLabel('Текст записи');
   await expect(note).toHaveValue('Исходный текст');
-  await page.getByLabel('Заметка дня').fill('Первая версия');
+  await page.getByLabel('Текст записи').fill('Первая версия');
   await page.getByRole('button', { name: 'Сохранить изменения' }).click();
   await expect(page.getByText(/обновлена на устройстве/)).toBeVisible();
   await note.fill('Вторая версия');
@@ -335,8 +335,8 @@ test('shows text-only monthly memories, opens their source dates and restores da
     await page.screenshot({ path: `qa/drafts-20261114/month-notes-${width}.png`, fullPage: true, animations: 'disabled' });
     await card.getByRole('link').click();
     await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-11-12');
-    await expect(page.getByLabel('Заметка дня')).toHaveValue(width === 390 ? text : 'Черновик дневной заметки');
-    await page.getByLabel('Заметка дня').fill('Черновик дневной заметки');
+    await expect(page.getByLabel('Текст записи')).toHaveValue(width === 390 ? text : 'Черновик дневной заметки');
+    await page.getByLabel('Текст записи').fill('Черновик дневной заметки');
     await expect(page.getByText(/Черновик сохранён на этом устройстве|Восстановлены несохранённые изменения/)).toBeVisible();
   }
 });
@@ -344,7 +344,7 @@ test('shows text-only monthly memories, opens their source dates and restores da
 test('falls back to today for invalid or future source dates', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-14T12:00:00Z'));
   for (const date of ['2026-02-30', '2099-01-01', 'bad']) {
-    await page.goto(`/today?date=${date}`);
+    await page.goto(`/today?date=${date}#day-note`);
     await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-11-14');
     // Let the lazy header finish loading before the next navigation cancels its requests in WebKit.
     await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();

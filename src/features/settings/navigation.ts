@@ -13,7 +13,6 @@ const dailySectionHashes = new Set([
   'movement-options',
   'life-areas',
   'context-options',
-  'work-settings',
   'nutrition-settings',
 ]);
 const dataSectionHashes = new Set(['data-settings', 'backup-settings', 'cloud-settings']);

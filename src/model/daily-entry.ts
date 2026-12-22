@@ -204,7 +204,12 @@ function normalizedDailyBlocks(value: unknown): DailyBlockId[] | null {
     return null;
   }
   return Array.from(
-    new Set(value.filter((block): block is DailyBlockId => block === 'context' || dailyBlockOptions.some((option) => option.id === block))),
+    new Set(
+      value.filter(
+        (block): block is DailyBlockId =>
+          block === 'context' || block === 'career' || dailyBlockOptions.some((option) => option.id === block),
+      ),
+    ),
   );
 }
 

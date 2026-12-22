@@ -72,7 +72,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await expect(page.getByLabel('Текст записи')).toHaveValue(editedText);
   await expect(page.getByLabel('Заголовок')).toHaveValue('Проверка идеи');
   await page.getByRole('button', { name: 'Сохранить запись' }).click();
-  await expect(page.getByRole('heading', { name: 'Вопросы к себе' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Вопросы к себе', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByText('Проверка идеи', { exact: true }).click();
   await expect(page.getByText(editedText, { exact: true })).toBeVisible();
   await expect(page.getByText('Проверка идеи', { exact: true })).toBeVisible();
@@ -92,7 +92,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await expect(page.getByText(editedText, { exact: true })).toHaveCount(0);
 });
 
-test('keeps all principles on wide Today and shows the same optional topics across monthly reviews', async ({ page }, info) => {
+test('keeps all principles in directions and shows the same optional topics across monthly reviews', async ({ page }, info) => {
   const createdAt = '2026-08-01T12:00:00Z';
   const groupedExamples = [
     { count: 20, group: 'foundation' },
@@ -123,53 +123,21 @@ test('keeps all principles on wide Today and shows the same optional topics acro
   });
   await expect(page.locator('input[type=file]')).toHaveValue('');
   await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
-  const panel = page.getByRole('complementary', { name: 'Мои принципы' });
-  const foundation = panel.locator('.principle-group').filter({ hasText: 'Основополагающие принципы' });
-  const list = foundation.getByRole('list');
-  await expect(panel).toBeVisible();
-  await expect(panel).toHaveCSS('position', 'sticky');
-  await expect(panel.locator('.principle-group > summary')).toHaveText([
-    'Основополагающие принципы',
-    'Принципы повседневной жизни',
-    'Принципы предусмотрительности',
-    'Без группы',
-  ]);
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.locator('.today-principles,.mobile-principles')).toHaveCount(0);
+    await expectPageFitsViewport(page, 'Today without sidebar');
+  }
+  await page.goto('/self-reminders#principle');
+  const panel = page.locator('#principle');
   await expect(panel.locator('.principle-group li')).toHaveCount(26);
-  await expect(foundation).not.toHaveAttribute('open', '');
-  await expectPageFitsViewport(page, 'Today with all principles');
-  await page.screenshot({ path: info.outputPath('today-principles.png'), animations: 'disabled' });
-  await foundation.locator(':scope > summary').click();
-  await expect(list.locator('summary').nth(0)).toHaveText('Принцип 12');
-  await expect(list.locator('summary').nth(1)).toHaveText('Принцип 5');
-  await expect
-    .poll(() => panel.locator('.today-principles__list').evaluate((element) => element.scrollHeight > element.clientHeight))
-    .toBe(true);
-  await page.evaluate(() => window.scrollTo(0, 240));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-  await expect.poll(async () => (await panel.boundingBox())?.y).toBeGreaterThanOrEqual(64);
-  await panel.getByText('Без группы', { exact: true }).click();
-  await panel.getByText('Принцип 26', { exact: true }).click();
-  await expect(panel.getByText('Подробности принципа 26', { exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(panel).toBeHidden();
-  const mobile = page.locator('.mobile-principles');
-  const mobileTrigger = mobile.locator(':scope > summary');
-  const practice = mobile.getByText('Принципы повседневной жизни', { exact: true });
-  await expect(mobileTrigger).toBeVisible();
-  await expect(mobile).not.toHaveAttribute('open', '');
-  await mobileTrigger.focus();
-  await mobileTrigger.press('Enter');
-  await expect(practice).toBeVisible();
-  await practice.click();
-  await mobile.getByText('Принцип 21', { exact: true }).click();
-  await expect(mobile.getByText('Подробности принципа 21', { exact: true })).toBeVisible();
-  await page.screenshot({ path: info.outputPath('today-principles-mobile.png'), animations: 'disabled' });
-  await page.setViewportSize({ width: 320, height: 780 });
-  await expectPageFitsViewport(page, 'mobile Today with existing principles');
-  await mobile.getByRole('link', { name: 'Все принципы', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Редактировать' })).toHaveCount(0);
+  const foundation = panel.locator('.principle-group').filter({ hasText: 'Основополагающие принципы' });
+  await expect(foundation.getByRole('list').locator('summary').nth(0)).toHaveText('Принцип 12');
+  await expect(foundation.getByRole('list').locator('summary').nth(1)).toHaveText('Принцип 5');
+  await page.screenshot({ path: info.outputPath('principles.png') });
   await page.getByRole('link', { name: 'Вопросы к себе', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Вопросы к себе' })).toBeVisible();
+  await expect(page.locator('#question')).toBeVisible();
   await page.goto('/self-reminders?entry=sample-topic');
   await expect(page.getByText('Первый вопрос', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Редактировать' })).toBeVisible();
@@ -222,7 +190,7 @@ test('previews a reminders file, imports once and finds archived entries in prin
   const importPanel = page.locator('.reminder-import');
   const importTrigger = importPanel.locator(':scope > summary');
   await importTrigger.click();
-  const input = page.getByLabel('Файл напоминаний');
+  const input = page.getByLabel('Загрузить из файла');
   await input.setInputFiles(file([foundation, { ...practice, order: -1 }]));
   await expect(page.getByRole('alert')).toContainText('Запись 2');
   await expect(page.getByRole('button', { name: 'Добавить напоминания' })).toHaveCount(0);
@@ -271,7 +239,13 @@ test('previews a reminders file, imports once and finds archived entries in prin
     await importTrigger.click();
   }
   await expect(input).toBeVisible();
-  await input.setInputFiles(file([foundation, practice]));
+  await expect(page.getByText('Посмотреть примеры')).toHaveCount(0);
+  const received = page.waitForEvent('download');
+  await importPanel.getByRole('button', { name: 'Скачать принципы' }).click();
+  const download = await received;
+  const path = info.outputPath('principles.json');
+  await download.saveAs(path);
+  await input.setInputFiles(path);
   await expect(page.getByText('Уже есть: 2')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Добавить напоминания' })).toBeDisabled();
   await page.getByRole('button', { name: 'Отменить импорт' }).click();

@@ -1,4 +1,4 @@
-import { onMounted, reactive, toRefs, type Ref } from 'vue';
+import { computed, onMounted, reactive, toRefs, type Ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import type { TimelineFilterType } from './reviewTimeline';
 
@@ -117,8 +117,18 @@ export function useTimelineNavigation(archiveHash: Ref<string>) {
     });
   });
 
+  // Carry only the chart selection through the journal and calendar, scoped to this profile.
+  const chartState = computed(() => ({
+    diaryChart: {
+      owner,
+      range: controls.range,
+      metric: controls.selectedTrendMetric,
+      month: controls.selectedMonth,
+      topic: controls.topic,
+    },
+  }));
+
   function rememberMonth(event?: MouseEvent) {
-    const { range, selectedTrendMetric: metric, selectedMonth: month, topic } = controls;
     const position = window.history.state?.position;
     if (typeof position === 'number') {
       previousTimeline = { owner, position, hash: archiveHash.value, controls: { ...controls } };
@@ -127,12 +137,12 @@ export function useTimelineNavigation(archiveHash: Ref<string>) {
         previousTimeline.observation = { link: source.dataset.observation, top: source.getBoundingClientRect().top };
       }
       try {
-        window.history.replaceState({ ...window.history.state, diaryChart: { owner, range, metric, month, topic } }, '');
+        window.history.replaceState({ ...window.history.state, ...chartState.value }, '');
       } catch {
         /* The in-memory return is still available. */
       }
     }
   }
 
-  return { ...toRefs(controls), rememberMonth, restoredSource: saved?.source, rememberTimeline };
+  return { ...toRefs(controls), chartState, rememberMonth, restoredSource: saved?.source, rememberTimeline };
 }

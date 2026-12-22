@@ -18,6 +18,18 @@ async function openDailyEntry(page: Page) {
   await expect(page.locator('.entry-date-control')).toBeVisible();
 }
 
+async function enableAdditionalBlocks(page: Page, mode: 'show' | 'fold') {
+  await page.getByRole('link', { name: 'Настроить главную', exact: true }).click();
+  for (const label of ['Физическая активность', 'Питание и вес']) {
+    const choice = page.locator('#daily-blocks select[aria-label$="' + label + '"]');
+    await expect(choice).toHaveValue('hide');
+    await choice.selectOption(mode);
+    await expect(choice).toHaveValue(mode);
+  }
+  await page.goto('/today');
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
+}
+
 async function selectEntryDate(page: Page, value: string) {
   const dateInput = page.getByLabel('Дата записи');
   await dateInput.evaluate((input, nextValue) => {
@@ -55,6 +67,7 @@ for (const width of [390, 1440]) {
   test(`keeps field focus in the product palette without clipping at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await openDailyEntry(page);
+    await enableAdditionalBlocks(page, 'show');
 
     const note = page.getByLabel('Заметка о сне', { exact: true });
     await note.click();
@@ -131,7 +144,7 @@ async function openReturningDay(page: Page, width: number) {
   const today = await page.getByLabel('Дата записи').inputValue();
   await selectEntryDate(page, addDays(today, -1));
   await openLegacyNote(page);
-  await page.getByLabel('Заметка дня', { exact: true }).fill('Синтетическая вчерашняя запись');
+  await page.getByLabel('Текст записи', { exact: true }).fill('Синтетическая вчерашняя запись');
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
   await selectEntryDate(page, today);
@@ -144,7 +157,7 @@ async function openReturningDay(page: Page, width: number) {
   return settings;
 }
 for (const width of [390, 1440]) {
-  test(`keeps compact home controls and the daily note prominent at ${width}px`, async ({ page }, testInfo) => {
+  test(`keeps compact home controls and the writing field prominent at ${width}px`, async ({ page }, testInfo) => {
     const settings = await openReturningDay(page, width);
     await expect(page.getByLabel('Пульс недели', { exact: true })).toHaveCount(0);
     const headerBox = await readLayoutBox(page.locator('.page--today > .page-heading'), 'today heading');
@@ -173,19 +186,21 @@ for (const width of [390, 1440]) {
   });
 
   test(`restores the draft after leaving for home settings at ${width}px`, async ({ page }) => {
+    test.slow();
     const settings = await openReturningDay(page, width);
     await openLegacyNote(page);
-    await page.getByLabel('Заметка дня', { exact: true }).fill('Несохранённый черновик перед настройками');
+    await page.getByLabel('Текст записи', { exact: true }).fill('Несохранённый черновик перед настройками');
     await expect(page.locator('.floating-save-button')).toBeVisible();
     await settings.click();
     await expect(page).toHaveURL(/\/settings#daily-blocks$/);
     await page.goto('/today');
-    await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Несохранённый черновик перед настройками');
+    await expect(page.getByLabel('Текст записи', { exact: true })).toHaveValue('Несохранённый черновик перед настройками');
     await expect(page.getByText('Восстановлены несохранённые изменения', { exact: false })).toBeVisible();
     await page.locator('.floating-save-button').click();
     await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Несохранённый черновик перед настройками');
+    await page.locator('.today-lines button').click();
+    await expect(page.getByLabel('Текст записи', { exact: true })).toHaveValue('Несохранённый черновик перед настройками');
     await expect(page.locator('.floating-save-button')).toBeHidden();
   });
 }
@@ -303,6 +318,7 @@ test('moves mobile navigation away while a form field is being edited', async ({
 test('keeps the core entry before keyboard-accessible additional blocks', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('trajectory:daily-layout:local', '["sleep"]'));
   await openDailyEntry(page);
+  await enableAdditionalBlocks(page, 'fold');
   const noteHeading = page.locator('.today-writing h2');
   const headingBox = await noteHeading.boundingBox();
   const navigationBox = await page.locator('.bottom-nav').boundingBox();
@@ -325,11 +341,12 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('trajectory:daily-layout:local', '["sleep"]'));
   test.slow();
   await openDailyEntry(page);
+  await enableAdditionalBlocks(page, 'fold');
   const floatingSave = page.locator('.floating-save-button');
   await expect(floatingSave).toBeHidden();
 
   await openLegacyNote(page);
-  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка мобильного сохранения');
+  await page.getByLabel('Текст записи', { exact: true }).fill('Проверка мобильного сохранения');
   await expect(floatingSave).toBeVisible();
   await expect(floatingSave).toHaveCSS('position', 'fixed');
   await expect(async () => {
@@ -342,7 +359,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
 
   await expect(page.getByText('Черновик сохранён на этом устройстве', { exact: false })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Проверка мобильного сохранения');
+  await expect(page.getByLabel('Текст записи', { exact: true })).toHaveValue('Проверка мобильного сохранения');
   await expect(page.getByText('Восстановлены несохранённые изменения', { exact: false })).toBeVisible();
 
   await page.getByRole('link', { name: 'Ориентиры', exact: true }).click();
@@ -354,7 +371,7 @@ test('saves a dirty daily entry from the mobile action', async ({ page }) => {
   await expect(page.locator('.course-reading')).toBeVisible();
   await expect(page.locator('.course-reading')).toContainText('Подготовить релиз');
   await page.goBack();
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue('Проверка мобильного сохранения');
+  await expect(page.getByLabel('Текст записи', { exact: true })).toHaveValue('Проверка мобильного сохранения');
 
   await floatingSave.click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
@@ -433,7 +450,8 @@ test('keeps navigation, fixed actions and dialogs inside safe areas and a reduce
   expect(navigationBox).not.toBeNull();
 
   await openLegacyNote(page);
-  await page.getByLabel('Заметка дня', { exact: true }).fill('Проверка safe area');
+  await emulateSafeViewport(page, { top: 24, right: 18, bottom: 34, left: 18 }, 844);
+  await page.getByLabel('Текст записи', { exact: true }).fill('Проверка safe area');
   const saveBox = await page.locator('.floating-save-button').boundingBox();
   expect(saveBox).not.toBeNull();
   expect(saveBox!.x).toBeGreaterThanOrEqual(18);
@@ -477,14 +495,15 @@ test('selects and preserves a past daily entry on mobile', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Сегодня', exact: true })).toBeHidden();
 
   await openLegacyNote(page);
-  const note = page.getByLabel('Заметка дня', { exact: true });
+  const note = page.getByLabel('Текст записи', { exact: true });
   await note.fill('Запись за выбранную дату');
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
 
   await selectEntryDate(page, today!);
-  await expect(note).toBeHidden();
+  await expect(note).toHaveValue('');
   await selectEntryDate(page, pastDateKey);
+  await page.locator('.today-lines button').click();
   await expect(note).toHaveValue('Запись за выбранную дату');
 });
 
@@ -497,7 +516,8 @@ for (const width of [390, 1440]) {
     const today = (await page.getByLabel('Дата записи').getAttribute('max'))!;
 
     await expect(page.getByRole('link', { name: 'Начать эксперимент', exact: true })).toHaveCount(0);
-    await page.locator('.page-heading').getByRole('link', { name: 'Эксперименты', exact: true }).click();
+    await page.locator('.bottom-nav a[href="/course"]').click();
+    await page.getByRole('link', { name: 'Эксперименты', exact: true }).click();
     await expect(page).toHaveURL(/\/today\/experiment$/);
     const card = page.locator('.settings-card--experiment');
     await card.getByRole('checkbox', { name: 'Включить эксперимент' }).check();
@@ -583,6 +603,7 @@ test('shows a scheduled experiment with its dates but without a daily observatio
   await page.setViewportSize({ width: 320, height: 800 });
   await openDailyEntry(page);
   const today = (await page.getByLabel('Дата записи').getAttribute('max'))!;
+  await page.locator('.bottom-nav a[href="/course"]').click();
   await page.getByRole('link', { name: 'Эксперименты', exact: true }).click();
   const card = page.locator('.settings-card--experiment');
   await card.getByRole('checkbox', { name: 'Включить эксперимент' }).check();
@@ -651,6 +672,7 @@ test('keeps one experiment identity while extending it across weekly slices', as
   await expect(page.getByText('Эксперимент продлён', { exact: true })).toBeVisible();
 
   await page.locator('.bottom-nav a[href="/more"]').click();
+  await page.locator('.diary-periods summary').press('Enter');
   await page.getByRole('link', { name: 'Обзор недели', exact: true }).click();
   await expect(page).toHaveURL(/\/week/);
   const currentCard = page.locator('.experiment-period-card');
@@ -698,9 +720,11 @@ test('saves several day areas without text and restores their journal filter', a
   await openDailyEntry(page);
   await expect(page.locator('#day-conditions')).toHaveCount(0);
   await openLegacyNote(page);
+  await page.locator('#day-note textarea').fill('');
+  await expect(page.locator('#daily-save-status')).toContainText('Черновик сохранён');
   const add = page.getByRole('button', { name: 'Добавить область', exact: true });
   await add.click();
-  const areas = page.getByRole('group', { name: 'Области заметки' });
+  const areas = page.getByRole('group', { name: 'Области записи' });
   await areas.getByRole('button', { name: /Спорт/ }).click();
   await areas.getByRole('button', { name: /Друзья/ }).click();
   await page.getByRole('button', { name: 'Свернуть области' }).click();
@@ -711,11 +735,11 @@ test('saves several day areas without text and restores their journal filter', a
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const filter = page.getByRole('combobox', { name: 'Область', exact: true });
   await filter.selectOption('sport');
-  await expect(page.getByRole('link', { name: /Заметка дня.*Друзья/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Запись.*Друзья/ })).toBeVisible();
   await filter.selectOption('finance');
   await expect(page.getByRole('status')).toContainText('Найдено записей: 0');
   await filter.selectOption('friends');
-  await page.getByRole('link', { name: /Заметка дня.*Спорт/ }).click();
+  await page.getByRole('link', { name: /Запись.*Спорт/ }).click();
   await expect(page.locator('.note-areas__selected')).toContainText('Друзья');
   await page.goBack();
   await expect(filter).toHaveValue('friends');

@@ -51,17 +51,13 @@ const store = useAppStore();
 const auth = useAuthStore();
 const owner = auth.session?.user.id ?? 'local';
 const position = window.history.state?.position;
+const chart = window.history.state?.diaryChart;
+const chartState = chart?.owner === owner ? { diaryChart: chart } : undefined;
 const route = useRoute();
 const area = ref('all');
 const favorites = ref(route?.query.favorites === '1');
-const expanded = ref(Boolean(validDate(route?.query.from) || validDate(route?.query.to)));
-const basic = [
-  ['all', 'Все'],
-  ['result', 'Итоги'],
-  ['thought', 'Мысли'],
-  ['event', 'События'],
-  ['reviews', 'Обзоры'],
-] as const;
+const expanded = ref(false);
+const reviews = ref<HTMLDetailsElement>();
 const initialKind = typeof route?.query.kind === 'string' ? route.query.kind : 'all';
 const areas = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
 const entries = computed(() => {
@@ -94,7 +90,7 @@ const {
   getSearchText: (item) => `${item.title}\n${item.text}\n${item.areaText}`,
   getCategory: (item, filter) => (filter === 'reviews' && (item.type === 'week' || item.type === 'month') ? 'reviews' : item.type),
 });
-if (initialKind === 'course' || basic.some(([id]) => id === initialKind)) {
+if (initialKind === 'reviews' || journalTypes.some(({ id }) => id === initialKind)) {
   filterCategory.value = initialKind;
 }
 watch([() => props.month, favorites], () => {
@@ -104,6 +100,24 @@ const anchor = computed(() => (props.month ? props.month + '-01' : from.value ||
 const weekAnchor = computed(() => props.week || (props.month === todayKey().slice(0, 7) ? '' : anchor.value));
 const dateFilter = computed(() => Boolean(from.value || until.value));
 const reversed = computed(() => Boolean(from.value && until.value && from.value > until.value));
+const periodLabel = computed(() => {
+  const day = (date: string) => formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (!from.value) {
+    return until.value ? 'По ' + day(until.value) : '';
+  }
+  if (!until.value) {
+    return 'С ' + day(from.value);
+  }
+  if (from.value === until.value) {
+    return day(from.value);
+  }
+  if (from.value.slice(0, 7) === until.value.slice(0, 7)) {
+    return Number(from.value.slice(-2)) + '–' + day(until.value);
+  }
+  const start =
+    from.value.slice(0, 4) === until.value.slice(0, 4) ? formatDate(from.value, { day: 'numeric', month: 'short' }) : day(from.value);
+  return start + ' – ' + day(until.value);
+});
 function clearPeriod() {
   from.value = '';
   until.value = '';
@@ -128,6 +142,9 @@ if (saved?.owner === owner && saved.position === position) {
     requestAnimationFrame(() => {
       const source = Array.from(results.value?.querySelectorAll('a') ?? []).find((link) => link.dataset.key === saved.key);
       if (!source && ['week', 'month', 'calendar'].includes(saved.key)) {
+        if (saved.key !== 'calendar' && reviews.value) {
+          reviews.value.open = true;
+        }
         document.querySelector<HTMLElement>('.diary-periods [data-period="' + saved.key + '"]')?.focus();
       }
       source?.focus({ preventScroll: true });
@@ -171,32 +188,37 @@ function excerpt(text: string) {
 <template>
   <PageShell class="page--journal">
     <slot name="heading"><CabinHeading title="Моя история" compact /></slot>
-    <HistoryTabs />
+    <HistoryTabs :chart-state="chartState" />
     <nav class="diary-periods" aria-label="Периоды дневника">
       <RouterLink v-if="month" to="/more">Все записи</RouterLink>
       <RouterLink
         v-else
         data-period="calendar"
-        :to="{ path: '/trends', query: { month: (anchor || todayKey()).slice(0, 7) } }"
+        :to="{ path: '/trends', state: chartState, query: { month: (anchor || todayKey()).slice(0, 7) } }"
         @click="rememberSearch('calendar')"
         >Календарь</RouterLink
       >
-      <RouterLink
-        data-period="week"
-        :to="weekAnchor ? { path: '/week', query: { week: weekAnchor } } : '/week'"
-        @click="rememberSearch('week')"
-        >Обзор недели</RouterLink
-      >
-      <RouterLink
-        data-period="month"
-        :to="anchor ? { path: '/month', query: { month: anchor } } : '/month'"
-        @click="rememberSearch('month')"
-        >Обзор месяца</RouterLink
-      >
+      <details ref="reviews" @keydown.esc="reviews && (reviews.open = false)">
+        <summary>Обзоры</summary>
+        <div>
+          <RouterLink
+            data-period="week"
+            :to="weekAnchor ? { path: '/week', query: { week: weekAnchor } } : '/week'"
+            @click="rememberSearch('week')"
+            >Обзор недели</RouterLink
+          >
+          <RouterLink
+            data-period="month"
+            :to="anchor ? { path: '/month', query: { month: anchor } } : '/month'"
+            @click="rememberSearch('month')"
+            >Обзор месяца</RouterLink
+          >
+        </div>
+      </details>
     </nav>
     <slot name="calendar" />
     <section class="journal-feed" aria-labelledby="journal-feed-title">
-      <h2 id="journal-feed-title" :class="{ 'visually-hidden': month && !filtered }">
+      <h2 id="journal-feed-title" class="visually-hidden">
         {{ favorites ? 'Избранное' : filtered ? 'Найденные записи' : month ? 'Записи месяца' : 'Последние записи' }}
       </h2>
       <div class="feed-search">
@@ -208,16 +230,11 @@ function excerpt(text: string) {
             :placeholder="month ? 'Найти за этот месяц…' : 'Найти запись…'"
         /></label>
         <button type="button" aria-controls="feed-options" :aria-expanded="expanded" @click="expanded = !expanded">
-          Фильтры{{ area !== 'all' || dateFilter ? ' · выбраны' : '' }}
+          Фильтры{{ area !== 'all' || filterCategory !== 'all' ? ' · выбраны' : '' }}
         </button>
         <button v-if="!month" type="button" :aria-pressed="favorites" @click="favorites = !favorites">Избранное</button>
       </div>
-      <div v-if="!month || expanded" class="feed-types" role="group" aria-label="Показать записи">
-        <button v-for="[id, label] in basic" :key="id" type="button" :aria-pressed="filterCategory === id" @click="filterCategory = id">
-          {{ label }}
-        </button>
-      </div>
-      <SectionIntro v-if="!month && !filtered && !expanded" topic="history" title="Чем вы жили несколько месяцев назад?"
+      <SectionIntro v-if="!month && !filtered && !expanded && !entries.length" topic="history" title="Чем вы жили несколько месяцев назад?"
         >Найдите запись по паре слов. Нажмите на закладку рядом с ней, чтобы добавить в избранное. В календаре можно перечитать месяц, найти
         обзоры и посмотреть, как за год менялись ориентиры. В «Наблюдениях» можно сравнить сон, энергию и темы записей.</SectionIntro
       >
@@ -243,10 +260,14 @@ function excerpt(text: string) {
           <div>
             <label>С даты<DateInput v-model="from" /></label>
             <label>По дату<DateInput v-model="until" /></label>
-            <button v-if="dateFilter" type="button" @click="clearPeriod">Все даты</button>
-            <RouterLink v-if="from && !reversed" :to="{ path: '/today', query: { date: from } }">Открыть первый день</RouterLink>
           </div>
         </div>
+      </div>
+      <div v-if="dateFilter && !month" class="selected-period">
+        <button type="button" :aria-label="'Сбросить даты · ' + periodLabel" @click="clearPeriod">
+          {{ periodLabel }} <span aria-hidden="true">×</span>
+        </button>
+        <RouterLink v-if="from && from === until" :to="{ path: '/today', query: { date: from } }">Открыть день →</RouterLink>
       </div>
       <p v-if="reversed" role="alert">Начало периода должно быть раньше окончания или в тот же день.</p>
       <p v-else-if="filtered" role="status" class="journal-meta">Найдено записей: {{ filteredItems.length }}</p>

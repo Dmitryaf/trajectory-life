@@ -37,7 +37,7 @@ describe('daily entry model', () => {
       externalEvidenceCriterion: ' Внешний результат ',
       nutritionCriterion: ' Обычный режим ',
       experimentId: 'experiment-current',
-      activeDailyBlocks: ['sleep', 'context', 'movement'] as DailyBlockId[],
+      activeDailyBlocks: ['sleep', 'context', 'career', 'movement'] as DailyBlockId[],
     };
 
     const prepared = prepareDailyEntryForSave(source, metrics, defaults, true);

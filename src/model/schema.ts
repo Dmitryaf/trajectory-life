@@ -96,6 +96,7 @@ export type DailyEntryDraft = {
 };
 
 export type ResultRecord = {
+  kind?: 'entry';
   id?: number;
   date: string;
   area: LifeAreaId | 'career' | 'sport' | 'nutrition' | 'sleep' | 'health';

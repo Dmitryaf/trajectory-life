@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import { appearance } from '@/shared/theme/appearance';
 import type { ECharts, EChartsCoreOption } from 'echarts/core';
 
 const props = withDefaults(
@@ -21,7 +22,7 @@ const unavailable = ref(false);
 const descriptionId = `chart-description-${useId()}`;
 let chart: ECharts | null = null;
 let resizeObserver: ResizeObserver | null = null;
-let theme: MediaQueryList | undefined;
+watch(appearance, () => render(), { flush: 'post' });
 let motion: MediaQueryList | undefined;
 
 function properties(value: unknown): Record<string, unknown> {
@@ -99,9 +100,7 @@ onMounted(async () => {
         emit('point', value[0]);
       }
     });
-    theme = window.matchMedia('(prefers-color-scheme: dark)');
     motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    theme.addEventListener('change', render);
     motion.addEventListener('change', render);
     render();
     resizeObserver = new ResizeObserver(resize);
@@ -118,7 +117,6 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  theme?.removeEventListener('change', render);
   motion?.removeEventListener('change', render);
   resizeObserver?.disconnect();
   chart?.dispose();

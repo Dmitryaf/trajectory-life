@@ -42,7 +42,7 @@ describe('settings migrations', () => {
     expect(normalizeSettings({ aiAnalysisNudgeDismissed: true }).aiAnalysisNudgeDismissed).toBe(true);
   });
 
-  it('keeps work optional for a new account without changing old account settings', () => {
+  it('omits work for new accounts while preserving previous layout settings', () => {
     expect(normalizeSettings(undefined).activeDailyBlocks).not.toContain('career');
     expect(normalizeSettings({ settingsVersion: 10 }).activeDailyBlocks).toContain('career');
     expect(normalizeSettings(undefined).firstUse.status).toBe('not_started');

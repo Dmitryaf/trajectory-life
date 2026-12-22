@@ -1,5 +1,4 @@
 import { readCode, confirmSuffix } from './recovery-code';
-import { openLegacyNote } from './legacy-note';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { test, expect, type Page } from './fixtures';
@@ -343,12 +342,12 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     }
     const nav = page.getByRole('navigation', { name: 'Основная навигация' });
     await nav.getByRole('link', { name: 'Сегодня' }).click();
-    await openLegacyNote(page);
-    const note = page.getByLabel('Заметка дня', { exact: true });
+    const note = page.getByLabel('Заметка о сне', { exact: true });
     await note.fill(marker);
     await expect(page.locator('.floating-save-button')).toBeVisible();
     await note.blur();
     await nav.getByRole('link', { name: 'Моя история' }).click();
+    await page.locator('.diary-periods summary').press('Enter');
     await page.getByRole('link', { name: 'Обзор недели', exact: true }).click();
     await expect(page.locator('.page--week')).toBeVisible();
     await nav.getByRole('link', { name: 'Сегодня' }).click();
@@ -360,7 +359,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await expect(page.locator('.journal-entry-link')).toHaveCount(1);
     const bookmark = page.locator('.journal-row button');
     const key = await page.locator('.journal-entry-link').getAttribute('data-key');
-    expect(key).toMatch(/^day:/);
+    expect(key).toMatch(/^sleep:/);
     await page.context().setOffline(true);
     await bookmark.click();
     await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
@@ -372,7 +371,7 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await expect.poll(() => row.revision, { timeout: 15000 }).toBeGreaterThan(offlineRevision);
     const synced = (await unlockDiary(row.payload, { recoveryCode }, { ...context, revision: row.revision })) as typeof payload;
     expect(synced.settings.journalFavorites).toEqual({ [key!]: true });
-    expect(synced.dailyEntries.find((entry) => 'day:' + entry.date === key)?.importantFact).toBe(marker);
+    expect(synced.dailyEntries.find((entry) => 'sleep:' + entry.date === key)?.sleepNote).toBe(marker);
     for (const secret of [marker, password, recoveryCode, 'journalFavorites', 'dailyEntries', 'weeklyReviews', 'reminder_push_devices']) {
       expect(requests.join(' ')).not.toContain(secret);
     }

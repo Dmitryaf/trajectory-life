@@ -59,7 +59,7 @@ function dayFacts(item: RhythmDay): string[] {
         <time>{{ formatDate(item.day, { weekday: 'short', day: 'numeric' }) }}</time>
         <div>
           <strong v-if="item.entry?.importantFact">{{ item.entry.importantFact }}</strong>
-          <span v-else>{{ item.entry ? 'Запись без заметки дня' : item.day > todayKey() ? 'День ещё не наступил' : 'Записи нет' }}</span>
+          <span v-else>{{ item.entry ? 'Есть отметки дня' : item.day > todayKey() ? 'День ещё не наступил' : 'Записи нет' }}</span>
           <div v-if="dayFacts(item).length" class="week-story-day__facts">
             <small v-for="fact in dayFacts(item)" :key="fact">{{ fact }}</small>
           </div>

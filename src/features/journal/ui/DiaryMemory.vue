@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
@@ -60,22 +61,24 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', visibilit
 </script>
 <template>
   <aside v-if="item && visible" ref="box" aria-label="Из дневника" class="diary-memory" :class="{ expanded: open }">
-    <button
-      type="button"
-      class="memory-toggle"
-      :aria-label="(open ? 'Свернуть' : 'Перечитать') + ' · ' + item.label + ' · ' + item.when"
-      :aria-expanded="open"
-      @click="toggle"
-    >
-      <span>{{ item.label }}</span>
-      <time :datetime="item.date">{{ item.when }}</time>
+    <button type="button" class="memory-toggle" :aria-expanded="open" @click="toggle">
+      <UiIcon name="note" />
+      <span class="memory-caption">
+        <strong>{{ item.period ? 'Воспоминания' : 'Воспоминание' }}</strong>
+        <span
+          >{{ item.label }} · <time :datetime="item.date">{{ item.when }}</time></span
+        >
+      </span>
+      <span class="memory-chevron" aria-hidden="true"></span>
     </button>
     <div v-if="open" class="memory-page">
       <p>{{ item.title.length > 200 ? item.title.slice(0, 200) + '…' : item.title }}</p>
       <div>
         <RouterLink :to="item.to">{{ item.action }}</RouterLink>
-        <button type="button" @click="save(today)">Скрыть сегодня</button>
-        <button type="button" @click="save('off')">Отключить воспоминания</button>
+        <details>
+          <summary aria-label="Действия с воспоминанием">•••</summary>
+          <button type="button" @click="save(today)">Скрыть сегодня</button>
+        </details>
       </div>
     </div>
   </aside>
@@ -83,92 +86,87 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', visibilit
 </template>
 <style scoped>
 .diary-memory {
-  scroll-margin-block-end: calc(100px + var(--safe-bottom));
+  margin: 0 var(--margin) 18px;
   color: var(--desk-ink);
-}
-.diary-memory:not(.expanded) {
-  position: absolute;
-  top: 0;
-  right: 9%;
-  z-index: 1;
+  background: linear-gradient(100deg, var(--desk-memory), var(--desk-sheet));
+  border-inline-start: 3px solid var(--desk-gilt);
+  scroll-margin-block-end: calc(100px + var(--safe-bottom));
 }
 .memory-toggle {
-  position: absolute;
-  top: 0;
-  right: 9%;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  padding: 10px 10px 24px;
-  border: 0;
-  cursor: pointer;
-  background: var(--desk-bookmark);
-  color: var(--desk-bookmark-text);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
-  font: 400 17px/1.2 var(--desk-type);
-  white-space: nowrap;
-}
-.diary-memory:not(.expanded) .memory-toggle {
-  position: static;
-}
-.memory-toggle:is(:hover, :focus-visible, [aria-expanded='true']) {
-  background: var(--desk-bookmark-active);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.memory-toggle:focus-visible {
-  outline: 2px solid var(--desk-bookmark-text);
-  outline-offset: -4px;
-}
-time {
-  font: 600 12px/1.4 system-ui;
-}
-@media (max-width: 720px) {
-  .diary-memory:not(.expanded),
-  .memory-toggle {
-    right: auto;
-    left: 5%;
-  }
-  .memory-toggle {
-    font-size: 15px;
-    padding: 8px 7px 21px;
-  }
-}
-.memory-page {
-  border-top: 1px solid var(--desk-rule);
-  padding-top: 12px;
-}
-.memory-page div {
   display: flex;
   align-items: center;
+  width: 100%;
+  gap: 14px;
+  text-align: left;
+  padding: 12px 18px;
+  color: inherit;
+  font-size: 20px;
+}
+.memory-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 3px 14px;
   flex-wrap: wrap;
-  gap: 0 14px;
-  padding-block: 6px;
-}
-.memory-page button,
-.memory-page a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
   font-size: 14px;
-  padding: 0;
-  background: transparent;
-  color: var(--desk-leaf);
-  border: 0;
-  cursor: pointer;
+  color: var(--muted);
 }
-.memory-page button:is(:hover, :focus-visible) {
-  text-decoration: underline;
+strong {
+  font: 400 19px/1.3 var(--desk-type);
+  color: var(--desk-ink);
+}
+.memory-chevron {
+  width: 9px;
+  height: 9px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.expanded .memory-chevron {
+  transform: rotate(225deg);
+}
+.memory-page {
+  padding: 0 18px 8px;
 }
 .memory-page p {
   margin: 0;
+  padding: 8px 0;
   white-space: pre-line;
-  font-size: 17px;
-  line-height: 1.55;
+  font: 400 18px/1.5 var(--desk-type);
   overflow-wrap: anywhere;
 }
-.memory-page button:last-child {
-  color: var(--muted);
+.memory-page div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: start;
+}
+button,
+a,
+summary {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  transition: var(--control-transition);
+}
+.memory-page :is(button, a, summary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--desk-leaf);
+  padding: 0 8px;
+  font-size: 14px;
+  text-decoration: none;
+  list-style: none;
+  border-radius: 6px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+:is(button, a, summary):is(:hover, :active, :focus-visible) {
+  background: var(--desk-wash);
 }
 </style>

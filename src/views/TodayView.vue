@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import TodayFollowUps from '@/features/daily-entry/ui/TodayFollowUps.vue';
+import DiaryMemory from '@/features/journal/ui/DiaryMemory.vue';
+import TodaySelectedPrinciple from '@/features/scheduled-reminders/ui/TodaySelectedPrinciple.vue';
 import TodayWeeklyPlan from '@/features/daily-entry/ui/TodayWeeklyPlan.vue';
 import ReviewInvitations from '@/features/reviews/ui/ReviewInvitations.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -12,24 +14,22 @@ import { resolveTodayContextCue } from '../features/daily-entry/contextCue';
 import TodayHeading from '@/features/daily-entry/ui/TodayHeading.vue';
 import WeightField from '../features/daily-entry/ui/WeightField.vue';
 import { useDailyBlocksDisclosure } from '../features/daily-entry/useDailyBlocksDisclosure';
-import { useTodayContext, hasDailyNote } from '../features/daily-entry/useTodayContext';
+import { useTodayContext, usePreviousEntry } from '../features/daily-entry/useTodayContext';
 import FirstUseRecovery from '../features/first-use/ui/FirstUseRecovery.vue';
 import RecentDays from '../features/first-use/ui/RecentDays.vue';
-import RecallActions from '@/features/first-use/ui/RecallActions.vue';
 import RecallQuestion from '../features/first-use/ui/RecallQuestion.vue';
 import { firstUseScreen } from '../features/first-use/priority';
 import PwaInstallNudge from '../features/pwa/ui/PwaInstallNudge.vue';
 import JournalQuickCapture from '../features/journal/ui/JournalQuickCapture.vue';
 import FormCardHeading from '../shared/ui/forms/FormCardHeading.vue';
 import TodaySaveAction from '@/features/daily-entry/ui/TodaySaveAction.vue';
-import TodayNote from '@/features/daily-entry/ui/TodayNote.vue';
+import DayAreas from '@/features/daily-entry/ui/DayAreas.vue';
 import DailyBlockLayout from '@/features/daily-entry/ui/DailyBlockLayout.vue';
 import { useFirstWeek } from '@/features/first-use/useFirstWeek';
 import AutoGrowTextarea from '@/shared/ui/forms/AutoGrowTextarea.vue';
 import FormFieldLabel from '../shared/ui/forms/FormFieldLabel.vue';
 import FormRow from '../shared/ui/forms/FormRow.vue';
 import TodayWorkspace from '@/features/self-reminders/ui/TodayWorkspace.vue';
-import TodayPrinciplesDisclosure from '@/features/self-reminders/ui/TodayPrinciplesDisclosure.vue';
 import ChipGroup from '../shared/ui/forms/ChipGroup.vue';
 import DurationInput from '../shared/ui/forms/DurationInput.vue';
 import ScalePicker from '../shared/ui/forms/ScalePicker.vue';
@@ -41,7 +41,6 @@ import { notifyUnknownError } from '../services/notifications';
 import {
   activityOptions,
   careerOptions,
-  careerEntryOptions,
   experimentAppliesToDate,
   contextFactorOptions,
   legacyContextFactorOptions,
@@ -50,7 +49,6 @@ import {
   nutritionOptions,
   specialDayOptions,
   type ActivityId,
-  type CareerState,
   type DailyRecordedFieldId,
   type LifeAreaId,
   type NutritionState,
@@ -83,17 +81,6 @@ const {
 useDailyBlocksDisclosure(validationError);
 const { returning, offer, canResume } = useFirstWeek(store, localToday);
 
-const careerItems = computed(() => {
-  return [
-    ...new Map(
-      [
-        ...careerEntryOptions,
-        ...store.settings.customCareerOptions.filter((option) => !option.archived || form.careerStates.includes(option.id)),
-        ...[...careerOptions, ...legacyCareerOptions].filter((option) => form.careerStates.includes(option.id)),
-      ].map((option) => [option.id, option]),
-    ).values(),
-  ];
-});
 const activityItems = computed(() => {
   const configured = [
     ...activityOptions.filter((option) => !store.settings.hiddenActivityIds.includes(option.id)),
@@ -110,8 +97,11 @@ const activityItems = computed(() => {
 const previousContext = computed(() => {
   const options = [...contextFactorOptions, ...legacyContextFactorOptions, ...store.settings.customContextFactorOptions];
   const labels = form.contextFactors.map((id) => options.find((item) => item.id === id)?.label ?? id);
+  const workOptions = [...careerOptions, ...legacyCareerOptions, ...store.settings.customCareerOptions];
+  const work = form.careerStates.map((id) => workOptions.find((option) => option.id === id)?.label ?? id);
   const special = specialDayOptions.find((item) => item.id === form.specialDay);
   return [
+    work.length || form.recordedFields.includes('careerStates') ? 'Работа · ' + (work.join(', ') || 'Ничего из списка') : '',
     labels.join(', ') || (form.contextFactorsRecorded ? 'Ничего из списка' : ''),
     form.contextNote,
     special?.label,
@@ -124,7 +114,7 @@ const isFirstEntry = computed(() => store.loaded && store.dailyEntries.length ==
 const firstScreen = computed(() => firstUseScreen(store, props.firstUseMode, localToday.value));
 const opensSleepNote = computed(() => props.initialHash === '#sleep-note');
 const opensDayNote = computed(() => props.initialHash === '#day-note');
-const showDailyNote = computed(() => remembering.value || opensDayNote.value || hasDailyNote(store, selectedDate.value));
+const { hasPrevious, editingPrevious } = usePreviousEntry(store, selectedDate, opensDayNote);
 const firstUseTakesPriority = computed(
   () =>
     isToday.value &&
@@ -136,7 +126,7 @@ const firstUseTakesPriority = computed(
 const displayedNutritionCriterion = computed(() =>
   hasSavedEntry.value ? form.nutritionCriterion : form.nutritionCriterion || store.settings.nutritionGoalCriterion,
 );
-const { recordedDays, currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayMissing } = useTodayContext(
+const { recordedDays, currentWeeklyPlan, showAiAnalysisNudge, yesterday, yesterdayDraft } = useTodayContext(
   store,
   isToday,
   () => props.initialHash,
@@ -149,7 +139,7 @@ const activeContextCue = computed(() =>
     ? null
     : resolveTodayContextCue({
         firstUse: isToday.value && !opensDayNote.value && offer.value && !firstUsePromptHidden.value,
-        recovery: yesterdayMissing.value,
+        recovery: yesterdayDraft.value,
         plan: isToday.value && Boolean(currentWeeklyPlan.value.decision || currentWeeklyPlan.value.plan),
         pwa: isToday.value && pwaNudgeAvailable.value,
         ai: showAiAnalysisNudge.value,
@@ -176,12 +166,6 @@ function setLifeAreas(value: string | string[] | null) {
   markRecorded('lifeAreas');
 }
 
-function setCareerStates(value: string | string[] | null) {
-  form.careerStates = Array.isArray(value) ? (value as CareerState[]) : [];
-  form.careerState = form.careerStates[0] ?? null;
-  markRecorded('careerStates');
-}
-
 function setNutritionState(value: string | string[] | null) {
   form.nutritionState = typeof value === 'string' ? (value as NutritionState) : null;
   if (form.nutritionState) {
@@ -203,7 +187,7 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
 </script>
 
 <template>
-  <TodayWorkspace v-slot="{ principles }">
+  <TodayWorkspace>
     <TodayHeading
       :selected-date="selectedDate"
       :local-today="localToday"
@@ -225,7 +209,37 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
     />
     <RecentDays v-if="remembering" :selected="selectedDate" :today="localToday" :recorded="recordedDays" @select="changeSelectedDate" />
     <div v-if="!firstUseTakesPriority" class="day-spread">
-      <JournalQuickCapture :key="selectedDate" :selected-date="selectedDate" :remember="remembering" :returning />
+      <JournalQuickCapture
+        :key="selectedDate"
+        :selected-date="selectedDate"
+        :remember="remembering"
+        :returning
+        :previous="hasPrevious"
+        :editing="editingPrevious"
+        :text="form.importantFact"
+        @edit="editingPrevious = $event"
+        @text="form.importantFact = $event"
+        @save="save"
+      >
+        <template #previous>
+          <DayAreas :areas="form.lifeAreas" @areas="setLifeAreas" />
+          <ActionButton
+            v-if="remembering"
+            type="submit"
+            :disabled="!saveAction.dirty || saveAction.disabled"
+            :busy="saveAction.saving"
+            busy-label="Сохраняю…"
+            >Сохранить изменения</ActionButton
+          >
+        </template>
+        <template v-if="remembering" #ideas
+          ><RecallQuestion /><RouterLink class="card-settings-link" to="/more">Открыть мою историю</RouterLink></template
+        >
+        <template v-if="isToday && (currentWeeklyPlan.decision || currentWeeklyPlan.plan)" #priority>
+          <TodayWeeklyPlan v-bind="currentWeeklyPlan" :hash="initialHash" />
+        </template>
+      </JournalQuickCapture>
+      <DiaryMemory v-if="isToday && !remembering" :today="localToday" />
 
       <section v-if="draftConflict" class="entry-change-notice draft-conflict-notice" role="alert">
         <div>
@@ -239,29 +253,12 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
       </section>
 
       <form class="checkin-grid" :class="{ 'checkin-grid--dirty': isDirty }" @submit.prevent="save">
-        <TodayNote
-          v-if="showDailyNote"
-          :key="selectedDate"
-          v-model="form.importantFact"
-          :areas="form.lifeAreas"
-          :first="isFirstEntry && !remembering"
-          @areas="setLifeAreas"
-        >
-          <template #default
-            ><RouterLink v-if="!remembering && isFirstEntry && !opensDayNote" class="card-settings-link" to="/settings#daily-blocks"
-              >Настроить блоки</RouterLink
-            ></template
-          >
-          <template v-if="remembering" #ideas><RecallQuestion /></template>
-        </TodayNote>
-        <RecallActions v-if="remembering" :save-action="saveAction" />
         <template v-if="!remembering || validationError">
           <details v-if="previousContext" class="form-card--wide previous-context" data-disclosure>
             <summary>Прежние отметки об этом дне</summary>
             <p>{{ previousContext }}</p>
           </details>
-          <TodayWeeklyPlan v-if="isToday" v-bind="currentWeeklyPlan" :hash="initialHash" />
-          <TodayPrinciplesDisclosure v-if="principles.length" :principles="principles" />
+          <TodaySelectedPrinciple v-if="isToday" :open="initialHash === '#selected-principle'" />
           <TodayFollowUps v-if="isToday" :today="localToday" />
           <RouterLink v-if="isToday && canResume" class="card-settings-link form-card--wide" to="/today?first-use=resume"
             >Продолжить начатый обзор</RouterLink
@@ -333,29 +330,6 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
                 :experiment="store.settings.experiment"
                 :error="validationError?.field === 'experiment-note' ? validationError.message : undefined"
               />
-            </template>
-            <template #career>
-              <SurfaceCard id="career" kind="form">
-                <FormCardHeading icon="goal" tone="blue">
-                  <div>
-                    <h2>Что было на работе</h2>
-                    <p>Отметьте занятия за день.</p>
-                  </div>
-                  <RouterLink class="card-settings-link" to="/settings#work-settings">Настроить</RouterLink>
-                </FormCardHeading>
-                <ChipGroup
-                  :model-value="form.careerStates as CareerState[]"
-                  :options="careerItems"
-                  multiple
-                  @update:model-value="setCareerStates"
-                />
-                <EmptyChoiceButton
-                  :selected="form.recordedFields.includes('careerStates') && !form.careerStates.length"
-                  @click="setCareerStates([])"
-                >
-                  Ничего из списка
-                </EmptyChoiceButton>
-              </SurfaceCard>
             </template>
             <template #movement>
               <SurfaceCard id="movement" kind="form">

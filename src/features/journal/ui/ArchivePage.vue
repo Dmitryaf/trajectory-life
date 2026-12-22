@@ -22,6 +22,7 @@ const props = defineProps<{
   activeFilters: number;
   hasItems: boolean;
   selectedEntry?: boolean;
+  plainEntry?: boolean;
   emptyIcon: UiIconName;
   emptyTitle: string;
   emptyDescription: string;
@@ -76,7 +77,7 @@ watch(
 
 <template>
   <PageShell inner class="page--archive" :class="`page--${tone}`">
-    <JournalSectionHeader :section="tone" :description="headingDescription">
+    <JournalSectionHeader :title="tone === 'results' ? archiveTitle : undefined" :section="tone" :description="headingDescription">
       <template #action>
         <ActionButton
           v-if="editingId !== null || (openComposer && !selectedEntry)"
@@ -126,8 +127,9 @@ watch(
         <h3>{{ selectedEntry ? 'Запись не найдена' : emptyTitle }}</h3>
         <p>{{ selectedEntry ? 'Возможно, её уже удалили.' : emptyDescription }}</p>
       </div>
+      <RouterLink v-if="selectedEntry && plainEntry" class="archive-show-all" to="/more?kind=day">Все записи дня</RouterLink>
       <RouterLink
-        v-if="selectedEntry"
+        v-else-if="selectedEntry"
         class="archive-show-all"
         :to="{ path: '/more', query: { kind: tone === 'results' ? 'result' : 'event' } }"
         >{{ tone === 'results' ? 'Все итоги' : 'Все события' }}</RouterLink

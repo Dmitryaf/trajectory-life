@@ -5,7 +5,7 @@ import { endOfWeek, formatDate, startOfWeek } from '@/services/dates';
 export const journalTypes = [
   { id: 'course', label: 'Мои ориентиры' },
   { id: 'sleep', label: 'Заметки о сне' },
-  { id: 'day', label: 'Заметки дня' },
+  { id: 'day', label: 'Записи дня' },
   { id: 'result', label: 'Итоги' },
   { id: 'event', label: 'События' },
   { id: 'thought', label: 'Мысли' },
@@ -59,7 +59,7 @@ function dayItem(entry: DailyEntry, includeOtherDays: boolean): JournalItem | un
   return {
     key: `day:${entry.date}`,
     type: 'day',
-    label: hasNote ? 'Заметка дня' : 'Запись дня',
+    label: hasNote ? 'Запись' : 'Показатели дня',
     date: entry.date,
     timestamp: entry.updatedAt,
     title: hasNote ? entry.importantFact : formatDate(entry.date, { weekday: 'long' }),
@@ -67,6 +67,13 @@ function dayItem(entry: DailyEntry, includeOtherDays: boolean): JournalItem | un
     text: '',
     to: `/today?date=${entry.date}${hasNote ? '#day-note' : ''}`,
   };
+}
+
+function recordDescription(record: ResultRecord | LifeEventRecord) {
+  if ('area' in record) {
+    return record.kind === 'entry' ? ({ type: 'day', label: 'Запись' } as const) : ({ type: 'result', label: 'Итог' } as const);
+  }
+  return record.type === 'insight' ? ({ type: 'thought', label: 'Мысль' } as const) : ({ type: 'event', label: 'Событие' } as const);
 }
 
 export function journalFeed(
@@ -112,15 +119,14 @@ export function journalFeed(
       items.push(day);
     }
   }
-  for (const [type, records, path, label] of [
-    ['result', data.results, '/results', 'Итог'],
-    ['event', data.lifeEvents, '/events', 'Событие'],
+  for (const [type, records, path] of [
+    ['result', data.results, '/results'],
+    ['event', data.lifeEvents, '/events'],
   ] as const) {
     for (const record of records) {
       items.push({
         key: `${type}:${record.id ?? record.createdAt}`,
-        type: 'type' in record && record.type === 'insight' ? 'thought' : type,
-        label: 'type' in record && record.type === 'insight' ? 'Мысль' : label,
+        ...recordDescription(record),
         date: record.date,
         timestamp: record.createdAt,
         title: record.title || record.note,

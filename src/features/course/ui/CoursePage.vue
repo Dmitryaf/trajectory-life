@@ -3,7 +3,6 @@ import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
 import { computed, ref } from 'vue';
 import { RouterLink, useRouter, useRoute } from 'vue-router';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
-import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
@@ -86,11 +85,8 @@ function close(saved: boolean) {
 </script>
 <template>
   <PageShell class="course-page">
-    <CabinHeading title="Мои ориентиры" :date="date" :summary="historical ? 'Из истории изменений' : 'Направление и то, что сейчас важно'">
-      <RouterLink v-if="historical" class="course-back" to="/course">К текущим ориентирам</RouterLink>
-      <RouterLink v-else class="course-back" to="/today">Сегодня</RouterLink>
-    </CabinHeading>
-    <DirectionTabs />
+    <DirectionTabs :date="date" />
+    <RouterLink v-if="historical" class="course-back" to="/course">← К текущим ориентирам</RouterLink>
     <SectionIntro v-if="!editing && !historical && !historyOpen" topic="course" title="Как я хочу жить?">
       Каким человеком я хочу быть? Что сейчас требует моего внимания? Чем я не готов ради этого жертвовать? Запишите свои ответы. Позже
       можно сравнить, что вы считали важным и на что в действительности уходило время.
@@ -227,14 +223,13 @@ function close(saved: boolean) {
 }
 
 .course-page {
-  max-width: 820px;
-  margin-inline: auto;
   overflow-wrap: anywhere;
 }
 .course-back {
   display: inline-flex;
   align-items: center;
-  color: var(--cabin-text);
+  color: var(--desk-leaf);
+  text-decoration: none;
   min-height: 44px;
   font-weight: 700;
 }

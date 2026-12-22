@@ -1,5 +1,4 @@
 import { readCode, confirmSuffix } from './recovery-code';
-import { openLegacyNote } from './legacy-note';
 import { readFile } from 'node:fs/promises';
 import { isProtectedDiary, unlockDiary } from '../src/services/diaryProtection';
 import { readDemoPayload } from './demo-data';
@@ -80,8 +79,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await page.screenshot({ path: info.outputPath('device.png') });
     await page.getByRole('button', { name: 'Начать без регистрации' }).click();
     await page.getByRole('button', { name: 'Пока пропустить' }).click();
-    await openLegacyNote(page);
-    const field = page.getByLabel('Заметка дня', { exact: true });
+    const field = page.getByLabel('Заметка о сне', { exact: true });
     await field.fill(note);
     await page.locator('.floating-save-button').click();
     await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
@@ -172,10 +170,10 @@ test('separates the explicit device diary from an account in a second tab', asyn
     expect(writes).toBe(1);
     expect(requests.some((r) => r.includes(note) || r.includes(recoveryCode))).toBe(false);
     await expect(unlockDiary(snapshot, { recoveryCode }, { purpose: 'cloud', owner: user.id, revision: 1 })).resolves.toMatchObject({
-      dailyEntries: [{ importantFact: note }],
+      dailyEntries: [{ sleepNote: note }],
     });
     await account.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Сегодня' }).click();
-    await expect(account.getByLabel('Заметка дня', { exact: true })).toHaveValue(note);
+    await expect(account.getByLabel('Заметка о сне', { exact: true })).toHaveValue(note);
     await page.goto(origin + '/device/settings#backup-settings');
     const backup = page.locator('#backup-settings');
     await expect(backup.getByText('Отдельный файл с другим паролем')).toHaveCount(0);
@@ -207,7 +205,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
       await target.getByRole('button', { name: 'Открыть копию' }).click();
       await expect(restored.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
       await restored.goto(origin + '/device/today');
-      await expect(restored.getByLabel('Заметка дня', { exact: true })).toHaveValue(note);
+      await expect(restored.getByLabel('Заметка о сне', { exact: true })).toHaveValue(note);
     } finally {
       await clean.close();
     }

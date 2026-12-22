@@ -25,6 +25,13 @@ test('configures an activity from Today and preserves its recorded history after
   const start = page.getByRole('button', { name: 'Пока пропустить' });
   await expect(start).toBeVisible();
   await start.click();
+  await expect(page.locator('#movement')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Настроить главную', exact: true }).click();
+  const movement = page.getByRole('combobox', { name: /Сегодня.*Физическая активность/ });
+  await expect(movement).toHaveValue('hide');
+  await movement.selectOption('show');
+  await expect(movement).toHaveValue('show');
+  await page.goBack();
   const openBlocks = async () => {
     await expect(page.getByRole('heading', { name: 'Физическая активность' })).toBeVisible();
   };

@@ -5,6 +5,7 @@ import type { LifeEventRecord, LifeEventType, MonthlyReview, ResultRecord, Weekl
 export function normalizeResult(result: Partial<ResultRecord> & { date: string; title: string }): ResultRecord {
   return {
     date: result.date,
+    ...(result.kind === 'entry' ? { kind: 'entry' as const } : {}),
     area: typeof result.area === 'string' && result.area.trim() ? result.area : unassignedResultArea,
     title: typeof result.title === 'string' ? result.title : '',
     note: typeof result.note === 'string' ? result.note : '',

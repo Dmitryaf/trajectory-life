@@ -1,5 +1,15 @@
 import { normalizeSelfReminder, type SelfReminder } from '@/model/selfReminder';
 
+const format = 'trajectory-self-reminders';
+const version = 1;
+
+export type ReminderSelection = 'all' | 'question' | 'principle';
+
+export function reminderCollection(reminders: readonly SelfReminder[], selection: ReminderSelection) {
+  const items = reminders.filter((row) => selection === 'all' || row.category === selection).map(normalizeSelfReminder);
+  return { format, version, items };
+}
+
 export function parseReminderCollection(text: string): SelfReminder[] {
   let value: unknown;
   try {
@@ -7,10 +17,10 @@ export function parseReminderCollection(text: string): SelfReminder[] {
   } catch {
     throw new Error('Файл содержит некорректный JSON.');
   }
-  if (!value || typeof value !== 'object' || !('format' in value) || value.format !== 'trajectory-self-reminders') {
+  if (!value || typeof value !== 'object' || !('format' in value) || value.format !== format) {
     throw new Error('Выберите файл формата «Напоминания себе».');
   }
-  if (!('version' in value) || value.version !== 1) {
+  if (!('version' in value) || value.version !== version) {
     throw new Error('Версия файла напоминаний не поддерживается.');
   }
   if (!('items' in value) || !Array.isArray(value.items)) {

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
-import { formatDate } from '@/services/dates';
-import type { LifeEventRecord } from '@/types';
+import { RouterLink, type HistoryState } from 'vue-router';
 
 import DataNote from '@/shared/ui/content/DataNote.vue';
 import type { EChartsCoreOption } from 'echarts/core';
@@ -15,14 +13,15 @@ const props = defineProps<{
   topics: Array<{ id: string; label: string }>;
   months: Array<{ key: string; label: string }>;
   selection: {
-    priorities: Array<{ id: string; date: string; when: string; text: string }>;
+    from?: string;
+    until: string;
+    monthLabel?: string;
     previous: string;
     label: string;
     caption: string;
-    excerpt?: { date: string; text?: string; to: string };
-    event?: LifeEventRecord;
   };
 
+  chartState: HistoryState;
   options: Array<{ id: string; label: string; samples: number }>;
   modelValue: string;
   selectedLabel?: string;
@@ -39,7 +38,7 @@ function choose(i: number) {
     selectedMonth.value = month.key;
   }
 }
-defineEmits<{ read: [event: MouseEvent]; compare: [LifeEventRecord]; 'update:modelValue': [value: string] }>();
+defineEmits<{ read: [event: MouseEvent]; 'update:modelValue': [value: string] }>();
 const open = defineModel<boolean>('open');
 
 function syncOpen(event: Event) {
@@ -92,37 +91,14 @@ function syncOpen(event: Event) {
           <strong>{{ selection.label }}</strong
           ><small>{{ selection.caption }}</small>
           <div v-if="selection.previous" class="previous-month">{{ selection.previous }}</div>
-          <RouterLink
-            v-if="selection.excerpt?.text"
-            class="excerpt-link"
-            :to="selection.excerpt.to"
-            data-observation="excerpt"
-            @click.exact="$emit('read', $event)"
-          >
-            <time>{{ formatDate(selection.excerpt.date, { day: 'numeric', month: 'long' }) }}</time
-            >{{ selection.excerpt.text }}
-          </RouterLink>
         </div>
-        <template v-if="selection.event"
-          ><p>
-            <time>{{ formatDate(selection.event.date, { day: 'numeric', month: 'long' }) }} · Событие</time>{{ selection.event.title }}
-          </p>
-          <button type="button" class="compare" @click="$emit('compare', selection.event)">До и после события</button></template
+        <RouterLink
+          v-if="selection.from"
+          data-observation="month"
+          :to="{ path: '/more', state: chartState, query: { from: selection.from, to: selection.until, days: 'all' } }"
+          @click.exact="$emit('read', $event)"
+          >Записи за {{ selection.monthLabel }} →</RouterLink
         >
-        <details v-if="selection.priorities.length" :key="selectedMonth" class="observation-priorities">
-          <summary>Что было важно в этом месяце</summary>
-          <RouterLink
-            v-for="item in selection.priorities"
-            :key="item.id"
-            :to="{ path: '/course', query: { version: item.id, date: item.date } }"
-            :data-observation="'course:' + item.id"
-            @click.exact="$emit('read', $event)"
-          >
-            <small>{{ item.when }}</small
-            ><span>{{ item.text || 'Открыть ориентиры' }}</span>
-          </RouterLink>
-        </details>
-        <RouterLink :to="{ path: '/trends', query: { month: selectedMonth } }">Читать месяц в «Моей истории» →</RouterLink>
       </div>
     </section>
     <ReviewNotice v-else class="trends-chart-guide">
@@ -163,52 +139,15 @@ function syncOpen(event: Event) {
   color: var(--muted);
   padding-block: 6px;
 }
-.observation-priorities summary,
-.observation-priorities a {
-  padding-block: 12px;
-  cursor: pointer;
-  color: var(--desk-leaf);
-}
-.observation-priorities a {
-  display: grid;
-  gap: 4px;
-  min-height: 44px;
-  text-decoration: none;
-  border-top: 1px solid var(--desk-rule);
-}
-.observation-priorities span {
-  font: 400 1.05rem/1.45 var(--desk-type);
-  color: var(--desk-ink);
-}
-.observation-priorities a:hover span {
-  text-decoration: underline;
-}
+
 .extract strong {
   font: 600 1.65rem var(--desk-type, Georgia, serif);
   display: block;
 }
-.extract small,
-.extract time {
+.extract small {
   display: block;
   color: var(--desk-leaf);
   font: 600 0.85rem/1.5 system-ui;
-}
-.excerpt-link {
-  color: inherit;
-  text-decoration: none;
-}
-.excerpt-link time {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.extract p,
-.excerpt-link {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font: 1.04rem/1.55 var(--desk-type, Georgia, serif);
-  margin: 8px 0 0;
 }
 .month-picker {
   display: grid;
@@ -230,15 +169,18 @@ select {
   background: transparent;
   font-weight: 700;
   border: none;
-  padding: 0;
+  padding: 4px 8px;
+  text-decoration: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: var(--control-transition);
 }
 .month-picker button {
   font-size: 24px;
   justify-content: center;
 }
-.extract button:hover,
-.extract a:hover {
-  text-decoration: underline;
+.extract :is(button:enabled, a):is(:hover, :active, :focus-visible) {
+  background: var(--desk-sheet);
 }
 .month-picker button:disabled {
   opacity: 0.4;

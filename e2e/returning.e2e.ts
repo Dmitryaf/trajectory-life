@@ -9,7 +9,7 @@ for (const [day, action, range] of [
     await page.clock.setFixedTime(new Date('2027-09-' + day + 'T12:00:00Z'));
     await oldDiary(page);
     await expect(page.getByText(/Сходил в бассейн/)).toHaveCount(0);
-    await page.getByRole('button', { name: /Перечитать · Год назад/ }).click();
+    await page.getByRole('button', { name: /Воспоминания.*Год назад/ }).click();
     await page.getByRole('link', { name: 'Перечитать ' + action }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/more' && url.search === '?' + range);
     await expect(page.getByRole('link', { name: /Сходил в бассейн/ })).toBeVisible();
@@ -77,7 +77,7 @@ test('returns to today after a month without a queue of reviews', async ({ page 
   await oldDiary(page);
   const today = page.locator('.today-writing textarea');
   await expect(today).toHaveValue('');
-  await expect(page.getByRole('complementary', { name: 'Мои принципы' })).toContainText('Оставлять время для себя');
+  await expect(page.getByRole('complementary', { name: 'Мои принципы' })).toHaveCount(0);
   await expect(page.locator('.review-invitations,.yesterday-recovery,.first-use-card--available')).toHaveCount(0);
   await today.fill('Отоспался после смены');
   await page.locator('.today-writing button[type=submit]').click();
@@ -134,13 +134,13 @@ test('only opens a live memory on request and keeps it out of the way when disab
   await page.clock.setFixedTime(new Date('2026-10-10T12:00:00Z'));
   await oldDiary(page);
   const memory = page.getByRole('complementary', { name: 'Из дневника' });
-  const open = memory.getByRole('button', { name: /Перечитать/ });
+  const open = memory.getByRole('button', { name: /Воспоминание/ });
   await expect(memory).not.toContainText('бассейн');
   await open.click();
   await expect(memory).toContainText('Сходил в бассейн с Сашей');
   await memory.screenshot({ path: info.outputPath('memory.png') });
   await memory.getByRole('link', { name: 'Открыть запись' }).click();
-  const field = page.getByLabel('Заметка дня', { exact: true });
+  const field = page.getByLabel('Текст записи', { exact: true });
   await expect(field).toHaveValue('Сходил в бассейн с Сашей');
   await field.fill('Плавали почти час');
   await page.locator('.floating-save-button').click();
@@ -149,15 +149,23 @@ test('only opens a live memory on request and keeps it out of the way when disab
   await open.click();
   await expect(memory).toContainText('Плавали почти час');
   await expect(memory).not.toContainText('бассейн');
-  await memory.getByRole('button', { name: 'Отключить воспоминания' }).click();
+  await expect(memory.getByText('Отключить воспоминания')).toHaveCount(0);
+  await page.goto('/settings');
+  const preference = page.getByRole('switch', { name: /Воспоминания/ });
+  await preference.click();
+  await expect(preference).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
+  await expect(page.locator('.today-writing textarea')).toBeVisible();
   await expect(memory).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.today-writing textarea')).toBeVisible();
   await expect(memory).toHaveCount(0);
   await page.goto('/settings');
-  await page.getByRole('switch', { name: /Воспоминания/ }).click();
-  await page.goto('/today');
+  await preference.click();
+  await expect(preference).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
   await open.click();
+  await memory.locator('summary').click();
   await memory.getByRole('button', { name: 'Скрыть сегодня' }).click();
   await expect(memory).toHaveCount(0);
   await page.goto('/more');
@@ -172,23 +180,23 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light', reducedMotion: 'reduce' });
     await oldDiary(page, true, day);
     const heading = page.locator('.cabin-heading');
-    const memory = heading.getByRole('button', { name: /Перечитать · Год назад/ });
-    await expect(memory).toBeInViewport();
+    const memory = page.getByRole('button', { name: /Воспоминание.*Год назад/ });
+    await expect(memory).toBeVisible();
+    await expect(heading.locator('.diary-memory')).toHaveCount(0);
+    await expect(page.locator('.today-writing textarea')).toBeInViewport();
+    await expect(page.locator('.today-writing + .diary-memory')).toBeVisible();
     await expect(heading).not.toContainText('бассейн');
     await expect(heading.locator('.review-invitations a')).toHaveCount(2);
+    await expect(page.locator('.mobile-principles,.today-principles')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('combined.png') });
-    for (const selector of [
-      '.focus-strip',
-      '.today-lines a:first-child',
-      '.today-lines a:last-child',
-      width === 390 ? '.mobile-principles > summary' : '.today-principles .principle-group > summary',
-    ]) {
+    for (const selector of ['.focus-strip', '.today-lines a:first-child', '.today-lines a:last-child']) {
       const row = page.locator(selector).first();
       await expect(row).toBeVisible();
       const background = () => row.evaluate((node) => getComputedStyle(node).backgroundColor);
       await page.mouse.move(0, 0);
       const initial = await background();
       await row.hover();
+      await expect(row).toHaveCSS('text-decoration-line', 'none');
       await expect.poll(background).not.toBe(initial);
       await page.mouse.move(0, 0);
       await page.keyboard.press('Tab');
@@ -197,8 +205,8 @@ for (const width of [390, 1440]) {
       await expect.poll(background).not.toBe(initial);
     }
     await memory.click();
-    await expect(heading).toContainText('Сходил в бассейн с Сашей');
-    await heading.getByRole('button', { name: /Свернуть · Год назад/ }).click();
-    await expect(heading).not.toContainText('Сходил в бассейн с Сашей');
+    await expect(page.locator('.diary-memory')).toContainText('Сходил в бассейн с Сашей');
+    await memory.click();
+    await expect(page.locator('.diary-memory')).not.toContainText('Сходил в бассейн с Сашей');
   });
 }

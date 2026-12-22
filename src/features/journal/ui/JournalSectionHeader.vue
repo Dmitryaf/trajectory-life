@@ -9,6 +9,7 @@ const sections = {
 
 defineProps<{
   section: keyof typeof sections;
+  title?: string;
   description: string;
 }>();
 </script>
@@ -17,8 +18,8 @@ defineProps<{
   <header class="journal-section-header">
     <RouterLink class="journal-section-header__back" to="/more"><UiIcon name="arrow-left" />Моя история</RouterLink>
     <div class="journal-section-header__heading">
-      <h1>{{ sections[section] }}</h1>
-      <p>{{ description }}</p>
+      <h1>{{ title || sections[section] }}</h1>
+      <p v-if="description">{{ description }}</p>
     </div>
 
     <div class="journal-section-header__action"><slot name="action" /></div>

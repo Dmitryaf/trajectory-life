@@ -239,6 +239,7 @@ export function useDailyEntryForm(store: AppStore) {
         await store.saveDailyEntryDraft(currentDraftEntry());
         if (currentEntrySnapshot.value === snapshot) {
           persistedDraftSnapshot.value = snapshot;
+          restoredDraft.value = false;
           draftStatus.value = 'saved';
         } else {
           queueDraftSave();

@@ -89,14 +89,14 @@ test('marks records by hand and reads favorites, reviews and changes for the sel
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('последние две полки');
   await rows.click();
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue(/Ели пиццу/);
+  await expect(page.getByLabel('Текст записи', { exact: true })).toHaveValue(/Ели пиццу/);
   await page.goBack();
   await expect(rows).toBeFocused();
   await page.getByRole('button', { name: /Избранное.*Вместе с Сашей/ }).click();
   await expect(rows).toHaveCount(0);
   await page.reload();
   await expect(page.getByText(/Здесь пока нет избранных/)).toBeVisible();
-  await page.getByRole('button', { name: 'Все даты' }).click();
+  await page.getByRole('button', { name: /Сбросить даты/ }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('Посадили яблоню');
 });
@@ -107,6 +107,7 @@ test('preserves search through the calendar and a month review', async ({ page }
   await query.fill('последние две полки');
   await expect(page.getByRole('link', { name: /последние две полки/ })).toBeVisible();
   await expect(page.locator('.month-paper')).toHaveCount(0);
+  await page.locator('.diary-periods summary').click();
   await page.getByRole('link', { name: 'Обзор месяца', exact: true }).click();
   await expect(page).toHaveURL(/month\?month=2026-07-01/);
   await page.goBack();
@@ -133,7 +134,7 @@ test('reads one month with several changes of direction', async ({ page }, info)
   await view.dispose();
   await page.goBack();
   await page.getByRole('link', { name: /последние две полки/ }).click();
-  await expect(page.getByLabel('Заметка дня', { exact: true })).toHaveValue(/Ели пиццу на полу/);
+  await expect(page.getByLabel('Текст записи', { exact: true })).toHaveValue(/Ели пиццу на полу/);
 });
 
 for (const width of [320, 820, 1280]) {

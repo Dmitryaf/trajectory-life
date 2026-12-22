@@ -43,7 +43,7 @@ test('keeps unsaved schedules while switching sections and creating the first pr
   await expect(save).toBeDisabled();
 });
 
-test('reads an active pin without expanding its group on Today', async ({ page }) => {
+test('keeps pins in directions on desktop and mobile', async ({ page }) => {
   const createdAt = '2026-10-25T10:00:00Z';
   const example = { category: 'principle', createdAt, text: 'Оставить паузу после работы', principleGroup: 'practice', pinned: true };
   const payload = {
@@ -62,19 +62,14 @@ test('reads an active pin without expanding its group on Today', async ({ page }
     buffer: Buffer.from(JSON.stringify(payload)),
   });
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
-  await page.goto('/today');
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    if (width === 320) {
-      const summary = page.locator('.mobile-principles > summary');
-      await expect(summary).toBeVisible();
-      await summary.press('Enter');
-      await expect(page.locator('.mobile-principles')).toHaveAttribute('open', '');
-    }
-    const pins = page.getByRole('region', { name: 'Закреплённые принципы' });
-    await expect(pins.getByRole('listitem')).toHaveCount(1);
-    await pins.getByText('Сделать перерыв').press('Enter');
-    await expect(pins.getByText(example.text)).toBeVisible();
+    await page.goto('/today');
+    await expect(page.locator('.today-writing textarea')).toBeVisible();
+    await expect(page.locator('.mobile-principles,.today-principles')).toHaveCount(0);
+    await page.goto('/self-reminders?entry=visible');
+    await expect(page.getByText('Сделать перерыв', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Открепить' })).toBeVisible();
     await expectPageFitsViewport(page, 'pinned principles at ' + width);
   }
 });

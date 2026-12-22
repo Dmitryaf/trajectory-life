@@ -131,7 +131,7 @@ test('writes verified independent files in an isolated browser directory without
   await page.goto('/today');
   const text = 'Зашёл за посылкой после работы';
   await openLegacyNote(page);
-  await page.getByLabel('Заметка дня', { exact: true }).fill(text);
+  await page.getByLabel('Текст записи', { exact: true }).fill(text);
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
   const other = await context.newPage();
