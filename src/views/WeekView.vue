@@ -1,48 +1,31 @@
 <script setup lang="ts">
-import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
-import CourseReview from '@/features/course/ui/CourseReview.vue';
+import ReviewSources from '@/features/reviews/ui/ReviewSources.vue';
+import ReviewDesk from '@/features/reviews/ui/ReviewDesk.vue';
+
 import PeriodReviewActions from '@/features/reviews/ui/PeriodReviewActions.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
-import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
-import SectionHeading from '@/shared/ui/layout/SectionHeading.vue';
 import { computed } from 'vue';
 import { RouterLink as Link } from 'vue-router';
 import WeeklyExperimentCards from '../features/experiments/ui/WeeklyExperimentCards.vue';
 import { buildWeeklyExperimentCards } from '../features/experiments/weeklyReview';
 import PeriodAnalysisCard from '../features/reviews/ui/PeriodAnalysisCard.vue';
 import PeriodDetails from '../features/reviews/ui/PeriodDetails.vue';
-import PeriodJournalRecords from '../features/reviews/ui/PeriodJournalRecords.vue';
-import Pill from '../features/reviews/ui/PeriodPill.vue';
 import ReviewHeader from '@/features/reviews/ui/ReviewHeader.vue';
 import ReviewNotice from '../features/reviews/ui/ReviewNotice.vue';
 import WeeklyReviewJournalLinks from '../features/reviews/ui/WeeklyReviewJournalLinks.vue';
-import Insight from '@/features/reviews/ui/WeeklyInsightCard.vue';
 import WeeklyReviewContext from '../features/reviews/ui/WeeklyReviewContext.vue';
 import WeeklyReviewOverview from '../features/reviews/ui/WeeklyReviewOverview.vue';
 import PeriodImpressionField from '../features/reviews/ui/PeriodImpressionField.vue';
-import WeeklyRhythmCard from '../features/reviews/ui/WeeklyRhythmCard.vue';
-import DecisionFollowUp from '../features/reviews/ui/DecisionFollowUp.vue';
-import { buildDecisionFollowUp } from '../features/reviews/decisionFollowUp';
 import WeeklyDecisionFields from '../features/reviews/ui/WeeklyDecisionFields.vue';
 import { usePeriodReview } from '../features/reviews/usePeriodReview';
-import Badge from '../shared/ui/data-display/CountBadge.vue';
 import PageShell from '../shared/ui/layout/PageShell.vue';
 import ReviewPaper from '@/features/reviews/ui/ReviewPaper.vue';
 import EyebrowText from '../shared/ui/typography/EyebrowText.vue';
-import {
-  historicalActionLabel,
-  contextFactorLabel,
-  entriesForWeek,
-  mentionedAreas,
-  resultsForPeriod,
-  specialDayLabel,
-  summarize,
-  weekSummaryText,
-} from '../features/analytics';
+import { entriesForWeek, resultsForPeriod, summarize } from '../features/analytics';
 import { addDays, endOfWeek, formatDate, startOfWeek, todayKey } from '../services/dates';
 import { validDate } from '@/model/normalization';
 import { useAppStore } from '../stores/app';
-import { contextFactorOptions, emptyWeeklyReview, externalCareerIdsForOptions, type WeeklyReview } from '../types';
+import { emptyWeeklyReview, externalCareerIdsForOptions, type WeeklyReview } from '../types';
 
 const props = defineProps<{ initialWeek?: string; initialHash?: string }>();
 const store = useAppStore();
@@ -50,11 +33,8 @@ const store = useAppStore();
 const anchor = computed(() => validDate(props.initialWeek) || todayKey());
 const start = computed(() => startOfWeek(anchor.value));
 const end = computed(() => endOfWeek(anchor.value));
-const days = computed(() => Array.from({ length: 7 }, (_, index) => addDays(start.value, index)));
 const entries = computed(() => entriesForWeek(store.dailyEntries, anchor.value));
-const entriesByDate = computed(() => new Map(entries.value.map((entry) => [entry.date, entry])));
 
-const contextFactorItems = computed(() => [...contextFactorOptions, ...store.settings.customContextFactorOptions]);
 const externalCareerIds = computed(() => externalCareerIdsForOptions(store.settings.customCareerOptions));
 const summary = computed(() => summarize(entries.value, externalCareerIds.value));
 const results = computed(() => resultsForPeriod(store.results, start.value, end.value));
@@ -99,9 +79,6 @@ const {
     ),
 });
 const previousReview = computed(() => store.reviewByWeek(addDays(start.value, -7)));
-const decisionFollowUp = computed(() =>
-  buildDecisionFollowUp(previousReview.value, savedReview.value, entries.value, results.value, lifeEvents.value),
-);
 const recoveredReview = computed(() => {
   const weekStart = store.settings.firstUse.weekStart;
   if (store.settings.firstUse.status !== 'completed' || !weekStart || weekStart === start.value || !store.settings.firstUse.overviewSeen) {
@@ -130,24 +107,6 @@ const hasJournalData = computed(() => results.value.length > 0 || lifeEvents.val
 const hasPeriodData = computed(
   () => hasDailyData.value || hasJournalData.value || hasSavedReview.value || experimentCards.value.length > 0,
 );
-const topics = computed(() => mentionedAreas(summary.value, store.settings.customLifeAreaOptions));
-const summaryText = computed(() =>
-  weekSummaryText(
-    summary.value,
-    topics.value.map((topic) => topic.id),
-    topics.value,
-  ),
-);
-const contextNotes = computed(() =>
-  entries.value.filter((entry) => entry.contextFactors.length || entry.contextNote.trim()).sort((a, b) => a.date.localeCompare(b.date)),
-);
-const actionNotes = computed(() =>
-  entries.value
-    .filter((entry) => entry.actionDirection !== null || entry.recordedFields.includes('actionDirection') || entry.actionNote.trim())
-    .sort((a, b) => a.date.localeCompare(b.date)),
-);
-const specialDays = computed(() => entries.value.filter((entry) => entry.specialDay !== null).sort((a, b) => a.date.localeCompare(b.date)));
-const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entriesByDate.value.get(day) })));
 </script>
 
 <template>
@@ -160,7 +119,6 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
       :empty="!hasPeriodData"
       :hint="reviewHint"
       :available="reviewAvailable"
-      :saved="hasSavedReview"
       :navigation="navigation"
       :first="showRecoveredOverview"
     />
@@ -185,10 +143,6 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
     </ReviewNotice>
 
     <template v-if="hasPeriodData || reviewAvailable">
-      <SectionIntro v-if="!archived" topic="reviews" title="Как прошла эта неделя?"
-        >Перечитайте записи. Что занимало ваши мысли? Удалось ли уделить время тому, что вы считали важным? Запишите, как вы сами оцениваете
-        эту неделю и что хотелось бы изменить.</SectionIntro
-      >
       <article v-if="showRecoveredOverview && savedReview" id="first-use-overview" class="restored-week-overview">
         <div class="restored-week-overview__heading">
           <div>
@@ -207,132 +161,145 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
           <ActionButton v-if="!archived" :as="Link" variant="secondary" to="/today?first-use=edit">Исправить ответы</ActionButton>
         </div>
       </article>
-      <PeriodJournalRecords
-        :key="start"
-        :can-return="reviewAvailable && !showRecoveredOverview"
-        period="week"
-        :results="results"
-        :events="lifeEvents"
-        :custom-areas="store.settings.customLifeAreaOptions"
-      />
-      <ReviewPaper
-        v-if="reviewAvailable || hasSavedReview"
-        :key="start"
-        :archived="archived"
-        :compact="showRecoveredOverview"
-        period="week"
-        :saved="savedReview"
-        :dirty="dirty || actions.saving || !!actions.notice || actions.draftError"
-      >
-        <SectionHeading>
-          <h2>Короткий обзор</h2>
-          <Pill>До {{ formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' }) }}</Pill>
-        </SectionHeading>
-        <CourseReview :start="start" :end="end" />
-        <WeeklyDecisionFields
-          v-model:decision="review.nextLever"
-          v-model:outcome="review.previousPlanOutcome"
-          :previous-review
-          :previous-fields
+      <ReviewDesk period="week" :start
+        ><div class="my-page">
+          <ReviewPaper
+            v-if="reviewAvailable || hasSavedReview"
+            :key="start"
+            :archived="archived"
+            :compact="showRecoveredOverview"
+            period="week"
+            :saved="savedReview"
+            :dirty="dirty || actions.saving || !!actions.notice || actions.draftError"
+          >
+            <WeeklyDecisionFields
+              v-model:decision="review.nextLever"
+              v-model:outcome="review.previousPlanOutcome"
+              :previous-review
+              :previous-fields
+            >
+              <PeriodImpressionField v-model="review.impression" period="week" />
+            </WeeklyDecisionFields>
+            <WeeklyReviewContext
+              v-if="reviewHasContext"
+              v-model:results="review.results"
+              v-model:highlights="review.highlights"
+              v-model:state-context="review.stateContext"
+              v-model:if-then-plan="review.ifThenPlan"
+              v-model:support="review.support"
+              v-model:obstacle="review.obstacle"
+              :previous-fields="previousFields"
+              :open="reviewContextOpen"
+              @toggle="updateReviewContextOpen"
+            />
+
+            <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
+          </ReviewPaper>
+          <ReviewNotice v-if="!reviewAvailable && !archived && !hasSavedReview" id="week-review" tag="section"
+            >Обзор появится в конце недели</ReviewNotice
+          >
+          <p v-if="archived && !hasSavedReview">За этот период обзор не записан.</p>
+        </div>
+        <ReviewSources
+          :key="start"
+          period="week"
+          :start
+          :end
+          :entries
+          :results
+          :events="lifeEvents"
+          :custom-areas="store.settings.customLifeAreaOptions"
         >
-          <PeriodImpressionField v-model="review.impression" period="week" :has-journal="hasJournalData" />
-        </WeeklyDecisionFields>
-        <WeeklyReviewContext
-          v-if="reviewHasContext"
-          v-model:results="review.results"
-          v-model:highlights="review.highlights"
-          v-model:state-context="review.stateContext"
-          v-model:if-then-plan="review.ifThenPlan"
-          v-model:support="review.support"
-          v-model:obstacle="review.obstacle"
-          :previous-fields="previousFields"
-          :open="reviewContextOpen"
-          @toggle="updateReviewContextOpen"
-        />
-
-        <PeriodReviewActions :actions="actions" label="Сохранить обзор" />
-      </ReviewPaper>
-
-      <PeriodDetails v-if="hasDailyData" title="Сводка записей недели"
-        ><Insight>{{ summaryText }}</Insight></PeriodDetails
-      >
-
-      <DecisionFollowUp v-if="decisionFollowUp" :follow-up="decisionFollowUp" />
+          <PeriodAnalysisCard v-if="hasPeriodData" section-id="ai-analysis" :load-export="loadExport" /> </ReviewSources
+      ></ReviewDesk>
 
       <PeriodDetails
-        v-if="hasDailyData || experimentCards.length"
+        v-if="experimentCards.length"
         class="week-data-details"
-        :title="hasDailyData ? 'Показать записи по дням' : 'Эксперименты недели'"
-        :open="!hasDailyData || activeHash.startsWith('#experiment-')"
+        title="Эксперименты недели"
+        :open="activeHash.startsWith('#experiment-')"
       >
-        <WeeklyRhythmCard v-if="hasDailyData" :days="rhythmDays" />
-
-        <WeeklyExperimentCards v-if="experimentCards.length" :experiments="experimentCards" :initial-hash="activeHash" />
-
-        <SurfaceCard v-if="hasDailyData && actionNotes.length" kind="dashboard">
-          <SectionHeading>
-            <div>
-              <h2>Прежние отметки по целям</h2>
-            </div>
-            <Badge>{{ actionNotes.length }}</Badge>
-          </SectionHeading>
-          <div class="note-list">
-            <article v-for="entry in actionNotes" :key="entry.date" class="note-item">
-              <time>{{ formatDate(entry.date, { weekday: 'short', day: 'numeric' }) }}</time>
-              <p>
-                <strong>{{ historicalActionLabel(entry) }}</strong
-                ><span v-if="entry.focusTitle"><br />Цель: {{ entry.focusTitle }}</span
-                ><span v-if="entry.actionNote"><br />{{ entry.actionNote }}</span>
-              </p>
-            </article>
-          </div>
-        </SurfaceCard>
-
-        <SurfaceCard v-if="hasDailyData && specialDays.length" kind="dashboard">
-          <SectionHeading>
-            <div>
-              <h2>Особые дни</h2>
-            </div>
-            <Badge>{{ specialDays.length }}</Badge>
-          </SectionHeading>
-          <div class="special-day-list">
-            <article v-for="entry in specialDays" :key="entry.date" class="special-day-item">
-              <time>{{ formatDate(entry.date, { weekday: 'short', day: 'numeric' }) }}</time>
-              <strong>{{ specialDayLabel(entry.specialDay) }}</strong>
-              <p v-if="entry.specialDayNote">{{ entry.specialDayNote }}</p>
-            </article>
-          </div>
-        </SurfaceCard>
-
-        <SurfaceCard v-if="hasDailyData && contextNotes.length" kind="dashboard">
-          <SectionHeading>
-            <div>
-              <h2>Повторяющиеся условия и заметки</h2>
-            </div>
-            <Badge>{{ contextNotes.length }}</Badge>
-          </SectionHeading>
-          <div class="factor-note-list">
-            <article v-for="entry in contextNotes" :key="entry.date" class="factor-note-item">
-              <time>{{ formatDate(entry.date, { weekday: 'short', day: 'numeric' }) }}</time>
-              <div>
-                <span v-for="factor in entry.contextFactors" :key="factor" class="mini-pill">{{
-                  contextFactorLabel(factor, contextFactorItems)
-                }}</span>
-                <p v-if="entry.contextNote">{{ entry.contextNote }}</p>
-              </div>
-            </article>
-          </div>
-        </SurfaceCard>
+        <WeeklyExperimentCards :experiments="experimentCards" :initial-hash="activeHash" />
       </PeriodDetails>
-
-      <ReviewNotice v-if="!reviewAvailable && !archived" id="week-review" tag="section">
-        <strong>Короткий обзор появится в конце недели</strong>
-        <p>Обзор необязателен. Дневные записи сохранятся.</p>
-      </ReviewNotice>
-
-      <PeriodAnalysisCard v-if="hasPeriodData" section-id="ai-analysis" :load-export="loadExport" />
     </template>
   </PageShell>
 </template>
 
-<style scoped src="./WeekView.css"></style>
+<style scoped>
+.recovered-week-link {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.recovered-week-link .context-action {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.restored-week-overview {
+  margin: 18px 0;
+  padding: 24px;
+  border: 1px solid var(--decision-follow-up-border);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 100% 0, var(--first-use-glow), transparent 34%),
+    linear-gradient(145deg, var(--surface), var(--first-use-gradient));
+  box-shadow: 0 18px 44px var(--first-use-shadow);
+  scroll-margin-top: 96px;
+}
+.restored-week-overview__heading {
+  display: flex;
+  gap: 18px;
+  align-items: start;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.restored-week-overview__heading h2 {
+  margin: 0 0 7px;
+  font-size: clamp(26px, 4vw, 36px);
+}
+.restored-week-overview__heading p:not(.eyebrow) {
+  max-width: 620px;
+  margin: 0;
+}
+.restored-week-overview__heading .restored-week-overview__coverage {
+  margin-top: 10px !important;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--week-decision-badge-surface);
+  color: var(--week-decision-badge-text);
+  font-size: 12px;
+  font-weight: 750;
+}
+.restored-week-overview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+@media (max-width: 720px) {
+  .recovered-week-link {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .restored-week-overview {
+    padding: 20px;
+  }
+  .restored-week-overview__actions {
+    flex-direction: column;
+  }
+  .restored-week-overview__actions .primary-button,
+  .restored-week-overview__actions .secondary-button {
+    width: 100%;
+  }
+}
+
+.context-action {
+  min-height: 40px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1.2;
+}
+</style>

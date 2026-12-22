@@ -48,14 +48,14 @@ test('previews the weekly JSON and copies instructions that refer to the downloa
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
   await expect(page.locator('input[type="file"]')).toHaveValue('');
   await page.goto('/week');
-  await expect(page.getByRole('heading', { name: 'Неделя', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Итоги недели', exact: true })).toBeVisible();
 
   const disclosure = page.locator('#ai-analysis details > summary');
   for (let index = 0; index < 8 && (await disclosure.count()) === 0; index += 1) {
     await page.getByRole('button', { name: 'Предыдущий период' }).click();
   }
 
-  await expect(disclosure).toHaveText('Разобрать записи в нейросети');
+  await expect(disclosure).toHaveText('Разобрать в нейросети');
   await disclosure.click();
   const exportPanel = page.locator('#ai-analysis .analysis-export');
   await expect(exportPanel.locator('.analysis-export__file strong')).toHaveText(/JSON · [\d,]+ КБ/);
@@ -143,7 +143,7 @@ test('uses the same JSON preview and prompt on the monthly and trends pages', as
         ? page.getByRole('button', { name: 'Подготовить разбор' })
         : page.locator('.period-analysis-card__external > summary');
     if (period === 'month') {
-      await expect(disclosure).toHaveText('Разобрать записи в нейросети');
+      await expect(disclosure).toHaveText('Разобрать в нейросети');
     }
     await disclosure.click();
     const exportPanel = page.locator('.analysis-export');

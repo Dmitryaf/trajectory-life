@@ -3,11 +3,12 @@ import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { journalFeed } from '@/features/journal/journalFeed';
 import { formatDate } from '@/services/dates';
-import { resultAreaOptions, type AppSettings, type LifeEventRecord, type ResultRecord } from '@/types';
+import { resultAreaOptions, type DailyEntry, type AppSettings, type LifeEventRecord, type ResultRecord } from '@/types';
 import ClampedText from '@/shared/ui/content/ClampedText.vue';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 
 const props = defineProps<{
+  entries?: DailyEntry[];
   results: ResultRecord[];
   events: LifeEventRecord[];
   customAreas: AppSettings['customLifeAreaOptions'];
@@ -19,11 +20,13 @@ const days = computed(() => {
   const items = journalFeed({
     results: props.results,
     lifeEvents: props.events,
-    dailyEntries: [],
+    dailyEntries: props.entries ?? [],
     weeklyReviews: [],
     monthlyReviews: [],
     settings: { experimentHistory: [] },
-  }).reverse();
+  })
+    .filter((item) => item.type !== 'sleep')
+    .reverse();
   const groups = new Map<string, typeof items>();
   for (const item of items) {
     const group = groups.get(item.date);
@@ -56,11 +59,12 @@ onMounted(() => {
       </h3>
       <div v-for="item in items" :key="item.key" class="entry" :class="{ thought: item.type === 'thought' }">
         <RouterLink :to="item.to" :data-source="item.to" @click="$emit('open', item.to)">
-          {{ item.label }}<span v-if="item.areas?.[0]"> · {{ areas.get(item.areas[0]) ?? item.areas[0] }}</span>
+          <span v-if="item.areas?.length" class="visually-hidden">Открыть запись </span
+          ><span>{{ item.areas?.length ? item.areas.map((area) => areas.get(area) ?? area).join(' · ') : 'Открыть запись' }}</span>
           <UiIcon name="arrow-right" />
         </RouterLink>
         <strong v-if="item.text && item.text !== item.title">{{ item.title }}</strong>
-        <ClampedText :text="item.text || item.title" :content-id="'reading-' + item.key" />
+        <ClampedText v-if="item.text || item.title" :text="item.text || item.title" :content-id="'reading-' + item.key" />
       </div>
     </article>
   </div>
@@ -91,6 +95,8 @@ h3::first-letter {
   text-transform: uppercase;
 }
 .entry + .entry {
+  border-top: 1px solid var(--desk-rule);
+  padding-top: 8px;
   margin-top: 16px;
 }
 .thought {
@@ -112,8 +118,7 @@ a span {
   font-weight: 400;
 }
 a:is(:hover, :focus-visible) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: var(--desk-wash);
 }
 strong {
   display: block;

@@ -69,8 +69,8 @@ async function save(event: MouseEvent) {
 
 <style scoped>
 .review-status {
-  min-block-size: 2lh;
-  margin-top: 10px;
+  min-block-size: 0;
+  margin-top: 0;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
@@ -124,6 +124,27 @@ async function save(event: MouseEvent) {
   from {
     opacity: 0.4;
     transform: translateY(3px);
+  }
+}
+.period-review-save.primary-button {
+  margin: 0;
+  background: var(--desk-accent);
+  color: var(--desk-sheet);
+  box-shadow: none;
+  border: 0;
+  border-radius: 12px;
+  min-height: 48px;
+}
+.period-review-save.primary-button:hover {
+  filter: brightness(1.12);
+}
+.period-review-save.primary-button:focus-visible {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 850px) {
+  .period-review-save.primary-button {
+    width: 100%;
   }
 }
 </style>

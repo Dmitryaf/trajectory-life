@@ -34,8 +34,8 @@ describe('optional review reminders', () => {
     expect(reviewReminders(diary, '2026-10-31', { week: '2026-10-26' }).map((item) => item.period)).toEqual(['month']);
     expect(reviewReminders(diary, '2026-10-31', { week: '2026-10-19' })).toHaveLength(2);
     expect(reviewReminders(diary, '2026-11-02', {})).toEqual([
-      expect.objectContaining({ period: 'week', start: '2026-10-26', to: '/week?week=2026-10-26' }),
-      expect.objectContaining({ period: 'month', start: '2026-10-01', to: '/month?month=2026-10-01' }),
+      expect.objectContaining({ period: 'week', start: '2026-10-26', to: '/week?week=2026-10-26#week-review' }),
+      expect.objectContaining({ period: 'month', start: '2026-10-01', to: '/month?month=2026-10-01#month-review' }),
     ]);
     expect(reviewReminders(diary, '2026-11-07', {}).map((item) => item.period)).toEqual(['month']);
     diary.weeklyReviews = [emptyWeeklyReview('2026-10-26')];
@@ -55,7 +55,7 @@ describe('optional review reminders', () => {
     const diary = data();
     const review = { ...emptyWeeklyReview('2026-09-28'), nextLever: 'Оставить время на прогулки' };
     diary.weeklyReviews = [review];
-    expect(reviewReminders(diary, '2026-11-10', {}).map((item) => item.to)).toEqual(['/month?month=2026-10-01']);
+    expect(reviewReminders(diary, '2026-11-10', {}).map((item) => item.to)).toEqual(['/month?month=2026-10-01#month-review']);
     diary.weeklyReviews = [{ ...review, coveredThrough: '2026-09-30' }, emptyWeeklyReview('2026-10-12')];
     expect(reviewReminders(diary, '2026-11-10', {})).toEqual([]);
   });

@@ -53,16 +53,6 @@ async function observeHeightLock(list: Locator) {
   );
 }
 
-async function expectPeriodDetailsChrome(details: Locator) {
-  await expect(details).toHaveCSS('border-top-style', 'solid');
-  await expect(details).toHaveCSS('border-top-color', 'rgb(220, 229, 225)');
-  await expect(details).toHaveCSS('border-radius', '16px');
-  await expect(details).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
-  const summary = details.locator(':scope > summary');
-  await expect(summary).toHaveCSS('padding-top', '16px');
-  await expect(summary).toHaveCSS('padding-right', '18px');
-}
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/settings');
   await page.locator('input[type="file"]').setInputFiles(demoFilePath);
@@ -80,14 +70,12 @@ test('uses one heading size for peer cards in weekly and monthly reviews', async
     await page.setViewportSize({ width, height: 900 });
     for (const route of [`/week?week=${visualDemoAnchor}`, '/month']) {
       await page.goto(route);
-      const records = page.locator('.period-records--featured');
-      await expect(records.locator('h2')).toHaveCount(2);
-      await records.locator('.review-records > summary').click();
-      const headings = page.locator('.period-record-card h2:visible, .dashboard-card h2:visible, .review-card h2:visible');
-      const peerSize = await page
-        .locator('.period-record-card h2')
-        .first()
-        .evaluate((element) => getComputedStyle(element).fontSize);
+      const records = page.locator('.sources');
+      await expect(records.locator('h2').first()).toBeVisible();
+      await records.locator(':scope > .view-all').click();
+      const headings = page.locator('.period-reading h3');
+      await expect(headings.first()).toBeVisible();
+      const peerSize = await headings.first().evaluate((element) => getComputedStyle(element).fontSize);
       for (const heading of await headings.all()) {
         await expect(heading).toHaveCSS('font-size', peerSize);
         expect(await heading.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
@@ -424,23 +412,13 @@ test('separates month metric controls from the chart and keeps compact daily act
   ]) {
     await page.setViewportSize(viewport);
     await page.goto('/month');
-    await page.locator('.month-analysis-details > summary').click();
-
-    for (const layout of [
-      { switcher: '.month-metric-card .metric-switcher', chart: '.month-metric-card .echart-panel' },
-      { switcher: '.trend-metric-switcher', chart: '.trend-metric-card .echart-panel' },
-    ]) {
-      if (layout.switcher === '.trend-metric-switcher') {
-        await page.goto('/trends');
-        await expect(page.locator('.trends-metric-details')).toHaveAttribute('open', '');
-      }
-
-      const switcherBox = await page.locator(layout.switcher).boundingBox();
-      const chartBox = await page.locator(layout.chart).boundingBox();
-      expect(switcherBox).not.toBeNull();
-      expect(chartBox).not.toBeNull();
-      expect(chartBox!.y - (switcherBox!.y + switcherBox!.height)).toBeGreaterThanOrEqual(14);
-    }
+    await page.locator('.desk-foot a').click();
+    await expect(page.locator('.trends-metric-details')).toHaveAttribute('open', '');
+    const switcherBox = await page.locator('.trend-metric-switcher').boundingBox();
+    const chartBox = await page.locator('.trend-metric-card .echart-panel').boundingBox();
+    expect(switcherBox).not.toBeNull();
+    expect(chartBox).not.toBeNull();
+    expect(chartBox!.y - (switcherBox!.y + switcherBox!.height)).toBeGreaterThanOrEqual(14);
   }
 
   await page.goto('/today');
@@ -1172,7 +1150,7 @@ test('sends feedback from the built-in form without asking for recipient details
   expect(submittedMessage).toBe('Добавьте короткую подсказку к недельному обзору.');
 });
 
-test('opens period review forms from the summary shortcuts', async ({ page }) => {
+test('opens period review forms from the direct links', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 
   for (const [route, target] of [
@@ -1180,80 +1158,54 @@ test('opens period review forms from the summary shortcuts', async ({ page }) =>
     ['/month', '#month-review'],
   ] as const) {
     // A saved review is already open. Pick a completed period with no saved review.
-    await page.goto(`${route}?${route.slice(1)}=${emptyPeriodDate()}`);
-    const shortcut = page.locator(`a[href="${target}"]`);
-    await expect(shortcut).toBeVisible();
-    await shortcut.click();
+    await page.goto(`${route}?${route.slice(1)}=${emptyPeriodDate()}${target}`);
     await expect(page).toHaveURL(new RegExp(`${target}$`));
     await expect(page.locator(target)).toBeInViewport();
   }
 });
 
-test('keeps monthly results before the review and secondary context behind a disclosure', async ({ page }) => {
+test('keeps monthly reflections before areas and optional dated records', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-08-30T12:00:00.000Z'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/settings');
   await page.locator('input[type="file"]').setInputFiles(visualDemoFilePath);
   await expect(page.locator('input[type="file"]')).toHaveValue('');
   await page.goto('/month');
-  await page.getByRole('button', { name: 'Предыдущий период' }).click();
-  await expect(page.locator('.month-featured-events')).toHaveCount(0);
-  await expect(page.locator('.month-facts-details')).toHaveCount(0);
-  await expect(page.locator('.month-analysis-details')).not.toHaveAttribute('open', '');
-  await expectPeriodDetailsChrome(page.locator('.month-analysis-details'));
-
-  const records = page.locator('.period-records--featured');
-  await records.locator('.review-records > summary').click();
-  await expect(records.getByText('Итоги месяца', { exact: true })).toBeVisible();
-  await expect(records.getByText('События месяца', { exact: true })).toBeVisible();
-  await expect(records.locator('.period-record-preview').first().locator('li')).toHaveCount(5);
-  await expect(records.getByRole('navigation', { name: 'Страницы итогов месяца' })).toBeVisible();
-  await expect(records.getByRole('link', { name: 'Открыть все итоги' })).toHaveCount(0);
-  await expect(records.getByRole('link', { name: 'Открыть все события' })).toHaveCount(0);
-
-  const reviewBox = await page.locator('#month-review').boundingBox();
-  const recordsBox = await records.boundingBox();
-  expect(reviewBox).not.toBeNull();
-  expect(recordsBox).not.toBeNull();
-  expect(recordsBox!.y).toBeLessThan(reviewBox!.y);
-
-  await records.getByRole('navigation', { name: 'Страницы итогов месяца' }).getByRole('button', { name: 'Дальше' }).click();
-  await expect(records.getByRole('navigation', { name: 'Страницы итогов месяца' })).toContainText('2 из');
-  const secondaryRecords = page.locator('details.period-records');
-  await expectPeriodDetailsChrome(secondaryRecords);
-  await secondaryRecords.getByText('Показать действия, заметки и особые дни', { exact: true }).click();
-  await secondaryRecords.getByText('Прежние отметки по целям', { exact: true }).click();
-  await expect(secondaryRecords.getByRole('navigation', { name: 'Страницы действий месяца' })).toBeVisible();
+  const areas = page.locator('.area-list button');
+  await expect(areas.first()).toBeVisible();
+  await expect(page.locator('.period-reading')).toBeHidden();
+  const form = await page.locator('#month-review').boundingBox();
+  const weeks = await page.locator('.month-week-reviews').boundingBox();
+  expect(weeks!.y).toBeGreaterThan(form!.y);
+  await areas.first().click();
+  await expect(page.locator('.period-reading .entry').first()).toBeVisible();
+  await expectPageFitsViewport(page);
+  await page.locator('.sources-read .view-all').click();
+  await page.locator('.sources > .view-all').click();
+  await expect(page.locator('.period-reading article').nth(1)).toBeVisible();
 });
 
-test('keeps weekly facts, observations, reflection and external analysis in decision order', async ({ page }) => {
+test('keeps weekly reflections before the days and external analysis', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-08-30T12:00:00.000Z'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('input[type="file"]').setInputFiles(visualDemoFilePath);
   await expect(page.locator('input[type="file"]')).toHaveValue('');
   await page.goto('/week?week=2026-08-17');
-  const records = page.locator('.period-records--featured');
-  await records.locator('.review-records > summary').click();
-  await expect(records.getByText('Итоги недели', { exact: true })).toBeVisible();
-  await expect(records.getByText('События недели', { exact: true })).toBeVisible();
-  await expect(records.getByRole('link', { name: 'Открыть все итоги' })).toHaveCount(0);
-  await expect(records.getByRole('link', { name: 'Открыть все события' })).toHaveCount(0);
+  const records = page.locator('.dates');
+  await records.locator('button:enabled').first().click();
+  await expect(page.locator('.period-reading article')).toHaveCount(1);
+  await page.locator('.sources-read .view-all').click();
   const observations = page.locator('.period-analysis-card:not(#ai-analysis)');
   const review = page.locator('#week-review');
   const externalAnalysis = page.locator('#ai-analysis');
-  const details = page.locator('.week-data-details');
+
   await expect(observations).toHaveCount(0);
   await expect(observations.locator('.analysis-export')).toHaveCount(0);
   await expect(externalAnalysis.locator('details')).not.toHaveAttribute('open', '');
   await externalAnalysis.locator('summary').click();
   await expect(externalAnalysis.getByRole('button', { name: 'Скопировать инструкцию' })).toBeVisible();
   await expect(externalAnalysis.locator('.review-cue-grid')).toHaveCount(0);
-  await expect(details).not.toHaveAttribute('open', '');
-  await expectPeriodDetailsChrome(details);
-
-  const positions = await Promise.all(
-    [records, review, details, externalAnalysis].map(async (locator) => (await locator.boundingBox())?.y ?? -1),
-  );
+  const positions = await Promise.all([review, records, externalAnalysis].map(async (locator) => (await locator.boundingBox())?.y ?? -1));
   expect(positions).toEqual([...positions].sort((left, right) => left - right));
 });
 

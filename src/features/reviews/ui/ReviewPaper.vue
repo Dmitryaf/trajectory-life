@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, onMounted } from 'vue';
-import CourseReview from '@/features/course/ui/CourseReview.vue';
-import { endOfMonth, endOfWeek } from '@/services/dates';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import type { WeeklyReview, MonthlyReview } from '@/types';
@@ -27,15 +25,6 @@ onMounted(() => {
   }
 });
 const editing = ref(!props.saved || fieldLink);
-const savedPeriod = computed(() => {
-  const saved = props.saved;
-  if (!saved) {
-    return null;
-  }
-  return 'weekStart' in saved
-    ? { start: saved.weekStart, end: saved.coveredThrough || endOfWeek(saved.weekStart) }
-    : { start: saved.monthStart, end: endOfMonth(saved.monthStart) };
-});
 const fields = computed(() => {
   const r = props.saved;
   if (!r) {
@@ -84,7 +73,6 @@ async function edit() {
           </div>
         </details>
       </template>
-      <CourseReview v-if="savedPeriod && !compact" v-bind="savedPeriod" reading />
       <ActionButton v-if="!archived" type="button" variant="secondary" @click="edit">Редактировать обзор</ActionButton>
     </section>
     <slot v-else />
@@ -119,5 +107,12 @@ async function edit() {
 .reading strong {
   font-size: 0.875rem;
   color: var(--desk-leaf);
+}
+.review-card[id] {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  margin: 0;
 }
 </style>

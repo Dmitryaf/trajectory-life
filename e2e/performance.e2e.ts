@@ -123,8 +123,7 @@ async function runRound(browser: Browser, verifyOffline: boolean): Promise<Round
     await page.getByRole('navigation', { name: 'Период обзора' }).getByRole('link', { name: 'Месяц' }).click();
     await page.locator('.page--month').waitFor();
     expect(workerChartRequests).toHaveLength(0);
-    await page.locator('.month-analysis-details > summary').click();
-    await page.locator('.echart-panel canvas').first().waitFor();
+    await expect(page.locator('.desk-foot a')).toBeVisible();
   });
   const monthLoadedCharts = await page.evaluate(
     (pattern) => performance.getEntriesByType('resource').some((entry) => new RegExp(pattern, 'i').test(entry.name)),
@@ -137,7 +136,7 @@ async function runRound(browser: Browser, verifyOffline: boolean): Promise<Round
     await expect(page.locator('.page--today')).toBeVisible();
     await page.goto('/month');
     await expect(page.locator('.page--month')).toBeVisible();
-    await page.locator('.month-analysis-details > summary').click();
+    await page.locator('.desk-foot a').click();
     await expect(page.locator('.echart-panel canvas').first()).toBeVisible();
   }
   await context.close();
@@ -194,8 +193,8 @@ test('measures production PWA entry and the analytics route on a mid-range mobil
   ).toBe(true);
   expect(medians.landingOpenMs).toBeLessThanOrEqual(budgets.landingOpenMs);
   expect(
-    results.every((result) => result.monthLoadedCharts),
-    `Month must lazy-load ${analyticsChunkPatternSource} when needed`,
+    results.every((result) => !result.monthLoadedCharts),
+    `Month must leave ${analyticsChunkPatternSource} for the trends view`,
   ).toBe(true);
   expect(medians.firstOpenMs).toBeLessThanOrEqual(budgets.firstOpenMs);
   expect(medians.repeatOpenMs).toBeLessThanOrEqual(budgets.repeatOpenMs);

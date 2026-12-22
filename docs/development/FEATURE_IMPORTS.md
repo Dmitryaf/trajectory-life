@@ -21,7 +21,7 @@
 | [journal](../../src/features/journal/)                         | analysis, editor-drafts, first-use, sync                                         |
 | [landing](../../src/features/landing/)                         | —                                                                                |
 | [pwa](../../src/features/pwa/)                                 | —                                                                                |
-| [reviews](../../src/features/reviews/)                         | analysis, analytics, course, editor-drafts, export, journal, sync, telemetry     |
+| [reviews](../../src/features/reviews/)                         | analysis, analytics, editor-drafts, export, journal, sync, telemetry     |
 | [scheduled-reminders](../../src/features/scheduled-reminders/) | pwa, reviews, self-reminders                                                     |
 | [self-reminders](../../src/features/self-reminders/)           | course, editor-drafts, export, first-use, journal, reviews, sync                 |
 | [settings](../../src/features/settings/)                       | auth, backup, daily-entry, journal, pwa, scheduled-reminders, sync               |
