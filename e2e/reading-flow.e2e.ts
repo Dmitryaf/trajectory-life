@@ -42,6 +42,8 @@ test('a new thought does not take over a pending event draft', async ({ page }) 
   await page.goto('/events?create=1&kind=thought');
   await expect(page.locator('select.journal-kind')).toHaveValue('insight');
   await expect(page.locator('#event-note')).toBeEmpty();
+  // WebKit can cancel the lazy header import if the next document opens as soon as the editor appears.
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await page.goto('/events?create=1');
   await expect(page.locator('#event-note')).toHaveValue('Незаконченная запись о встрече');
 });
