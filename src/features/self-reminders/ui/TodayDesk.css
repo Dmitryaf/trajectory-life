@@ -1,32 +1,3 @@
-.today-workspace :deep(.quick-capture) {
-  gap: 0;
-  border-block: 1px solid var(--desk-rule);
-  margin: 12px 0 14px;
-  background: color-mix(in srgb, var(--desk-wash) 60%, transparent);
-}
-.today-workspace :deep(.quick-capture a) {
-  border-radius: 0;
-  border: 0;
-  background: transparent;
-  justify-content: center;
-  min-height: 50px;
-  padding-inline: 6px;
-  color: var(--desk-ink);
-}
-.today-workspace :deep(.quick-capture a:hover) {
-  background: var(--desk-wash);
-  color: var(--desk-accent);
-}
-.today-workspace :deep(.quick-capture a + a) {
-  border-inline-start: 1px solid var(--desk-rule);
-}
-.today-workspace :deep(.quick-capture strong) {
-  font-size: clamp(12px, 1.3vw, 15px);
-  font-weight: 550;
-}
-.today-workspace :deep(.quick-capture span) {
-  color: var(--desk-accent);
-}
 .today-workspace :deep(.checkin-grid) {
   padding: 0 var(--margin) 10px;
 }
@@ -42,21 +13,12 @@
   padding: 12px 13px 24px;
   margin-inline: -13px;
 }
-.today-workspace :deep(.checkin-grid > .form-card--daily-summary) {
-  border-bottom: 0;
-  padding-block: 11px 0;
-}
 .today-workspace :deep(.form-card__heading) {
   gap: 10px;
   margin-bottom: 16px;
   align-items: center;
 }
-.today-workspace :deep(.form-card--daily-summary .form-card__heading) {
-  margin-bottom: 8px;
-}
-.today-workspace :deep(.form-card__heading h2),
-.today-workspace .today-principles h2,
-.today-workspace :deep(.today-weekly-plan h2) {
+.today-workspace :deep(.form-card__heading h2) {
   color: var(--desk-ink);
   font-family: var(--desk-type);
   font-weight: 400;
@@ -73,40 +35,7 @@
 .today-workspace :deep(.form-card__heading .section-icon--default) {
   color: var(--desk-leaf);
 }
-.today-workspace :deep(.today-weekly-plan),
-.today-workspace .today-principles {
-  border: none;
-  border-radius: 4px;
-  background: linear-gradient(108deg, var(--desk-wash) 70%, color-mix(in srgb, var(--desk-gilt) 13%, var(--desk-wash)));
-  box-shadow:
-    0 1px var(--desk-rule),
-    0 6px 12px var(--desk-shadow);
-}
-.today-workspace :deep(.today-weekly-plan) {
-  position: relative;
-  margin: 0 0 6px;
-  padding: 18px 22px 13px;
-}
-.today-workspace :deep(.today-weekly-plan h2) {
-  padding-right: 34px;
-  font-size: clamp(19px, 1.7vw, 22px);
-}
-.today-workspace :deep(.today-weekly-plan)::before {
-  content: '';
-  position: absolute;
-  right: 20px;
-  top: -3px;
-  width: 19px;
-  height: 43px;
-  background: linear-gradient(90deg, var(--desk-accent), var(--desk-gilt) 19%, var(--desk-accent) 90%);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
-}
-.today-workspace :deep(.today-weekly-plan a) {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--desk-leaf);
-  text-underline-offset: 4px;
-}
+
 .today-workspace :deep(.checkin-grid .checkin-group-heading) {
   display: flex;
   margin: 12px 0 -7px;
@@ -142,19 +71,6 @@
     0 63%
   );
 }
-@media (max-width: 720px) {
-  .today-workspace :deep(.today-weekly-plan) {
-    padding: 13px 15px 10px;
-  }
-  .today-workspace :deep(.today-weekly-plan)::before {
-    right: 14px;
-    height: 34px;
-    width: 16px;
-  }
-  .today-workspace :deep(.today-weekly-plan p) {
-    font-size: 15px;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .today-workspace :deep(.form-card__heading .section-icon) {
     transition: transform var(--motion-layout) var(--motion-ease);
@@ -162,11 +78,28 @@
   .today-workspace :deep(.form-card:focus-within .section-icon) {
     transform: rotate(-7deg) scale(1.08);
   }
-  .today-workspace :deep(.today-weekly-plan)::before {
-    transition: transform var(--motion-layout) var(--motion-ease);
-    transform-origin: top;
+}
+.today-workspace :deep(:is(.today-lines :is(a, button), .focus-strip)) {
+  text-decoration: none;
+  transition: var(--control-transition);
+}
+.today-workspace :deep(:is(.today-lines :is(a, button), .focus-strip):is(:hover, :active, :focus-visible)) {
+  background: color-mix(in srgb, var(--desk-leaf) 13%, var(--desk-sheet));
+  color: var(--desk-ink);
+  box-shadow: inset 3px 0 var(--desk-leaf);
+  text-decoration: none;
+}
+.today-workspace :deep(:is(.today-lines :is(a, button), .focus-strip):focus-visible) {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .today-workspace :deep(.today-mark),
+  .today-workspace :deep(.review-invitations svg) {
+    transition: transform var(--motion-base) var(--motion-ease);
   }
-  .today-workspace :deep(.today-weekly-plan:is(:hover, :focus-within))::before {
-    transform: scaleY(1.1) rotate(-4deg);
+  .today-workspace :deep(.today-lines :is(a, button):is(:hover, :focus-visible) .today-mark),
+  .today-workspace :deep(.review-invitations a:is(:hover, :focus-visible) svg) {
+    transform: translateX(3px);
   }
 }

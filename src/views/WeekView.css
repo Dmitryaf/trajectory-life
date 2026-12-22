@@ -98,58 +98,6 @@
   font-size: 13px;
   line-height: 1.4;
 }
-.heatmap {
-  --day-count: 7;
-  display: grid;
-  grid-template-columns: minmax(140px, 1.5fr) repeat(var(--day-count), minmax(40px, 1fr));
-  overflow-x: auto;
-}
-.heatmap__day {
-  min-width: 42px;
-  padding: 6px;
-  color: var(--week-secondary-text);
-  font-size: 11px;
-  text-align: center;
-}
-.heatmap__day strong,
-.heatmap__day small {
-  display: block;
-  text-transform: capitalize;
-}
-.heatmap__day small {
-  margin-top: 2px;
-}
-.heatmap__label {
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-top: 1px solid var(--week-record-divider);
-  color: var(--week-record-title);
-  font-size: 12px;
-  font-weight: 650;
-}
-.heatmap__label span {
-  color: var(--week-record-text);
-  font-weight: 800;
-}
-.heatmap__cell {
-  min-width: 42px;
-  min-height: 42px;
-  display: grid;
-  place-items: center;
-  border-top: 1px solid var(--week-record-divider);
-}
-.heatmap__cell span {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  background: var(--week-progress-track);
-}
-.heatmap__cell.active span {
-  background: var(--accent);
-  box-shadow: 0 3px 7px var(--week-progress-shadow);
-}
 .recovered-week-link {
   display: flex;
   gap: 16px;
@@ -228,11 +176,7 @@
     grid-column: 2;
   }
 }
-@media (max-width: 390px) {
-  .heatmap {
-    grid-template-columns: 120px repeat(7, 38px);
-  }
-}
+
 .context-action {
   min-height: 40px;
   padding: 9px 13px;

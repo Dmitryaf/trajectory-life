@@ -1,3 +1,4 @@
+import { restoreTypedLine } from './legacy-note';
 import { test, expect } from './fixtures';
 import { demoFilePath } from './demo-data';
 
@@ -10,7 +11,8 @@ test.beforeEach(async ({ page }) => {
 });
 test('keeps the original month, page and keyboard position when returning from a record', async ({ page }) => {
   await page.goto('/trends');
-  await page.getByRole('link', { name: 'По месяцам' }).click();
+  await page.getByRole('link', { name: 'Дневник', exact: true }).click();
+  await page.getByRole('link', { name: 'Календарь', exact: true }).click();
   await page.getByRole('button', { name: 'Предыдущий месяц' }).click();
   const weeks = page.getByLabel('Неделя или обзор');
   await expect(weeks).toBeVisible();
@@ -40,18 +42,18 @@ test('a new thought does not take over a pending event draft', async ({ page }) 
   await page.goto('/events?create=1&kind=thought');
   await expect(page.locator('select.journal-kind')).toHaveValue('insight');
   await expect(page.locator('#event-note')).toBeEmpty();
+  // WebKit can cancel the lazy header import if the next document opens as soon as the editor appears.
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await page.goto('/events?create=1');
   await expect(page.locator('#event-note')).toHaveValue('Незаконченная запись о встрече');
 });
 
-test('a quick thought remains a thought when opened from the journal', async ({ page }) => {
+test('a previous thought draft remains a thought when opened from the journal', async ({ page }) => {
   await page.goto('/today');
   const input = page.locator('.today-writing');
-  await input.getByRole('button', { name: 'Мысль', exact: true }).click();
   await input.locator('textarea').fill('Думаю сменить маршрут на работу');
-  await expect(input.getByRole('status')).toContainText('Черновик сохранён');
-  await page.reload();
-  await expect(input.getByRole('button', { name: 'Мысль', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await restoreTypedLine(page, 'thought');
+  await expect(input.locator('.previous-kind')).toContainText('Мысль');
   await input.locator('button[type=submit]').click();
   await expect(page.getByText('Мысль добавлена', { exact: true })).toBeVisible();
   await page.goto('/more');

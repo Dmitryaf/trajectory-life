@@ -21,6 +21,12 @@ const screens = [
     desktop: todayDesktop,
   },
   {
+    title: 'Дневник',
+    heading: 'Найдите запись и добавьте её в избранное',
+    image: journal,
+    desktop: journalDesktop,
+  },
+  {
     title: 'Неделя',
     heading: 'Вернитесь к прошедшей неделе',
     image: week,
@@ -37,12 +43,6 @@ const screens = [
     heading: 'Проследите изменения со временем',
     image: history,
     desktop: historyDesktop,
-  },
-  {
-    title: 'Записи',
-    heading: 'Найдите свою запись',
-    image: journal,
-    desktop: journalDesktop,
   },
   {
     title: 'Настройки',

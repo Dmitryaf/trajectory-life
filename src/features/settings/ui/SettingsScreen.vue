@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppearancePicker from './AppearancePicker.vue';
 import DataNote from '@/shared/ui/content/DataNote.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -31,7 +32,6 @@ const activeSettingsGroup = ref<SettingsGroup>('daily');
 const openSections = ref<string[]>([]);
 const passwordRecoveryRequested = new URLSearchParams(window.location.search).get('password-recovery') === '1';
 const optionPanelIds: Partial<Record<DailyBlockId, string>> = {
-  career: 'work-settings',
   movement: 'movement-options',
   nutrition: 'nutrition-settings',
 };
@@ -78,10 +78,8 @@ const {
   dailyBlockOptions,
   settings,
   cardDirty,
-  newCareerLabel,
   newActivityLabel,
   newLifeAreaLabel,
-  allCareerOptions,
   activeActivityOptions,
   hiddenActivityOptions,
   allLifeAreaOptions,
@@ -91,11 +89,9 @@ const {
   save,
   toggleDailyBlock,
   selectLifeAreas,
-  addCareerOption,
   addActivityOption,
   removeActivityOption,
   restoreActivityOption,
-  removeCareerOption,
   addLifeArea,
   removeLifeArea,
   clearAll,
@@ -128,10 +124,11 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
       </nav>
       <div class="settings-content">
         <section v-show="activeSettingsGroup === 'daily'" id="daily-settings" aria-label="Настройка ежедневной записи">
+          <AppearancePicker />
           <div id="daily-blocks" class="settings-panel">
             <div class="settings-panel__heading">
               <h2>Ежедневная запись</h2>
-              <p>Выберите, что показывать в «Сегодня». Отметки из скрытых блоков остаются в истории.</p>
+              <p>Решение на неделю видно над полем записи. Если решения нет или оно скрыто, там можно показывать текущий фокус.</p>
             </div>
             <div v-for="item in visibilityOptions" :key="item.field" class="settings-block">
               <SettingsBlockRow
@@ -142,8 +139,8 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
               />
             </div>
             <p>
-              Развёрнутые блоки видны при открытии дня. Свёрнутые находятся в «Дополнительных разделах» на этом устройстве. Скрытые
-              отключаются на всех устройствах.
+              Развёрнутые блоки видны при открытии дня. Свёрнутые открываются по нажатию на заголовок. Скрытые отключаются на всех
+              устройствах.
             </p>
             <div v-for="block in dailyBlockOptions" :id="optionPanelIds[block.id]" :key="block.id" class="settings-block">
               <SettingsBlockRow
@@ -160,11 +157,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
                   :toggle="toggle"
                   :label="block.label"
                   :active="settings.activeDailyBlocks.includes(block.id)"
-                  :saving="
-                    isSaving('daily-blocks') ||
-                    (block.id === 'movement' && isSaving('activity')) ||
-                    (block.id === 'career' && isSaving('career'))
-                  "
+                  :saving="isSaving('daily-blocks') || (block.id === 'movement' && isSaving('activity'))"
                   :change="toggleDailyBlock"
                 />
               </SettingsBlockRow>
@@ -225,60 +218,6 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
                 </div>
               </div>
               <div
-                v-if="block.id === 'career'"
-                v-show="openSections.includes('work-settings')"
-                id="work-settings-panel"
-                class="settings-block__options settings-card--career"
-              >
-                <FormFieldLabel tag="span">Варианты в ежедневной записи</FormFieldLabel>
-                <div class="option-preview">
-                  <span v-for="option in allCareerOptions" :key="option.id" class="option-pill">
-                    <i v-if="option.icon">{{ option.icon }}</i
-                    >{{ option.label }}
-                  </span>
-                </div>
-                <div class="custom-options">
-                  <FormFieldLabel for="new-career-option">Добавить свой вариант</FormFieldLabel>
-                  <div class="inline-add">
-                    <input
-                      id="new-career-option"
-                      v-model="newCareerLabel"
-                      type="text"
-                      maxlength="32"
-                      placeholder="Например: урок, смена, заказ или собеседование"
-                      @keyup.enter="addCareerOption"
-                    />
-                    <ActionButton
-                      variant="secondary"
-                      type="button"
-                      :disabled="!newCareerLabel.trim() || isSaving('career')"
-                      @click="addCareerOption"
-                    >
-                      Добавить
-                    </ActionButton>
-                  </div>
-                  <div v-if="settings.customCareerOptions.some((option) => !option.archived)" class="custom-list">
-                    <div
-                      v-for="option in settings.customCareerOptions.filter((item) => !item.archived)"
-                      :key="option.id"
-                      class="custom-list__item"
-                    >
-                      <span
-                        ><i>{{ option.icon }}</i
-                        >{{ option.label }}</span
-                      >
-                      <IconButton
-                        icon="delete"
-                        danger
-                        :label="`Скрыть ${option.label}`"
-                        :disabled="isSaving('career')"
-                        @click="removeCareerOption(option.id)"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div
                 v-if="block.id === 'nutrition'"
                 v-show="openSections.includes('nutrition-settings')"
                 id="nutrition-settings-panel"
@@ -306,7 +245,7 @@ function toggleVisibility(field: (typeof visibilityOptions)[number]['field']) {
             <div class="settings-block">
               <SettingsBlockRow
                 label="Воспоминания на этом устройстве"
-                hint="Внизу страницы «Сегодня» можно перечитать, что вы писали месяц, полгода или год назад. Настройка действует только в этом браузере."
+                hint="Закладка в шапке «Сегодня» открывает записи за месяц, полгода или год назад. Если точной даты нет, она может предложить неделю или месяц прошлого года. Настройка действует только в этом браузере."
                 :active="memory.enabled.value"
                 :saving="false"
                 @toggle="memory.save(memory.enabled.value ? 'off' : '')"

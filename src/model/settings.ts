@@ -30,7 +30,7 @@ export const defaultSettings: AppSettings = {
     overviewSeen: false,
     updatedAt: '',
   },
-  activeDailyBlocks: dailyBlockOptions.filter((option) => option.id !== 'career').map((option) => option.id),
+  activeDailyBlocks: ['sleep'],
   showDailyNote: true,
   showCourseFocus: true,
   showWeeklyDecision: true,
@@ -61,7 +61,24 @@ export const defaultSettings: AppSettings = {
     decision: null,
   },
   experimentHistory: [],
+  journalFavorites: {},
 };
+
+function normalizeFavorites(value: unknown): Record<string, true> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  const marks: Record<string, true> = {};
+  for (const [key, marked] of Object.entries(value)) {
+    if (
+      marked === true &&
+      /^(?:(?:day|sleep|week|month):\d{4}-\d{2}-\d{2}|(?:event|result):[1-9]\d*|(?:experiment|course):.+)$/.test(key)
+    ) {
+      marks[key] = true;
+    }
+  }
+  return marks;
+}
 
 type LegacyAppSettings = Omit<Partial<AppSettings>, 'firstUse'> & {
   firstUse?: Partial<FirstUseState>;
@@ -74,10 +91,12 @@ function normalizedDailyBlocks(settings: LegacyAppSettings | null | undefined): 
   }
   const legacy = (settings.settingsVersion ?? 1) < 5;
   if (!Array.isArray(settings.activeDailyBlocks)) {
-    // Restore legacy block order without offering context for new entries.
-    return legacy ? ['sleep', 'context', 'career', 'movement', 'nutrition'] : dailyBlockOptions.map((option) => option.id);
+    // Old snapshots without an explicit layout used a wider set than new profiles.
+    return legacy ? ['sleep', 'context', 'career', 'movement', 'nutrition'] : ['sleep', 'career', 'movement', 'nutrition'];
   }
-  const blocks = settings.activeDailyBlocks.filter((id) => id === 'context' || dailyBlockOptions.some((option) => option.id === id));
+  const blocks = settings.activeDailyBlocks.filter(
+    (id) => id === 'context' || id === 'career' || dailyBlockOptions.some((option) => option.id === id),
+  );
   return legacy && !blocks.includes('context') ? [...blocks, 'context'] : blocks;
 }
 
@@ -143,6 +162,7 @@ export function normalizeSettings(settings: LegacyAppSettings | null | undefined
     nutritionGoalCriterion: typeof source.nutritionGoalCriterion === 'string' ? source.nutritionGoalCriterion : '',
     experiment: normalizeExperiment(source.experiment),
     experimentHistory: normalizeExperimentHistory(source.experimentHistory),
+    journalFavorites: normalizeFavorites(source.journalFavorites),
   };
 }
 

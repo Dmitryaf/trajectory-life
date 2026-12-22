@@ -1,3 +1,4 @@
+import { installAppearance } from './shared/theme/appearance';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { createRouter, createWebHistory } from 'vue-router';
@@ -7,6 +8,8 @@ import { installAuthenticatedLandingRedirect } from './features/auth/publicEntry
 import { observePublicPageUpdates } from './features/pwa/publicUpdates';
 import { hasUnsavedSyncEditors } from './features/sync/editing';
 import { devicePath } from './services/deviceDiary';
+
+installAppearance();
 
 const preloadRecoveryKey = 'trajectory:preload-recovery';
 let startupComplete = false;

@@ -5,13 +5,8 @@
 .journal-feed {
   padding: 4px 6px;
 }
-.journal-feed h2 {
-  margin: 0 0 16px;
-  color: var(--desk-ink);
-  font-size: clamp(23px, 3vw, 29px);
-  font-weight: 400;
-}
 .journal-filters {
+  margin-block: 12px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -39,15 +34,16 @@
 }
 .journal-feed ul {
   list-style: none;
-  margin: 14px 0 0;
+  margin: 8px 0 0;
   padding: 0;
 }
 .journal-feed li {
   border-top: 1px solid var(--desk-rule);
 }
 .journal-entry-link {
+  transition: var(--control-transition);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   min-height: 48px;
@@ -65,16 +61,17 @@
   font-weight: 400;
   color: var(--navy);
 }
-.journal-entry-link:hover {
+.journal-entry-link:is(:hover, :active, :focus-visible) {
   background: var(--surface-soft);
   border-inline-start-color: var(--desk-accent);
 }
-.journal-entry-link:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+
 .journal-entry-link p {
   margin: 0;
+}
+.journal-meta {
+  margin-block: 10px 4px;
+  font-size: 14px;
 }
 .journal-entry-link small,
 .journal-meta {
@@ -100,11 +97,7 @@
 .journal-period {
   margin-block: 12px;
 }
-.journal-period summary {
-  cursor: pointer;
-  padding-block: 12px;
-  color: var(--brand-strong);
-}
+
 .journal-period > div {
   display: flex;
   align-items: end;
@@ -116,16 +109,7 @@
   min-width: 0;
   gap: 4px;
 }
-.journal-period a,
-.journal-period button {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--brand-strong);
-}
-
-.feed-search,
-.feed-types {
+.feed-search {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -144,45 +128,148 @@
   color: var(--text);
   min-height: 44px;
 }
-.feed-types {
-  margin: 6px 0 12px;
-  gap: 0 12px;
+.entry-day {
+  margin: 8px 0 4px;
+  font: 400 1.25rem/1.3 var(--desk-type);
+}
+.diary-periods,
+.selected-period {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.diary-periods {
+  position: relative;
+  margin: 4px 0 12px;
+}
+.diary-periods details {
+  position: relative;
+}
+.diary-periods summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+}
+.diary-periods summary::-webkit-details-marker {
+  display: none;
+}
+.diary-periods summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.diary-periods details[open] summary {
+  color: var(--desk-ink);
+  background: var(--chip-selected-surface);
+}
+.diary-periods details[open] summary::after {
+  margin-block: 4px 0;
+  transform: rotate(225deg);
+}
+.review-list {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 240px;
+  max-width: calc(100vw - 64px);
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--desk-rule);
+  border-radius: 12px;
+  box-shadow: 0 8px 22px var(--desk-shadow);
+}
+.diary-periods .review-list a {
+  justify-content: space-between;
+  width: 100%;
+  color: var(--desk-ink);
+  font: 400 18px/1.3 var(--desk-type);
+  gap: 8px;
+  padding: 12px;
+}
+.review-list a + a {
+  margin-top: 5px;
+}
+.review-list::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 50%;
+  border-top: 1px solid var(--desk-rule);
+}
+.review-list :deep(.ui-icon) {
+  color: var(--desk-leaf);
+}
+@media (max-width: 480px) {
+  .diary-periods details {
+    position: static;
+  }
+  .review-list {
+    left: auto;
+    right: 0;
+    max-width: 100%;
+  }
 }
 .feed-search button,
-.feed-types button {
-  cursor: pointer;
+.diary-periods :is(a, summary),
+.selected-period :is(button, a),
+.entry-day a {
+  border: none;
+  color: var(--desk-leaf);
   background: transparent;
-  color: var(--brand-strong);
+  font-size: 0.9375rem;
   font-weight: 650;
-  border: 0;
-  border-bottom: 2px solid transparent;
   min-height: 44px;
-  padding-inline: 4px;
+  border-radius: 8px;
+  padding: 10px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: var(--control-transition);
 }
-.feed-types button[aria-pressed='true'],
-.feed-types button:hover,
-.feed-search button:hover {
-  border-color: var(--desk-accent);
-  color: var(--desk-ink);
-}
-.entry-day {
-  margin: 18px 0 4px;
-  font: 400 1.3rem/1.3 var(--desk-type);
+.diary-periods a,
+.entry-day a,
+.selected-period :is(button, a) {
+  display: inline-flex;
+  align-items: center;
 }
 .entry-day a {
+  font: inherit;
   color: var(--desk-ink);
-  text-decoration: none;
 }
-.entry-day a:hover {
-  text-decoration: underline;
+.selected-period {
+  margin-top: 10px;
 }
-@media (max-width: 440px) {
-  .feed-types {
-    gap: 4px;
-    justify-content: space-between;
+.selected-period button,
+.feed-search button:is([aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--desk-wash);
+  box-shadow: inset 0 0 0 1px var(--desk-rule);
+}
+.selected-period span {
+  font-size: 20px;
+  line-height: 1;
+  margin-inline-start: 10px;
+}
+:is(.entry-day, .selected-period, .diary-periods, .feed-search) :is(a, button, summary):is(:hover, :focus-visible, :active) {
+  background: color-mix(in srgb, var(--desk-leaf) 13%, var(--desk-sheet));
+  color: var(--desk-ink);
+}
+
+@media (max-width: 520px) {
+  .feed-search:has([aria-pressed]) label {
+    flex-basis: 100%;
   }
-  .feed-types button {
-    font-size: 0.8125rem;
-    padding: 0 2px;
-  }
+}
+.journal-feed .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

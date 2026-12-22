@@ -4,9 +4,7 @@ export {
   actionDirectionLabel,
   historicalActionLabel,
   contextFactorLabel,
-  hasArea,
   mentionedAreas,
-  weeklyAreaRows,
   specialDayLabel,
   weekSummaryText,
 } from './presentation';

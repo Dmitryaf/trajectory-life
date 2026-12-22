@@ -72,18 +72,25 @@ test('exposes selected scales and analysis controls to assistive technology', as
   await expect(metrics.getByRole('button', { pressed: true })).toHaveText('Энергия');
 });
 
-test('lets keyboard users reach and scroll the full week map', async ({ page }) => {
+test('lets keyboard users switch between chronological and grouped weekly entries', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/week?week=2026-08-24');
-  const details = page.locator('details').filter({ has: page.locator('.heatmap') });
-  await details.locator(':scope > summary').click();
-  const map = page.getByRole('region', { name: 'Карта недели по дням' });
-  await page.keyboard.press('Tab');
-  await map.focus();
-  await expect(map).toBeFocused();
-  expect(await map.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(() => map.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  const toggle = page.locator('.review-records > summary');
+  const reading = page.locator('.period-reading');
+  await expect(reading).toBeVisible();
+  await toggle.press('Enter');
+  await expect(reading).toBeHidden();
+  await expect(page.locator('.period-record-preview').first()).toBeVisible();
+  await toggle.press('Enter');
+  const first = reading.locator('a').first();
+  if (browserName === 'webkit' && process.platform === 'win32') {
+    // Windows WebKit skips links in native Tab order, as in accessibility.e2e.ts.
+    await first.focus();
+  } else {
+    await page.keyboard.press('Tab');
+  }
+  await expect(first).toBeFocused();
+  await expectPageFitsViewport(page);
 });
 
 test('wraps a long custom activity without clipping the mobile form', async ({ page }) => {

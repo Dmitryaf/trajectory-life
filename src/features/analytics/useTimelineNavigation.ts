@@ -1,4 +1,4 @@
-import { reactive, toRefs, type Ref } from 'vue';
+import { computed, onMounted, reactive, toRefs, type Ref } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import type { TimelineFilterType } from './reviewTimeline';
 
@@ -11,6 +11,7 @@ interface TimelineControls {
   chartOpen: boolean;
   topic: string;
   selectedMonth: string;
+  selectedEventKey: string;
   timelinePage: number;
   timelineType: TimelineFilterType;
   timelineDateFrom: string;
@@ -23,6 +24,7 @@ interface TimelineReturn {
   hash: string;
   controls: TimelineControls;
   source?: { key: string; top: number };
+  observation?: { link: string; top: number };
 }
 
 // Keep only the original navigation entry in memory, without putting filters or private text in the URL.
@@ -48,6 +50,7 @@ export function useTimelineNavigation(archiveHash: Ref<string>) {
       chartOpen: true,
       topic: '',
       selectedMonth: '',
+      selectedEventKey: '',
       timelinePage: 1,
       timelineType: 'all',
       timelineDateFrom: '',
@@ -90,18 +93,56 @@ export function useTimelineNavigation(archiveHash: Ref<string>) {
     controls.selectedTrendMetric = reading.metric;
   }
 
-  function rememberMonth() {
-    const { range, selectedTrendMetric: metric, selectedMonth: month, topic } = controls;
+  onMounted(() => {
+    const target = saved?.observation;
+    if (!target) {
+      return;
+    }
+    const link = Array.from(document.querySelectorAll<HTMLElement>('[data-observation]')).find(
+      (el) => el.dataset.observation === target.link,
+    );
+    if (!link) {
+      return;
+    }
+    const details = link.closest('details');
+    if (details) {
+      details.open = true;
+    }
+    requestAnimationFrame(() => {
+      if (!link.isConnected) {
+        return;
+      }
+      link.focus({ preventScroll: true });
+      window.scrollBy({ top: link.getBoundingClientRect().top - target.top, behavior: 'instant' });
+    });
+  });
+
+  // Carry only the chart selection through the journal and calendar, scoped to this profile.
+  const chartState = computed(() => ({
+    diaryChart: {
+      owner,
+      range: controls.range,
+      metric: controls.selectedTrendMetric,
+      month: controls.selectedMonth,
+      topic: controls.topic,
+    },
+  }));
+
+  function rememberMonth(event?: MouseEvent) {
     const position = window.history.state?.position;
     if (typeof position === 'number') {
       previousTimeline = { owner, position, hash: archiveHash.value, controls: { ...controls } };
+      const source = event?.currentTarget;
+      if (source instanceof HTMLElement && source.dataset.observation) {
+        previousTimeline.observation = { link: source.dataset.observation, top: source.getBoundingClientRect().top };
+      }
       try {
-        window.history.replaceState({ ...window.history.state, diaryChart: { owner, range, metric, month, topic } }, '');
+        window.history.replaceState({ ...window.history.state, ...chartState.value }, '');
       } catch {
         /* The in-memory return is still available. */
       }
     }
   }
 
-  return { ...toRefs(controls), rememberMonth, restoredSource: saved?.source, rememberTimeline };
+  return { ...toRefs(controls), chartState, rememberMonth, restoredSource: saved?.source, rememberTimeline };
 }

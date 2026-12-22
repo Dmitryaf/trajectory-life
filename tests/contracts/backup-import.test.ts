@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { normalizeSnapshot } from '@/features/backup/snapshot';
+import { buildAiReportCustomRangePayload } from '@/features/export/payload';
 import { BACKUP_VERSION, SETTINGS_VERSION } from '@/model/dataVersions';
 import { useAppStore, type ExportPayload } from '@/stores/app';
 import { defaultSettings, emptyDailyEntry, emptyWeeklyReview } from '@/types';
@@ -18,6 +19,61 @@ afterAll(async () => {
 });
 
 describe('backup import', () => {
+  it('distinguishes plain entries from outcomes in IndexedDB, JSON, snapshots, editing and export', async () => {
+    const store = useAppStore();
+    const date = '2026-07-14';
+    const base = { date, title: 'День у озера', note: 'День у озера', area: 'unassigned' as const };
+    const id = await store.addResult({ ...base, kind: 'entry' });
+    await store.addResult({ ...base, title: 'Собрал палатку' });
+    await store.load();
+    const saved = store.results.find((row) => row.id === id)!;
+    expect(saved.kind).toBe('entry');
+    await store.updateResult({ ...saved, note: 'Весь день у озера' }, saved);
+    const copy = normalizeSnapshot(JSON.parse(JSON.stringify(store.exportData())));
+    await store.importData(copy);
+    await store.load();
+    expect(store.results).toHaveLength(2);
+    expect(store.results.find((row) => row.id !== id)).not.toHaveProperty('kind');
+    expect(await db.results.get(id!)).toMatchObject({ kind: 'entry', note: 'Весь день у озера' });
+    const report = buildAiReportCustomRangePayload(date, date, {
+      entries: [],
+      results: store.results,
+      lifeEvents: [],
+      reviews: [],
+      monthlyReviews: [],
+      settings: store.settings,
+    });
+    expect(report.results.find((row) => row.id === id)?.kind).toBe('entry');
+  });
+
+  it('keeps manual favorites in IndexedDB and JSON, outside the analysis export', async () => {
+    const store = useAppStore();
+    const date = '2026-07-20';
+    await store.importData(
+      validBackup({ version: 17, settings: { settingsVersion: 15 }, dailyEntries: [{ date, importantFact: 'В парке' }] }),
+    );
+    expect(store.settings.journalFavorites).toEqual({});
+    const marks = { 'day:2026-07-20': true } as const;
+    await store.saveSettings({ ...store.settings, journalFavorites: { ...marks } });
+    await store.load();
+    expect(store.settings.journalFavorites).toEqual(marks);
+    const snapshot = JSON.parse(JSON.stringify(store.exportData()));
+    snapshot.settings.journalFavorites.invalid = true;
+    snapshot.settings.journalFavorites['event:7'] = true;
+    await store.importData(snapshot);
+    expect((await db.settings.get('main'))?.journalFavorites).toEqual(marks);
+    const report = buildAiReportCustomRangePayload(date, date, {
+      entries: store.dailyEntries,
+      results: [],
+      lifeEvents: [],
+      reviews: [],
+      monthlyReviews: [],
+      settings: store.settings,
+    });
+    expect(JSON.stringify(report)).not.toContain('journalFavorites');
+    await store.importData(validBackup());
+    expect(store.settings.journalFavorites).toEqual({});
+  });
   it('retains the exact question across IndexedDB, editing, snapshots, JSON without the source question', async () => {
     const store = useAppStore();
     const question = { id: 'q-7', text: 'Какие взгляды я пересмотрел?' };
@@ -33,6 +89,34 @@ describe('backup import', () => {
     await store.importData(snapshot);
     expect((await db.lifeEvents.toArray())[0]?.question).toEqual(question);
     expect(normalizeSnapshot(validBackup({ lifeEvents: [{ ...answer, type: 'event' }] })).lifeEvents?.[0]).not.toHaveProperty('question');
+  });
+
+  it('retains the historical work layout and labels across JSON, snapshots, IndexedDB and analysis export', async () => {
+    const store = useAppStore();
+    const date = '2026-07-14';
+    const option = { id: 'custom:career:meeting', label: 'Планёрка' };
+    const entry = { date, activeDailyBlocksSnapshot: ['career', 'movement'], careerStates: [option.id] };
+    await store.importData(
+      validBackup({
+        settings: { ...defaultSettings, activeDailyBlocks: ['career', 'movement'], customCareerOptions: [option] },
+        dailyEntries: [{ ...emptyDailyEntry(date), ...entry, recordedFields: ['careerStates'] }],
+      }),
+    );
+    const copy = normalizeSnapshot(JSON.parse(JSON.stringify(store.exportData())));
+    await store.importData(copy);
+    await store.load();
+    expect(await db.dailyEntries.get(date)).toMatchObject(entry);
+    expect(store.settings.customCareerOptions).toMatchObject([option]);
+    const report = buildAiReportCustomRangePayload(date, date, {
+      entries: store.dailyEntries,
+      results: [],
+      lifeEvents: [],
+      reviews: [],
+      monthlyReviews: [],
+      settings: store.settings,
+    });
+    expect(report.entries).toMatchObject([entry]);
+    expect(report.labels.career).toContainEqual(expect.objectContaining(option));
   });
 
   it('only writes changed days on startup and leaves the migrated archive alone on reload', async () => {

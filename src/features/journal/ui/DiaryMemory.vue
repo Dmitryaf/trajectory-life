@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import { RouterLink } from 'vue-router';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { cloudLocked } from '@/services/cloudProtection';
 import { memoryForDay, useMemoryPreference } from '../memory';
-import { journalItemDate } from '../journalFeed';
 
 const props = defineProps<{ today: string }>();
 const store = useAppStore();
 const auth = useAuthStore();
 const owner = computed(() => auth.session?.user.id ?? (auth.requiresAuth ? '' : 'local'));
-const { enabled, preference, save, failed } = useMemoryPreference(() => owner.value);
+const { enabled, preference, save, failed, lastPeriod, markPeriod } = useMemoryPreference(() => owner.value);
 const originalOwner = owner.value;
 const box = ref<HTMLElement>();
 const open = ref(false);
@@ -34,8 +34,17 @@ const item = computed(() => {
   ) {
     return;
   }
-  return memoryForDay(store, props.today);
+  return memoryForDay(store, props.today, lastPeriod.value);
 });
+watch(
+  [item, visible],
+  ([current, shown]) => {
+    if (shown && current?.period) {
+      markPeriod(props.today);
+    }
+  },
+  { immediate: true },
+);
 watch(
   [owner, () => item.value?.key, () => props.today],
   () => {
@@ -51,18 +60,25 @@ onMounted(() => document.addEventListener('visibilitychange', visibility));
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', visibility));
 </script>
 <template>
-  <aside v-if="item && visible" ref="box" aria-label="Из дневника" class="diary-memory">
+  <aside v-if="item && visible" ref="box" aria-label="Из дневника" class="diary-memory" :class="{ expanded: open }">
     <button type="button" class="memory-toggle" :aria-expanded="open" @click="toggle">
-      <span>Из дневника</span>
-      <time :datetime="item.date">{{ journalItemDate(item) }}</time>
-      <span>{{ open ? 'Свернуть' : 'Перечитать' }}</span>
+      <UiIcon name="note" />
+      <span class="memory-caption">
+        <strong>{{ item.period ? 'Воспоминания' : 'Воспоминание' }}</strong>
+        <span
+          >{{ item.label }} · <time :datetime="item.date">{{ item.when }}</time></span
+        >
+      </span>
+      <span class="memory-chevron" aria-hidden="true"></span>
     </button>
     <div v-if="open" class="memory-page">
       <p>{{ item.title.length > 200 ? item.title.slice(0, 200) + '…' : item.title }}</p>
       <div>
-        <RouterLink :to="item.to">Открыть запись</RouterLink>
-        <button type="button" @click="save(today)">Скрыть сегодня</button>
-        <button type="button" @click="save('off')">Отключить воспоминания</button>
+        <RouterLink :to="item.to">{{ item.action }}</RouterLink>
+        <details>
+          <summary aria-label="Действия с воспоминанием">•••</summary>
+          <button type="button" @click="save(today)">Скрыть сегодня</button>
+        </details>
       </div>
     </div>
   </aside>
@@ -70,56 +86,87 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', visibilit
 </template>
 <style scoped>
 .diary-memory {
+  margin: 0 var(--margin) 18px;
+  color: var(--desk-ink);
+  background: linear-gradient(100deg, var(--desk-memory), var(--desk-sheet));
+  border-inline-start: 3px solid var(--desk-gilt);
   scroll-margin-block-end: calc(100px + var(--safe-bottom));
-  grid-column: 1/-1;
-  border-block: 1px solid var(--desk-rule);
-  padding: 0 clamp(12px, 3vw, 24px);
-  color: var(--navy);
-  background: var(--desk-wash);
-}
-.memory-toggle,
-.memory-page div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 14px;
 }
 .memory-toggle {
-  width: 100%;
-  min-height: 56px;
-  padding-block: 8px;
-  text-align: left;
-}
-.memory-toggle span:first-child {
-  font-weight: 650;
-}
-time {
-  color: var(--muted);
-  margin-right: auto;
-}
-button,
-a {
-  min-height: 44px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: 100%;
+  gap: 14px;
+  text-align: left;
+  padding: 12px 18px;
+  color: inherit;
+  font-size: 20px;
+}
+.memory-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 3px 14px;
+  flex-wrap: wrap;
   font-size: 14px;
-  padding: 0;
-  background: transparent;
-  color: var(--brand-strong);
-  border: 0;
-  cursor: pointer;
+  color: var(--muted);
+}
+strong {
+  font: 400 19px/1.3 var(--desk-type);
+  color: var(--desk-ink);
+}
+.memory-chevron {
+  width: 9px;
+  height: 9px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.expanded .memory-chevron {
+  transform: rotate(225deg);
+}
+.memory-page {
+  padding: 0 18px 8px;
 }
 .memory-page p {
   margin: 0;
+  padding: 8px 0;
   white-space: pre-line;
-  font-size: 17px;
-  line-height: 1.55;
+  font: 400 18px/1.5 var(--desk-type);
   overflow-wrap: anywhere;
 }
 .memory-page div {
-  padding-block: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: start;
 }
-.memory-page button:last-child {
-  color: var(--muted);
+button,
+a,
+summary {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  transition: var(--control-transition);
+}
+.memory-page :is(button, a, summary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--desk-leaf);
+  padding: 0 8px;
+  font-size: 14px;
+  text-decoration: none;
+  list-style: none;
+  border-radius: 6px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+:is(button, a, summary):is(:hover, :active, :focus-visible) {
+  background: var(--desk-wash);
 }
 </style>

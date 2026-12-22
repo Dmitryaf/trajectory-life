@@ -1,6 +1,5 @@
 import { computed, watch, type Ref } from 'vue';
 import { lifeAreaOptions, type DailyEntry, type ResultRecord, type LifeEventRecord, type CareerState } from '@/types';
-import { monthCourseRows } from '@/services/coursePeriods';
 import { topicDays, topicCount } from './topicDays';
 import type { EChartsCoreOption } from 'echarts/core';
 import type { TrendMetricId } from './useTimelineNavigation';
@@ -185,8 +184,28 @@ export function useObservations({
       return '';
     }
     const samples = trendMetricSamples(index - 1);
-    const count = selectedTrendMetric.value !== 'topic' && samples ? 'измерений ' + samples : '';
-    return [months.value[index - 1].label, monthValue(index - 1), count].filter(Boolean).join(' · ');
+    const metric = selectedTrendMetric.value;
+    const month = months.value[index - 1].label;
+    const previous = monthValue(index - 1);
+    if (!samples || !trendMetricSamples(index) || metric === 'topic') {
+      return month + ' · ' + previous;
+    }
+    const value = (i: number) => {
+      const row = monthRows.value[i].summary;
+      if (metric === 'sleep') {
+        return row.averageSleep === null ? null : Math.round(row.averageSleep);
+      }
+      return trendMetricValues.value[i] ?? null;
+    };
+    const currentValue = value(index);
+    const previousValue = value(index - 1);
+    if (currentValue === null || previousValue === null) {
+      return '';
+    }
+    const delta = Math.round((currentValue - previousValue) * 10) / 10;
+    const unit = { sleep: 'мин', weight: 'кг', energy: 'по шкале 1–5' }[metric];
+    const change = delta ? delta.toLocaleString('ru-RU', { signDisplay: 'always' }) + ' ' + unit : 'Без изменений';
+    return change + ' · ' + month + ' — ' + previous;
   }
   const selection = computed(() => {
     const index = months.value.findIndex((m) => m.key === selectedMonth.value);
@@ -194,29 +213,11 @@ export function useObservations({
     const label = monthValue(index);
     const previous = previousMonth(index);
     const from = monthRows.value[index]?.monthStart;
-    const priorities = from
-      ? monthCourseRows(store.courses, from, endOfMonth(from) < end.value ? endOfMonth(from) : end.value).map(
-          ({ version, when, focus }) => ({ id: version.id, date: version.date, when, text: focus }),
-        )
-      : [];
     const samples = trendMetricSamples(index);
     const topicLabel = topics.value.find((t) => t.id === topic.value)?.label ?? '';
     const caption = metric === 'topic' ? `Дни с темой «${topicLabel}» среди дней с отметками` : `Измерений за месяц — ${samples}`;
-    const notes = entries.value.filter((e) => e.date.startsWith(selectedMonth.value)).sort((a, b) => b.date.localeCompare(a.date));
-    const sleepNote = metric === 'sleep' ? notes.find((e) => e.sleepNote?.trim()) : undefined;
-    const matches = (a: string) => metric !== 'topic' || a === topic.value;
-    const day = notes.find((e) => e.importantFact && (metric !== 'topic' || e.lifeAreas?.includes(topic.value)));
-    const result = results.value
-      .filter((e) => e.date.startsWith(selectedMonth.value) && matches(e.area))
-      .sort((a, b) => b.date.localeCompare(a.date))[0];
-    const event = lifeEvents.value.find((e) => e.date.startsWith(selectedMonth.value) && e.type !== 'insight');
-    const thought = lifeEvents.value.find((e) => e.date.startsWith(selectedMonth.value) && e.type === 'insight');
-    const source = sleepNote ?? day ?? result ?? (metric === 'topic' ? undefined : thought);
-    const excerpt = source && {
-      date: source.date,
-      text: 'importantFact' in source ? sleepNote?.sleepNote || source.importantFact : source.note || source.title,
-    };
-    return { label, caption, previous, priorities, excerpt, event, month: selectedMonth.value, topicLabel };
+    const until = from && endOfMonth(from) < end.value ? endOfMonth(from) : end.value;
+    return { label, caption, previous, from, until, monthLabel: months.value[index]?.label };
   });
   const trendMetricOption = computed<EChartsCoreOption>(() => {
     const selectedIndex = months.value.findIndex(({ key }) => key === selectedMonth.value);

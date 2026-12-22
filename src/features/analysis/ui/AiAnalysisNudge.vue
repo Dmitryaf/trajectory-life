@@ -26,6 +26,8 @@ defineEmits<{ dismiss: []; prepare: [] }>();
   --review-nudge-border: var(--line);
   --review-nudge-title: var(--desk-ink);
   --review-nudge-text: var(--text);
+  margin: 20px var(--margin) 8px;
+  border-radius: 10px;
   flex-wrap: wrap;
 }
 .ai-analysis-nudge__copy {
@@ -51,9 +53,13 @@ defineEmits<{ dismiss: []; prepare: [] }>();
   background: transparent;
   font-size: 0.875rem;
   cursor: pointer;
+  padding-inline: 10px;
+  border-radius: 8px;
+  transition: var(--control-transition);
 }
-.ai-analysis-nudge__dismiss:hover {
-  text-decoration: underline;
+.ai-analysis-nudge__dismiss:is(:hover, :focus-visible) {
+  background: var(--desk-wash);
+  color: var(--desk-ink);
 }
 @media (max-width: 720px) {
   .ai-analysis-nudge__copy {

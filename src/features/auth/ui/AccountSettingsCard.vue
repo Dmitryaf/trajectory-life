@@ -21,7 +21,7 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
 </script>
 
 <template>
-  <SettingsCard class="settings-card--account settings-card--career">
+  <SettingsCard class="settings-card--account">
     <header class="settings-card__heading">
       <h2>Аккаунт и безопасность</h2>
       <p v-if="!deviceDiary">Управляйте входом, паролем и удалением аккаунта отдельно от копий данных.</p>
@@ -30,7 +30,7 @@ const { auth, changePassword, deleteAccount, newPassword, newPasswordConfirmatio
       <strong>Дневник на этом устройстве</strong>
       <p>После входа откроется отдельный дневник аккаунта. Записи в этом браузере останутся на месте.</p>
       <ActionButton as="a" variant="secondary" href="/login">Открыть аккаунт</ActionButton>
-      <p v-if="canConnect">Чтобы перенести сохранённые записи, выберите пустой аккаунт. Сначала сохраните резервную копию.</p>
+      <p v-if="canConnect">Чтобы перенести сохранённые записи, выберите пустой аккаунт. Исходный дневник останется на устройстве.</p>
       <ActionButton v-if="canConnect" as="a" variant="secondary" href="/login?connect=device">Скопировать в пустой аккаунт</ActionButton>
     </div>
     <div v-else-if="!auth.configured" class="cloud-sync-note">

@@ -2,14 +2,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
+  gap: 2px 8px;
   color: var(--cabin-secondary);
   font-size: 12px;
   font-weight: 650;
-}
-
-.entry-date-picker :deep(.today-header-tools) {
-  justify-content: flex-start;
 }
 
 .entry-date-control {
@@ -70,4 +66,10 @@
   color: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+.yesterday-recovery:is(:hover, :active, :focus-visible),
+.entry-date-control:has(:hover, :focus-visible) {
+  color: var(--cabin-focus);
+  box-shadow: inset 0 0 0 1px var(--cabin-line);
+  border-radius: 7px;
 }

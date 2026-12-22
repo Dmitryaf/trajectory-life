@@ -351,16 +351,17 @@ describe('settings scenarios', () => {
 
   it('blocks a repeated settings save and allows retrying after an error', async () => {
     const { pinia, store } = createStore();
+    store.settings.activeDailyBlocks = ['sleep', 'movement', 'nutrition'];
     let rejectFirstSave!: (error: Error) => void;
     const firstSave = new Promise<void>((_, reject) => {
       rejectFirstSave = reject;
     });
     const saveSettings = vi.spyOn(store, 'saveSettings').mockReturnValueOnce(firstSave).mockResolvedValueOnce(undefined);
     const wrapper = mountSettings(pinia);
-    const saveButton = wrapper.get('#daily-blocks select[aria-label$="Работа"]');
+    const saveButton = wrapper.get('#daily-blocks select[aria-label$="Физическая активность"]');
 
-    await saveButton.setValue('show');
-    await saveButton.setValue('show');
+    await saveButton.setValue('hide');
+    await saveButton.setValue('hide');
     expect(saveSettings).toHaveBeenCalledOnce();
     expect(saveButton.attributes('disabled')).toBeDefined();
 
@@ -368,12 +369,12 @@ describe('settings scenarios', () => {
     await flushPromises();
     expect(notifyUnknownError).toHaveBeenCalledWith(expect.any(Error), 'Не удалось сохранить настройки');
     expect(saveButton.attributes('disabled')).toBeUndefined();
-    expect((saveButton.element as HTMLSelectElement).value).toBe('hide');
+    expect((saveButton.element as HTMLSelectElement).value).toBe('show');
 
-    await saveButton.setValue('show');
+    await saveButton.setValue('hide');
     await flushPromises();
     expect(saveSettings).toHaveBeenCalledTimes(2);
-    expect(notifySaved).toHaveBeenCalledWith('Блок показан');
+    expect(notifySaved).toHaveBeenCalledWith('Блок скрыт');
   });
 
   it('blocks repeated data clearing and allows retrying after an error', async () => {
@@ -485,18 +486,19 @@ describe('settings scenarios', () => {
 
   it('saves the selected daily entry blocks', async () => {
     const { pinia, store } = createStore();
+    store.settings.activeDailyBlocks = ['sleep', 'movement', 'nutrition'];
     const saveSettings = trackSettingsSave(store);
     const wrapper = mountSettings(pinia);
-    const career = wrapper.get('#daily-blocks select[aria-label$="Работа"]');
+    const movement = wrapper.get('#daily-blocks select[aria-label$="Физическая активность"]');
 
-    expect((career.element as HTMLSelectElement).value).toBe('hide');
-    await career.setValue('show');
+    expect((movement.element as HTMLSelectElement).value).toBe('show');
+    await movement.setValue('hide');
     await flushPromises();
-    expect((career.element as HTMLSelectElement).value).toBe('show');
+    expect((movement.element as HTMLSelectElement).value).toBe('hide');
 
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({
-        activeDailyBlocks: ['sleep', 'movement', 'nutrition', 'career'],
+        activeDailyBlocks: ['sleep', 'nutrition'],
       }),
       ['activeDailyBlocks'],
     );
@@ -504,13 +506,14 @@ describe('settings scenarios', () => {
 
   it('preserves historical context options when saving a visible daily block', async () => {
     const { pinia, store } = createStore();
+    store.settings.activeDailyBlocks = ['sleep', 'movement', 'nutrition'];
     store.settings.hiddenContextFactorIds = ['screen'];
     store.settings.customContextFactorOptions = [{ id: 'custom:context:night', label: 'Ночная смена' }];
     const saveSettings = trackSettingsSave(store);
     const wrapper = mountSettings(pinia);
     expect(wrapper.find('.settings-card--context').exists()).toBe(false);
     expect(wrapper.get('#daily-blocks').text()).not.toContain('Условия дня');
-    await wrapper.get('#daily-blocks select[aria-label$="Работа"]').setValue('show');
+    await wrapper.get('#daily-blocks select[aria-label$="Физическая активность"]').setValue('hide');
     await flushPromises();
     expect(saveSettings).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -521,20 +524,20 @@ describe('settings scenarios', () => {
     );
   });
 
-  it('lets users add retired default labels as their own options', async () => {
+  it('hides the retired work form even when enabled and retains its saved options', async () => {
     const { pinia, store } = createStore();
-    store.settings.hiddenContextFactorIds = ['series_video'];
-    const saveSettings = trackSettingsSave(store);
+    store.settings.activeDailyBlocks = ['sleep', 'movement', 'nutrition'];
+    store.settings.activeDailyBlocks.push('career');
+    store.settings.customCareerOptions = [{ id: 'custom:career:meeting', label: 'Планёрка' }];
+    const save = trackSettingsSave(store);
     const wrapper = mountSettings(pinia);
-    const careerCard = wrapper.get('.settings-card--career');
-    expect(careerCard.text()).not.toContain('Рабочий день');
-
-    await careerCard.get('input[type="text"]').setValue('Рабочий день');
-    await careerCard.get('.inline-add button').trigger('click');
+    expect(wrapper.find('#work-settings').exists()).toBe(false);
+    expect(wrapper.find('#daily-blocks select[aria-label$="Работа"]').exists()).toBe(false);
+    await wrapper.get('#daily-blocks select[aria-label$="Физическая активность"]').setValue('hide');
     await flushPromises();
-    expect(saveSettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({ customCareerOptions: [expect.objectContaining({ label: 'Рабочий день' })] }),
-      ['customCareerOptions'],
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ customCareerOptions: [expect.objectContaining({ id: 'custom:career:meeting', label: 'Планёрка' })] }),
+      ['activeDailyBlocks'],
     );
   });
 

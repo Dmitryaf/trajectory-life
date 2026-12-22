@@ -96,6 +96,7 @@ export type DailyEntryDraft = {
 };
 
 export type ResultRecord = {
+  kind?: 'entry';
   id?: number;
   date: string;
   area: LifeAreaId | 'career' | 'sport' | 'nutrition' | 'sleep' | 'health';
@@ -198,6 +199,7 @@ export type AppSettings = {
   nutritionGoalCriterion: string;
   experiment: Experiment;
   experimentHistory: ExperimentRecord[];
+  journalFavorites: Record<string, true>;
 };
 
 export type Option<T extends string = string> = {

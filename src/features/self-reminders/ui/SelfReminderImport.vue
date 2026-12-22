@@ -5,7 +5,8 @@ import type { CloudOperationScope } from '@/services/cloudOperation';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
-import { parseReminderCollection } from '../import';
+import { downloadJson } from '@/features/export/browser';
+import { parseReminderCollection, reminderCollection, type ReminderSelection } from '../import';
 import ReminderReadingList from './ReminderReadingList.vue';
 
 const props = defineProps<{ blocked: boolean }>();
@@ -16,6 +17,25 @@ const fileInput = useTemplateRef<HTMLInputElement>('reminderFile');
 const busy = ref(false);
 const error = ref('');
 const message = ref('');
+const fileOptions = [
+  { id: 'principle', label: 'Скачать принципы' },
+  { id: 'question', label: 'Скачать вопросы' },
+  { id: 'all', label: 'Скачать всё' },
+] as const;
+function download(category: ReminderSelection) {
+  if (props.blocked || busy.value) {
+    return;
+  }
+  error.value = '';
+  try {
+    const data = reminderCollection(store.selfReminders, category);
+    if (data.items.length) {
+      downloadJson(data, 'trajectory-reminders-' + category + '.json');
+    }
+  } catch {
+    error.value = 'Не удалось сохранить файл. Повторите попытку.';
+  }
+}
 let selectionVersion = 0;
 const preview = computed(() => {
   if (!selection.value) {
@@ -94,13 +114,29 @@ async function addReminders() {
 
 <template>
   <details data-disclosure class="reminder-import">
-    <summary>Перенести записи из файла</summary>
+    <summary>Импорт и экспорт</summary>
     <div class="reminder-import__body">
+      <template v-if="store.selfReminders.length">
+        <p>
+          Файл JSON не зашифрован. В него войдут и архивные записи выбранного типа. Ответы на вопросы останутся в дневнике. «Скачать всё»
+          включает также прежние записи.
+        </p>
+        <div class="reminder-import__actions">
+          <ActionButton
+            v-for="option in fileOptions"
+            :key="option.id"
+            variant="secondary"
+            :disabled="busy || blocked || (option.id !== 'all' && !store.selfReminders.some((row) => row.category === option.id))"
+            @click="download(option.id)"
+            >{{ option.label }}</ActionButton
+          >
+        </div>
+      </template>
       <label>
-        Файл напоминаний
+        Загрузить из файла
         <input ref="reminderFile" type="file" accept=".json,application/json" :disabled="busy || blocked" @change="selectFile" />
       </label>
-      <p v-if="blocked" role="status">Сохраните или отмените правки в редакторе, чтобы продолжить импорт.</p>
+      <p v-if="blocked" role="status">Сохраните или отмените правки в редакторе, чтобы продолжить.</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <p v-if="message" role="status">{{ message }}</p>
       <div v-if="selection && preview">
@@ -108,7 +144,7 @@ async function addReminders() {
           <strong>Будет добавлено: {{ preview.additions.length }}</strong>
           <span>Уже есть: {{ preview.existing }}</span>
         </div>
-        <p>Записи с теми же идентификаторами сохранятся со всеми правками.</p>
+        <p>Совпадающие идентификаторы будут пропущены. Ваши правки сохранятся.</p>
         <div class="reminder-import__actions">
           <ActionButton :disabled="blocked || !preview.additions.length" :busy="busy" busy-label="Добавляю…" @click="addReminders">
             Добавить напоминания

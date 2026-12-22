@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-test('keeps text and area with the correct day and restores a separate thought draft', async ({ page }, info) => {
+test('keeps text and area with the correct day and restores a separate plain draft', async ({ page }, info) => {
   await page.clock.setFixedTime(new Date('2026-12-12T10:00:00Z'));
   await page.goto('/today');
   await page.getByRole('button', { name: 'Пока пропустить' }).click();
@@ -15,6 +15,8 @@ test('keeps text and area with the correct day and restores a separate thought d
   await expect(page.locator('#day-note')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
+  await expect(page.locator('#nutrition, #movement, .today-principles, .mobile-principles')).toHaveCount(0);
   await area.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Область жизни' })).toBeVisible();
   await expect(page.locator('.paper-menu label').nth(2)).toContainText('Чтение');
@@ -26,15 +28,44 @@ test('keeps text and area with the correct day and restores a separate thought d
   await field.fill('Сходил в бассейн');
   await chooseDay('2026-12-11');
   await expect(field).toHaveValue('');
-  await page.getByRole('button', { name: 'Мысль', exact: true }).click();
+  await expect(area).toContainText('Область');
   await field.fill('Хочу попробовать плавать по утрам');
   await chooseDay('2026-12-12');
   await expect(field).toHaveValue('Сходил в бассейн');
   await expect(area).toContainText('Спорт');
   await page.locator('.today-writing button[type=submit]').click();
   await expect(page.locator('.today-lines')).toContainText('Сходил в бассейн');
+  await expect(page.locator('.today-lines strong')).toHaveText('Запись');
+  await expect(page.getByRole('button', { name: 'Продолжить вчерашний черновик' })).toBeVisible();
   await chooseDay('2026-12-11');
   await expect(field).toHaveValue('Хочу попробовать плавать по утрам');
-  await expect(page.getByRole('button', { name: 'Мысль', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(area).toContainText('Область');
   await expect(page.locator('.today-lines')).toHaveCount(0);
+});
+
+test('keeps new writing unclassified across editing and search', async ({ page }) => {
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'Пока пропустить' }).click();
+  const field = page.locator('.today-writing textarea');
+  await field.fill('Озеро у дома');
+  const actions = page.locator('.today-writing .line-tools');
+  await expect(actions.getByRole('button')).toHaveCount(2);
+  await expect(actions.getByRole('button', { name: /Область жизни/ })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Записать', exact: true })).toBeEnabled();
+  await page.locator('.quick-line button[type=submit]').click();
+  const row = page.locator('.today-lines a');
+  await expect(row).toContainText('Запись');
+  await page.reload();
+  await row.click();
+  await page.getByLabel('Действия с записью «Озеро у дома»').click();
+  await page.getByRole('button', { name: 'Редактировать запись' }).click();
+  await page.locator('#result-note').fill('Смотрел на воду');
+  await page.getByRole('button', { name: 'Сохранить изменения', exact: true }).click();
+  await expect(page.getByText('Запись обновлена', { exact: true })).toBeVisible();
+  await page.goto('/more');
+  await page.getByRole('searchbox').fill('Смотрел на воду');
+  await expect(page.locator('.journal-entry-link')).toHaveCount(1);
+  await expect(page.locator('.journal-entry-link')).toContainText('Запись');
+  await page.goto('/today');
+  await expect(page.locator('.today-lines a')).toContainText('Смотрел на воду');
 });

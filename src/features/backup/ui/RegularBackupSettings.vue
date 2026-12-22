@@ -321,7 +321,7 @@ async function start(folder: boolean) {
         <p>В файл попадут сохранённые записи и настройки. Черновики останутся на устройстве.</p>
         <template v-if="linked">
           <p>Для создания связанных файлов нужна сеть, чтобы проверить актуальность защиты. Скачанные файлы открываются без сети.</p>
-          <p>Свяжите новые копии с защитой дневника. Пароль и код проверяются в этом браузере.</p>
+          <p>Введите действующий пароль и код восстановления дневника один раз для настройки копий. Оба проверяются в этом браузере.</p>
           <label>Пароль дневника<input v-model="password" type="password" autocomplete="current-password" data-first required /></label>
           <label
             >Код восстановления дневника<input v-model="code" type="password" autocomplete="off" required @paste="pasteRecovery($event)"

@@ -33,9 +33,7 @@ import {
   historicalActionLabel,
   contextFactorLabel,
   entriesForWeek,
-  hasArea,
   mentionedAreas,
-  weeklyAreaRows,
   resultsForPeriod,
   specialDayLabel,
   summarize,
@@ -80,6 +78,7 @@ const {
   hasSavedReview,
   review,
   reviewAvailable,
+  archived,
   reviewHint,
   reviewContextOpen,
   previousFields,
@@ -132,7 +131,6 @@ const hasPeriodData = computed(
   () => hasDailyData.value || hasJournalData.value || hasSavedReview.value || experimentCards.value.length > 0,
 );
 const topics = computed(() => mentionedAreas(summary.value, store.settings.customLifeAreaOptions));
-const rows = computed(() => weeklyAreaRows(summary.value, topics.value));
 const summaryText = computed(() =>
   weekSummaryText(
     summary.value,
@@ -187,7 +185,7 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
     </ReviewNotice>
 
     <template v-if="hasPeriodData || reviewAvailable">
-      <SectionIntro topic="reviews" title="Как прошла эта неделя?"
+      <SectionIntro v-if="!archived" topic="reviews" title="Как прошла эта неделя?"
         >Перечитайте записи. Что занимало ваши мысли? Удалось ли уделить время тому, что вы считали важным? Запишите, как вы сами оцениваете
         эту неделю и что хотелось бы изменить.</SectionIntro
       >
@@ -206,10 +204,11 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         <WeeklyReviewJournalLinks :review="savedReview" />
         <div class="restored-week-overview__actions">
           <ActionButton :as="Link" variant="primary" to="/today">Записать сегодняшний день</ActionButton>
-          <ActionButton :as="Link" variant="secondary" to="/today?first-use=edit">Исправить ответы</ActionButton>
+          <ActionButton v-if="!archived" :as="Link" variant="secondary" to="/today?first-use=edit">Исправить ответы</ActionButton>
         </div>
       </article>
       <PeriodJournalRecords
+        :key="start"
         :can-return="reviewAvailable && !showRecoveredOverview"
         period="week"
         :results="results"
@@ -217,8 +216,9 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
         :custom-areas="store.settings.customLifeAreaOptions"
       />
       <ReviewPaper
-        v-if="reviewAvailable"
+        v-if="reviewAvailable || hasSavedReview"
         :key="start"
+        :archived="archived"
         :compact="showRecoveredOverview"
         period="week"
         :saved="savedReview"
@@ -260,9 +260,9 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
       <DecisionFollowUp v-if="decisionFollowUp" :follow-up="decisionFollowUp" />
 
       <PeriodDetails
-        v-if="hasDailyData || hasJournalData || experimentCards.length"
+        v-if="hasDailyData || experimentCards.length"
         class="week-data-details"
-        :title="hasDailyData ? 'Показать записи по дням' : 'Записи недели'"
+        :title="hasDailyData ? 'Показать записи по дням' : 'Эксперименты недели'"
         :open="!hasDailyData || activeHash.startsWith('#experiment-')"
       >
         <WeeklyRhythmCard v-if="hasDailyData" :days="rhythmDays" />
@@ -323,41 +323,9 @@ const rhythmDays = computed(() => days.value.map((day) => ({ day, entry: entries
             </article>
           </div>
         </SurfaceCard>
-
-        <SurfaceCard v-if="rows.length" kind="dashboard">
-          <SectionHeading>
-            <div>
-              <EyebrowText>Занятия и темы записей</EyebrowText>
-              <h2>Карта недели</h2>
-            </div>
-          </SectionHeading>
-          <div class="heatmap" role="region" aria-label="Карта недели по дням" tabindex="0" :style="{ '--day-count': days.length }">
-            <div class="heatmap__corner"></div>
-            <div v-for="day in days" :key="day" class="heatmap__day">
-              <strong>{{ formatDate(day, { weekday: 'short' }) }}</strong
-              ><small>{{ formatDate(day, { day: '2-digit' }) }}</small>
-            </div>
-            <template v-for="row in rows" :key="`${row.metric}-${row.id}`">
-              <div class="heatmap__label">
-                <span>{{ row.icon }}</span
-                >{{ row.label }}
-              </div>
-              <div
-                v-for="day in days"
-                :key="`${row.id}-${day}`"
-                class="heatmap__cell"
-                :class="{
-                  active: row.metric ? hasArea(entriesByDate.get(day), row.id) : entriesByDate.get(day)?.lifeAreas.includes(row.id),
-                }"
-              >
-                <span></span>
-              </div>
-            </template>
-          </div>
-        </SurfaceCard>
       </PeriodDetails>
 
-      <ReviewNotice v-if="!reviewAvailable" id="week-review" tag="section">
+      <ReviewNotice v-if="!reviewAvailable && !archived" id="week-review" tag="section">
         <strong>Короткий обзор появится в конце недели</strong>
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>

@@ -1,3 +1,4 @@
+import { openLegacyNote, restoreTypedLine } from './legacy-note';
 import { expect, test, type Page } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import type { ExportPayload } from '../src/features/backup/snapshot';
@@ -33,18 +34,22 @@ test('keeps saved notes editable without a separate visibility switch', async ({
   const entryUrl = `/today?date=${date}`;
   const text = 'Синтетическая заметка за выбранную дату';
   const editedText = 'Уточнённая заметка за выбранную дату';
-  const note = page.getByRole('textbox', { name: 'Заметка дня', exact: true });
-  await page.goto(entryUrl + '#day-note');
+  const note = page.getByRole('textbox', { name: 'Текст записи', exact: true });
+  await page.goto(entryUrl);
+  await openLegacyNote(page);
   await note.fill(text);
   await page.locator('.floating-save-button').click();
   await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
 
   await page.goto('/settings#daily-blocks');
+  await expect(page.getByRole('switch', { name: /Решение на неделю/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   const visibility = page.getByRole('switch', { name: /Прежние заметки дня/ });
   await expect(visibility).toHaveCount(0);
   await page.goto(entryUrl);
-  await expect(note).toHaveValue(text);
-  await expect(page.locator('.type-picker button')).toHaveText(['Итог', 'Мысль', 'Событие']);
+  await expect(page.locator('.today-lines button')).toContainText(text);
+  await expect(note).toHaveValue('');
+  await expect(page.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
   await expect(page.locator('.today-writing textarea')).toBeVisible();
 
   await page.goto('/more');
@@ -64,6 +69,7 @@ test('keeps saved notes editable without a separate visibility switch', async ({
   expect(backup.dailyEntries.find((entry) => entry.date === date)?.importantFact).toBe(editedText);
 
   await page.goto(entryUrl);
+  await page.locator('.today-lines button').click();
   await expect(note).toHaveValue(editedText);
 });
 
@@ -71,14 +77,14 @@ test('keeps the selected historical day for quick capture and finds the saved so
   // Exercises two independent saves, search, Back navigation and a fresh app load.
   test.slow();
   const day = '2026-01-12';
-  for (const [path, label] of [
-    ['results', 'Итог'],
-    ['events', 'Событие'],
-  ]) {
+  for (const [path, kind] of [
+    ['results', 'result'],
+    ['events', 'event'],
+  ] as const) {
     await page.goto(`/today?date=${day}`);
     const input = page.locator('.today-writing');
-    await input.getByRole('button', { name: label, exact: true }).click();
     await input.locator('textarea').fill(`Контрольная запись журнала ${path}`);
+    await restoreTypedLine(page, kind);
     await input.locator('button[type=submit]').click();
     await expect(input.locator('textarea')).toHaveValue('');
     await expect(page.locator('.today-lines')).toContainText('Контрольная запись журнала ' + path);
@@ -103,7 +109,7 @@ test('keeps the selected historical day for quick capture and finds the saved so
   await page.reload();
   await expect(page.locator('.archive-entry')).toContainText('Контрольная запись журнала results');
   await page.getByRole('link', { name: 'Все итоги' }).click();
-  await expect(page.getByRole('button', { name: 'Итоги', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Тип записи')).toHaveValue('result');
   await page.goto('/events?entry=999999999');
   await expect(page.getByRole('heading', { name: 'Запись не найдена' })).toBeVisible();
 });
@@ -111,13 +117,14 @@ test('keeps the selected historical day for quick capture and finds the saved so
 test('reads existing entries and filters by kind without another composer', async ({ page }) => {
   await page.goto('/more');
   await expect(page.locator('.journal-collections,.result-composer')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Фильтры' }).click();
   for (const [name, label] of [
     ['Итоги', 'Итог'],
     ['События', 'Событие'],
   ]) {
-    const filter = page.getByRole('button', { name, exact: true });
-    await filter.press('Enter');
-    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    const filter = page.getByLabel('Тип записи');
+    await filter.selectOption({ label: name });
+    await expect(filter.locator('option:checked')).toHaveText(name);
     await expect(page.locator('.journal-entry-link').first()).toContainText(label);
   }
   await page.locator('.journal-entry-link').first().click();
@@ -171,6 +178,9 @@ test('places both composer actions below focused notes with the same spacing', a
 
 test('does not revive the removed journal modal or composer return from legacy queries', async ({ page }) => {
   await page.goto('/more?add=1');
+  await expect(page.getByRole('searchbox', { name: 'Поиск по всем записям' })).toBeVisible();
+  const feedback = page.getByRole('button', { name: 'Обратная связь', exact: true });
+  await expect(feedback).toBeVisible();
   await expect(page.locator('a.more-card[href="/results"]')).toHaveCount(0);
   await expect(page.locator('a.more-card[href="/events"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Добавить запись' })).toHaveCount(0);
@@ -178,6 +188,8 @@ test('does not revive the removed journal modal or composer return from legacy q
 
   for (const route of ['/results?compose=journal', '/events?compose=journal']) {
     await page.goto(route);
+    await expect(page.locator('.page--archive')).toBeVisible();
+    await expect(feedback).toBeVisible();
     await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
     await openComposer(page);
     await expect(page.locator('.archive-composer')).toBeVisible();

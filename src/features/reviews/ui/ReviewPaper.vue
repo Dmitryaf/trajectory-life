@@ -1,16 +1,32 @@
 <script setup lang="ts">
-import { computed, ref, nextTick } from 'vue';
+import { computed, ref, nextTick, onMounted } from 'vue';
 import CourseReview from '@/features/course/ui/CourseReview.vue';
 import { endOfMonth, endOfWeek } from '@/services/dates';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import type { WeeklyReview, MonthlyReview } from '@/types';
 
-const props = defineProps<{ compact?: boolean; period: 'week' | 'month'; saved?: WeeklyReview | MonthlyReview; dirty: boolean }>();
+const props = defineProps<{
+  archived?: boolean;
+  compact?: boolean;
+  period: 'week' | 'month';
+  saved?: WeeklyReview | MonthlyReview;
+  dirty: boolean;
+}>();
 const prefix = '#' + props.period + '-';
-const editing = ref(
-  !props.saved || (window.location.hash.startsWith(prefix) && !['review', 'journal'].includes(window.location.hash.slice(prefix.length))),
-);
+const target = window.location.hash.slice(1);
+const fieldLink =
+  target.startsWith(prefix.slice(1)) &&
+  /^(impression|decision|plan|outcome|context|support|obstacle|result-\d+|highlight-\d+|focus|mainPattern|courseChange)$/.test(
+    target.slice(prefix.length - 1),
+  );
+const reading = ref<HTMLElement>();
+onMounted(() => {
+  if (props.archived && (fieldLink || window.location.hash === prefix + 'review')) {
+    requestAnimationFrame(() => reading.value?.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  }
+});
+const editing = ref(!props.saved || fieldLink);
 const savedPeriod = computed(() => {
   const saved = props.saved;
   if (!saved) {
@@ -47,15 +63,20 @@ async function edit() {
 }
 </script>
 <template>
-  <SurfaceCard :id="period + '-review'" kind="review">
-    <section v-if="saved && !editing && !dirty" class="reading">
+  <SurfaceCard :id="period + '-review'" kind="review" tabindex="-1">
+    <section
+      v-if="saved && (archived || (!editing && !dirty))"
+      :id="archived && fieldLink ? target : undefined"
+      ref="reading"
+      class="reading"
+    >
       <h2 v-if="!compact">{{ period === 'week' ? 'Мой обзор недели' : 'Мой обзор месяца' }}</h2>
       <template v-if="!compact && fields.length">
         <div>
           <strong v-if="fields[0][0]">{{ fields[0][0] }}</strong>
           <p>{{ fields[0][1] }}</p>
         </div>
-        <details v-if="fields.length > 1" data-disclosure>
+        <details v-if="fields.length > 1" :open="archived && fieldLink" data-disclosure>
           <summary>Остальные записи обзора</summary>
           <div v-for="[label, text] in fields.slice(1)" :key="label">
             <strong>{{ label }}</strong>
@@ -64,7 +85,7 @@ async function edit() {
         </details>
       </template>
       <CourseReview v-if="savedPeriod && !compact" v-bind="savedPeriod" reading />
-      <ActionButton type="button" variant="secondary" @click="edit">Редактировать обзор</ActionButton>
+      <ActionButton v-if="!archived" type="button" variant="secondary" @click="edit">Редактировать обзор</ActionButton>
     </section>
     <slot v-else />
   </SurfaceCard>

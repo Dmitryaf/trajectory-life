@@ -1,4 +1,5 @@
 import type { FirstUseState } from '@/types';
+import { isArchivedReview } from '../reviews/periods';
 import { addDays, todayKey } from '@/services/dates';
 import type { useAppStore } from '@/stores/app';
 
@@ -17,6 +18,9 @@ export function firstUseScreen(store: ReturnType<typeof useAppStore>, mode: unkn
   const { firstUse, activeFocusTitle, experiment, experimentHistory } = store.settings;
   if (mode === 'start') {
     return 'choice';
+  }
+  if (firstUse.weekStart && isArchivedReview('week', firstUse.weekStart, today)) {
+    return 'day';
   }
   if (mode === 'remember' || mode === 'day' || (mode !== 'resume' && pausedReview(firstUse, today))) {
     return 'day';

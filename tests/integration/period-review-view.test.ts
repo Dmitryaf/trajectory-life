@@ -110,11 +110,7 @@ describe('period review navigation', () => {
     for (const view of [WeekView, MonthView, TrendsView]) {
       const wrapper = mount(view, { global });
       expect(wrapper.findAll('.review-cue')).toHaveLength(0);
-      if (view === TrendsView) {
-        expect(wrapper.get('.review-cue-empty').text()).toContain('Пока нет наблюдений по показателям.');
-      } else {
-        expect(wrapper.find('.review-cue-empty').exists()).toBe(false);
-      }
+      expect(wrapper.find('.review-cue-empty').exists()).toBe(false);
       expect(wrapper.text()).not.toContain('Данных пока мало');
       expect(wrapper.text()).not.toContain('Записей для сравнения пока мало');
     }
@@ -490,12 +486,13 @@ describe('period review navigation', () => {
     ];
 
     for (const { wrapper, label } of periods) {
-      expect(wrapper.text()).not.toContain('Открыть все итоги');
-      expect(wrapper.text()).not.toContain('Открыть все события');
-      expect(wrapper.text()).toContain('Итог периода 5');
-      expect(wrapper.text()).not.toContain('Итог периода 6');
-      expect(wrapper.text()).toContain('Событие периода 5');
-      expect(wrapper.text()).not.toContain('Событие периода 6');
+      const grouped = wrapper.get('.review-records');
+      expect(grouped.text()).not.toContain('Открыть все итоги');
+      expect(grouped.text()).not.toContain('Открыть все события');
+      expect(grouped.text()).toContain('Итог периода 5');
+      expect(grouped.text()).not.toContain('Итог периода 6');
+      expect(grouped.text()).toContain('Событие периода 5');
+      expect(grouped.text()).not.toContain('Событие периода 6');
 
       const resultCard = wrapper.findAll('article.period-record-card').find((card) => card.text().includes(`Итоги ${label}`))!;
       expect(resultCard.get('.period-record-preview li > span').text()).toBe('◒');
@@ -508,10 +505,10 @@ describe('period review navigation', () => {
       await resultPages.get('button:last-child').trigger('click');
       await eventPages.get('button:last-child').trigger('click');
 
-      expect(wrapper.text()).not.toContain('Итог периода 5');
-      expect(wrapper.text()).toContain('Итог периода 6');
-      expect(wrapper.text()).not.toContain('Событие периода 5');
-      expect(wrapper.text()).toContain('Событие периода 6');
+      expect(grouped.text()).not.toContain('Итог периода 5');
+      expect(grouped.text()).toContain('Итог периода 6');
+      expect(grouped.text()).not.toContain('Событие периода 5');
+      expect(grouped.text()).toContain('Событие периода 6');
     }
   });
 
@@ -583,9 +580,7 @@ describe('period review navigation', () => {
     expect(details.get('summary').text()).toBe('Показать записи по дням');
     expect(details.find('.metrics-grid').exists()).toBe(false);
     expect(details.find('.week-story-list').exists()).toBe(true);
-    expect(details.find('.heatmap').exists()).toBe(true);
-    expect(details.get('.heatmap').text()).toContain('Тема · Спорт');
-    expect(details.get('.heatmap').text()).not.toContain('Физическая активность');
+    expect(details.find('.heatmap').exists()).toBe(false);
     expect(details.find('e-chart-panel-stub').exists()).toBe(false);
   });
 
@@ -800,7 +795,8 @@ describe('period review navigation', () => {
       expect(wrapper.text()).toContain('Завершённый итог без дневной записи');
       expect(wrapper.text()).toContain('Важное событие без дневной записи');
     }
-    expect((week.get('details.week-data-details').element as HTMLDetailsElement).open).toBe(true);
+    expect(week.find('details.week-data-details').exists()).toBe(false);
+    expect(week.get('.period-reading').text()).toContain('Важное событие без дневной записи');
     expect(month.get('.period-records--featured').text()).toContain('Итоги месяца');
     expect(month.find('details.period-records').exists()).toBe(false);
   });

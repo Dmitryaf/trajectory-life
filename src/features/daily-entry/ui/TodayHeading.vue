@@ -55,17 +55,18 @@ function openEntryDatePicker() {
           @change="$emit('select', $event)"
         />
       </span>
-      <TodayHeaderTools v-if="!compact" :show-settings="showSettings" :show-experiments="isToday" />
+      <TodayHeaderTools v-if="!compact" :show-settings="showSettings" />
       <button
         v-if="!compact && showYesterday"
         class="yesterday-recovery"
         type="button"
-        aria-label="Добавить запись за вчера"
+        aria-label="Продолжить вчерашний черновик"
         @click="$emit('yesterday')"
       >
-        Записать вчера
+        Вчерашний черновик
       </button>
     </div>
+    <slot />
   </CabinHeading>
 </template>
 <style scoped src="./TodayCabinControls.css"></style>

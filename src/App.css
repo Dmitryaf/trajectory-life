@@ -96,13 +96,7 @@
   max-width: 1168px;
 }
 
-@media (min-width: 1280px) {
-  .app-main:has(.today-principles) {
-    max-width: 1400px;
-  }
-}
-
-:global([data-sonner-toaster][data-theme='light']) {
+:global([data-sonner-toaster][data-theme]) {
   --success-text: var(--toast-success-text);
   --success-bg: var(--chip-selected-surface);
   --success-border: var(--chip-selected-border);
@@ -321,7 +315,7 @@
     right: calc(8px + var(--safe-right));
     bottom: max(8px, var(--safe-bottom));
     display: grid;
-    grid-template-columns: 0.94fr 1.16fr 0.94fr 1.28fr;
+    grid-template-columns: 0.94fr 1.16fr 1.28fr;
     gap: 0;
     padding: 5px 3px;
     border-radius: 18px;

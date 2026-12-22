@@ -5,7 +5,7 @@ import { endOfWeek, formatDate, startOfWeek } from '@/services/dates';
 export const journalTypes = [
   { id: 'course', label: 'Мои ориентиры' },
   { id: 'sleep', label: 'Заметки о сне' },
-  { id: 'day', label: 'Заметки дня' },
+  { id: 'day', label: 'Записи дня' },
   { id: 'result', label: 'Итоги' },
   { id: 'event', label: 'События' },
   { id: 'thought', label: 'Мысли' },
@@ -51,15 +51,43 @@ export function journalPreview(item: JournalItem, query: string) {
   return match ? { ...item, title: match[1], text: '', to: `${item.to}#${item.type}-${match[0]}` } : item;
 }
 
-export function journalFeed(data: {
-  courses?: readonly CourseVersion[];
-  dailyEntries: readonly DailyEntry[];
-  results: readonly ResultRecord[];
-  lifeEvents: readonly LifeEventRecord[];
-  weeklyReviews: readonly WeeklyReview[];
-  monthlyReviews: readonly MonthlyReview[];
-  settings: Pick<AppSettings, 'experimentHistory'>;
-}): JournalItem[] {
+function dayItem(entry: DailyEntry, includeOtherDays: boolean): JournalItem | undefined {
+  const hasNote = Boolean(entry.importantFact.trim() || entry.lifeAreas.length);
+  if (!hasNote && (!includeOtherDays || entry.sleepNote?.trim())) {
+    return;
+  }
+  return {
+    key: `day:${entry.date}`,
+    type: 'day',
+    label: hasNote ? 'Запись' : 'Показатели дня',
+    date: entry.date,
+    timestamp: entry.updatedAt,
+    title: hasNote ? entry.importantFact : formatDate(entry.date, { weekday: 'long' }),
+    areas: entry.lifeAreas,
+    text: '',
+    to: `/today?date=${entry.date}${hasNote ? '#day-note' : ''}`,
+  };
+}
+
+function recordDescription(record: ResultRecord | LifeEventRecord) {
+  if ('area' in record) {
+    return record.kind === 'entry' ? ({ type: 'day', label: 'Запись' } as const) : ({ type: 'result', label: 'Итог' } as const);
+  }
+  return record.type === 'insight' ? ({ type: 'thought', label: 'Мысль' } as const) : ({ type: 'event', label: 'Событие' } as const);
+}
+
+export function journalFeed(
+  data: {
+    courses?: readonly CourseVersion[];
+    dailyEntries: readonly DailyEntry[];
+    results: readonly ResultRecord[];
+    lifeEvents: readonly LifeEventRecord[];
+    weeklyReviews: readonly WeeklyReview[];
+    monthlyReviews: readonly MonthlyReview[];
+    settings: Pick<AppSettings, 'experimentHistory'>;
+  },
+  includeOtherDays = false,
+): JournalItem[] {
   const items: JournalItem[] = [];
   data.courses?.forEach((v, i, history) =>
     items.push({
@@ -86,29 +114,19 @@ export function journalFeed(data: {
         to: `/today?date=${entry.date}#sleep-note`,
       });
     }
-    if (entry.importantFact.trim() || entry.lifeAreas.length) {
-      items.push({
-        key: `day:${entry.date}`,
-        type: 'day',
-        label: 'Заметка дня',
-        date: entry.date,
-        timestamp: entry.updatedAt,
-        title: entry.importantFact,
-        areas: entry.lifeAreas,
-        text: '',
-        to: `/today?date=${entry.date}#day-note`,
-      });
+    const day = dayItem(entry, includeOtherDays);
+    if (day) {
+      items.push(day);
     }
   }
-  for (const [type, records, path, label] of [
-    ['result', data.results, '/results', 'Итог'],
-    ['event', data.lifeEvents, '/events', 'Событие'],
+  for (const [type, records, path] of [
+    ['result', data.results, '/results'],
+    ['event', data.lifeEvents, '/events'],
   ] as const) {
     for (const record of records) {
       items.push({
         key: `${type}:${record.id ?? record.createdAt}`,
-        type: 'type' in record && record.type === 'insight' ? 'thought' : type,
-        label: 'type' in record && record.type === 'insight' ? 'Мысль' : label,
+        ...recordDescription(record),
         date: record.date,
         timestamp: record.createdAt,
         title: record.title || record.note,

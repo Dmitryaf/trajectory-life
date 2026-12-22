@@ -1,18 +1,17 @@
 import { useObservations } from './useObservations';
-import { type LifeEventRecord } from '@/types';
 import { courseDescription, courseHeadline } from '@/model/course';
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, watch, type Ref } from 'vue';
 import { monthlyTimeline, timelineTypeOptions, weeklyTimeline, type TimelineItem } from './reviewTimeline';
 import { buildEventComparison, type EventComparisonMetric } from './eventComparison';
 import { entriesForPeriod, resultsForPeriod, summarize } from './periodSummary';
-import { buildRangeReviewCues, selectPrimaryReviewCues } from './reviewCues';
+
 import { addMonths, startOfWeek, formatDate, formatMinutes, startOfMonth, todayKey } from '@/services/dates';
 import { buildExperimentSummary } from './experimentComparison';
 import { experimentDecisionLabel } from '../experiments/model';
 import { pageCount, pageItems } from '@/services/pagination';
 import { useAppStore } from '@/stores/app';
 import { useTimelineNavigation, type RangeMonths } from './useTimelineNavigation';
-import { contextFactorOptions, externalCareerIdsForOptions, lifeEventTypeOptions, type ExperimentRecord } from '@/types';
+import { externalCareerIdsForOptions, lifeEventTypeOptions, type ExperimentRecord } from '@/types';
 
 export type { RangeMonths } from './useTimelineNavigation';
 const timelinePageSize = 10;
@@ -29,13 +28,14 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     chartOpen,
     topic,
     selectedMonth,
+    selectedEventKey,
     restoredSource,
     rememberTimeline,
+    chartState,
     rememberMonth,
   } = useTimelineNavigation(archiveHash);
   const allExperiments = computed(() => archiveHash.value === '#experiments' || archiveHash.value.startsWith('#experiment-'));
   const hasArchivedExperiments = computed(() => store.settings.experimentHistory.length > 0);
-  const selectedEventKey = ref('');
   const rangeOptions: Array<{ value: RangeMonths; label: string }> = [
     { value: 3, label: '3 месяца' },
     { value: 6, label: '6 месяцев' },
@@ -51,23 +51,9 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     store.lifeEvents.filter((event) => event.date >= start.value && event.date <= end.value).sort((a, b) => b.date.localeCompare(a.date)),
   );
   const summary = computed(() => summarize(entries.value, externalCareerIds.value));
-  const contextFactorItems = computed(() => [...contextFactorOptions, ...store.settings.customContextFactorOptions]);
-  const cues = computed(() =>
-    buildRangeReviewCues(range.value, entries.value, results.value, lifeEvents.value, externalCareerIds.value, contextFactorItems.value),
-  );
-  const primaryCues = computed(() => selectPrimaryReviewCues(cues.value));
 
   const { selection, months, topics, trendMetricOptions, selectedTrendMetricInfo, trendMetricOption, trendMetricDescription } =
     useObservations({ start, end, entries, results, lifeEvents, externalCareerIds, summary, selectedTrendMetric, topic, selectedMonth });
-  function compareEvent(event: LifeEventRecord) {
-    selectEvent(event);
-    const pane = document.querySelector<HTMLDetailsElement>('.trends-event-details');
-    if (pane) {
-      pane.open = true;
-      pane.querySelector('summary')?.focus({ preventScroll: true });
-      pane.scrollIntoView({ block: 'start' });
-    }
-  }
   function eventKey(event: (typeof store.lifeEvents)[number]): string {
     return `${event.date}|${event.createdAt}`;
   }
@@ -250,16 +236,17 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     selectedEventKey.value = eventKey(event);
   }
   return {
-    currentMonth: computed(() => end.value.slice(0, 7)),
+    start,
+    end,
     selection,
     months,
     topics,
-    compareEvent,
     range,
     chartOpen,
     topic,
     selectedMonth,
     rememberTimeline,
+    chartState,
     rememberMonth,
     restoredSource,
     allExperiments,
@@ -275,7 +262,6 @@ export function useChangeHistoryView(archiveHash: Ref<string>) {
     rangeOptions,
     summary,
     entries,
-    primaryCues,
     trendMetricOptions,
     selectedTrendMetricInfo,
     trendMetricOption,

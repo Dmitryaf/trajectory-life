@@ -96,7 +96,9 @@ test('saves and resumes the first week recovery on a small screen', async ({ pag
   expect(await page.evaluate(() => window.localStorage.getItem('trajectory:product-telemetry:v1'))).toBeNull();
 
   await page.locator('.bottom-nav a[href="/today"]').press('Enter');
-  await page.locator('.bottom-nav a[href="/week"]').press('Enter');
+  await page.locator('.bottom-nav a[href="/more"]').press('Enter');
+  await page.locator('.diary-periods summary').press('Enter');
+  await page.getByRole('link', { name: 'Обзор недели', exact: true }).press('Enter');
   await expect(page.locator('.period-nav__label')).toContainText('Текущая неделя');
   await expect(page.locator('#first-use-overview')).toHaveCount(0);
   await expect(page.locator('.reading')).toContainText('К середине недели было мало сил');

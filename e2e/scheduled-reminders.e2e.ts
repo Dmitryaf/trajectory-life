@@ -28,6 +28,7 @@ test('configures all reminder schedules and opens the selected principle on a sm
   });
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
   await page.goto('/today');
+  await page.locator('#weekly-decision summary').click();
   await page.getByRole('link', { name: 'Настроить напоминание', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Уведомления на этом устройстве' })).toBeVisible();
   await page.goto('/self-reminders#principle');

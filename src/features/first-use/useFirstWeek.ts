@@ -1,6 +1,7 @@
 import { computed, type Ref } from 'vue';
 import type { useAppStore } from '@/stores/app';
 import { addDays } from '@/services/dates';
+import { isArchivedReview } from '../reviews/periods';
 import { useReviewReminders } from '@/features/reviews/useReviewReminders';
 import { returnAfterDays } from './priority';
 import { recommendedFirstUsePeriod } from './period';
@@ -46,5 +47,8 @@ export function useFirstWeek(store: Store, today: Ref<string>) {
       !store.reviewByWeek(week)
     );
   });
-  return { returning, offer };
+  const canResume = computed(
+    () => store.settings.firstUse.status === 'in_progress' && !isArchivedReview('week', store.settings.firstUse.weekStart, today.value),
+  );
+  return { returning, offer, canResume };
 }

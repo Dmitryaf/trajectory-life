@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { appearance } from '@/shared/theme/appearance';
 import type { CabinPhase, CabinSeason } from './cabinTime';
 import { paintShoreline } from './shoreline';
 
 const props = defineProps<{ phase: CabinPhase; season: CabinSeason; paused: boolean }>();
 const sky = ref<HTMLCanvasElement>();
 const bank = ref<HTMLCanvasElement>();
-let dark: MediaQueryList | undefined;
+
 let observer: ResizeObserver | undefined;
 let raf = 0;
 let lastPainting = '';
@@ -18,7 +19,7 @@ function draw() {
   const scale = Math.max(1 / window.devicePixelRatio, innerWidth / 1920, innerHeight / 1200);
   const width = Math.ceil(innerWidth / scale);
   const height = Math.ceil(innerHeight / scale);
-  const painting = [width, height, props.phase, props.season, dark?.matches].join('/');
+  const painting = [width, height, props.phase, props.season, appearance.value].join('/');
   if (lastPainting === painting) {
     return;
   }
@@ -27,7 +28,7 @@ function draw() {
     canvas.width = width;
     canvas.height = height;
   }
-  paintShoreline(sky.value, bank.value, props.phase, props.season, dark?.matches ?? false);
+  paintShoreline(sky.value, bank.value, props.phase, props.season, appearance.value === 'dark');
 }
 
 function shift() {
@@ -50,8 +51,6 @@ function resume() {
   }
 }
 onMounted(() => {
-  dark = window.matchMedia('(prefers-color-scheme: dark)');
-  dark.addEventListener('change', draw);
   if (sky.value?.parentElement && typeof ResizeObserver !== 'undefined') {
     observer = new ResizeObserver(draw);
     observer.observe(sky.value.parentElement);
@@ -63,10 +62,9 @@ onMounted(() => {
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('scroll', scroll, { passive: true });
 });
-watch(() => [props.phase, props.season], draw);
+watch(() => [props.phase, props.season, appearance.value], draw);
 watch(() => props.paused, shift);
 onUnmounted(() => {
-  dark?.removeEventListener('change', draw);
   observer?.disconnect();
   window.removeEventListener('resize', draw);
   window.removeEventListener('scroll', scroll);

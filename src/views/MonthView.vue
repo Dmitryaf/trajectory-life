@@ -65,7 +65,6 @@ const additionalObservations = computed(() =>
 const hasDailyData = computed(() => summary.value.coveredEntriesCount > 0);
 const hasJournal = computed(() => results.value.length > 0 || lifeEvents.value.length > 0);
 const savedWeeks = computed(() => monthWeekReviews(store.weeklyReviews, start.value, archiveEnd.value));
-const hasDailyNotes = computed(() => entries.value.some((entry) => entry.importantFact.trim()));
 const hasPeriodData = computed(() => hasDailyData.value || hasJournal.value || hasSavedReview.value || savedWeeks.value.length > 0);
 const monthDates = computed(() => dateRange(start.value, end.value));
 const chartDates = computed(() => monthDates.value.filter((date) => date <= todayKey()));
@@ -267,6 +266,7 @@ const {
   hasSavedReview,
   review,
   reviewAvailable,
+  archived,
   reviewHint,
   reviewContextOpen,
   previousFields,
@@ -280,15 +280,8 @@ const {
   emptyReview: emptyMonthlyReview,
   findReview: (monthStart) => store.reviewByMonth(monthStart),
   persistReview: (draft, expected, key) => store.saveMonthlyReview(draft, expected, key),
-  hasContext: (draft) =>
-    Boolean(
-      draft.mainPattern.trim() ||
-      draft.support.trim() ||
-      draft.obstacle.trim() ||
-      draft.courseChange.trim() ||
-      draft.ifThenPlan.trim() ||
-      draft.nextFocus.trim(),
-    ),
+  hasContext: ({ mainPattern, support, obstacle, courseChange, ifThenPlan, nextFocus }) =>
+    [mainPattern, support, obstacle, courseChange, ifThenPlan, nextFocus].some((text) => text.trim()),
   afterLoad: () => {
     actionPage.value = 1;
     contextPage.value = 1;
@@ -319,26 +312,30 @@ function minutesToHours(value: number | null): number | null {
       :saved="hasSavedReview"
       :navigation="navigation"
     />
-    <MonthSectionLinks :daily-notes="hasDailyNotes" :week-reviews="Boolean(savedWeeks.length)" />
+    <MonthSectionLinks :daily-notes="entries.some((entry) => entry.importantFact.trim())" :week-reviews="Boolean(savedWeeks.length)" />
 
     <template v-if="hasPeriodData || reviewAvailable">
+      <MonthWeekReviews :weeks="savedWeeks" />
       <PeriodJournalRecords
+        :key="start"
         :can-return="reviewAvailable"
         period="month"
-        :results="results"
+        :results
         :events="lifeEvents"
         :custom-areas="store.settings.customLifeAreaOptions"
       />
+      <MonthDailyNotes :entries="entries" />
       <ReviewPaper
-        v-if="reviewAvailable"
+        v-if="reviewAvailable || hasSavedReview"
         :key="start"
+        :archived
         period="month"
         :saved="savedReview"
         :dirty="dirty || actions.saving || !!actions.notice || actions.draftError"
       >
         <SectionHeading>
           <h2>Обзор месяца</h2>
-          <small>{{ formatDate(end, { day: 'numeric', month: 'long' }) }}</small>
+          <small>{{ formatDate(start, { month: 'long', year: 'numeric' }) }}</small>
         </SectionHeading>
         <CourseReview :start="start" :end="end" />
         <PeriodImpressionField v-model="review.impression" period="month" :has-journal="hasJournal" />
@@ -361,10 +358,7 @@ function minutesToHours(value: number | null): number | null {
         ><MonthWeekComparison :weeks="monthWeekSummaries" :covered-days="summary.coveredEntriesCount"
       /></PeriodDetails>
 
-      <MonthDailyNotes :entries="entries" />
-      <MonthWeekReviews :weeks="savedWeeks" />
-
-      <ReviewNotice v-if="!reviewAvailable" id="month-review" tag="section">
+      <ReviewNotice v-if="!reviewAvailable && !archived" id="month-review" tag="section">
         <strong>Обзор появится в конце месяца</strong>
         <p>Обзор необязателен. Дневные записи сохранятся.</p>
       </ReviewNotice>

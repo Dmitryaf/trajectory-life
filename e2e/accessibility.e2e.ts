@@ -65,11 +65,15 @@ test('keeps the critical path keyboard-visible and traps focus in dialogs', asyn
   }
 
   await page.goto('/today');
-  const reviewLink = page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Обзоры' });
+  const reviewLink = page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Моя история' });
   await reachWithTab(reviewLink);
   await expect(reviewLink).toBeFocused();
   expect(await reviewLink.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
   await reviewLink.press('Enter');
+  await page.locator('.diary-periods summary').press('Enter');
+  const weekLink = page.getByRole('link', { name: 'Обзор недели', exact: true });
+  await reachWithTab(weekLink);
+  await weekLink.press('Enter');
   await expect(page).toHaveURL(/\/week/);
 
   const monthLink = page.getByRole('navigation', { name: 'Период обзора' }).getByRole('link', { name: 'Месяц' });

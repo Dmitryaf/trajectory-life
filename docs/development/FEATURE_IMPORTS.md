@@ -12,7 +12,7 @@
 | [auth](../../src/features/auth/)                               | pwa, settings, telemetry                                                         |
 | [backup](../../src/features/backup/)                           | experiments, export                                                              |
 | [course](../../src/features/course/)                           | editor-drafts, first-use, sync                                                   |
-| [daily-entry](../../src/features/daily-entry/)                 | analysis, analytics, experiments, reviews, scheduled-reminders, sync, telemetry  |
+| [daily-entry](../../src/features/daily-entry/)                 | analysis, analytics, experiments, reviews, sync, telemetry                       |
 | [editor-drafts](../../src/features/editor-drafts/)             | —                                                                                |
 | [experiments](../../src/features/experiments/)                 | journal, settings, telemetry                                                     |
 | [export](../../src/features/export/)                           | analytics, experiments                                                           |
@@ -23,7 +23,7 @@
 | [pwa](../../src/features/pwa/)                                 | —                                                                                |
 | [reviews](../../src/features/reviews/)                         | analysis, analytics, course, editor-drafts, export, journal, sync, telemetry     |
 | [scheduled-reminders](../../src/features/scheduled-reminders/) | pwa, reviews, self-reminders                                                     |
-| [self-reminders](../../src/features/self-reminders/)           | course, editor-drafts, first-use, journal, reviews, sync                         |
+| [self-reminders](../../src/features/self-reminders/)           | course, editor-drafts, export, first-use, journal, reviews, sync                 |
 | [settings](../../src/features/settings/)                       | auth, backup, daily-entry, journal, pwa, scheduled-reminders, sync               |
 | [sync](../../src/features/sync/)                               | auth, backup, export, settings                                                   |
 | [telemetry](../../src/features/telemetry/)                     | analytics, reviews, sync                                                         |

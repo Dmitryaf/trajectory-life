@@ -9,6 +9,13 @@ function firstUse(status: FirstUseState['status']): FirstUseState {
 }
 
 describe('first-use priority', () => {
+  it('cannot reopen the first review a year later', () => {
+    const store = useAppStore(createPinia());
+    store.settings.firstUse = { ...firstUse('in_progress'), weekStart: '2025-07-14', periodEnd: '2025-07-20' };
+    expect(firstUseScreen(store, 'resume', '2026-07-19')).toBe('day');
+    store.settings.firstUse.status = 'completed';
+    expect(firstUseScreen(store, 'edit', '2026-07-19')).toBe('day');
+  });
   it('lets a returning writer resume an old review or restart the guide explicitly', () => {
     const store = useAppStore(createPinia());
     store.settings.firstUse = {

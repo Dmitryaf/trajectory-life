@@ -22,7 +22,7 @@ import { useJournalEditor } from '../useJournalEditor';
 const store = useAppStore();
 const editor = useJournalEditor<ResultRecord>({
   kind: 'result',
-  empty: () => ({ id: undefined, date: newJournalDate(), title: '', note: '', area: unassignedResultArea, createdAt: '' }),
+  empty: () => ({ kind: undefined, id: undefined, date: newJournalDate(), title: '', note: '', area: unassignedResultArea, createdAt: '' }),
   records: () => store.results,
   titleLimit: 160,
   persist: (record, expected, key) =>
@@ -54,13 +54,19 @@ const {
   ...archiveRange,
 });
 
+const plain = computed(() => store.results.some((item) => item.id === editingId.value && item.kind === 'entry'));
+const hasPlain = computed(() => store.results.some((item) => item.kind === 'entry'));
 const requestedEntry = useArchiveEntryId();
 const visibleResults = computed(() =>
   requestedEntry.value === null ? pagedResults.value : recentResults.value.filter((item) => String(item.id) === requestedEntry.value),
 );
 
 async function remove(id?: number) {
-  if (id === undefined || removingIds.value.includes(id) || !window.confirm('Удалить этот итог?')) {
+  if (id === undefined || removingIds.value.includes(id)) {
+    return;
+  }
+  const entry = store.results.find((r) => r.id === id)?.kind === 'entry';
+  if (!window.confirm(entry ? 'Удалить эту запись?' : 'Удалить этот итог?')) {
     return;
   }
   removingIds.value.push(id);
@@ -70,9 +76,9 @@ async function remove(id?: number) {
       await drafts.discard();
       await editor.reload();
     }
-    notifyInfo('Итог удалён');
+    notifyInfo(entry ? 'Запись удалена' : 'Итог удалён');
   } catch (error) {
-    notifyUnknownError(error, 'Не удалось удалить итог');
+    notifyUnknownError(error, entry ? 'Не удалось удалить запись' : 'Не удалось удалить итог');
   } finally {
     removingIds.value = removingIds.value.filter((item) => item !== id);
   }
@@ -90,9 +96,9 @@ function resultKey(result: ResultRecord) {
 <template>
   <ArchivePage
     tone="results"
-    heading-description="Сделанное дело или полученный результат."
+    :heading-description="hasPlain ? '' : 'Сделанное дело или полученный результат.'"
     archive-eyebrow="Архив"
-    archive-title="Итоги"
+    :archive-title="hasPlain ? 'Записи и итоги' : 'Итоги'"
     :editing-id="editingId"
     :open-composer="editor.createRequested || dirty || editor.draftOptions.value.length > 0"
     :empty-archive="recentResults.length === 0"
@@ -100,6 +106,7 @@ function resultKey(result: ResultRecord) {
     :active-filters="Number(filterArea !== 'all') + Number(Boolean(dateFrom || dateTo))"
     :has-items="visibleResults.length > 0"
     :selected-entry="requestedEntry !== null"
+    :plain-entry="visibleResults[0]?.kind === 'entry'"
     empty-icon="result"
     :empty-title="recentResults.length ? 'Ничего не найдено' : 'Итогов пока нет'"
     :empty-description="
@@ -109,18 +116,18 @@ function resultKey(result: ResultRecord) {
     <template #composer>
       <FormCardHeading icon="result" tone="green">
         <div>
-          <h2>{{ editingId === null ? 'Добавить итог' : 'Редактировать итог' }}</h2>
-          <p>Здесь есть место и небольшим делам, которые легко забыть.</p>
+          <h2>{{ editingId === null ? 'Добавить итог' : plain ? 'Редактировать запись' : 'Редактировать итог' }}</h2>
+          <p v-if="!plain">Здесь есть место и небольшим делам, которые легко забыть.</p>
         </div>
       </FormCardHeading>
       <fieldset :disabled="saving" class="journal-fields">
-        <label class="journal-note-label" for="result-note">Что получилось</label>
+        <label class="journal-note-label" for="result-note">{{ plain ? 'Текст записи' : 'Что получилось' }}</label>
         <AutoGrowTextarea
           id="result-note"
           v-model="note"
           :rows="4"
           :max-length="2000"
-          placeholder="Разобрал коробку, которая стояла в коридоре с переезда."
+          :placeholder="plain ? 'Текст записи' : 'Разобрал коробку, которая стояла в коридоре с переезда.'"
           :disabled="saving"
         />
       </fieldset>
@@ -133,7 +140,7 @@ function resultKey(result: ResultRecord) {
           busy-label="Сохраняю…"
           @click="saveResult()"
         >
-          {{ editingId === null ? 'Добавить итог' : 'Сохранить итог' }}
+          {{ editingId === null ? 'Добавить итог' : plain ? 'Сохранить изменения' : 'Сохранить итог' }}
         </ActionButton>
         <ActionButton
           :style="{ visibility: editingId !== null || dirty ? undefined : 'hidden' }"
@@ -145,7 +152,7 @@ function resultKey(result: ResultRecord) {
         >
           {{ editingId === null ? 'Удалить черновик' : 'Отменить редактирование' }}
         </ActionButton>
-        <DateInput v-model="date" class="journal-date" required aria-label="Дата итога" :disabled="saving" />
+        <DateInput v-model="date" class="journal-date" required :aria-label="plain ? 'Дата записи' : 'Дата итога'" :disabled="saving" />
       </div>
       <fieldset :disabled="saving" class="journal-fields">
         <details
@@ -163,7 +170,7 @@ function resultKey(result: ResultRecord) {
               :disabled="saving"
               type="text"
               maxlength="160"
-              placeholder="Что вы сделали или какой результат получили"
+              :placeholder="plain ? 'Название записи' : 'Что вы сделали или какой результат получили'"
               @keydown.enter.prevent="saveResult()"
             />
           </div>
@@ -186,13 +193,18 @@ function resultKey(result: ResultRecord) {
     <template #search>
       <label class="archive-filter-field">
         <span class="archive-filter-field__label">Поиск</span>
-        <input v-model="filterText" type="search" placeholder="Поиск по итогам" aria-label="Поиск по итогам" />
+        <input
+          v-model="filterText"
+          type="search"
+          placeholder="Поиск по записям"
+          :aria-label="hasPlain ? 'Поиск по записям' : 'Поиск по итогам'"
+        />
       </label>
     </template>
     <template #filters>
       <label class="archive-filter-field">
         <span class="archive-filter-field__label">Область</span>
-        <select v-model="filterArea" aria-label="Область итога">
+        <select v-model="filterArea" :aria-label="hasPlain ? 'Область записи' : 'Область итога'">
           <option value="all">Все области</option>
           <option v-for="option in resultOptions" :key="option.id" :value="option.id">{{ option.label }}</option>
         </select>
@@ -222,10 +234,15 @@ function resultKey(result: ResultRecord) {
           tone="result"
         />
         <template #actions>
-          <ActionButton variant="secondary" aria-label="Редактировать итог" @click="edit(result)">Редактировать</ActionButton>
+          <ActionButton
+            variant="secondary"
+            :aria-label="result.kind === 'entry' ? 'Редактировать запись' : 'Редактировать итог'"
+            @click="edit(result)"
+            >Редактировать</ActionButton
+          >
           <ActionButton
             variant="danger"
-            aria-label="Удалить итог"
+            :aria-label="result.kind === 'entry' ? 'Удалить запись' : 'Удалить итог'"
             :disabled="result.id !== undefined && removingIds.includes(result.id)"
             @click="remove(result.id)"
             >Удалить</ActionButton

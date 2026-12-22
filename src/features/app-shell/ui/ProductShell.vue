@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { appearance } from '@/shared/theme/appearance';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
@@ -272,6 +273,11 @@ function keepTabStopVisible(event: KeyboardEvent) {
   }
   revealFocusedControl();
 }
+function revealEditor(event: FocusEvent) {
+  if (event.target instanceof HTMLTextAreaElement) {
+    revealFocusedControl();
+  }
+}
 function revealFocusedControl() {
   requestAnimationFrame(() => {
     const target = document.activeElement;
@@ -293,6 +299,7 @@ function revealFocusedControl() {
   });
 }
 onMounted(async () => {
+  window.addEventListener('focusin', revealEditor);
   window.addEventListener('keydown', keepTabStopVisible);
   window.addEventListener('resize', revealFocusedControl);
   window.addEventListener('focus', handleWindowFocus);
@@ -319,6 +326,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   lockCloud();
+  window.removeEventListener('focusin', revealEditor);
   window.removeEventListener('keydown', keepTabStopVisible);
   window.removeEventListener('resize', revealFocusedControl);
   window.removeEventListener('focus', handleWindowFocus);
@@ -446,8 +454,7 @@ type PrimaryNavigationItem = { to: string; label: string; icon: UiIconName; acti
 const navItems: PrimaryNavigationItem[] = [
   { to: '/today', label: 'Сегодня', icon: 'today', activePaths: ['/today'] },
   { to: '/course', label: 'Ориентиры', icon: 'goal', activePaths: ['/course', '/today/experiment', '/self-reminders'] },
-  { to: '/week', label: 'Обзоры', icon: 'week', activePaths: ['/week', '/month'] },
-  { to: '/more', label: 'Моя история', icon: 'history', activePaths: ['/more', '/trends', '/results', '/events'] },
+  { to: '/more', label: 'Моя история', icon: 'history', activePaths: ['/more', '/trends', '/results', '/events', '/week', '/month'] },
 ];
 
 usePageTurn(router, (path) => navItems.find((item) => isPrimaryNavigationItemActive(item, path))?.to);
@@ -598,7 +605,7 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
       </RouterLink>
     </nav>
 
-    <Toaster position="top-right" rich-colors close-button />
+    <Toaster :theme="appearance" position="top-right" rich-colors close-button />
   </div>
 </template>
 <style scoped>

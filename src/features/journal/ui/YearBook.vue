@@ -2,8 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import ExternalAnalysisRange from '@/features/analysis/ui/ExternalAnalysisRange.vue';
-import HistoryTabs from './HistoryTabs.vue';
-import PageShell from '@/shared/ui/layout/PageShell.vue';
+import JournalHome from './JournalHome.vue';
+import JournalRow from './JournalRow.vue';
 import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import { formatDate, todayKey, endOfWeek } from '@/services/dates';
 import { useAppStore } from '@/stores/app';
@@ -15,6 +15,11 @@ const emit = defineEmits<{ read: [] }>();
 const props = defineProps<{ month: string }>();
 const store = useAppStore();
 const start = computed(() => props.month + '-01');
+const year = computed(() => props.month.slice(0, 4));
+const yearRange = computed(() => ({
+  from: year.value + '-01-01',
+  to: year.value === todayKey().slice(0, 4) ? todayKey() : year.value + '-12-31',
+}));
 const title = computed(() => {
   const month = formatDate(start.value, { month: 'long' });
   return month.charAt(0).toUpperCase() + month.slice(1) + ' ' + props.month.slice(0, 4);
@@ -76,12 +81,37 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <PageShell class="year-book">
-    <CabinHeading :date="start" :title="title">
-      <RouterLink :to="{ path: '/more', query: journalPeriod }" @click="rememberRecord('journal', $event)">Записи месяца</RouterLink>
-    </CabinHeading>
-    <HistoryTabs calendar :month="month" />
-    <MonthRibbon :month="month" :recorded="recorded" />
+  <JournalHome class="year-book" :month :week="selectedWeek">
+    <template #heading>
+      <CabinHeading :date="start" :title="title">
+        <RouterLink :to="{ path: '/more', query: journalPeriod }" @click="rememberRecord('journal', $event)">Записи месяца</RouterLink>
+      </CabinHeading>
+    </template>
+    <template #calendar>
+      <MonthRibbon :month="month" :recorded="recorded" />
+      <nav class="year-links" aria-label="Чтение за год">
+        <span>За {{ year }} год</span>
+        <RouterLink
+          data-key="year-favorites"
+          :to="{ path: '/more', query: { ...yearRange, favorites: '1' } }"
+          @click="rememberRecord('year-favorites', $event)"
+          >Избранное</RouterLink
+        >
+        <RouterLink
+          data-key="year-reviews"
+          :to="{ path: '/more', query: { ...yearRange, kind: 'reviews' } }"
+          @click="rememberRecord('year-reviews', $event)"
+          >Обзоры</RouterLink
+        >
+        <RouterLink
+          data-key="year-course"
+          :to="{ path: '/more', query: { ...yearRange, kind: 'course' } }"
+          aria-label="Изменения ориентиров"
+          @click="rememberRecord('year-course', $event)"
+          >Ориентиры</RouterLink
+        >
+      </nav>
+    </template>
     <ExternalAnalysisRange :key="month" :range-months="1" :dates="{ from: start, to: page.end }" />
     <span class="sr-only" role="status">{{ title }}</span>
     <article ref="sheet" :aria-label="title" class="month-paper">
@@ -103,31 +133,33 @@ onBeforeUnmount(() => {
       <div class="reading-page">
         <section v-if="visibleCourses.length" class="month-course" aria-label="Ориентиры в этом месяце">
           <h2>Что было важно</h2>
-          <RouterLink
+          <JournalRow
             v-for="version in visibleCourses"
             :key="version.id"
-            :to="version.to"
-            :data-key="'course:' + version.id"
-            @click="rememberRecord('course:' + version.id, $event)"
+            :entry-key="'course:' + version.id"
+            :label="version.date + ' · ' + version.title"
           >
-            <small>{{ version.date }}</small>
-            <span>{{ selectedWeek ? version.focus || version.title : version.text || version.title }}</span>
-          </RouterLink>
+            <RouterLink :to="version.to" :data-key="'course:' + version.id" @click="rememberRecord('course:' + version.id, $event)">
+              <small>{{ version.date }}</small>
+              <span>{{ selectedWeek ? version.focus || version.title : version.text || version.title }}</span>
+            </RouterLink>
+          </JournalRow>
         </section>
         <section aria-label="Записи месяца" class="month-records">
           <h2 v-if="!current || shown.length">{{ current?.label ?? 'Из дневника' }}</h2>
           <p v-if="page.empty">За этот месяц нет записей.</p>
           <p v-else-if="!page.records.length">В этом месяце сохранились только ориентиры.</p>
-          <RouterLink
+          <JournalRow
             v-for="record in shown"
             :key="record.key"
-            :data-key="record.key"
-            :to="record.to"
-            @click="rememberRecord(record.key, $event)"
+            :entry-key="record.key"
+            :label="record.when + ' · ' + record.label + ' · ' + record.text.slice(0, 40)"
           >
-            <small>{{ record.when }} · {{ record.label }}</small>
-            <span>{{ record.text }}</span>
-          </RouterLink>
+            <RouterLink :data-key="record.key" :to="record.to" @click="rememberRecord(record.key, $event)">
+              <small>{{ record.when }} · {{ record.label }}</small>
+              <span>{{ record.text }}</span>
+            </RouterLink>
+          </JournalRow>
         </section>
         <div v-if="current && current.rows.length > size" class="reading-pages">
           <button type="button" :disabled="!first" @click="offset = first - size">← Назад</button>
@@ -136,12 +168,28 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </article>
-  </PageShell>
+  </JournalHome>
 </template>
 <style scoped>
 .year-book {
   color: var(--desk-ink);
   overflow: clip;
+}
+.year-links {
+  display: flex;
+  align-items: center;
+  gap: 0 clamp(8px, 2.8vw, 18px);
+  flex-wrap: wrap;
+  font-size: clamp(0.8125rem, 3.6vw, 0.875rem);
+  margin-block: 4px;
+}
+.year-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.year-links a:is(:hover, :focus-visible) {
+  text-decoration-thickness: 2px;
 }
 .year-book :deep(.cabin-heading h1) {
   font-size: clamp(24px, 3.8vw, 36px);

@@ -105,7 +105,10 @@ export function paintShoreline(sky: HTMLCanvasElement, bank: HTMLCanvasElement, 
     h = sky.height;
   const backdrop = brush(sky.getContext('2d')!);
   paintLake(backdrop, w, h * 0.62, phase);
-  backdrop.c.fillStyle = dark ? '#122330bc' : '#f6ead4a6';
+  const veil = dark
+    ? { morning: '#12233070', day: '#1223304d', evening: '#201e3666', night: '#12233097' }
+    : { morning: '#ffe6bc45', day: '#f6ead436', evening: '#ffd29931', night: '#182b4033' };
+  backdrop.c.fillStyle = veil[phase];
   backdrop.c.fillRect(0, 0, w, h);
   backdrop.paper(w, h, 14);
   const { c, roll, oval, bough, pine, paper } = brush(bank.getContext('2d')!);
@@ -114,7 +117,7 @@ export function paintShoreline(sky: HTMLCanvasElement, bank: HTMLCanvasElement, 
     c.save();
     c.translate(dir === 1 ? 0 : w, 0);
     c.scale(dir, 1);
-    c.globalAlpha = dark ? 0.51 : 0.37;
+    c.globalAlpha = dark ? 0.49 : 0.43;
     for (let i = 0; i < 12; i++) {
       const x = roll() * w * 0.18;
       const y = h * (0.657 + roll() * 0.02) + x * 0.325;

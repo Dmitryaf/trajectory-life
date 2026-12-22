@@ -54,7 +54,12 @@ export function buildDecisionFollowUp(
     .filter((result) => result.date >= start && result.date <= end && result.title.trim())
     .sort((a, b) => a.date.localeCompare(b.date))
     .forEach((result) =>
-      addFact({ id: `result-${result.id ?? result.createdAt}`, date: result.date, label: 'Итог', text: result.title.trim() }),
+      addFact({
+        id: `result-${result.id ?? result.createdAt}`,
+        date: result.date,
+        label: result.kind === 'entry' ? 'Запись' : 'Итог',
+        text: result.title.trim(),
+      }),
     );
   lifeEvents
     .filter((event) => event.date >= start && event.date <= end && event.title.trim())

@@ -129,18 +129,45 @@ test('refreshes an existing public landing after a real worker update and keeps 
     await (await navigator.serviceWorker.ready).update();
   });
   await expect(page.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'B', { timeout: 15_000 });
-  for (const title of ['Сегодня', 'Неделя', 'Месяц', 'Наблюдения', 'Записи', 'Настройки']) {
+  for (const title of ['Сегодня', 'Дневник', 'Неделя', 'Месяц', 'Наблюдения', 'Настройки']) {
     await page.getByRole('tab', { name: title, exact: true }).click();
     await expect(page.getByRole('tabpanel').getByRole('img')).toHaveJSProperty('naturalWidth', 390);
   }
 });
 
+test('keeps the first entry, its draft and a favorite across offline reloads', async ({ page, context }) => {
+  await openInstalledVersion(page);
+  const field = page.getByLabel('Текст записи', { exact: true });
+  await expect(field).toBeVisible();
+  await context.setOffline(true);
+  const marker = 'После дождя на тропинке появились следы птиц';
+  await field.fill(marker);
+  await expect(page.locator('.quick-line')).toContainText('Черновик сохранён');
+  await page.reload();
+  await expect(field).toHaveValue(marker);
+  await expect(page.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Записать', exact: true }).click();
+  await expect(page.locator('.today-lines')).toContainText(marker);
+  await page.getByRole('link', { name: 'Моя история', exact: true }).click();
+  const bookmark = page.locator('.journal-row button');
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Избранное', exact: true }).click();
+  await expect(page.locator('.journal-entry-link')).toContainText(marker);
+  await context.setOffline(false);
+  await page.reload();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.journal-entry-link')).toHaveCount(1);
+});
+
 test('opens the first lazy journal route without reloading when the next build replaces its assets', async ({ page, context }) => {
-  const eventsChunk = async (version: string) =>
-    (await readdir(path.join(fixtureRoot, version, 'assets'))).find((file) => /^EventsView-.*\.js$/.test(file));
-  const previous = await eventsChunk('A');
+  const resultsChunk = async (version: string) =>
+    (await readdir(path.join(fixtureRoot, version, 'assets'))).find((file) => /^ResultsView-.*\.js$/.test(file));
+  const previous = await resultsChunk('A');
   expect(previous).toBeTruthy();
-  const next = await eventsChunk('B');
+  const next = await resultsChunk('B');
   expect(next).toBeTruthy();
   expect(next).not.toBe(previous);
   await openInstalledVersion(page);
@@ -149,7 +176,6 @@ test('opens the first lazy journal route without reloading when the next build r
     await closeIntro.click();
   }
   await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
-  await page.getByRole('button', { name: 'Мысль', exact: true }).click();
   await page.locator('.today-writing textarea').fill('Проверка обновления');
   await page.locator('.today-writing button[type=submit]').click();
   const link = page.locator('.today-lines a');
@@ -165,7 +191,7 @@ test('opens the first lazy journal route without reloading when the next build r
   await landing.goto(origin);
   await expect(landing.locator('.landing-hero')).toBeVisible();
   await link.click();
-  await expect(page.locator('.timeline-item').first()).toContainText('Проверка обновления');
+  await expect(page.locator('.result-item').first()).toContainText('Проверка обновления');
   await expect(landing.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'A');
   expect(navigations).toEqual([]);
   await landing.close();
@@ -184,7 +210,7 @@ test('keeps unsaved input on the working screen while a new worker activates', a
   }
   await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
   await openLegacyNote(page);
-  const note = page.getByLabel('Заметка дня', { exact: true });
+  const note = page.getByLabel('Текст записи', { exact: true });
   await note.fill('Несохранённый текст во время обновления приложения');
   await expect(page.locator('.floating-save-button')).toBeVisible();
   await installNextVersion(page);

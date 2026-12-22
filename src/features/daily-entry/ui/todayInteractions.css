@@ -14,22 +14,14 @@
   .checkin-grid :deep(.form-card:focus-within .section-icon) {
     rotate: -5deg;
   }
-  .checkin-grid :deep(:is(button:not(:disabled), .card-settings-link, summary)),
-  .quick-capture :deep(a) {
+  .checkin-grid :deep(:is(button:not(:disabled), .card-settings-link, summary)) {
     transition:
       var(--control-transition),
       scale var(--motion-base) cubic-bezier(0.24, 1.4, 0.4, 1);
   }
-  .checkin-grid :deep(:is(button:not(:disabled), .card-settings-link, summary):active),
-  .quick-capture :deep(a:active) {
+  .checkin-grid :deep(:is(button:not(:disabled), .card-settings-link, summary):active) {
     scale: 0.965;
     transition-duration: var(--motion-press);
-  }
-  .quick-capture :deep(a > span) {
-    transition: transform var(--motion-layout) var(--motion-ease);
-  }
-  .quick-capture :deep(a:is(:hover, :focus-visible) > span) {
-    transform: translateY(-1px) rotate(-8deg) scale(1.14);
   }
 }
 

@@ -16,6 +16,7 @@ for (const width of [390, 1280]) {
     const guide = page.locator('.diary-guide');
     const button = (name: string) => guide.getByRole('button', { name, exact: true });
     await expect(guide).toContainText('Из чего складывается ваша жизнь?');
+    await expect(guide).toContainText(/Сегодня.*Ориентирах.*Моей истории/);
     await button('Дальше').click();
     await expect(guide).toContainText('Пропускать дни нормально');
     await expectPageFitsViewport(page);
@@ -32,6 +33,7 @@ for (const width of [390, 1280]) {
     await expect(guide).toContainText('Продолжить знакомство');
     await page.locator('.today-writing button[type=submit]').click();
     await expect(guide).toContainText('Как вы себя чувствуете?');
+    await expect(guide).toContainText('Наблюдения');
     await button('Выбрать блоки дня').click();
     await expect(page).toHaveURL(/settings#daily-blocks/);
     await expect(page.getByRole('switch', { name: /Решение на неделю/ })).toBeVisible();
@@ -100,6 +102,7 @@ test('finishes the introduction without writing and can restart from settings', 
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await page.goto('/more');
   await expect(page.locator('#journal-feed-title')).toBeVisible();
+  await expect(page.locator('.section-intro')).toContainText(/закладку.*избранное.*обзоры.*ориентиры/);
   await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   await expect(page.locator('.journal-entry-link')).toHaveCount(0);
   await page.goto('/settings');
@@ -136,39 +139,36 @@ test('fits the first entry and keeps the submit action steady on a narrow phone'
   expect(await submit.boundingBox()).toEqual(position);
   await expectPageFitsViewport(page);
 });
-test('finds a first thought from a restored draft after three weeks without entries or goals', async ({ page }) => {
+test('finds a first entry from a restored draft after three weeks without entries or goals', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-07-08T12:00:00Z'));
   await page.goto('/today');
   await page.getByLabel('День первой записи').selectOption('2026-07-07');
-  const kinds = page.getByRole('group', { name: 'Вид записи' });
-  const thought = kinds.getByRole('button', { name: 'Мысль', exact: true });
-  await kinds.getByRole('button', { name: 'Событие', exact: true }).click();
-  await expect(page.getByLabel('Текст записи', { exact: true })).toHaveAttribute('placeholder', /позвал/);
-  await thought.press('Enter');
+  const area = page.locator('.quick-line .area-choice');
+  await expect(page.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
   const field = page.getByLabel('Текст записи', { exact: true });
   await expect(field).toBeEmpty();
-  await expect(field).toHaveAttribute('placeholder', /гулять/);
+  await expect(field).toHaveAttribute('placeholder', /запомнилось/);
   await field.fill('Надо чаще выходить гулять');
-  await kinds.getByRole('button', { name: 'Итог', exact: true }).click();
+  await area.press('Enter');
+  await page.getByRole('radio', { name: 'Спорт', exact: true }).click();
   await expect(field).toHaveValue('Надо чаще выходить гулять');
-  await thought.click();
   await expect(page.locator('.quick-line')).toContainText('Черновик сохранён');
   await page.reload();
   await expect(field).toHaveValue('Надо чаще выходить гулять');
-  await expect(thought).toHaveAttribute('aria-pressed', 'true');
+  await expect(area).toContainText('Спорт');
   await page.getByRole('button', { name: 'Записать', exact: true }).click();
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-07-07');
   await expect(page.locator('.day-record')).toHaveCount(0);
   await page.goto('/more');
   await page.getByRole('searchbox').fill('Надо чаще выходить гулять');
-  await expect(page.locator('.journal-entry-link').first()).toContainText('Мысль');
+  await expect(page.locator('.journal-entry-link').first()).toContainText('Запись');
 
   await page.clock.setFixedTime(new Date('2026-07-29T12:00:00Z'));
   await page.goto('/trends');
   const source = page.locator('.history-source').filter({ hasText: 'Надо чаще выходить гулять' });
   await expect(source).toBeVisible();
   await source.click();
-  await expect(page).toHaveURL(/\/events/);
+  await expect(page).toHaveURL(/\/results/);
   await page.goto('/settings#backup-settings');
   const pending = page.waitForEvent('download');
   await page.getByText('Экспорт без пароля', { exact: true }).click();
@@ -176,7 +176,7 @@ test('finds a first thought from a restored draft after three weeks without entr
   const stream = await (await pending).createReadStream();
   const data = JSON.parse(await text(stream));
   expect(data.dailyEntries).toEqual([]);
-  expect(data.results).toEqual([]);
+  expect(data.results).toEqual([expect.objectContaining({ date: '2026-07-07', kind: 'entry' })]);
   expect(data.courses ?? []).toEqual([]);
-  expect(data.lifeEvents).toEqual([expect.objectContaining({ date: '2026-07-07', type: 'insight' })]);
+  expect(data.lifeEvents).toEqual([]);
 });

@@ -86,8 +86,10 @@ export function useMonthReading(start: ComputedRef<string>, page: ComputedRef<Mo
       offset.value = Math.floor(section.rows.findIndex((e) => e.key === saved.key) / size) * size;
     }
     requestAnimationFrame(() => {
-      const links = Array.from(sheet.value?.querySelectorAll<HTMLAnchorElement>('a[data-key]') ?? []);
-      const link = links.find((e) => e.dataset.key === saved.key) ?? links[0];
+      const links = Array.from(
+        sheet.value?.closest('.year-book')?.querySelectorAll<HTMLAnchorElement>('.year-links a[data-key], .month-paper a[data-key]') ?? [],
+      );
+      const link = links.find((e) => e.dataset.key === saved.key) ?? sheet.value?.querySelector<HTMLAnchorElement>('a[data-key]');
       link?.focus({ preventScroll: true });
       link?.scrollIntoView({ block: 'center', behavior: 'instant' });
     });

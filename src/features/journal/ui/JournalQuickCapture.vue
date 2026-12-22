@@ -7,7 +7,15 @@ import { todayKey } from '@/services/dates';
 import QuickLine from './QuickLine.vue';
 import { RouterLink } from 'vue-router';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
-const props = defineProps<{ selectedDate: string; remember?: boolean; returning?: boolean }>();
+const props = defineProps<{
+  selectedDate: string;
+  remember?: boolean;
+  returning?: boolean;
+  previous: boolean;
+  editing: boolean;
+  text: string;
+}>();
+defineEmits<{ edit: [boolean]; text: [string]; save: [] }>();
 
 const store = useAppStore();
 const course = computed(() => courseAt(store.courses, props.selectedDate));
@@ -17,15 +25,18 @@ const focusLabel = computed(() => {
   if (props.selectedDate !== todayKey()) {
     return 'В этот день для меня было важно';
   }
-  return returningToday.value && course.value?.date !== props.selectedDate
-    ? 'Раньше для меня было важно · Перечитать'
-    : 'Сейчас для меня важно';
+  return returningToday.value && course.value?.date !== props.selectedDate ? 'Раньше для меня было важно · Перечитать' : 'Мой ориентир';
 });
 const rows = computed(() =>
   [
     ...store.results
       .filter((r) => r.date === props.selectedDate)
-      .map((r) => ({ ...r, target: 'journal-result-' + r.id, label: 'Итог', to: journalRecordPath('/results', r) })),
+      .map((r) => ({
+        ...r,
+        target: 'journal-result-' + r.id,
+        label: r.kind === 'entry' ? 'Запись' : 'Итог',
+        to: journalRecordPath('/results', r),
+      })),
     ...store.lifeEvents
       .filter((r) => r.date === props.selectedDate)
       .map((r) => ({
@@ -36,43 +47,38 @@ const rows = computed(() =>
       })),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
 );
-function createLocation(path: string, kind: string) {
-  return {
-    path,
-    query: {
-      create: '1',
-      date: props.selectedDate,
-      recall: kind,
-    },
-  };
-}
 </script>
-
 <template>
-  <nav v-if="remember" class="quick-capture" aria-label="Записать за выбранный день">
-    <RouterLink
-      v-for="item in [
-        { kind: 'result', title: 'Итог', icon: 'result' },
-        { kind: 'thought', title: 'Мысль', icon: 'note' },
-        { kind: 'event', title: 'Событие', icon: 'event' },
-      ] as const"
-      :key="item.kind"
-      :to="createLocation(item.kind === 'result' ? '/results' : '/events', item.kind)"
-      :aria-label="item.title"
+  <section id="write-today" class="today-writing" aria-label="Быстрые записи">
+    <slot name="priority">
+      <RouterLink
+        v-if="!remember && focus && store.settings.showCourseFocus"
+        class="focus-strip"
+        :to="{ path: '/course', query: selectedDate === todayKey() ? {} : { date: selectedDate } }"
+      >
+        <small>{{ focusLabel }}</small>
+        <span>{{ focus }}</span>
+      </RouterLink>
+    </slot>
+    <QuickLine
+      :id="editing ? 'day-note' : undefined"
+      :day="selectedDate"
+      :returning="returningToday && !rows.length && !store.entryByDate(selectedDate)"
+      :editing="editing"
+      :text="text"
+      @text="$emit('text', $event)"
+      @save="$emit('save')"
+      @close="$emit('edit', false)"
     >
-      <span><UiIcon :name="item.icon" /></span><strong>{{ item.title }}</strong>
-    </RouterLink>
-  </nav>
-  <section v-else id="write-today" class="today-writing" aria-label="Быстрые записи">
-    <RouterLink
-      v-if="focus && store.settings.showCourseFocus"
-      class="focus-strip"
-      :to="{ path: '/course', query: selectedDate === todayKey() ? {} : { date: selectedDate } }"
-    >
-      <small>{{ focusLabel }}</small>
-      <span>{{ focus }}</span>
-    </RouterLink>
-    <QuickLine :day="selectedDate" :returning="returningToday && !rows.length && !store.entryByDate(selectedDate)" />
+      <template #previous><slot name="previous" /></template>
+      <template v-if="remember" #ideas><slot name="ideas" /></template>
+    </QuickLine>
+    <div v-if="previous && !editing" class="today-lines">
+      <button type="button" @click="$emit('edit', true)">
+        <strong>Запись</strong><span>{{ text || 'Области дня' }}</span
+        ><i class="today-mark" aria-hidden="true"><UiIcon name="arrow-right" /></i>
+      </button>
+    </div>
     <div v-if="rows.length" class="today-lines">
       <RouterLink v-for="r in rows" :id="r.id === undefined ? undefined : r.target" :key="r.to" :to="r.to">
         <strong>{{ r.label }}</strong
@@ -104,14 +110,12 @@ function createLocation(path: string, kind: string) {
   overflow-wrap: anywhere;
 }
 .focus-strip:after {
-  content: '';
+  content: '→';
   position: absolute;
-  top: -2px;
-  right: 17px;
-  width: 15px;
-  height: 31px;
-  background: var(--desk-accent);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+  top: 50%;
+  right: 18px;
+  translate: 0 -50%;
+  color: var(--desk-leaf);
 }
 .focus-strip small {
   font-size: 12px;
@@ -125,12 +129,19 @@ function createLocation(path: string, kind: string) {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.today-lines a {
+.today-lines button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.today-lines :is(a, button) {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) 18px;
+  grid-template-columns: 62px minmax(0, 1fr) 18px;
   gap: 10px;
   align-items: center;
-  padding: 14px 0;
+  padding: 14px 10px;
   border-top: 1px solid var(--desk-rule);
   text-decoration: none;
   color: var(--desk-ink);
@@ -153,57 +164,5 @@ function createLocation(path: string, kind: string) {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.quick-capture {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 16px;
-}
-@media (max-width: 360px) {
-  .quick-capture a {
-    flex-direction: column;
-    gap: 2px;
-  }
-}
-.quick-capture a {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid var(--quick-capture-border);
-  border-radius: 5px;
-  position: relative;
-  border-bottom: 2px solid var(--desk-rule);
-  background: var(--quick-capture-surface);
-  color: var(--navy);
-  text-decoration: none;
-  box-shadow: none;
-}
-.quick-capture a:first-child span {
-  color: var(--desk-accent);
-}
-.quick-capture a:last-child span {
-  color: var(--desk-leaf);
-}
-.quick-capture a:hover {
-  background: var(--surface-success);
-  box-shadow: none;
-}
-.quick-capture span {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  color: var(--more-view-journal-text);
-}
-.quick-capture strong {
-  font-size: 13px;
-  line-height: 1.25;
 }
 </style>

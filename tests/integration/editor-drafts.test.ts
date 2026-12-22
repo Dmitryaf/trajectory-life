@@ -21,6 +21,20 @@ afterEach(async () => {
 });
 
 describe('editor draft persistence', () => {
+  it('rejects new and changed archived reviews without removing stored drafts', async () => {
+    const store = useAppStore();
+    await store.load();
+    const week = { ...emptyWeeklyReview('2020-05-25'), impression: 'У озера' };
+    const month = emptyMonthlyReview('2020-05-01');
+    const key = 'week:' + week.weekStart;
+    await db.weeklyReviews.put(week);
+    await store.saveEditorDraft({ ...draft, key });
+    await expect(store.saveReview({ ...week, impression: 'Другой текст' }, week, key)).rejects.toThrow('только для чтения');
+    await expect(store.saveMonthlyReview(month, null)).rejects.toThrow('только для чтения');
+    expect(await db.weeklyReviews.get(week.weekStart)).toEqual(week);
+    expect(await db.monthlyReviews.get(month.monthStart)).toBeUndefined();
+    expect(await db.editorDrafts.get(key)).toBeDefined();
+  });
   it('rejects a stale journal edit using the persisted version even when store state is old', async () => {
     const store = useAppStore();
     await db.results.put(result);

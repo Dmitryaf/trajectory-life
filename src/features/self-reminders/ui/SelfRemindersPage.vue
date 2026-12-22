@@ -14,7 +14,6 @@ import { useAppStore } from '@/stores/app';
 import EditorDraftNotice from '@/features/editor-drafts/EditorDraftNotice.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DirectionTabs from '@/features/course/ui/DirectionTabs.vue';
-import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
 import { useSelfReminderEditor } from '../useSelfReminderEditor';
@@ -80,7 +79,6 @@ async function moveReminder(reminder: SelfReminder) {
 
 <template>
   <PageShell class="self-reminders">
-    <CabinHeading title="Мои ориентиры" compact />
     <DirectionTabs />
 
     <div v-if="!open" class="self-reminders__actions">
@@ -197,7 +195,7 @@ async function moveReminder(reminder: SelfReminder) {
           >{{ category.label }}</RouterLink
         >
       </nav>
-      <template v-if="!archived && !open">
+      <template v-if="!archived && !open && !categoryEntries.length">
         <SectionIntro
           v-if="activeCategory === 'principle'"
           key="principles"
@@ -211,39 +209,6 @@ async function moveReminder(reminder: SelfReminder) {
           О чём вы редко задумываетесь в повседневных делах? Сформулируйте свой вопрос и ответьте на него сейчас. Через несколько месяцев
           попробуйте ответить снова. Сравните, в чём вы по-прежнему уверены, а в чём изменили мнение и почему.
         </SectionIntro>
-        <details class="writing-example">
-          <summary>Посмотреть примеры</summary>
-          <template v-if="activeCategory === 'question'">
-            <p>
-              <strong>Профессиональное развитие.</strong> Что изменилось в моей профессии за последний год? Насколько востребованы мои
-              знания? Чему я учусь на нынешней работе?
-            </p>
-            <p>
-              <strong>Убеждения.</strong> Какие мои взгляды основаны на собственном опыте? Когда я в последний раз менял мнение о чём-то
-              важном? Что меня убедило?
-            </p>
-            <p>
-              <strong>Действия и решения.</strong> Делаю ли я то, что считаю важным? Не затягиваю ли я подготовку, потому что боюсь
-              попробовать?
-            </p>
-            <p><strong>Отношение к себе.</strong> От чего зависит моё отношение к себе? Что произойдёт, если я этого лишусь?</p>
-            <p><strong>Жизнь в целом.</strong> Если следующие пять лет пройдут так же, как последний год, меня это устроит?</p>
-          </template>
-          <template v-else>
-            <p>
-              <strong>Не суди о своей жизни по одному дню.</strong> После неудачного разговора мне иногда кажется, что я вообще ни с чем не
-              справляюсь. Прежде чем делать выводы, вспомни, как прошёл месяц.
-            </p>
-            <p>
-              <strong>Не откладывай жизнь на потом.</strong> Я всё жду, когда будет больше денег и свободного времени. Что из того, что я
-              давно хочу, мне уже по силам?
-            </p>
-            <p>
-              <strong>Действуй, даже когда сомневаешься.</strong> Я могу неделями думать, получится ли у меня. Иногда проще один раз
-              попробовать.
-            </p>
-          </template>
-        </details>
       </template>
       <div :key="`${activeCategory}-${archived}`" class="self-reminders__results">
         <SelfReminderList v-if="categoryEntries.length" :reminders="categoryEntries" editable :selected-id="entryId">
@@ -292,6 +257,10 @@ async function moveReminder(reminder: SelfReminder) {
 <style scoped>
 .writing-example {
   max-width: 62ch;
+  margin-block: 12px 20px;
+  padding-inline: 14px;
+  background: var(--desk-wash);
+  border-inline-start: 2px solid var(--desk-leaf);
 }
 .writing-example summary {
   padding: 12px 0;
@@ -306,11 +275,18 @@ async function moveReminder(reminder: SelfReminder) {
 
 .record-extras summary,
 .schedule-this {
-  padding: 10px 0;
+  padding: 10px 6px;
+  text-decoration: none;
   min-height: 44px;
   color: var(--desk-leaf);
   cursor: pointer;
   font-weight: 650;
+}
+.schedule-this:is(:hover, :focus-visible, :active),
+.record-extras summary:is(:hover, :focus-visible, :active),
+.writing-example summary:is(:hover, :focus-visible, :active) {
+  background: var(--desk-wash);
+  border-radius: 6px;
 }
 .record-extras label {
   display: grid;
@@ -478,9 +454,6 @@ async function moveReminder(reminder: SelfReminder) {
   border-radius: 6px;
   background: var(--surface);
   box-shadow: none;
-}
-.self-reminders__collection :deep(summary) {
-  color: var(--desk-ink);
 }
 .self-reminders__empty {
   display: grid;

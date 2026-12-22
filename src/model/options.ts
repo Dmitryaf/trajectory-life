@@ -31,9 +31,6 @@ export const legacyCareerOptions: Option<CareerState>[] = [
   { id: 'result', label: 'Итог', icon: '✓' },
 ];
 
-// Keep the full catalogs for historical labels, analytics and exports.
-export const careerEntryOptions = careerOptions.filter((option) => option.id !== 'workday' && option.id !== 'work_result');
-
 export const activityOptions: Option<ActivityId>[] = [
   { id: 'walk', label: 'Прогулка', icon: '→' },
   { id: 'workout', label: 'Тренировка', icon: '△' },
@@ -130,7 +127,6 @@ export const resultAreaOptions: Option<ResultRecord['area']>[] = [
 
 export const dailyBlockOptions: Option<DailyBlockId>[] = [
   { id: 'sleep', label: 'Сон и состояние', icon: '◒' },
-  { id: 'career', label: 'Работа', icon: '↗' },
   { id: 'movement', label: 'Физическая активность', icon: '△' },
   { id: 'nutrition', label: 'Питание и вес', icon: '◐' },
 ];

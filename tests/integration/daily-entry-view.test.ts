@@ -43,7 +43,7 @@ describe('daily entry scenario', () => {
       props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const note = wrapper.get<HTMLTextAreaElement>('[aria-label="Заметка дня"]');
+    const note = wrapper.get<HTMLTextAreaElement>('#sleep-note');
     await note.setValue('До сохранения');
     await wrapper.get('form.checkin-grid').trigger('submit');
     await note.setValue('Введено во время сохранения');
@@ -54,7 +54,7 @@ describe('daily entry scenario', () => {
     expect(notifySaved).not.toHaveBeenCalled();
     expect(document.body.querySelector('.day-seal')).toBeNull();
     expect(document.body.querySelector('.floating-save-button')).not.toBeNull();
-    expect(saveDraft).toHaveBeenCalledWith(expect.objectContaining({ importantFact: 'Введено во время сохранения' }));
+    expect(saveDraft).toHaveBeenCalledWith(expect.objectContaining({ sleepNote: 'Введено во время сохранения' }));
   });
 
   it.each(['pending', 'conflict', 'error'] as const)('reports only local saving when cloud status is %s', async (status) => {
@@ -65,7 +65,7 @@ describe('daily entry scenario', () => {
       props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    await wrapper.get('[aria-label="Заметка дня"]').setValue('Только локальный результат');
+    await wrapper.get('#sleep-note').setValue('Только локальный результат');
     await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
     expect(notifySaved).toHaveBeenCalledWith('День сохранён на устройстве');
@@ -85,7 +85,7 @@ describe('daily entry scenario', () => {
       props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const card = wrapper.findAll('.form-card').find((item) => item.find('h2').text() === 'Заметка дня')!;
+    const card = wrapper.get('#sleep');
     await card.get('textarea').setValue('PRIVATE DAILY CANARY');
     await flushPromises();
     expect(emittedTelemetry).not.toHaveBeenCalled();
@@ -116,12 +116,13 @@ describe('daily entry scenario', () => {
     expect(wrapper.find('#day-note').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Зачем это заполнять?');
     expect(wrapper.text()).not.toContain('Вчера без записи');
-    expect(wrapper.findAll('.type-picker button')).toHaveLength(3);
+    expect(wrapper.find('.type-picker').exists()).toBe(false);
+    expect(wrapper.find('.area-choice').exists()).toBe(true);
     expect(note.text()).toContain('Не знаю, о чём написать');
     expect(wrapper.text()).not.toContain('Если хотите отмечать шаги к ней');
     expect(wrapper.find('.current-goal-summary').exists()).toBe(false);
     expect(wrapper.find('#goal-actions').exists()).toBe(false);
-    expect(wrapper.find('.today-header-tools a[href="/course"]').exists()).toBe(false);
+    expect(wrapper.find('.entry-date-picker a[href="/course"], .entry-date-picker a[href="/today/experiment"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Конкретное действие');
   });
 
@@ -136,8 +137,8 @@ describe('daily entry scenario', () => {
     expect(wrapper.findAll('[aria-label="Настроить главную"]')).toHaveLength(1);
     expect(wrapper.text()).not.toContain('С чего начать');
     expect(wrapper.find('#sleep').exists()).toBe(true);
-    expect(wrapper.find('.today-header-tools a[href="/course"]').exists()).toBe(false);
-    expect(wrapper.findAll('.form-card h2').map((item) => item.text())).toContain('Физическая активность');
+    expect(wrapper.find('.entry-date-picker a[href="/course"], .entry-date-picker a[href="/today/experiment"]').exists()).toBe(false);
+    expect(wrapper.findAll('.form-card h2').map((item) => item.text())).not.toContain('Физическая активность');
     expect(wrapper.find('.daily-additional-blocks').exists()).toBe(false);
     expect(wrapper.text()).toContain('Что хочется записать?');
     expect(wrapper.text()).not.toContain('Сон перед этой датой и сколько сил было в этот день.');
@@ -151,7 +152,7 @@ describe('daily entry scenario', () => {
       importantFact: `Запись ${offset}`,
     }));
     vi.spyOn(store, 'saveSettings').mockImplementation(async (settings) => {
-      store.settings = settings;
+      store.settings = typeof settings === 'function' ? settings(store.settings) : settings;
     });
     const wrapper = mount(TodayView, {
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
@@ -171,12 +172,12 @@ describe('daily entry scenario', () => {
     expect(store.settings.aiAnalysisNudgeDismissed).toBe(true);
     expect(wrapper.find('.ai-analysis-nudge').exists()).toBe(false);
     expect(wrapper.find('[aria-label="Пульс недели"]').exists()).toBe(false);
-    expect(wrapper.get('.checkin-grid').find('.form-card--daily-summary').exists()).toBe(true);
+    expect(wrapper.find('.today-writing textarea').exists()).toBe(true);
   });
 
-  it('keeps the active goal out of the daily work section', () => {
+  it('keeps legacy work settings out of the daily form and retains life areas', () => {
     const { pinia, store } = createStore();
-    store.dailyEntries = [{ ...emptyDailyEntry('2026-07-20'), importantFact: 'Обычная запись' }];
+    store.dailyEntries = [{ ...emptyDailyEntry('2026-07-21'), importantFact: 'Обычная запись' }];
     store.settings.activeDailyBlocks = ['career'];
     store.settings.activeLifeAreas = [];
     store.settings.activeFocusTitle = 'Подготовить доклад';
@@ -185,14 +186,10 @@ describe('daily entry scenario', () => {
       props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const workCard = wrapper.get('#career');
+    expect(wrapper.find('#career').exists()).toBe(false);
 
     expect(wrapper.find('#goal-actions').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Подготовить доклад');
-    expect(workCard.get('h2').text()).toBe('Что было на работе');
-    expect(workCard.text()).not.toContain('Шаги к цели');
-    expect(workCard.find('textarea').exists()).toBe(false);
-    expect(workCard.find('#life-areas').exists()).toBe(false);
     expect(wrapper.find('#day-note #life-areas').exists()).toBe(true);
   });
 
@@ -256,7 +253,7 @@ describe('daily entry scenario', () => {
     expect(wrapper.find('.ai-analysis-nudge').exists()).toBe(false);
   });
 
-  it('shows the weekly plan directly after the note without requiring daily tracking', () => {
+  it('shows the weekly plan before the input without requiring daily tracking', () => {
     const { pinia, store } = createStore();
     store.dailyEntries = [{ ...emptyDailyEntry('2026-07-20'), importantFact: 'Обычная запись' }];
     store.weeklyReviews = [{ ...emptyWeeklyReview('2026-07-13'), ifThenPlan: 'Если застряну, выйду на короткую прогулку' }];
@@ -268,11 +265,11 @@ describe('daily entry scenario', () => {
     expect(wrapper.get('[aria-label="Текущий план недели"]').text()).toContain('Если застряну, выйду на короткую прогулку');
     expect(wrapper.find('.today-pulse[aria-label="Пульс недели"]').exists()).toBe(false);
     expect(wrapper.find('.recovery-nudge').exists()).toBe(false);
-    const children = Array.from(wrapper.get('.checkin-grid').element.children);
+    const children = Array.from(wrapper.get('.today-writing').element.children);
     const plan = wrapper.get('[aria-label="Текущий план недели"]');
-    expect(plan.get('p').text()).toBe('Если застряну, выйду на короткую прогулку');
+    expect(plan.get('summary span').text()).toBe('Если застряну, выйду на короткую прогулку');
     expect(plan.get('a').attributes('href')).toBe('/week?week=2026-07-13#week-review');
-    expect(children.indexOf(plan.element)).toBe(children.indexOf(wrapper.get('.form-card--daily-summary').element) + 1);
+    expect(children[0]).toBe(plan.element);
   });
 
   it('keeps the note first and editable without a weekly pulse', async () => {
@@ -284,14 +281,15 @@ describe('daily entry scenario', () => {
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
     expect(wrapper.find('[aria-label="Пульс недели"]').exists()).toBe(false);
-    expect(wrapper.get('.checkin-grid').element.firstElementChild).toBe(wrapper.get('.form-card--daily-summary').element);
-    await wrapper.get('[aria-label="Заметка дня"]').setValue('Новый черновик');
-    expect(wrapper.get('.checkin-grid').classes()).toContain('checkin-grid--dirty');
+    expect(wrapper.find('#day-note').exists()).toBe(false);
+    await wrapper.get('.today-writing textarea').setValue('Новый черновик');
+    expect(wrapper.get('.checkin-grid').classes()).not.toContain('checkin-grid--dirty');
     expect(store.dailyEntries).toHaveLength(1);
   });
 
   it('validates sleep duration and saves the completed day with current criteria', async () => {
     const { pinia, store } = createStore();
+    store.settings.activeDailyBlocks = ['sleep', 'movement', 'nutrition'];
     store.settings.activeFocusTitle = 'Главный фокус';
     store.settings.focusOutcomeCriterion = 'Получить проверяемый результат';
     store.settings.focusReviewDate = '2026-08-01';
@@ -321,7 +319,7 @@ describe('daily entry scenario', () => {
       .findAll('.chip')
       .find((chip) => chip.text().includes('Бачата'))!
       .trigger('click');
-    const lifeAreaCard = wrapper.get('#day-note #life-areas');
+    const lifeAreaCard = wrapper.get('.area-choice');
     expect(lifeAreaCard?.text()).not.toContain('Английский');
 
     await wrapper.get('#bedtime').setValue('23:40');
@@ -335,9 +333,9 @@ describe('daily entry scenario', () => {
     expect(saveEntry).not.toHaveBeenCalled();
 
     await wrapper.get('#sleep-hours').setValue('7');
-    const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
+    const factCard = wrapper.get('#sleep');
     expect(factCard).toBeDefined();
-    await factCard!.get('textarea').setValue('Завершил важный разговор');
+    await wrapper.get('#sleep-note').setValue('Завершил важный разговор');
     await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
 
@@ -351,7 +349,7 @@ describe('daily entry scenario', () => {
       wakeTime: '07:30',
       sleepMinutes: 420,
       timeInBedMinutes: 470,
-      importantFact: 'Завершил важный разговор',
+      sleepNote: 'Завершил важный разговор',
       focusTitle: '',
       focusOutcomeCriterion: '',
       focusReviewDate: '',
@@ -364,6 +362,7 @@ describe('daily entry scenario', () => {
 
   it('treats a mobile weight with a decimal comma as a saved change', async () => {
     const { pinia, store } = createStore();
+    store.settings.activeDailyBlocks = ['sleep', 'movement', 'nutrition'];
     store.dailyEntries = [{ ...emptyDailyEntry('2026-07-21'), weightKg: 88 }];
     const saveEntry = vi.spyOn(store, 'saveEntry').mockImplementation(async (entry) => {
       store.dailyEntries = [entry];
@@ -451,33 +450,23 @@ describe('daily entry scenario', () => {
     expect(showPicker).toHaveBeenCalledOnce();
   });
 
-  it('stores explicit empty work without recording a goal answer', async () => {
+  it.each([true, false])('keeps a legacy empty work answer distinct from a missing one (%s)', async (recorded) => {
     const { pinia, store } = createStore();
-    store.settings.activeDailyBlocks.push('career');
-    store.settings.activeFocusTitle = 'Подготовиться к собеседованию';
-    const saveEntry = vi.spyOn(store, 'saveEntry').mockImplementation(async (entry) => entry);
+    const entry = emptyDailyEntry('2026-07-21');
+    if (recorded) {
+      entry.recordedFields.push('careerStates');
+    }
+    store.dailyEntries = [entry];
+    const saveEntry = vi.spyOn(store, 'saveEntry').mockImplementation(async (value) => value);
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-
-    const workCard = wrapper.get('#career');
-    expect(workCard.findAll('.chip').map((chip) => chip.text())).toEqual(['◫ Обучение', '◉ Общение по работе', '◇ Свой проект']);
-
-    const careerNone = workCard.findAll('button').find((button) => button.text() === 'Ничего из списка');
-    const actionNone = wrapper.findAll('button').find((button) => button.text() === 'Шага по цели не было');
-    await careerNone!.trigger('click');
-    expect(actionNone).toBeUndefined();
+    expect(wrapper.text().includes('Работа · Ничего из списка')).toBe(recorded);
+    await wrapper.get('#sleep-note').setValue('День дома');
     await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
-
-    expect(saveEntry).toHaveBeenCalledWith(
-      expect.objectContaining({
-        careerStates: [],
-        actionDirection: null,
-        recordedFields: expect.not.arrayContaining(['actionDirection']),
-      }),
-      null,
-    );
+    expect(saveEntry.mock.calls[0][0].recordedFields.includes('careerStates')).toBe(recorded);
   });
 
   it('keeps the original label of a legacy work option without offering unrelated old defaults', () => {
@@ -495,14 +484,10 @@ describe('daily entry scenario', () => {
     const wrapper = mount(TodayView, {
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const labels = wrapper
-      .get('#career')
-      .findAll('.chip')
-      .map((chip) => chip.text());
-
-    expect(labels).toContain('↗ Отклик/контакт');
-    expect(labels).not.toContain('◉ Собеседование');
-    expect(labels).not.toContain('▤ Рабочий день');
+    const labels = wrapper.get('.previous-context').text();
+    expect(labels).toContain('Отклик/контакт');
+    expect(labels).not.toContain('Собеседование');
+    expect(labels).not.toContain('Рабочий день');
   });
 
   it('omits retired defaults on a new day while preserving them when a historical day is edited', async () => {
@@ -535,12 +520,8 @@ describe('daily entry scenario', () => {
     }
 
     await wrapper.get('[aria-label="Дата записи"]').setValue('2026-07-20');
-    for (const label of retiredLabels.slice(3)) {
+    for (const label of retiredLabels) {
       expect(wrapper.get('.previous-context').text()).toContain(label);
-    }
-    for (const label of retiredLabels.slice(0, 3)) {
-      const chip = wrapper.findAll('.chip').find((item) => item.text().includes(label));
-      expect(chip?.attributes('aria-pressed')).toBe('true');
     }
     await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
@@ -572,10 +553,11 @@ describe('daily entry scenario', () => {
     ];
 
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
 
-    expect(wrapper.get('#career').text()).toContain('Старый рабочий вариант');
+    expect(wrapper.get('.previous-context').text()).toContain('Старый рабочий вариант');
     expect(wrapper.get('.previous-context').text()).toContain('Старый фактор');
     expect(wrapper.get('#life-areas').text()).toContain('Старая область');
   });
@@ -605,6 +587,7 @@ describe('daily entry scenario', () => {
       return entry;
     });
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
 
@@ -613,12 +596,12 @@ describe('daily entry scenario', () => {
     expect(headings).not.toContain('Что было на работе');
     expect(headings).not.toContain('Физическая активность');
     expect(headings).not.toContain('Питание');
-    expect(headings).toContain('Заметка дня');
+    expect(headings).not.toContain('Заметка дня');
     expect(headings).not.toContain('Области жизни');
     expect(wrapper.get('#day-note .note-areas__selected').text()).toContain('Семья');
     expect(wrapper.get('.past-goal').text()).toContain('Подготовка');
 
-    const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
+    const factCard = wrapper.get('#day-note');
     await factCard!.get('textarea').setValue('Обновил только общий факт');
     await wrapper.get('form.checkin-grid').trigger('submit');
     await flushPromises();
@@ -637,6 +620,7 @@ describe('daily entry scenario', () => {
 
   it('does not label an existing historical entry with the current goal or nutrition criterion', async () => {
     const { pinia, store } = createStore();
+    store.settings.activeDailyBlocks = ['sleep', 'movement', 'nutrition'];
     store.settings.activeFocusTitle = 'Новая текущая цель';
     store.settings.focusOutcomeCriterion = 'Новый критерий результата';
     store.settings.focusReviewDate = '2026-08-01';
@@ -650,6 +634,7 @@ describe('daily entry scenario', () => {
       },
     ];
     const wrapper = mount(TodayView, {
+      props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
 
@@ -706,7 +691,7 @@ describe('daily entry scenario', () => {
       props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
+    const factCard = wrapper.get('#sleep');
     await factCard!.get('textarea').setValue('Несохранённый факт');
 
     const unloadEvent = new Event('beforeunload', { cancelable: true });
@@ -736,14 +721,14 @@ describe('daily entry scenario', () => {
       props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const firstFact = firstWrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
+    const firstFact = firstWrapper.get('#sleep');
 
     await firstFact!.get('textarea').setValue('Черновик важной мысли');
     expect(document.body.querySelector('.floating-save-button')?.textContent).toContain('Сохранить день');
     await vi.advanceTimersByTimeAsync(500);
     await flushPromises();
 
-    expect(store.saveDailyEntryDraft).toHaveBeenCalledWith(expect.objectContaining({ importantFact: 'Черновик важной мысли' }));
+    expect(store.saveDailyEntryDraft).toHaveBeenCalledWith(expect.objectContaining({ sleepNote: 'Черновик важной мысли' }));
     expect(store.dailyEntries).toEqual([]);
     expect(document.body.querySelector('.floating-save-button')?.textContent).toContain('Черновик сохранён на этом устройстве');
     firstWrapper.unmount();
@@ -751,7 +736,7 @@ describe('daily entry scenario', () => {
     const restoredWrapper = mount(TodayView, {
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const restoredFact = restoredWrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
+    const restoredFact = restoredWrapper.get('#sleep');
     expect(restoredFact!.get('textarea').element).toHaveProperty('value', 'Черновик важной мысли');
     expect(document.body.querySelector('.floating-save-button')?.textContent).toContain('Восстановлены несохранённые изменения');
   });
@@ -782,7 +767,7 @@ describe('daily entry scenario', () => {
     });
 
     expect(wrapper.get('.draft-conflict-notice').text()).toContain('Черновик и сохранённая запись отличаются');
-    expect(wrapper.get('.form-card--daily-summary textarea').element).toHaveProperty('value', 'Локальный черновик');
+    expect(wrapper.get('#day-note textarea').element).toHaveProperty('value', 'Локальный черновик');
     expect(document.body.querySelector<HTMLButtonElement>('.floating-save-button')?.disabled).toBe(true);
 
     await wrapper.get('form.checkin-grid').trigger('submit');
@@ -830,7 +815,7 @@ describe('daily entry scenario', () => {
 
     expect(removeDraft).toHaveBeenCalledWith('2026-07-21');
     expect(wrapper.find('.draft-conflict-notice').exists()).toBe(false);
-    expect(wrapper.get('.form-card--daily-summary textarea').element).toHaveProperty('value', 'Сохранённая запись');
+    expect(wrapper.get('#day-note textarea').element).toHaveProperty('value', 'Сохранённая запись');
   });
 
   it('shows explicit historical non-action without asking a new question', () => {
@@ -848,7 +833,7 @@ describe('daily entry scenario', () => {
       props: { initialHash: '#day-note' },
       global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } },
     });
-    const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
+    const factCard = wrapper.get('#sleep');
     await factCard!.get('textarea').setValue('Не потерять эту запись');
     expect(document.body.querySelector('.floating-save-button')).not.toBeNull();
     await wrapper.get('form.checkin-grid').trigger('submit');
@@ -897,7 +882,7 @@ describe('daily entry scenario', () => {
     await router.push('/today');
     await router.isReady();
     const wrapper = mount({ template: '<RouterView />' }, { global: { plugins: [pinia, router], stubs: { RouterLink: routerLinkStub } } });
-    const factCard = wrapper.findAll('.form-card').find((card) => card.find('h2').text() === 'Заметка дня');
+    const factCard = wrapper.get('#sleep');
     await factCard!.get('textarea').setValue('Несохранённая запись');
     vi.spyOn(store, 'saveDailyEntryDraft').mockRejectedValue(new Error('IndexedDB unavailable'));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);

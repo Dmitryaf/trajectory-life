@@ -77,9 +77,13 @@ test('the themed routes fit a narrow screen and navigation gives the focused not
   await note.fill('Первая строка.\nПоследняя строка демонстрационной записи.');
   await expect(nav).toHaveCSS('opacity', '0');
   await expect(nav).toHaveCSS('pointer-events', 'none');
-  const bounds = (await note.boundingBox())!;
-  const save = (await page.locator('.floating-save-button').boundingBox())!;
-  expect(bounds.y + bounds.height).toBeLessThan(save.y);
+  await expect
+    .poll(async () => {
+      const bounds = (await note.boundingBox())!;
+      const save = (await page.locator('.floating-save-button').boundingBox())!;
+      return bounds.y + bounds.height - save.y;
+    })
+    .toBeLessThan(0);
 });
 
 test('panorama stays outside the notebook, shifts on scroll and rests while writing', async ({ page }) => {
@@ -112,4 +116,31 @@ test('panorama stays outside the notebook, shifts on scroll and rests while writ
   await expect(page.locator('.page--settings')).toBeVisible();
   await expect(backdrop).toHaveCount(1);
   await expect(backdrop).toHaveAttribute('data-paused', 'true');
+});
+
+test('keeps the device theme separate from local daylight', async ({ page }) => {
+  const root = page.locator('html');
+  const picker = page.getByRole('group', { name: 'Оформление' });
+  await expect(picker.getByRole('radio', { name: 'Как в системе' })).toBeChecked();
+  await expect(root).toHaveCSS('color-scheme', 'dark');
+  await picker.getByRole('radio', { name: 'Светлая' }).check();
+  await expect(root).toHaveCSS('color-scheme', 'light');
+  await page.reload();
+  await expect(picker.getByRole('radio', { name: 'Светлая' })).toBeChecked();
+  await expect(root).toHaveCSS('color-scheme', 'light');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await picker.getByRole('radio', { name: 'Светлая' }).press('ArrowRight');
+  await expect(root).toHaveCSS('color-scheme', 'dark');
+  const other = await page.context().newPage();
+  await other.clock.setFixedTime(new Date(visualDemoAnchor + 'T13:00:00Z'));
+  await other.goto('/today');
+  await expect(other.locator('.cabin-horizon')).toHaveAttribute('data-phase', 'day');
+  await expect(other.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await picker.getByRole('radio', { name: 'Светлая' }).check();
+  await expect(other.locator('html')).toHaveCSS('color-scheme', 'light');
+  await expect(other.locator('.cabin-horizon')).toHaveAttribute('data-phase', 'day');
+  await other.close();
+  await picker.getByRole('radio', { name: 'Как в системе' }).check();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(root).toHaveCSS('color-scheme', 'dark');
 });
