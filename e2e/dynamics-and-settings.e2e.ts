@@ -136,9 +136,14 @@ test('opens the archived experiment and its week even outside the longest compar
   await archiveEntry.click();
   await expect(page).toHaveURL(/\/trends#experiments$/);
   await expect(page.getByRole('heading', { name: 'Завершённые эксперименты' })).toBeVisible();
-  const back = await page.getByRole('link', { name: 'Вернуться к периоду' }).boundingBox();
-  const panel = await page.locator('#experiments').boundingBox();
-  expect(panel!.y - back!.y - back!.height).toBeGreaterThanOrEqual(12);
+  const back = page.getByRole('link', { name: 'Вернуться к периоду' });
+  await expect(back).toBeVisible();
+  // Read both viewport coordinates in the same frame while the anchor scrolls.
+  const gap = await back.evaluate((link) => {
+    const panel = document.getElementById('experiments')!;
+    return panel.getBoundingClientRect().top - link.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(12);
   const link = page.getByRole('link', { name: experiment.title, exact: true });
   await expect(link).toBeVisible();
   await page.goto(`/trends#experiment-${experiment.id}`);

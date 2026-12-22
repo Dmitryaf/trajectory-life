@@ -113,5 +113,5 @@ test('waits for a second backup import even while the first success message is v
   await page.locator('input[type="file"]').setInputFiles(visualDemoFilePath);
   await expect(page.locator('input[type="file"]')).toHaveValue('');
   await page.goto(`/week?week=${visualDemoAnchor}`);
-  await expect(page.locator('.period-records--featured h2')).toHaveCount(2);
+  await expect(page.locator('.dates button')).toHaveCount(7);
 });

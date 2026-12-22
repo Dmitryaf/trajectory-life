@@ -5,7 +5,6 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import {
   editableCategories,
   isActiveReminder,
-  principleGroups,
   selfReminderCategories,
   type SelfReminder,
   type SelfReminderCategory,
@@ -16,6 +15,7 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import DirectionTabs from '@/features/course/ui/DirectionTabs.vue';
 import PageShell from '@/shared/ui/layout/PageShell.vue';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
+import { principlePeers } from '../collection';
 import { useSelfReminderEditor } from '../useSelfReminderEditor';
 import QuestionAnswers from './QuestionAnswers.vue';
 import SelfReminderImport from './SelfReminderImport.vue';
@@ -41,6 +41,11 @@ const activeCategory = computed(() => {
 });
 const categoryEntries = computed(() => entries.value.filter((item) => sectionFor(item.category) === activeCategory.value));
 const editor = useSelfReminderEditor();
+const pinned = computed(() => principlePeers(entries.value, true));
+const unpinned = computed(() => principlePeers(entries.value, false));
+function peers(reminder: SelfReminder) {
+  return reminder.pinned ? pinned.value : unpinned.value;
+}
 const { open, form, source, busy, conflict, dirty, drafts } = editor;
 const { notice, error } = drafts;
 const field = useTemplateRef<HTMLTextAreaElement>('reminderText');
@@ -141,15 +146,8 @@ async function moveReminder(reminder: SelfReminder) {
             <option v-for="category in editableCategories" :key="category.value" :value="category.value">{{ category.label }}</option>
           </select>
         </label>
-        <details class="record-extras" :open="!!source?.title || !!source?.principleGroup">
-          <summary>{{ form.category === 'principle' ? 'Группа и заголовок' : 'Заголовок' }}</summary>
-          <label v-if="form.category === 'principle'">
-            Группа принципа
-            <select v-model="form.principleGroup" :disabled="busy">
-              <option value="">Без группы</option>
-              <option v-for="group in principleGroups" :key="group.value" :value="group.value">{{ group.label }}</option>
-            </select>
-          </label>
+        <details class="record-extras" :open="!!source?.title">
+          <summary>Заголовок</summary>
           <label>
             Заголовок (необязательно)
             <input v-model="form.title" type="text" :readonly="busy" />
@@ -226,6 +224,20 @@ async function moveReminder(reminder: SelfReminder) {
               >
                 {{ reminder.pinned ? 'Открепить' : 'Закрепить' }}
               </ActionButton>
+              <template v-if="!archived && reminder.category === 'principle' && peers(reminder).length > 1">
+                <ActionButton
+                  variant="secondary"
+                  :disabled="busy || peers(reminder)[0]?.id === reminder.id"
+                  @click="editor.move(reminder, -1)"
+                  >Выше</ActionButton
+                >
+                <ActionButton
+                  variant="secondary"
+                  :disabled="busy || peers(reminder).at(-1)?.id === reminder.id"
+                  @click="editor.move(reminder, 1)"
+                  >Ниже</ActionButton
+                >
+              </template>
               <RouterLink
                 v-if="reminder.category === 'principle' && !reminder.archived"
                 class="schedule-this"

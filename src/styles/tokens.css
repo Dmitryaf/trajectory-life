@@ -133,15 +133,7 @@
 
   /* Period reviews */
   --review-section-divider: #e8eeeb;
-  --weekly-rhythm-border: #dde6e2;
-  --weekly-rhythm-shadow: rgba(16, 45, 44, 0.065);
-  --weekly-rhythm-item-border: #e2eae6;
   --weekly-rhythm-item-surface: #fbfdfc;
-  --weekly-rhythm-item-alt-surface: #f7f9f8;
-  --weekly-rhythm-meta: #66756f;
-  --weekly-rhythm-text: #3f504a;
-  --weekly-rhythm-pill-surface: #eaf3ef;
-  --weekly-rhythm-pill-text: #41675b;
   --weekly-overview-border: #e0ebe6;
   --weekly-overview-surface: #f3f7f4;
   --weekly-overview-text: #45554f;
@@ -153,16 +145,7 @@
   --review-cue-title: #344055;
   --review-cue-positive-border: #d9eee5;
   --review-cue-positive-surface: #f4fbf8;
-  --period-record-border: #dfe9e4;
   --period-record-surface: rgba(255, 255, 255, 0.78);
-  --period-record-meta-surface: #eef4f1;
-  --period-record-meta-text: #52645e;
-  --period-record-note-border: #e1ebe6;
-  --period-record-note-text: #38564d;
-  --period-record-action: #298564;
-  --period-pill-border: #cce4da;
-  --period-pill-surface: #e4f5ee;
-  --period-pill-text: #26654f;
   --metric-switcher-border: #dfe6f0;
   --metric-switcher-surface: #f8fafc;
   --metric-switcher-text: #687287;
@@ -171,7 +154,6 @@
   --decision-follow-up-border: #bfe0d2;
 
   /* Analytics */
-  --history-overview-gradient: #f1faf6;
   --history-range-shadow: rgba(16, 45, 44, 0.16);
   --history-range-control-surface: rgba(255, 255, 255, 0.08);
   --history-range-control-shadow: rgba(0, 0, 0, 0.15);
@@ -321,17 +303,6 @@
   --bottom-nav-active-shadow: rgba(0, 0, 0, 0.14);
 
   /* Month review */
-  --month-card-border: #dde6e2;
-  --month-card-shadow: rgba(16, 45, 44, 0.065);
-  --month-summary-shadow: rgba(16, 45, 44, 0.09);
-  --month-summary-item-border: #e2eae6;
-  --month-goal-border: #e5eadf;
-  --month-goal-surface: #f7fbf5;
-  --month-goal-title: #2f604e;
-  --month-goal-text: #466458;
-  --month-metric-text: #576176;
-  --month-metric-accent: #437b69;
-  --month-metric-track: #edf0f5;
   --month-insight-border: #dce7e2;
   --month-insight-gradient: #f4faf7;
   --month-insight-pill-surface: #e8f3ee;
@@ -343,20 +314,6 @@
   --month-chart-title: #3d485e;
 
   /* Week review */
-  --week-prompt-border: #cfe9de;
-  --week-prompt-surface-start: #e6f6ef;
-  --week-prompt-surface-end: #f8fcfa;
-  --week-prompt-shadow: rgba(33, 111, 85, 0.06);
-  --week-prompt-action: #268466;
-  --week-prompt-text: #345d50;
-  --week-results-surface: #fbfcff;
-  --week-results-text: #677187;
-  --week-results-meta-surface: #eef2f7;
-  --week-results-meta-text: #536075;
-  --week-event-border: #f0ddd8;
-  --week-event-meta: #8a604f;
-  --week-event-title: #5d4036;
-  --week-event-text: #7b655e;
   --week-decision-badge-surface: rgba(217, 241, 231, 0.72);
   --week-decision-badge-text: #45645b;
   --week-data-border: #dfe5ef;
@@ -539,14 +496,7 @@
   --pwa-nudge-action: var(--brand-strong);
 
   --review-section-divider: var(--line);
-  --weekly-rhythm-border: var(--line);
-  --weekly-rhythm-item-border: var(--line-soft);
   --weekly-rhythm-item-surface: var(--surface);
-  --weekly-rhythm-item-alt-surface: var(--surface-soft);
-  --weekly-rhythm-meta: var(--muted);
-  --weekly-rhythm-text: var(--text);
-  --weekly-rhythm-pill-surface: var(--cabin-night-leaf);
-  --weekly-rhythm-pill-text: var(--cabin-night-leaf-text);
   --weekly-overview-border: var(--line);
   --weekly-overview-surface: var(--cabin-night-leaf);
   --weekly-overview-text: var(--cabin-night-leaf-text);
@@ -558,16 +508,7 @@
   --review-cue-title: var(--text);
   --review-cue-positive-border: var(--line-success);
   --review-cue-positive-surface: var(--cabin-night-leaf);
-  --period-record-border: var(--line);
   --period-record-surface: var(--surface);
-  --period-record-meta-surface: var(--surface-soft);
-  --period-record-meta-text: var(--muted);
-  --period-record-note-border: var(--line-soft);
-  --period-record-note-text: var(--text);
-  --period-record-action: var(--brand-strong);
-  --period-pill-border: var(--line-success);
-  --period-pill-surface: var(--cabin-night-leaf);
-  --period-pill-text: var(--cabin-night-leaf-text);
   --metric-switcher-border: var(--line);
   --metric-switcher-surface: var(--surface-soft);
   --metric-switcher-text: var(--muted);
@@ -575,15 +516,6 @@
   --metric-switcher-active-text: var(--cabin-night-leaf-text);
   --decision-follow-up-border: var(--line-success);
 
-  --month-card-border: var(--line);
-  --month-summary-item-border: var(--line-soft);
-  --month-goal-border: var(--line-success);
-  --month-goal-surface: var(--cabin-night-leaf);
-  --month-goal-title: var(--cabin-night-leaf-text);
-  --month-goal-text: var(--cabin-night-leaf-text);
-  --month-metric-text: var(--muted);
-  --month-metric-accent: var(--brand-strong);
-  --month-metric-track: var(--line-soft);
   --month-insight-border: var(--line);
   --month-insight-gradient: var(--surface-soft);
   --month-insight-pill-surface: var(--cabin-night-leaf);
@@ -593,26 +525,12 @@
   --month-chart-surface: var(--surface-soft);
   --month-chart-text: var(--muted);
   --month-chart-title: var(--text);
-  --week-prompt-border: var(--line-success);
-  --week-prompt-surface-start: var(--cabin-night-leaf);
-  --week-prompt-surface-end: var(--surface);
-  --week-prompt-action: var(--brand-strong);
-  --week-prompt-text: var(--cabin-night-leaf-text);
-  --week-results-surface: var(--surface);
-  --week-results-text: var(--muted);
-  --week-results-meta-surface: var(--surface-soft);
-  --week-results-meta-text: var(--muted);
-  --week-event-border: #795848;
-  --week-event-meta: var(--cabin-night-warm-text);
-  --week-event-title: var(--text);
-  --week-event-text: var(--muted);
   --week-decision-badge-surface: var(--cabin-night-leaf);
   --week-decision-badge-text: var(--cabin-night-leaf-text);
   --week-data-border: var(--line);
   --week-data-surface: var(--surface-soft);
   --week-data-text: var(--muted);
 
-  --history-overview-gradient: var(--cabin-night-leaf);
   --history-timeline-marker: var(--muted);
   --history-timeline-item-border: var(--line);
   --history-timeline-marker-ring: var(--line);

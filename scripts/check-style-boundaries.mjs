@@ -9,11 +9,7 @@ const styleEntry = 'src/style.css';
 const targetGlobalStyleOrder = ['src/styles/tokens.css', 'src/styles/reset.css', 'src/styles/base.css', 'src/styles/utilities.css'];
 const targetGlobalStyles = new Set(targetGlobalStyleOrder);
 const allowedUtilityClasses = new Set(['visually-hidden']);
-const legacyViewStyleBudgets = new Map([
-  ['src/views/MonthView.css', 3942],
-  ['src/views/TodayView.css', 4320],
-  ['src/views/WeekView.css', 3657],
-]);
+const legacyViewStyleBudgets = new Map([['src/views/TodayView.css', 4320]]);
 const allowedUnusedTokens = new Set();
 
 async function collectFiles(directory) {

@@ -67,10 +67,13 @@ test('keeps pins in directions on desktop and mobile', async ({ page }) => {
     await page.goto('/today');
     await expect(page.locator('.today-writing textarea')).toBeVisible();
     await expect(page.locator('.mobile-principles,.today-principles')).toHaveCount(0);
+    // Let the lazy header finish loading before a full document navigation in WebKit.
+    await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
     await page.goto('/self-reminders?entry=visible');
     await expect(page.getByText('Сделать перерыв', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Открепить' })).toBeVisible();
     await expectPageFitsViewport(page, 'pinned principles at ' + width);
+    await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   }
 });
 

@@ -40,7 +40,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
   await expect(page.getByRole('link', { name: /Обзор недели/ })).toHaveCount(0);
   await page.getByRole('link', { name: /Обзор месяца/ }).click();
-  await expect(page).toHaveURL(/\/month\?month=2026-10-01$/);
+  await expect(page).toHaveURL(/\/month\?month=2026-10-01#month-review$/);
   await expect(page.getByText('За этот месяц пока нет записей')).toBeVisible();
   await page.getByText('Вопросы месяца', { exact: true }).click();
   await expect(page.getByText(firstText, { exact: true })).toBeVisible();
@@ -131,10 +131,16 @@ test('keeps all principles in directions and shows the same optional topics acro
   }
   await page.goto('/self-reminders#principle');
   const panel = page.locator('#principle');
-  await expect(panel.locator('.principle-group li')).toHaveCount(26);
-  const foundation = panel.locator('.principle-group').filter({ hasText: 'Основополагающие принципы' });
-  await expect(foundation.getByRole('list').locator('summary').nth(0)).toHaveText('Принцип 12');
-  await expect(foundation.getByRole('list').locator('summary').nth(1)).toHaveText('Принцип 5');
+  await expect(panel.getByRole('list')).toHaveCount(1);
+  await expect(panel.locator('li')).toHaveCount(26);
+  await expect(panel.getByText(/Основополагающие принципы|Без группы/)).toHaveCount(0);
+  await expect(panel.locator('summary').nth(0)).toHaveText('Принцип 12');
+  await expect(panel.locator('summary').nth(1)).toHaveText('Принцип 5');
+  await panel.locator('summary').first().click();
+  await panel.getByRole('button', { name: 'Ниже', exact: true }).click();
+  await expect(panel.locator('summary').first()).toHaveText('Принцип 5');
+  await page.reload();
+  await expect(panel.locator('summary').nth(1)).toHaveText('Принцип 12');
   await page.screenshot({ path: info.outputPath('principles.png') });
   await page.getByRole('link', { name: 'Вопросы к себе', exact: true }).click();
   await expect(page.locator('#question')).toBeVisible();
@@ -213,12 +219,12 @@ test('previews a reminders file, imports once and finds archived entries in prin
   await record.locator('summary').click();
   await record.getByRole('button', { name: 'Редактировать' }).click();
   await expect(page.locator('.record-extras')).toHaveAttribute('open', '');
-  await page.getByLabel('Группа принципа').selectOption('foresight');
+  await expect(page.getByLabel('Группа принципа')).toHaveCount(0);
   await page.getByLabel('Текст записи').fill(foundation.text + '\nЧерновик');
   await expect(input).toBeDisabled();
   await page.getByRole('link', { name: 'Направление', exact: true }).click();
   await page.getByRole('link', { name: 'Принципы и вопросы' }).click();
-  await expect(page.getByLabel('Группа принципа')).toHaveValue('foresight');
+  await expect(page.getByLabel('Группа принципа')).toHaveCount(0);
   await expect(page.getByLabel('Текст записи')).toHaveValue(foundation.text + '\nЧерновик');
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Отмена', exact: true }).click();
