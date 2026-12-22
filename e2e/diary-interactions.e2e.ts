@@ -31,7 +31,7 @@ for (const width of [320, 390, 1440]) {
     const position = await readLayoutBox(questions, 'questions');
     await expect(questions).toHaveCSS('text-decoration-line', 'none');
     await questions.click();
-    await expect(page.getByRole('heading', { name: 'Вопросы к себе' })).toBeVisible();
+    await expect(page.locator('#question').getByText('Пример 0', { exact: true })).toBeVisible();
     await expect(questions).toHaveAttribute('aria-current', 'page');
     await page.evaluate(() => new Promise(requestAnimationFrame));
     expectSamePosition(position, await readLayoutBox(questions, 'selected filter'), 'selected filter');

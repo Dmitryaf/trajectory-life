@@ -308,7 +308,11 @@ test('keeps the Journal and archive chrome compact at pilot widths', async ({ pa
       .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
     const collections = page.getByRole('navigation', { name: 'Моя история', exact: true });
     await expect(collections.getByRole('link')).toHaveCount(2);
-    await expect(page.getByRole('navigation', { name: 'Периоды дневника' }).getByRole('link')).toHaveCount(3);
+    const periods = page.getByRole('navigation', { name: 'Периоды дневника' });
+    await expect(periods.getByRole('link')).toHaveText(['Календарь']);
+    await periods.locator('summary').click();
+    await expect(periods.getByRole('link')).toHaveText(['Календарь', 'Обзор недели', 'Обзор месяца']);
+    await periods.locator('summary').click();
     const collectionBox = await readLayoutBox(collections, `Journal collections at ${width}px`);
     const searchBox = await readLayoutBox(page.getByRole('searchbox', { name: 'Поиск по всем записям' }), `Journal search at ${width}px`);
     expect(journalTitleSize, `Journal title size at ${width}px`).toBeLessThanOrEqual(width <= 720 ? 34 : 44);
@@ -572,17 +576,15 @@ test('keeps change history visible and one metric behind a compact mobile disclo
   const insights = page.locator('.dashboard-card--insights');
   const history = page.locator('.history-timeline--featured');
   const metric = page.locator('.trends-metric-details');
-  await expect(insights).toBeVisible();
+  await expect(insights).toHaveCount(0);
   await expect(history).toBeVisible();
   await expect(metric).toHaveAttribute('open', '');
   await expect(history.locator('.decision-timeline__item')).toHaveCount(10);
   await expect(history.locator('.archive-pagination')).toBeVisible();
   await expect(history.locator('.archive-pagination span')).toHaveText(/^1 из \d+$/);
-  const primaryCueCount = await page.locator('.review-cue-grid--primary .review-cue').count();
-  expect(primaryCueCount).toBeGreaterThan(0);
-  expect(primaryCueCount).toBeLessThanOrEqual(3);
+  await expect(page.locator('.review-cue-grid--primary')).toHaveCount(0);
 
-  const chartPanelBox = await insights.boundingBox();
+  const chartPanelBox = await metric.boundingBox();
   const historyBox = await history.boundingBox();
   expect(chartPanelBox).not.toBeNull();
   expect(historyBox).not.toBeNull();
@@ -1055,6 +1057,7 @@ for (const width of [320, 390, 1440]) {
 
 test('opens the exact settings section from a daily card', async ({ page }) => {
   await page.goto('/today');
+  await openLegacyNote(page);
   await page.getByRole('button', { name: 'Добавить область' }).click();
   await page.locator('#life-areas').getByRole('link', { name: 'Настроить' }).click();
 

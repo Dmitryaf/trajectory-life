@@ -72,7 +72,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await expect(page.getByLabel('Текст записи')).toHaveValue(editedText);
   await expect(page.getByLabel('Заголовок')).toHaveValue('Проверка идеи');
   await page.getByRole('button', { name: 'Сохранить запись' }).click();
-  await expect(page.getByRole('heading', { name: 'Вопросы к себе' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Вопросы к себе', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByText('Проверка идеи', { exact: true }).click();
   await expect(page.getByText(editedText, { exact: true })).toBeVisible();
   await expect(page.getByText('Проверка идеи', { exact: true })).toBeVisible();

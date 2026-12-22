@@ -157,7 +157,7 @@ async function openReturningDay(page: Page, width: number) {
   return settings;
 }
 for (const width of [390, 1440]) {
-  test(`keeps compact home controls and the daily note prominent at ${width}px`, async ({ page }, testInfo) => {
+  test(`keeps compact home controls and the writing field prominent at ${width}px`, async ({ page }, testInfo) => {
     const settings = await openReturningDay(page, width);
     await expect(page.getByLabel('Пульс недели', { exact: true })).toHaveCount(0);
     const headerBox = await readLayoutBox(page.locator('.page--today > .page-heading'), 'today heading');
@@ -450,6 +450,7 @@ test('keeps navigation, fixed actions and dialogs inside safe areas and a reduce
   expect(navigationBox).not.toBeNull();
 
   await openLegacyNote(page);
+  await emulateSafeViewport(page, { top: 24, right: 18, bottom: 34, left: 18 }, 844);
   await page.getByLabel('Текст записи', { exact: true }).fill('Проверка safe area');
   const saveBox = await page.locator('.floating-save-button').boundingBox();
   expect(saveBox).not.toBeNull();

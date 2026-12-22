@@ -62,10 +62,13 @@ const visibleResults = computed(() =>
 );
 
 async function remove(id?: number) {
-  if (id === undefined || removingIds.value.includes(id) || !window.confirm('Удалить эту запись?')) {
+  if (id === undefined || removingIds.value.includes(id)) {
     return;
   }
   const entry = store.results.find((r) => r.id === id)?.kind === 'entry';
+  if (!window.confirm(entry ? 'Удалить эту запись?' : 'Удалить этот итог?')) {
+    return;
+  }
   removingIds.value.push(id);
   try {
     await store.removeResult(id);
