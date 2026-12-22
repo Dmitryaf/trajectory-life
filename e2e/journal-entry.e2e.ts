@@ -1,4 +1,4 @@
-import { openLegacyNote } from './legacy-note';
+import { openLegacyNote, restoreTypedLine } from './legacy-note';
 import { expect, test, type Page } from './fixtures';
 import { readFile } from 'node:fs/promises';
 import type { ExportPayload } from '../src/features/backup/snapshot';
@@ -49,7 +49,7 @@ test('keeps saved notes editable without a separate visibility switch', async ({
   await page.goto(entryUrl);
   await expect(page.locator('.today-lines button')).toContainText(text);
   await expect(note).toHaveValue('');
-  await expect(page.locator('.type-picker button')).toHaveText(['Итог', 'Мысль', 'Событие']);
+  await expect(page.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
   await expect(page.locator('.today-writing textarea')).toBeVisible();
 
   await page.goto('/more');
@@ -77,14 +77,14 @@ test('keeps the selected historical day for quick capture and finds the saved so
   // Exercises two independent saves, search, Back navigation and a fresh app load.
   test.slow();
   const day = '2026-01-12';
-  for (const [path, label] of [
-    ['results', 'Итог'],
-    ['events', 'Событие'],
-  ]) {
+  for (const [path, kind] of [
+    ['results', 'result'],
+    ['events', 'event'],
+  ] as const) {
     await page.goto(`/today?date=${day}`);
     const input = page.locator('.today-writing');
-    await input.getByRole('button', { name: label, exact: true }).click();
     await input.locator('textarea').fill(`Контрольная запись журнала ${path}`);
+    await restoreTypedLine(page, kind);
     await input.locator('button[type=submit]').click();
     await expect(input.locator('textarea')).toHaveValue('');
     await expect(page.locator('.today-lines')).toContainText('Контрольная запись журнала ' + path);

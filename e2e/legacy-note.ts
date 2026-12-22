@@ -44,3 +44,41 @@ export async function openLegacyNote(page: Page) {
   await page.goto(url.href);
   await expect(page.locator('#day-note textarea')).toBeVisible();
 }
+
+// Reproduce a line saved before the Today type controls were retired.
+export async function restoreTypedLine(page: Page, kind: 'result' | 'event' | 'thought') {
+  await expect(page.locator('.line-status')).toContainText('Черновик сохранён');
+  await page.evaluate(
+    (type) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('trajectory');
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction('editorDrafts', 'readwrite');
+          const table = tx.objectStore('editorDrafts');
+          const rows = table.getAll();
+          rows.onsuccess = () => {
+            const row = rows.result.find((item) => item.key.startsWith('line:'));
+            if (!row) {
+              tx.abort();
+              return;
+            }
+            row.value = JSON.stringify({ ...JSON.parse(row.value), kind: type });
+            table.put(row);
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => {
+            db.close();
+            reject(tx.error);
+          };
+        };
+      }),
+    kind,
+  );
+  await page.reload();
+  await expect(page.locator('.previous-kind')).toBeVisible();
+}

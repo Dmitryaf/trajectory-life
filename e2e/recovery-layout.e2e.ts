@@ -106,7 +106,7 @@ test('shows yesterday recovery and journal shortcuts before the daily metrics', 
     expectVerticalSeparation(shortcutsBox, noteBox, 12, 'journal before daily note');
     await expectPageFitsViewport(page, `restored Today order at ${width}px`);
   }
-  await expect(shortcuts.locator('.type-picker button')).toHaveText(['Итог', 'Мысль', 'Событие']);
+  await expect(shortcuts.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
   await recovery.click();
   await expect(page.getByLabel('Дата записи', { exact: true })).toHaveValue('2026-10-04');
   await expect(page.locator('.quick-line textarea')).toHaveValue('Незаконченный текст');

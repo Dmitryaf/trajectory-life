@@ -163,7 +163,7 @@ for (const width of [390, 1440]) {
     const headerBox = await readLayoutBox(page.locator('.page--today > .page-heading'), 'today heading');
     const settingsBox = await readLayoutBox(settings, 'home settings action');
     const dateBox = await readLayoutBox(page.locator('.entry-date-control'), 'date action');
-    const quickBox = await readLayoutBox(page.locator('.type-picker'), 'quick journal actions');
+    const quickBox = await readLayoutBox(page.locator('.today-writing .line-tools'), 'quick journal actions');
     const noteBox = await readLayoutBox(page.locator('.today-writing textarea'), 'journal input');
     expect(settingsBox.height).toBeGreaterThanOrEqual(44);
     expect(settingsBox.y).toBeGreaterThanOrEqual(headerBox.y);
@@ -174,7 +174,7 @@ for (const width of [390, 1440]) {
     expect(headerBox.height).toBeLessThan(width === 390 ? 350 : 260);
     expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(quickBox.y);
     expect(noteBox.y + noteBox.height).toBeLessThan(650);
-    const quickLinks = page.locator('.type-picker button');
+    const quickLinks = page.locator('.today-writing .line-tools > button');
     const firstQuick = await readLayoutBox(quickLinks.nth(0), 'first quick action');
     const secondQuick = await readLayoutBox(quickLinks.nth(1), 'second quick action');
     expect(Math.abs(firstQuick.y - secondQuick.y)).toBeLessThanOrEqual(1);
