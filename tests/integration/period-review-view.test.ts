@@ -88,11 +88,11 @@ describe('period review navigation', () => {
     await flushPromises();
     expect(wrapper.find('.period-empty-guide').exists()).toBe(false);
     const weeks = wrapper.get('.month-week-reviews');
-    expect(weeks.findAll('article')).toHaveLength(2);
+    expect(weeks.findAll('a')).toHaveLength(2);
     expect(weeks.text()).toContain('Помогал разговор с другом');
     expect(weeks.text()).toContain('Пока без решения');
-    expect(weeks.text()).toContain('Стало проще отдыхать');
-    expect(weeks.text()).toContain('включая дни соседнего месяца');
+    expect(weeks.text()).not.toContain('Стало проще отдыхать');
+    expect(weeks.findAll('a')[0]!.attributes('href')).toBe('/week?week=2026-07-01#week-review');
     const target = '/week?week=2026-07-13#week-review';
     expect(weeks.findAll('a').map((link) => link.attributes('href'))).toContain(target);
     const source = mount(WeekView, {
@@ -445,22 +445,24 @@ describe('period review navigation', () => {
     expect(previousCard.text()).toContain('Заметки этой недели · 1');
   });
 
-  it('opens the full result and event inline and offers a direct route to their originals', () => {
+  it('opens the full result and event inline and offers a direct route to their originals', async () => {
     const { pinia, store } = createStore();
     const record = { id: 10, date: '2026-07-21', title: 'Встреча', note: 'Договорились о поездке', createdAt: '' };
     store.results = [{ ...record, area: 'career' }];
     store.lifeEvents = [{ ...record, type: 'event' }];
     for (const component of [WeekView, MonthView]) {
       const wrapper = mount(component, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-      const rows = wrapper.findAll('.period-record-preview details');
+      expect(wrapper.find('.period-reading').exists()).toBe(false);
+      await wrapper.get('.sources > .view-all').trigger('click');
+      const rows = wrapper.findAll('.period-reading .entry');
       expect(rows).toHaveLength(2);
-      expect(rows[0]!.get('summary').text()).toContain('Встреча');
+      expect(rows[0]!.text()).toContain('Встреча');
       expect(rows[0]!.get('p').text()).toBe(record.note);
-      expect(rows.map((row) => row.get('a').attributes('href'))).toEqual(['/results?entry=10', '/events?entry=10']);
+      expect(rows.map((row) => row.get('a').attributes('href'))).toEqual(expect.arrayContaining(['/results?entry=10', '/events?entry=10']));
     }
   });
 
-  it('keeps weekly and monthly results and events in matching bounded pages', async () => {
+  it('reveals one chronological list on demand for each period', async () => {
     const { pinia, store } = createStore();
     store.dailyEntries = [{ ...emptyDailyEntry('2026-07-21'), importantFact: 'Есть данные недели' }];
     store.results = Array.from({ length: 6 }, (_, index) => ({
@@ -480,35 +482,13 @@ describe('period review navigation', () => {
       createdAt: `2026-07-21T${String(12 + index).padStart(2, '0')}:00:00.000Z`,
     }));
     const global = { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } };
-    const periods = [
-      { wrapper: mount(WeekView, { global }), label: 'недели' },
-      { wrapper: mount(MonthView, { global }), label: 'месяца' },
-    ];
-
-    for (const { wrapper, label } of periods) {
-      const grouped = wrapper.get('.review-records');
-      expect(grouped.text()).not.toContain('Открыть все итоги');
-      expect(grouped.text()).not.toContain('Открыть все события');
-      expect(grouped.text()).toContain('Итог периода 5');
-      expect(grouped.text()).not.toContain('Итог периода 6');
-      expect(grouped.text()).toContain('Событие периода 5');
-      expect(grouped.text()).not.toContain('Событие периода 6');
-
-      const resultCard = wrapper.findAll('article.period-record-card').find((card) => card.text().includes(`Итоги ${label}`))!;
-      expect(resultCard.get('.period-record-preview li > span').text()).toBe('◒');
-
-      const resultPages = wrapper.get(`nav[aria-label="Страницы итогов ${label}"]`);
-      const eventPages = wrapper.get(`nav[aria-label="Страницы событий ${label}"]`);
-      expect(resultPages.text()).toContain('1 из 2');
-      expect(eventPages.text()).toContain('1 из 2');
-
-      await resultPages.get('button:last-child').trigger('click');
-      await eventPages.get('button:last-child').trigger('click');
-
-      expect(grouped.text()).not.toContain('Итог периода 5');
-      expect(grouped.text()).toContain('Итог периода 6');
-      expect(grouped.text()).not.toContain('Событие периода 5');
-      expect(grouped.text()).toContain('Событие периода 6');
+    for (const wrapper of [mount(WeekView, { global }), mount(MonthView, { global })]) {
+      expect(wrapper.find('.period-reading').exists()).toBe(false);
+      await wrapper.get('.sources > .view-all').trigger('click');
+      expect(wrapper.findAll('.period-reading article')).toHaveLength(1);
+      expect(wrapper.findAll('.period-reading .entry')).toHaveLength(13);
+      await wrapper.get('.sources-read .view-all').trigger('click');
+      expect(wrapper.find('.period-reading').exists()).toBe(false);
     }
   });
 
@@ -525,222 +505,41 @@ describe('period review navigation', () => {
     }
   });
 
-  it('keeps weekly observations and daily context before reflection and retains the week map', async () => {
+  it('lets the reader choose a day and keeps unrelated material out of the editor', async () => {
     const { pinia, store } = createStore();
-    store.dailyEntries = Array.from({ length: 5 }, (_, index) => ({
-      ...emptyDailyEntry(`2026-07-${String(20 + index).padStart(2, '0')}`),
-      recordedFields: ['sleepMinutes', 'energy', 'actionDirection', 'importantFact', 'lifeAreas'],
-      lifeAreas: ['sport'],
-      lifeAreasRecorded: true,
-      sleepMinutes: 390,
-      energy: 3,
-      actionDirection: 'preparation' as const,
-      importantFact: `Факт ${index + 1}`,
-    }));
-    store.results = [
-      {
-        id: 1,
-        date: '2026-07-22',
-        area: 'career',
-        title: 'Завершённый итог',
-        note: '',
-        createdAt: '2026-07-22T12:00:00.000Z',
-      },
-    ];
-    store.lifeEvents = [
-      {
-        id: 1,
-        date: '2026-07-23',
-        type: 'event',
-        title: 'Важное событие',
-        note: '',
-        createdAt: '2026-07-23T12:00:00.000Z',
-      },
-    ];
-    store.weeklyReviews = [emptyWeeklyReview('2026-07-20')];
-    const wrapper = mount(WeekView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-
-    if (wrapper.find('.reading button').exists()) {
-      await wrapper.get('.reading button').trigger('click');
-    }
-    const review = wrapper.get('#week-review');
-    const details = wrapper.get('details.week-data-details');
-    const records = wrapper.get('.period-records--featured');
-    const externalAnalysis = wrapper.get('#ai-analysis');
-    expect(records.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(review.element.compareDocumentPosition(externalAnalysis.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(details.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(wrapper.find('.period-analysis-card:not(#ai-analysis)').exists()).toBe(false);
-    expect(externalAnalysis.find('.review-cue-grid').exists()).toBe(false);
-    expect(wrapper.find('.review-cue-grid--primary').exists()).toBe(false);
-    expect(wrapper.find('.review-cue-grid--additional').exists()).toBe(false);
-    expect(review.find('.review-context-details').exists()).toBe(false);
-    expect((review.get('#week-decision').element as HTMLTextAreaElement).value).toBe('');
-    expect((details.element as HTMLDetailsElement).open).toBe(false);
-    expect(details.get('summary').text()).toBe('Показать записи по дням');
-    expect(details.find('.metrics-grid').exists()).toBe(false);
-    expect(details.find('.week-story-list').exists()).toBe(true);
-    expect(details.find('.heatmap').exists()).toBe(false);
-    expect(details.find('e-chart-panel-stub').exists()).toBe(false);
+    store.dailyEntries = [{ ...emptyDailyEntry('2026-07-21'), importantFact: 'Важный день' }];
+    store.results = [{ id: 7, date: '2026-07-22', area: 'sleep', title: 'Отдых', note: '', createdAt: '2026-07-22T00:00:00Z' }];
+    const wrapper = mount(WeekView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    expect(wrapper.findAll('.dates button')).toHaveLength(7);
+    expect(wrapper.findAll('.dates button').filter((button) => !button.element.hasAttribute('disabled'))).toHaveLength(2);
+    expect(wrapper.find('.course-review,.decision-follow-up,.week-story-list').exists()).toBe(false);
+    await wrapper.findAll('.dates button')[1]!.trigger('click');
+    expect(wrapper.get('.period-reading').text()).toContain('Важный день');
+    expect(wrapper.get('.period-reading').text()).not.toContain('Отдых');
+    await wrapper.findAll('.dates button')[2]!.trigger('click');
+    expect(wrapper.get('.period-reading').text()).toContain('Отдых');
   });
-
-  it('shows sparse weekly data as a compact day story without a graph', () => {
+  it('combines topics from text and daily entries once per day and filters the source records', async () => {
     const { pinia, store } = createStore();
-    store.dailyEntries = [
-      {
-        ...emptyDailyEntry('2026-07-21'),
-        recordedFields: ['sleepMinutes', 'energy', 'importantFact'],
-        sleepMinutes: 420,
-        energy: 3,
-        importantFact: 'Одна заполненная запись',
-      },
-    ];
-    const wrapper = mount(WeekView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-    const details = wrapper.get('details.week-data-details');
-
-    expect(details.get('.week-story-list').text()).toContain('Одна заполненная запись');
-    expect(details.findAll('.week-story-day')).toHaveLength(7);
-    expect(details.find('e-chart-panel-stub').exists()).toBe(false);
-  });
-
-  it('keeps the monthly decision before detailed analytics and compares filled weeks', async () => {
-    const { pinia, store } = createStore();
-    store.dailyEntries = Array.from({ length: 14 }, (_, index) => ({
-      ...emptyDailyEntry('2026-07-' + String(index + 1).padStart(2, '0')),
-      recordedFields: ['sleepMinutes', 'energy', 'actionDirection', 'importantFact', 'lifeAreas'],
-      lifeAreas: ['friends'],
-      lifeAreasRecorded: true,
-      sleepMinutes: 390 + Math.floor(index / 7) * 30,
-      energy: 2 + Math.floor(index / 7),
-      actionDirection: 'external' as const,
-      importantFact: 'Факт месяца ' + (index + 1),
-    }));
-    store.lifeEvents = [
-      {
-        id: 1,
-        date: '2026-07-10',
-        type: 'event',
-        title: 'Событие, которое изменило месяц',
-        note: '',
-        createdAt: '2026-07-10T12:00:00.000Z',
-      },
-    ];
-    store.monthlyReviews = [emptyMonthlyReview('2026-07-01')];
-    const wrapper = mount(MonthView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-
-    if (wrapper.find('.reading button').exists()) {
-      await wrapper.get('.reading button').trigger('click');
-    }
-    const review = wrapper.get('#month-review');
-    const analysis = wrapper.get('details.month-analysis-details');
-    const records = wrapper.get('.period-records--featured');
-    expect(review.element.compareDocumentPosition(analysis.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(records.element.compareDocumentPosition(review.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(wrapper.findAll('.month-week-overview .month-week-story > article').length).toBeGreaterThanOrEqual(2);
-    expect(wrapper.find('.review-cue-grid--primary').exists()).toBe(false);
-    expect(wrapper.find('.month-featured-events').exists()).toBe(false);
-    expect(records.text()).toContain('Событие, которое изменило месяц');
-    expect(review.find('.month-review-context').exists()).toBe(false);
-    expect(wrapper.find('.month-facts-details').exists()).toBe(false);
-    expect(wrapper.find('.metrics-grid').exists()).toBe(false);
-    expect(wrapper.find('.month-calendar').exists()).toBe(false);
-    expect((analysis.element as HTMLDetailsElement).open).toBe(false);
-    expect(analysis.find('.month-chart-guide').exists()).toBe(false);
-    expect(analysis.findAll('e-chart-panel-stub')).toHaveLength(0);
-    (analysis.element as HTMLDetailsElement).open = true;
-    await analysis.trigger('toggle');
-    expect(analysis.findAll('e-chart-panel-stub')).toHaveLength(1);
-    expect(analysis.text()).toContain('Области жизни');
-    expect(analysis.find('.review-cue-grid--additional').exists()).toBe(false);
-    expect(analysis.text()).not.toContain('Другие наблюдения и вопросы');
-  });
-
-  it('explains why monthly graphs are hidden when comparable data is scarce', () => {
-    const { pinia, store } = createStore();
-    store.dailyEntries = [
-      {
-        ...emptyDailyEntry('2026-07-21'),
-        recordedFields: ['sleepMinutes', 'energy', 'importantFact'],
-        sleepMinutes: 420,
-        energy: 3,
-        importantFact: 'Одна запись месяца',
-      },
-    ];
-    const wrapper = mount(MonthView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-    const analysis = wrapper.get('details.month-analysis-details');
-
-    expect(wrapper.get('.month-week-overview').text()).toContain('Для сравнения нужны записи хотя бы за две недели');
-    expect(analysis.get('.month-chart-guide').text()).toContain('Для графика пока мало данных');
-    expect(analysis.get('.month-chart-guide').text()).toContain('сон — 1, энергия — 1, вес — 0');
-    expect(analysis.find('e-chart-panel-stub').exists()).toBe(false);
-  });
-
-  it('shows the monthly weight graph from the first measurement', async () => {
-    const { pinia, store } = createStore();
-    store.dailyEntries = [
-      {
-        ...emptyDailyEntry('2026-07-21'),
-        recordedFields: ['weightKg', 'importantFact'],
-        weightKg: 81.4,
-        importantFact: 'Первое измерение веса за месяц',
-      },
-    ];
-    const wrapper = mount(MonthView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-    const analysis = wrapper.get('details.month-analysis-details');
-
-    expect(analysis.get('.metric-switcher').text()).toContain('Вес');
-    expect(analysis.get('.month-metric-card').text()).toContain('1 изм.');
-    (analysis.element as HTMLDetailsElement).open = true;
-    await analysis.trigger('toggle');
-    expect(analysis.findAll('e-chart-panel-stub')).toHaveLength(1);
-    expect(analysis.find('.month-chart-guide').exists()).toBe(false);
-  });
-
-  it('keeps monthly record groups together and paginates detailed notes', async () => {
-    const { pinia, store } = createStore();
-    store.dailyEntries = Array.from({ length: 9 }, (_, index) => {
-      const day = String(21 - index).padStart(2, '0');
-      return {
-        ...emptyDailyEntry(`2026-07-${day}`),
-        actionDirection: index % 2 === 0 ? 'preparation' : 'external',
-        actionNote: `Действие ${index + 1}`,
-        contextNote: `Контекст ${index + 1}`,
-      };
-    });
-    store.results = Array.from({ length: 4 }, (_, index) => ({
-      id: index + 1,
-      date: `2026-07-${String(21 - index).padStart(2, '0')}`,
-      area: 'career' as const,
-      title: `Обзор месяца ${index + 1}`,
+    store.dailyEntries = [{ ...emptyDailyEntry('2026-07-21'), lifeAreas: ['sleep'], lifeAreasRecorded: true }];
+    store.results = ['21', '22', '22'].map((day, i) => ({
+      kind: 'entry',
+      id: i + 1,
+      date: '2026-07-' + day,
+      area: 'sleep',
+      title: 'Отдых ' + i,
       note: '',
-      createdAt: `2026-07-${String(21 - index).padStart(2, '0')}T12:00:00.000Z`,
+      createdAt: '2026-07-' + day + 'T00:00:00Z',
     }));
-    store.lifeEvents = Array.from({ length: 4 }, (_, index) => ({
-      id: index + 1,
-      date: `2026-07-${String(21 - index).padStart(2, '0')}`,
-      type: 'event' as const,
-      title: `Событие месяца ${index + 1}`,
-      note: '',
-      createdAt: `2026-07-${String(21 - index).padStart(2, '0')}T12:00:00.000Z`,
-    }));
-    const wrapper = mount(MonthView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-
-    expect(wrapper.text()).toContain('Показать графики и сравнения');
-    expect(wrapper.text()).toContain('Показать действия, заметки и особые дни');
-    expect(wrapper.text()).not.toContain('Открыть все итоги');
-    expect(wrapper.text()).not.toContain('Открыть все события');
-    const recordGroups = wrapper.get('.period-records--featured').findAll('article.period-record-card');
-    expect(recordGroups[0].text()).toContain('Итоги месяца');
-    expect(recordGroups[1].text()).toContain('События месяца');
-    expect(wrapper.text()).toContain('Обзор месяца 4');
-
-    const actions = wrapper.get('details.period-records').get('.period-record-card--disclosure');
-    await actions.get('summary').trigger('click');
-    expect(actions.findAll('.note-item')).toHaveLength(7);
-    expect(actions.text()).toContain('1 из 2');
-    await actions.get('[aria-label="Страницы действий месяца"] button:last-child').trigger('click');
-    expect(actions.text()).toContain('Действие 8');
-    expect(actions.text()).toContain('Действие 9');
+    const wrapper = mount(MonthView, { global: { plugins: [pinia], stubs: { RouterLink: routerLinkStub } } });
+    expect(wrapper.find('.month-analysis-details,.course-review').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Сравнить недели');
+    expect(wrapper.get('.area-list button').text()).toContain('2 дня');
+    await wrapper.get('.area-list button').trigger('click');
+    expect(wrapper.findAll('.period-reading article')).toHaveLength(2);
+    expect(wrapper.findAll('.period-reading .entry')).toHaveLength(4);
+    expect(wrapper.get('.desk-foot a').attributes('href')).toBe('/trends');
+    expect(wrapper.find('.period-analysis-card').exists()).toBe(true);
   });
 
   it('does not render an empty actions disclosure for daily records without actions or context', () => {
@@ -762,7 +561,7 @@ describe('period review navigation', () => {
     expect(wrapper.text()).not.toContain('Показать действия, заметки и особые дни');
   });
 
-  it('shows journal records without pretending that daily analytics exist', () => {
+  it('shows journal records without pretending that daily analytics exist', async () => {
     const { pinia, store } = createStore();
     store.results = [
       {
@@ -792,12 +591,13 @@ describe('period review navigation', () => {
       expect(wrapper.find('.period-empty-guide').exists()).toBe(false);
       expect(wrapper.find('.period-data-guide').exists()).toBe(false);
       expect(wrapper.find('.metrics-grid').exists()).toBe(false);
+      await wrapper.get('.sources > .view-all').trigger('click');
       expect(wrapper.text()).toContain('Завершённый итог без дневной записи');
       expect(wrapper.text()).toContain('Важное событие без дневной записи');
     }
     expect(week.find('details.week-data-details').exists()).toBe(false);
     expect(week.get('.period-reading').text()).toContain('Важное событие без дневной записи');
-    expect(month.get('.period-records--featured').text()).toContain('Итоги месяца');
+    expect(month.get('.area-list').text()).toContain('1 день');
     expect(month.find('details.period-records').exists()).toBe(false);
   });
 
@@ -941,12 +741,12 @@ describe('period review navigation', () => {
     });
 
     expect(wrapper.get('.period-nav__label').text()).toContain('Текущая неделя');
-    expect(wrapper.find('.week-story-list').exists()).toBe(true);
+    expect(wrapper.find('.dates').exists()).toBe(true);
     expect(wrapper.find('.period-empty-guide').exists()).toBe(false);
     expect(wrapper.get('.recovered-week-link').text()).toContain('Ваш первый обзор сохранён');
   });
 
-  it('links the week and month summaries to their review forms', () => {
+  it('places the review before optional records without a duplicate jump', () => {
     vi.setSystemTime(new Date(2026, 7, 30, 12));
     const { pinia, store } = createStore();
     store.dailyEntries = [{ ...emptyDailyEntry('2026-08-30'), importantFact: 'Есть данные для обзора' }];
@@ -954,9 +754,9 @@ describe('period review navigation', () => {
     const week = mount(WeekView, { global });
     const month = mount(MonthView, { global });
 
-    expect(week.get('.review-jump').attributes('href')).toBe('#week-review');
+    expect(week.find('.review-jump').exists()).toBe(false);
     expect(week.get('#week-review').classes()).toContain('review-card');
-    expect(month.get('.review-jump').attributes('href')).toBe('#month-review');
+    expect(month.find('.review-jump').exists()).toBe(false);
     expect(month.get('#month-review').classes()).toContain('review-card');
   });
 
@@ -968,9 +768,9 @@ describe('period review navigation', () => {
     const month = mount(MonthView, { global });
 
     expect(week.get('#week-review').classes()).toContain('period-review-note');
-    expect(week.text()).toContain('Обзор необязателен');
+    expect(week.text()).toContain('Обзор появится в конце');
     expect(month.get('#month-review').classes()).toContain('period-review-note');
-    expect(month.text()).toContain('Обзор необязателен');
+    expect(month.text()).toContain('Обзор появится в конце');
     expect(week.find('.review-card').exists()).toBe(false);
     expect(month.find('.review-card').exists()).toBe(false);
   });

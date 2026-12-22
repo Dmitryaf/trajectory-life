@@ -73,9 +73,9 @@ test('finds saved reflections and experiment conclusions, then restores the sele
   }
 });
 
-for (const [period, date, label] of [
-  ['week', '2026-12-07', 'недели'],
-  ['month', '2026-12-01', 'месяца'],
+for (const [period, date] of [
+  ['week', '2026-12-07'],
+  ['month', '2026-12-01'],
 ] as const) {
   test(`reads a mixed ${period} in order and resumes at its source`, async ({ page }, info) => {
     await page.setViewportSize({ width: period === 'week' ? 390 : 1280, height: 844 });
@@ -83,9 +83,10 @@ for (const [period, date, label] of [
     await seed(page);
     await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
     await page.goto(`/${period}?${period}=${date}`);
+    await page.locator('.sources > .view-all').click();
     const reading = page.locator('.period-reading');
     await expect(reading.locator('article')).toHaveCount(6);
-    await expect(reading.locator('article').first().locator('a')).toHaveText([/Мысль/, /Итог/, /Событие/]);
+    await expect(reading.locator('article').first().locator('.entry')).toHaveText([/Озеро утром/, /Прогулка 1/, /Встреча на набережной/]);
     await reading.scrollIntoViewIfNeeded();
     await reading
       .locator('h3')
@@ -129,27 +130,22 @@ for (const [period, date, label] of [
     await expect(page.getByText(period === 'week' ? 'Обзор недели сохранён' : 'Итог месяца сохранён', { exact: true })).toBeVisible();
   });
 
-  test(`returns to the open ${period} record on page two without losing the review draft`, async ({ page }) => {
+  test(`returns to the selected ${period} record without losing the review draft`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await seed(page);
     await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
     await page.goto(`/${period}?${period}=${date}#${period}-review`);
     const impression = page.locator(`#${period}-impression`);
     await impression.fill('Незаконченный обзор');
-    await page.getByRole('link', { name: `Посмотреть записи ${label}` }).click();
-    await page.locator('.review-records > summary').click();
-    const pages = page.getByRole('navigation', { name: `Страницы итогов ${label}` });
-    await pages.getByRole('button', { name: 'Дальше' }).click();
-    const entry = page.locator('.period-record-preview details').filter({ hasText: 'Прогулка 1' });
-    await entry.locator('summary').press('Enter');
-    await expect(entry).toHaveAttribute('open', '');
-    await expect(entry.locator('p')).toHaveText('Название места 1');
+    await page.locator('.sources > .view-all').click();
+    const entry = page.locator('.period-reading .entry').filter({ hasText: 'Прогулка 1' });
+    await expect(entry).toContainText('Название места 1');
     await expectPageFitsViewport(page);
-    const source = entry.getByRole('link', { name: 'Открыть запись' });
+    const source = entry.locator('a');
     await source.click();
     await expect(page).toHaveURL(/\/results\?entry=1$/);
     await page.goBack();
-    await expect(pages).toContainText('2 из 2');
+    await expect(page.locator('.sources > .view-all')).toHaveAttribute('aria-expanded', 'true');
     await expect(source).toBeFocused();
     await expect(source).toBeInViewport();
     await expect(impression).toHaveValue('Незаконченный обзор');
@@ -168,6 +164,7 @@ test('only reads archived weeks and months through field links, history and empt
     await expect(page.locator('.reading')).toBeInViewport();
     await expect(page.locator('.period-review-save,.reading button,.review-jump,.period-impression')).toHaveCount(0);
     await page.goto(`/${period}?${period}=2026-12-07#${period}-review`);
+    await page.locator('.sources > .view-all').click();
     await expect(page.locator('.period-reading')).toContainText('Прогулка 1');
     await expect(page.locator('.period-review-save,.review-jump,.period-impression')).toHaveCount(0);
     await expect(page.getByText(/появится в конце/)).toHaveCount(0);

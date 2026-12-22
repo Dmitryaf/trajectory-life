@@ -16,16 +16,16 @@ const previousPlan = computed(() => props.previousReview?.ifThenPlan.trim());
 </script>
 <template>
   <aside v-if="previousDecision || previousPlan" class="previous-plan">
-    <EyebrowText>Решение из прошлого обзора</EyebrowText>
+    <EyebrowText>На этой неделе для меня было важно</EyebrowText>
     <p v-if="previousDecision">{{ previousDecision }}</p>
-    <p v-if="previousPlan && previousPlan !== previousDecision">{{ previousPlan }}</p>
+    <p v-if="previousPlan && !previousDecision">{{ previousPlan }}</p>
   </aside>
   <slot />
   <PeriodDetails
     title="Решение на следующую неделю"
     :open="Boolean(previousFields.nextLever || previousFields.previousPlanOutcome || decisionTarget)"
   >
-    <template v-if="previousDecision || previousPlan || previousFields.previousPlanOutcome">
+    <template v-if="previousFields.previousPlanOutcome || decisionTarget">
       <FormFieldLabel for="week-outcome">Что получилось с этим решением?</FormFieldLabel>
       <AutoGrowTextarea id="week-outcome" v-model="outcome" :rows="2" />
     </template>
@@ -35,16 +35,26 @@ const previousPlan = computed(() => props.previousReview?.ifThenPlan.trim());
 </template>
 <style scoped>
 .previous-plan {
-  margin: 8px 0 16px;
+  margin: 0 0 20px;
   padding: 10px 16px;
   background: linear-gradient(90deg, var(--desk-wash), transparent);
-  border-inline-start: 3px solid var(--desk-accent);
+  border-inline-start: 3px solid var(--desk-gilt);
   overflow-wrap: anywhere;
 }
 .previous-plan p {
-  margin: 5px 0 0;
   white-space: pre-wrap;
+  font: 400 17px/1.45 var(--desk-type);
   color: var(--desk-ink);
-  font: 400 1.12rem/1.45 var(--desk-type);
+  margin: 5px 0;
+}
+.previous-plan > :first-child {
+  color: var(--desk-accent);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 600px) {
+  .previous-plan p {
+    font-size: 16px;
+  }
 }
 </style>

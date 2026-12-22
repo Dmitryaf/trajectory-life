@@ -26,7 +26,7 @@ const payload = computed(() => (exportOpen.value ? (props.loadExport?.() ?? null
       class="period-analysis-card__external"
       @toggle="exportOpen = ($event.currentTarget as HTMLDetailsElement).open"
     >
-      <summary>Разобрать записи в нейросети</summary>
+      <summary>Разобрать в нейросети</summary>
       <AnalysisExport v-if="exportOpen" class="period-analysis-card__export" :payload="payload" />
       <ReviewNudge class="range-custom-action period-analysis-card__range">
         <div>
@@ -45,6 +45,9 @@ const payload = computed(() => (exportOpen.value ? (props.loadExport?.() ?? null
   margin-bottom: 16px;
   border-color: var(--line-success);
 }
+.period-analysis-card__external[open] {
+  padding-bottom: 16px;
+}
 .period-analysis-card__external summary {
   color: var(--brand-strong);
   cursor: pointer;
@@ -55,5 +58,12 @@ const payload = computed(() => (exportOpen.value ? (props.loadExport?.() ?? null
 }
 .period-analysis-card__range {
   margin-top: 16px;
+}
+.dashboard-card.period-analysis-card[id] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin: 0;
 }
 </style>

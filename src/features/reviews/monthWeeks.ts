@@ -1,35 +1,6 @@
-import { addDays, dateRange, endOfMonth, startOfWeek } from '@/services/dates';
-import type { DailyEntry, LifeEventRecord, ResultRecord, WeeklyReview } from '@/types';
-import { summarize } from '@/features/analytics/periodSummary';
+import { addDays, endOfMonth } from '@/services/dates';
+import type { WeeklyReview } from '@/types';
 import { weeklyDecisionText } from './decisionText';
-
-export function monthWeekSummariesForPeriod(
-  entries: DailyEntry[],
-  results: ResultRecord[],
-  events: LifeEventRecord[],
-  start: string,
-  end: string,
-  externalCareerIds: string[],
-) {
-  return [...new Set(dateRange(start, end).map((date) => startOfWeek(date)))]
-    .map((weekStart) => {
-      const rangeStart = weekStart < start ? start : weekStart;
-      const naturalEnd = addDays(weekStart, 6);
-      const rangeEnd = naturalEnd > end ? end : naturalEnd;
-      const summary = summarize(
-        entries.filter((entry) => entry.date >= rangeStart && entry.date <= rangeEnd),
-        externalCareerIds,
-      );
-      return {
-        rangeStart,
-        rangeEnd,
-        summary,
-        resultsCount: results.filter((result) => result.date >= rangeStart && result.date <= rangeEnd).length,
-        eventsCount: events.filter((event) => event.date >= rangeStart && event.date <= rangeEnd).length,
-      };
-    })
-    .filter((week) => week.summary.coveredEntriesCount > 0);
-}
 
 export function monthWeekReviews(reviews: WeeklyReview[], start: string, end: string) {
   return reviews

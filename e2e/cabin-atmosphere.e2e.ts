@@ -49,8 +49,8 @@ test('cabin follows the record date without changing the saved note workflow', a
 test('the themed routes fit a narrow screen and navigation gives the focused note space', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   for (const [path, title] of [
-    ['/week', 'Неделя'],
-    ['/month', 'Месяц'],
+    ['/week', 'Итоги недели'],
+    ['/month', 'Итоги месяца'],
     ['/more', 'Моя история'],
     ['/trends', 'Моя история'],
     ['/results', 'Итоги'],

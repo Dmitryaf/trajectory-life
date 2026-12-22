@@ -155,6 +155,26 @@ export function useSelfReminderEditor() {
     }
   }
 
+  async function move(reminder: SelfReminder, step: -1 | 1) {
+    if (busy.value || open.value) {
+      return;
+    }
+    busy.value = true;
+    try {
+      await store.movePrinciple(reminder, step);
+      notifySaved('Порядок принципов изменён');
+    } catch (error) {
+      if (error instanceof JournalChangedError) {
+        await store.load().catch(() => undefined);
+        notifyUnknownError(new Error('Список изменился. Проверьте порядок принципов.'), 'Список изменился');
+      } else {
+        notifyUnknownError(error, 'Не удалось изменить порядок');
+      }
+    } finally {
+      busy.value = false;
+    }
+  }
+
   async function updateState(reminder: SelfReminder, patch: Pick<SelfReminderText, 'pinned' | 'archived'>, message: string) {
     if (busy.value || open.value) {
       return;
@@ -178,5 +198,5 @@ export function useSelfReminderEditor() {
   onBeforeUnmount(() => setSyncEditorDirty(editorId, false));
   drafts.restore();
 
-  return { open, form, source, busy, conflict, dirty, drafts, load, finish, save, remove, updateState };
+  return { open, form, source, busy, conflict, dirty, drafts, load, finish, save, remove, move, updateState };
 }

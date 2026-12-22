@@ -29,6 +29,19 @@ afterEach(async () => {
 });
 
 describe('self-reminder persistence', () => {
+  it('reorders across old groups without touching pins and rejects a stale list', async () => {
+    const store = useAppStore();
+    const pin = { ...original, id: 'pin', pinned: true, order: 7 };
+    await store.importSelfReminders([pin, original, recent]);
+    await store.movePrinciple(original, -1);
+    expect(await db.selfReminders.get(original.id)).toMatchObject({ order: 0 });
+    expect(await db.selfReminders.get(recent.id)).toMatchObject({ order: 1, principleGroup: 'practice' });
+    expect(await db.selfReminders.get(pin.id)).toEqual(pin);
+    await db.selfReminders.update(recent.id, { text: 'Из другой вкладки' });
+    await expect(store.movePrinciple(original, 1)).rejects.toMatchObject({ name: 'JournalChangedError' });
+    expect(await db.selfReminders.get(original.id)).toMatchObject({ order: 0 });
+    expect(await db.selfReminders.get(recent.id)).toMatchObject({ order: 1, text: 'Из другой вкладки' });
+  });
   it('leaves the old tab a readable merge base when a newer snapshot is saved', async () => {
     const store = useAppStore();
     const previous = { ...store.exportData(), version: 14, selfReminders: [original] };

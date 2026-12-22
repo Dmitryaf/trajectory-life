@@ -24,9 +24,9 @@ async function seed(
   await expect(page.locator('input[type="file"]')).toHaveValue('');
 }
 
-for (const [period, query, label, link, storedTable, saveLabel] of [
-  ['week', 'week=2026-11-02', 'Какой для вас была эта неделя?', 'Посмотреть записи недели', 'weeklyReviews', 'Сохранить обзор'],
-  ['month', 'month=2026-10-01', 'Каким для вас был этот месяц?', 'Посмотреть записи месяца', 'monthlyReviews', 'Сохранить обзор месяца'],
+for (const [period, query, label, storedTable, saveLabel] of [
+  ['week', 'week=2026-11-02', 'Как прошла эта неделя?', 'weeklyReviews', 'Сохранить обзор'],
+  ['month', 'month=2026-10-01', 'Как прошёл этот месяц?', 'monthlyReviews', 'Сохранить обзор месяца'],
 ] as const) {
   test(`saves a standalone ${period} impression and keeps the draft when revisiting period records`, async ({ page }, testInfo) => {
     const recordTitle = 'Запись выбранного периода';
@@ -42,15 +42,15 @@ for (const [period, query, label, link, storedTable, saveLabel] of [
       const text = `Было время выдохнуть. ${width}`;
       await expect(field).toHaveValue(initial);
       await field.fill(text);
-      await page.getByRole('link', { name: link }).click();
-      await expect(page).toHaveURL(new RegExp(`\\?${query}#${period}-journal$`));
+      await page.locator('.sources > .view-all').click();
+      await expect(page.locator('.sources-read')).toBeFocused();
       const recordList = page.locator(`#${period}-journal`);
       await expect(recordList.getByRole('article').getByText(recordTitle, { exact: true })).toBeInViewport();
       await expect(field).toHaveValue(text);
       await expectPageFitsViewport(page, `${period} review at ${width}px`);
       await page.locator('.period-impression').screenshot({ path: testInfo.outputPath(`${period}-${width}.png`) });
       await page.getByLabel('Предыдущий период').click();
-      await expect(page.getByRole('link', { name: link })).toHaveCount(0);
+      await expect(page.locator('.sources > .view-all')).toHaveCount(0);
       await page.getByLabel('Следующий период').click();
       await expect(field).toHaveValue(text);
       await page.getByRole('button', { name: saveLabel, exact: true }).click();
@@ -328,7 +328,8 @@ test('shows text-only monthly memories, opens their source dates and restores da
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/month');
-    const card = page.locator('.month-daily-notes');
+    await page.locator('.sources > .view-all').click();
+    const card = page.locator('.period-reading');
     await expect(card).toContainText(text);
     await card.getByRole('button', { name: 'Показать полностью' }).click();
     await expectPageFitsViewport(page, `monthly text at ${width}`);

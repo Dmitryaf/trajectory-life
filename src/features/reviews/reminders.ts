@@ -58,7 +58,7 @@ export function reviewReminders(data: ReviewData, today: string, dismissed: Dism
       data.results.some((record) => inPeriod(record.date) && Boolean(record.title.trim() || record.note.trim())) ||
       data.lifeEvents.some((record) => inPeriod(record.date) && Boolean(record.title.trim() || record.note.trim()));
     return !saved && hasData
-      ? [{ period, start, to: reviewPath(period, start), label: bounds.label, dates: bounds.format(start, end) }]
+      ? [{ period, start, to: reviewPath(period, start, true), label: bounds.label, dates: bounds.format(start, end) }]
       : [];
   });
 }

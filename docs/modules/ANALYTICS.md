@@ -16,7 +16,7 @@
 
 ## Где искать
 
-[TrendsView.vue](../../src/views/TrendsView.vue) соединяет представления. [coverage.ts](../../src/features/analytics/coverage.ts) отвечает за покрытие, [weightSeries.ts](../../src/features/analytics/weightSeries.ts) — ряд веса, [reviewTimeline.ts](../../src/features/analytics/reviewTimeline.ts) — историю обзоров. За график отвечает [EChartPanel.vue](../../src/shared/ui/charts/EChartPanel.vue).
+[TrendsView.vue](../../src/views/TrendsView.vue) соединяет представления. [coverage.ts](../../src/features/analytics/coverage.ts) отвечает за покрытие, [useObservations.ts](../../src/features/analytics/useObservations.ts) — динамику показателей и областей, [reviewTimeline.ts](../../src/features/analytics/reviewTimeline.ts) — историю обзоров. За график отвечает [EChartPanel.vue](../../src/shared/ui/charts/EChartPanel.vue).
 
 ## Данные и связи
 
