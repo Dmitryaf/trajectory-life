@@ -103,13 +103,13 @@ test('saves different memories in any order, with or without a question', async 
   await page.getByRole('button', { name: 'Записать', exact: true }).click();
   await expect(page.locator('.days .recorded')).toHaveCount(1);
   await expectPageFitsViewport(page);
-  for (const [kind, day, date, body] of [
-    ['Итог', /23 июня/, '2026-06-23', 'Собрал шкаф в прихожей'],
-    ['Мысль', /3 июля/, '2026-07-03', 'Хочу попробовать бегать утром'],
-    ['Событие', /19 июня/, '2026-06-19', 'Пришёл первый заказ'],
+  for (const [day, date, body] of [
+    [/23 июня/, '2026-06-23', 'Собрал шкаф в прихожей'],
+    [/3 июля/, '2026-07-03', 'Хочу попробовать бегать утром'],
+    [/19 июня/, '2026-06-19', 'Пришёл первый заказ'],
   ] as const) {
     await page.locator('.days').getByRole('button', { name: day }).click();
-    await page.getByRole('button', { name: kind, exact: true }).click();
+    await expect(page.locator('.today-writing .area-choice')).toBeVisible();
     await note.fill(body);
     await page.getByRole('button', { name: 'Записать', exact: true }).click();
     await expect(page.locator('.days .recorded[aria-pressed=true]')).toHaveAccessibleName(day);
@@ -130,7 +130,7 @@ test('saves different memories in any order, with or without a question', async 
   await page.getByRole('link', { name: 'Открыть мою историю', exact: true }).click();
   const entries = page.locator('.journal-entry-link');
   await expect(entries).toHaveCount(4);
-  await expect(entries.filter({ hasText: 'бегать утром' })).toContainText('Мысль');
-  await expect(entries.filter({ hasText: 'первый заказ' })).toContainText('Событие');
-  await expect(entries.filter({ hasText: 'Собрал шкаф' })).toContainText('Итог');
+  await expect(entries.filter({ hasText: 'бегать утром' })).toContainText('Запись');
+  await expect(entries.filter({ hasText: 'первый заказ' })).toContainText('Запись');
+  await expect(entries.filter({ hasText: 'Собрал шкаф' })).toContainText('Запись');
 });

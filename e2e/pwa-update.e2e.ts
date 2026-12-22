@@ -135,18 +135,17 @@ test('refreshes an existing public landing after a real worker update and keeps 
   }
 });
 
-test('keeps the first thought, its draft and a favorite across offline reloads', async ({ page, context }) => {
+test('keeps the first entry, its draft and a favorite across offline reloads', async ({ page, context }) => {
   await openInstalledVersion(page);
   const field = page.getByLabel('Текст записи', { exact: true });
   await expect(field).toBeVisible();
   await context.setOffline(true);
   const marker = 'После дождя на тропинке появились следы птиц';
-  await page.getByRole('button', { name: 'Мысль', exact: true }).click();
   await field.fill(marker);
   await expect(page.locator('.quick-line')).toContainText('Черновик сохранён');
   await page.reload();
   await expect(field).toHaveValue(marker);
-  await expect(page.getByRole('button', { name: 'Мысль', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Записать', exact: true }).click();
   await expect(page.locator('.today-lines')).toContainText(marker);
   await page.getByRole('link', { name: 'Моя история', exact: true }).click();
@@ -164,11 +163,11 @@ test('keeps the first thought, its draft and a favorite across offline reloads',
 });
 
 test('opens the first lazy journal route without reloading when the next build replaces its assets', async ({ page, context }) => {
-  const eventsChunk = async (version: string) =>
-    (await readdir(path.join(fixtureRoot, version, 'assets'))).find((file) => /^EventsView-.*\.js$/.test(file));
-  const previous = await eventsChunk('A');
+  const resultsChunk = async (version: string) =>
+    (await readdir(path.join(fixtureRoot, version, 'assets'))).find((file) => /^ResultsView-.*\.js$/.test(file));
+  const previous = await resultsChunk('A');
   expect(previous).toBeTruthy();
-  const next = await eventsChunk('B');
+  const next = await resultsChunk('B');
   expect(next).toBeTruthy();
   expect(next).not.toBe(previous);
   await openInstalledVersion(page);
@@ -177,7 +176,6 @@ test('opens the first lazy journal route without reloading when the next build r
     await closeIntro.click();
   }
   await page.getByRole('button', { name: 'Пока пропустить', exact: true }).click();
-  await page.getByRole('button', { name: 'Мысль', exact: true }).click();
   await page.locator('.today-writing textarea').fill('Проверка обновления');
   await page.locator('.today-writing button[type=submit]').click();
   const link = page.locator('.today-lines a');
@@ -193,7 +191,7 @@ test('opens the first lazy journal route without reloading when the next build r
   await landing.goto(origin);
   await expect(landing.locator('.landing-hero')).toBeVisible();
   await link.click();
-  await expect(page.locator('.timeline-item').first()).toContainText('Проверка обновления');
+  await expect(page.locator('.result-item').first()).toContainText('Проверка обновления');
   await expect(landing.locator('meta[name="pwa-test-version"]')).toHaveAttribute('content', 'A');
   expect(navigations).toEqual([]);
   await landing.close();

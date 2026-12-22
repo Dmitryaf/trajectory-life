@@ -150,12 +150,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await expect(mark).toHaveCount(0);
     }
     expect(await save.boundingBox()).toEqual(before);
-    await page.getByRole('button', { name: 'Событие', exact: true }).click();
     await editor.fill('Попробовал новый маршрут');
     await save.click();
     await expect(page.locator('.today-lines a')).toHaveCount(2);
     if (reducedMotion === 'no-preference') {
-      const stamp = page.locator('.today-mark [data-mark="event"]');
+      const stamp = page.locator('.today-mark [data-mark="result"].moving');
       await expect(stamp).toHaveClass(/moving/);
       await page.evaluate(() => {
         Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -167,13 +166,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         document.dispatchEvent(new Event('visibilitychange'));
       });
     }
-    await page.getByRole('button', { name: 'Мысль', exact: true }).click();
     await editor.fill('Лучше выходить гулять сразу после работы.');
     await save.click();
     const thought = page.locator('.today-lines a').filter({ hasText: 'гулять' });
     await expect(thought).toBeVisible();
     await thought.click();
-    await expect(page.locator('.timeline-item').first()).toContainText('гулять');
+    await expect(page.locator('.result-item').first()).toContainText('гулять');
     await page.goBack();
     await expect(page.locator('.today-lines a')).toHaveCount(3);
     await expect(page.locator('.today-lines .moving')).toHaveCount(0);

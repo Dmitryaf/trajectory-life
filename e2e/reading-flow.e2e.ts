@@ -1,3 +1,4 @@
+import { restoreTypedLine } from './legacy-note';
 import { test, expect } from './fixtures';
 import { demoFilePath } from './demo-data';
 
@@ -45,14 +46,12 @@ test('a new thought does not take over a pending event draft', async ({ page }) 
   await expect(page.locator('#event-note')).toHaveValue('Незаконченная запись о встрече');
 });
 
-test('a quick thought remains a thought when opened from the journal', async ({ page }) => {
+test('a previous thought draft remains a thought when opened from the journal', async ({ page }) => {
   await page.goto('/today');
   const input = page.locator('.today-writing');
-  await input.getByRole('button', { name: 'Мысль', exact: true }).click();
   await input.locator('textarea').fill('Думаю сменить маршрут на работу');
-  await expect(input.getByRole('status')).toContainText('Черновик сохранён');
-  await page.reload();
-  await expect(input.getByRole('button', { name: 'Мысль', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await restoreTypedLine(page, 'thought');
+  await expect(input.locator('.previous-kind')).toContainText('Мысль');
   await input.locator('button[type=submit]').click();
   await expect(page.getByText('Мысль добавлена', { exact: true })).toBeVisible();
   await page.goto('/more');

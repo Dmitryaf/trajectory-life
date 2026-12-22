@@ -133,7 +133,6 @@
   font: 400 1.25rem/1.3 var(--desk-type);
 }
 .diary-periods,
-.diary-periods details > div,
 .selected-period {
   display: flex;
   align-items: center;
@@ -141,18 +140,82 @@
   gap: 4px 10px;
 }
 .diary-periods {
-  margin: -6px 0 8px;
-  align-items: flex-start;
+  position: relative;
+  margin: 4px 0 12px;
 }
-.diary-periods details[open] {
-  flex: 1;
-  min-width: 140px;
+.diary-periods details {
+  position: relative;
 }
 .diary-periods summary {
-  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
 }
-.diary-periods summary::marker {
-  font-size: 0.8em;
+.diary-periods summary::-webkit-details-marker {
+  display: none;
+}
+.diary-periods summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.diary-periods details[open] summary {
+  color: var(--desk-ink);
+  background: var(--chip-selected-surface);
+}
+.diary-periods details[open] summary::after {
+  margin-block: 4px 0;
+  transform: rotate(225deg);
+}
+.review-list {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 240px;
+  max-width: calc(100vw - 64px);
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--desk-rule);
+  border-radius: 12px;
+  box-shadow: 0 8px 22px var(--desk-shadow);
+}
+.diary-periods .review-list a {
+  justify-content: space-between;
+  width: 100%;
+  color: var(--desk-ink);
+  font: 400 18px/1.3 var(--desk-type);
+  gap: 8px;
+  padding: 12px;
+}
+.review-list a + a {
+  margin-top: 5px;
+}
+.review-list::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 50%;
+  border-top: 1px solid var(--desk-rule);
+}
+.review-list :deep(.ui-icon) {
+  color: var(--desk-leaf);
+}
+@media (max-width: 480px) {
+  .diary-periods details {
+    position: static;
+  }
+  .review-list {
+    left: auto;
+    right: 0;
+    max-width: 100%;
+  }
 }
 .feed-search button,
 .diary-periods :is(a, summary),

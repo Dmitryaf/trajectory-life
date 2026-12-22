@@ -116,7 +116,8 @@ describe('daily entry scenario', () => {
     expect(wrapper.find('#day-note').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Зачем это заполнять?');
     expect(wrapper.text()).not.toContain('Вчера без записи');
-    expect(wrapper.findAll('.type-picker button')).toHaveLength(3);
+    expect(wrapper.find('.type-picker').exists()).toBe(false);
+    expect(wrapper.find('.area-choice').exists()).toBe(true);
     expect(note.text()).toContain('Не знаю, о чём написать');
     expect(wrapper.text()).not.toContain('Если хотите отмечать шаги к ней');
     expect(wrapper.find('.current-goal-summary').exists()).toBe(false);
