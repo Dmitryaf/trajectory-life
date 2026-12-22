@@ -30,7 +30,8 @@ function takePreviousSearch(calendar: boolean) {
 
 <script setup lang="ts">
 import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import UiIcon from '@/shared/ui/icons/UiIcon.vue';
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { lifeAreaOptions } from '@/types';
 import DateInput from '@/shared/ui/forms/DateInput.vue';
 import { formatDate, todayKey } from '@/services/dates';
@@ -58,6 +59,25 @@ const area = ref('all');
 const favorites = ref(route?.query.favorites === '1');
 const expanded = ref(false);
 const reviews = ref<HTMLDetailsElement>();
+function closeReviews() {
+  if (reviews.value?.open) {
+    reviews.value.open = false;
+    reviews.value.querySelector('summary')?.focus();
+  }
+}
+function closeOutside(event: Event) {
+  if (reviews.value?.open && event.target instanceof Node && !reviews.value.contains(event.target)) {
+    reviews.value.open = false;
+  }
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', closeOutside);
+  document.removeEventListener('focusin', closeOutside);
+});
 const initialKind = typeof route?.query.kind === 'string' ? route.query.kind : 'all';
 const areas = computed(() => [...lifeAreaOptions, ...store.settings.customLifeAreaOptions]);
 const entries = computed(() => {
@@ -198,21 +218,21 @@ function excerpt(text: string) {
         @click="rememberSearch('calendar')"
         >Календарь</RouterLink
       >
-      <details ref="reviews" @keydown.esc="reviews && (reviews.open = false)">
+      <details ref="reviews" @keydown.esc="closeReviews">
         <summary>Обзоры</summary>
-        <div>
+        <div class="review-list">
           <RouterLink
             data-period="week"
             :to="weekAnchor ? { path: '/week', query: { week: weekAnchor } } : '/week'"
             @click="rememberSearch('week')"
-            >Обзор недели</RouterLink
-          >
+            >Обзор недели<UiIcon name="arrow-right"
+          /></RouterLink>
           <RouterLink
             data-period="month"
             :to="anchor ? { path: '/month', query: { month: anchor } } : '/month'"
             @click="rememberSearch('month')"
-            >Обзор месяца</RouterLink
-          >
+            >Обзор месяца<UiIcon name="arrow-right"
+          /></RouterLink>
         </div>
       </details>
     </nav>

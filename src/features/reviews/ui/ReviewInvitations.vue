@@ -70,14 +70,29 @@ small {
   font-size: 13px;
   font-weight: 600;
 }
-a:is(:hover, :active, :focus-visible) {
-  background: color-mix(in srgb, var(--desk-sheet) 35%, transparent);
+ul:has(a:is(:hover, :focus-visible)) {
+  filter: brightness(1.09) saturate(1.12);
+}
+ul:has(a:active) {
+  filter: brightness(0.94);
+}
+a:is(:hover, :focus-visible) {
+  color: var(--review-ribbon-ink);
 }
 a:focus-visible {
   outline: 2px solid var(--review-ribbon-ink);
   outline-offset: -3px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  ul,
+  a :deep(.ui-icon) {
+    transition:
+      filter 160ms ease,
+      transform 160ms ease;
+  }
+  a:is(:hover, :focus-visible) :deep(.ui-icon) {
+    transform: translateX(3px);
+  }
   .review-invitations {
     animation: unfurl 560ms var(--motion-ease) both;
   }

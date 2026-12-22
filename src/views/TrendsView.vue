@@ -69,7 +69,7 @@ const {
     <ReviewHeading title="Моя история" :summary="allExperiments ? 'Личные эксперименты за всё время.' : undefined" />
 
     <HistoryTabs observations />
-    <ActionButton v-if="allExperiments" :as="RouterLink" variant="secondary" to="/trends">Вернуться к периоду</ActionButton>
+    <RouterLink v-if="allExperiments" class="period-return" to="/trends"><span aria-hidden="true">←</span> Вернуться к периоду</RouterLink>
     <div v-else class="observation-range">
       <HistoryRangeTabs v-model="range" :options="rangeOptions" />
       <RouterLink
@@ -158,6 +158,24 @@ const {
 </template>
 
 <style scoped>
+.period-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px 18px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: var(--desk-leaf);
+  background: var(--desk-wash);
+  font-weight: 650;
+  text-decoration: none;
+  transition: var(--control-transition);
+}
+.period-return:is(:hover, :focus-visible) {
+  color: var(--desk-ink);
+  background: var(--chip-selected-surface);
+}
 .observation-range {
   display: flex;
   align-items: center;

@@ -188,6 +188,11 @@ for (const width of [390, 1440]) {
     await expect(heading).not.toContainText('бассейн');
     await expect(heading.locator('.review-invitations a')).toHaveCount(2);
     await expect(page.locator('.mobile-principles,.today-principles')).toHaveCount(0);
+    const ribbon = heading.locator('.review-invitations');
+    const week = ribbon.getByRole('link', { name: /Обзор недели/ });
+    await week.hover();
+    await expect(week).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(ribbon.locator('ul')).not.toHaveCSS('filter', 'none');
     await page.screenshot({ path: info.outputPath('combined.png') });
     for (const selector of ['.focus-strip', '.today-lines a:first-child', '.today-lines a:last-child']) {
       const row = page.locator(selector).first();
