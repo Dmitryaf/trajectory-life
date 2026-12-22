@@ -73,7 +73,7 @@ for (const width of [390, 1280]) {
     await page.getByRole('link', { name: 'Записи за этот период' }).click();
     await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('2026-08-11');
     await expectPageFitsViewport(page);
-    await page.getByRole('button', { name: 'Все даты' }).click();
+    await page.getByRole('button', { name: /Сбросить даты/ }).click();
     await expect(page.getByLabel('По дату', { exact: true })).toHaveValue('');
     await page.goto('/month?month=2026-08-01');
     await page.getByText('Что было для меня важно').click();

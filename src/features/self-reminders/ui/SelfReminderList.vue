@@ -22,9 +22,9 @@ const categories = computed(() => {
 <template>
   <div class="self-reminder-list">
     <section v-for="category in categories" :id="category.value" :key="category.value">
-      <component :is="heading">{{ category.label }}</component>
+      <component :is="heading" v-if="!editable || categories.length > 1">{{ category.label }}</component>
       <PrincipleGroups
-        v-if="category.value === 'principle'"
+        v-if="category.value === 'principle' && category.reminders.some((r) => r.principleGroup)"
         class="self-reminder-list__principles"
         :reminders="category.reminders"
         :editable="editable"

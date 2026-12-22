@@ -6,7 +6,6 @@ import YearBook from '@/features/journal/ui/YearBook.vue';
 import { RouterLink } from 'vue-router';
 import EventComparisonDetails from '@/features/analytics/ui/EventComparisonDetails.vue';
 import ExternalAnalysisRange from '@/features/analysis/ui/ExternalAnalysisRange.vue';
-import HistoryOverviewCard from '@/features/analytics/ui/HistoryOverviewCard.vue';
 import HistoryRangeTabs from '@/features/analytics/ui/HistoryRangeTabs.vue';
 import HistoryTimeline from '@/features/analytics/ui/HistoryTimeline.vue';
 import SleepNotes from '@/features/analytics/ui/SleepNotes.vue';
@@ -22,7 +21,6 @@ const {
   selection,
   months,
   topics,
-  compareEvent,
   topic,
   selectedMonth,
   range,
@@ -31,6 +29,7 @@ const {
   chartOpen,
   entries,
   rememberTimeline,
+  chartState,
   rememberMonth,
   restoredSource,
   allExperiments,
@@ -45,7 +44,6 @@ const {
   selectedTrendMetric,
   rangeOptions,
   summary,
-  primaryCues,
   trendMetricOptions,
   selectedTrendMetricInfo,
   trendMetricOption,
@@ -77,7 +75,7 @@ const {
       <RouterLink
         v-if="entries.length || decisionTimeline.length"
         data-observation="range"
-        :to="{ path: '/more', query: { from: start, to: end, days: 'all' } }"
+        :to="{ path: '/more', state: chartState, query: { from: start, to: end, days: 'all' } }"
         @click.exact="rememberMonth"
         >Записи за период</RouterLink
       >
@@ -110,6 +108,7 @@ const {
         v-model:topic="topic"
         v-model:selected-month="selectedMonth"
         :selection="selection"
+        :chart-state="chartState"
         :months="months"
         :topics="topics"
         :options="trendMetricOptions"
@@ -118,12 +117,6 @@ const {
         :chart-option="trendMetricOption"
         :description="trendMetricDescription"
         @read="rememberMonth"
-        @compare="compareEvent"
-      />
-      <HistoryOverviewCard
-        v-if="!allExperiments && summary.coveredEntriesCount"
-        :cues="primaryCues"
-        :covered-entries="summary.coveredEntriesCount"
       />
       <SleepNotes v-if="!allExperiments" :entries="entries" />
       <HistoryTimeline

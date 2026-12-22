@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SelfReminder } from '@/model/selfReminder';
 import { activeReminders, groupPrinciples } from '../collection';
-import { parseReminderCollection } from '../import';
+import { parseReminderCollection, reminderCollection } from '../import';
 
 const row: SelfReminder = {
   id: 'legacy',
@@ -31,6 +31,20 @@ describe('reminder collection', () => {
       ['pin-foresight'],
       ['legacy', 'legacy-a'],
     ]);
+  });
+
+  it('round-trips reminder groups, order and archive without exporting private answers', () => {
+    const principle = { ...row, principleGroup: 'practice' as const, order: 2, pinned: true };
+    const question = { ...row, id: 'q', category: 'question' as const, archived: true };
+    const lesson = { ...row, id: 'old', category: 'lesson' as const };
+    const records = [principle, { ...question, answer: 'private' }, lesson];
+    for (const category of ['all', 'principle', 'question'] as const) {
+      const file = JSON.stringify(reminderCollection(records, category));
+      expect(file).not.toContain('private');
+      expect(parseReminderCollection(file)).toEqual(
+        category === 'all' ? [principle, question, lesson] : [category === 'question' ? question : principle],
+      );
+    }
   });
 
   it('validates every row before returning a collection and keeps identifiers and line breaks', () => {

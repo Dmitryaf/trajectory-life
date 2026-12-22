@@ -1,4 +1,9 @@
+<script setup lang="ts">
+import CabinHeading from '@/shared/ui/atmosphere/CabinHeading.vue';
+defineProps<{ date?: string }>();
+</script>
 <template>
+  <CabinHeading title="Мои ориентиры" :date="date" compact />
   <nav class="direction-tools" aria-label="Разделы ориентиров">
     <RouterLink to="/course">Направление</RouterLink>
     <RouterLink to="/self-reminders">Принципы и вопросы</RouterLink>
