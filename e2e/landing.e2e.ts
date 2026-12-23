@@ -158,10 +158,10 @@ test('keeps the landing readable and accessible across supported widths', async 
     await expect(page.locator('.landing-example')).toContainText('Вымышленный пример записей');
     const preview = page.getByRole('img', { name: /Фрагмент обзора недели/ });
     await preview.scrollIntoViewIfNeeded();
-    await expect(preview).toHaveJSProperty('naturalWidth', 316);
-    await expect(preview).toHaveJSProperty('naturalHeight', 260);
-    await expect(preview).toHaveAttribute('width', '316');
-    await expect(preview).toHaveAttribute('height', '260');
+    await expect(preview).toHaveJSProperty('naturalWidth', 338);
+    await expect(preview).toHaveJSProperty('naturalHeight', 158);
+    await expect(preview).toHaveAttribute('width', '338');
+    await expect(preview).toHaveAttribute('height', '158');
     if (width === 390 || width === 1440) {
       await page.getByRole('button', { name: 'Март', exact: true }).click();
       await expect(page.locator('.story-book')).toContainText('Полгода спустя');
@@ -231,9 +231,12 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
+    const preview = page.getByRole('img', { name: /^Фрагмент обзора недели/ });
+    await preview.scrollIntoViewIfNeeded();
+    await expect(preview).toHaveJSProperty('naturalWidth', 338);
     for (const title of ['Сегодня', 'Дневник', 'Неделя', 'Месяц', 'Наблюдения', 'Настройки']) {
       await page.getByRole('tab', { name: title, exact: true }).click();
-      const image = page.getByRole('tabpanel').getByRole('img');
+      const image = page.getByRole('tabpanel').getByRole('img', { name: title + ' — экран Траектории с примером заполнения' });
       await expect(image).toHaveJSProperty('complete', true);
       await expect(image).toHaveJSProperty('naturalWidth', width === 390 ? 390 : 1200);
       await expectPageFitsViewport(page, `${title} gallery at ${width}px`);

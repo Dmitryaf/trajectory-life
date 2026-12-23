@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import example from '../src/features/landing/example.json' with { type: 'json' };
 import { buildDemoPayload } from './generate-test-user-data.mjs';
@@ -36,12 +36,20 @@ exampleEntry.recordedFields = exampleEntry.recordedFields.filter(
 );
 fixture.results = fixture.results.filter((item) => item.date !== exampleDate);
 fixture.lifeEvents = fixture.lifeEvents.filter((item) => item.date !== exampleDate);
-fixture.results.push({ date: exampleDate, area: 'friends', title: example.day, note: '', createdAt: exampleDate + 'T20:00:00Z' });
-fixture.lifeEvents.push({
+fixture.results.push({
   date: exampleDate,
-  type: 'insight',
-  title: 'Если договориться заранее, проще уйти с работы вовремя.',
-  note: '',
+  kind: 'entry',
+  area: 'friends',
+  title: '',
+  note: example.day,
+  createdAt: exampleDate + 'T20:00:00Z',
+});
+fixture.results.push({
+  date: exampleDate,
+  kind: 'entry',
+  area: 'friends',
+  title: '',
+  note: 'Если договориться заранее, проще уйти с работы вовремя.',
   createdAt: exampleDate + 'T19:00:00Z',
 });
 fixture.courses = [
@@ -115,7 +123,7 @@ try {
       selector: '.page--week',
       file: 'week.webp',
       time: completedPeriodTime,
-      scroll: '#week-review',
+      scroll: '.review-period-navigation',
       field: '#week-review .reading p',
       value: example.week,
     },
@@ -124,7 +132,7 @@ try {
       selector: '.page--month',
       file: 'month.webp',
       time: completedPeriodTime,
-      scroll: '#month-review',
+      scroll: '.review-period-navigation',
       field: '#month-review .reading p',
       value: example.month,
     },
@@ -146,6 +154,7 @@ try {
     ]) {
       await page.setViewportSize(viewport);
       await page.clock.setFixedTime(new Date(capture.time ?? exampleTime));
+      await page.mouse.move(0, 0);
       await page.goto(`${baseUrl}${capture.route}`);
       await page.locator(capture.selector).waitFor();
       if (capture.field) {
@@ -163,9 +172,15 @@ try {
         await dismiss.click();
         await page.locator('.ai-analysis-nudge').waitFor({ state: 'hidden' });
       }
+      if (capture.file === 'today.webp') {
+        await page.locator('.today-writing .area-choice').waitFor();
+        await expect(page.locator('.today-lines strong')).toHaveText(['Запись', 'Запись']);
+      }
+      if (capture.file === 'week.webp') {
+        await page.locator('.dates button').first().waitFor();
+      }
       if (capture.file === 'month.webp') {
-        await page.locator('#month-review .course-review > details > summary').click();
-        await page.locator('#month-review .course-review article').first().waitFor();
+        await page.locator('.area-list button').first().waitFor();
       }
       if (capture.file === 'journal.webp') {
         await showFavorite(page);
@@ -178,7 +193,7 @@ try {
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         window.scrollTo(0, 0);
       });
-      if (capture.scroll) {
+      if (capture.scroll && (capture.chart || viewport.width === 390)) {
         await page.locator(capture.scroll).evaluate((element) => element.scrollIntoView({ block: 'start' }));
         await page.evaluate((offset) => window.scrollBy(0, -offset), viewport.width > 720 ? 96 : 16);
       }
