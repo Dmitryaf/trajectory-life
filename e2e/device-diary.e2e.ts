@@ -101,7 +101,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     expect(requests).toEqual([]);
     const account = await context.newPage();
     await account.goto(origin + '/');
-    await expect(account.locator('#privacy')).toContainText('сквозное шифрование');
+    await expect(account.locator('#privacy')).toContainText('в облаке хранится только зашифрованный текст записей');
     await account.goto(origin + '/today');
     await expect(account).toHaveURL(/\/login/);
     await account.getByRole('link', { name: 'Вести дневник без регистрации' }).click();
@@ -129,7 +129,8 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await expect(account.getByRole('heading', { name: 'Что запомнилось за последние дни?' })).toBeVisible();
     await expect(account.locator('body')).not.toContainText(note);
     await account.getByText('Как защищены мои записи?', { exact: true }).click();
-    await expect(account.getByRole('link', { name: 'Защитить дневник' })).toHaveAttribute('href', '/settings#cloud-settings');
+    await account.getByLabel('Открыть меню аккаунта').click();
+    await expect(account.getByRole('link', { name: 'Синхронизация', exact: true })).toHaveAttribute('href', '/settings#cloud-settings');
     await expect(account.locator('.privacy-offer')).toHaveCount(0);
     await page.goto(origin + '/device/today');
     await expect(field).toHaveValue(note + ' на пятницу');
@@ -156,9 +157,7 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await panel.getByRole('button', { name: 'Отмена' }).click();
     expect(writes).toBe(0);
     await begin();
-    await panel.getByText('Показать код', { exact: true }).click();
     const recoveryCode = await readCode(panel);
-    await panel.getByText('Показать код', { exact: true }).click();
     await confirmSuffix(panel, recoveryCode);
     await account.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }));
     await panel.getByRole('button', { name: 'Зашифровать и скопировать' }).click();
@@ -182,9 +181,8 @@ test('separates the explicit device diary from an account in a second tab', asyn
     await backup.getByLabel('Придумайте пароль для копий').fill(password);
     await backup.getByLabel('Повторите пароль').fill(password);
     await backup.getByRole('button', { name: 'Получить код для копий' }).click();
-    const download = page.waitForEvent('download');
-    await backup.getByText('Показать код').click();
     const code = await readCode(backup);
+    const download = page.waitForEvent('download');
     await confirmSuffix(backup, code);
     await backup.getByRole('button', { name: 'Проверить код' }).click();
     await backup.getByRole('button', { name: 'Скачать первую копию' }).click();

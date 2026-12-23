@@ -1,11 +1,16 @@
+import { readFile } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
 import { expect } from './fixtures';
 
 export async function readCode(panel: Locator) {
-  const field = panel.locator('.recovery-code');
-  await expect(field).toBeVisible();
-  const code = (await field.innerText()).replace(/\s/g, '');
-  expect(code).toMatch(/^[a-zA-Z0-9+/]{43}$/);
+  const downloaded = panel.page().waitForEvent('download');
+  await panel.getByRole('button', { name: /Скачать памятку/ }).click();
+  const pdf = await downloaded;
+  const code = codeFromPdf((await readFile(await pdf.path())).toString());
+  if (!code || !/^[a-zA-Z0-9+/]{43}$/.test(code)) {
+    throw new Error('В PDF отсутствует полный код');
+  }
+  await expect(panel.getByLabel('Последние 4 символа кода')).toBeVisible();
   return code;
 }
 

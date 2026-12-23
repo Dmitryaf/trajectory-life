@@ -347,10 +347,6 @@ async function start(folder: boolean) {
             <strong>Сохраните код восстановления.</strong> Если потеряете и пароль, и код, поддержка не сможет восстановить доступ к этим
             файлам.
           </p>
-          <p>
-            Запоминать код не нужно. Скачайте или распечатайте памятку и сохраните её там, где сможете найти, даже если потеряете
-            устройство.
-          </p>
           <RecoveryCard v-model="code" :code="prepared.recoveryCode" purpose="Резервные копии дневника" />
         </template>
         <template v-else>
@@ -361,7 +357,7 @@ async function start(folder: boolean) {
         </template>
       </template>
       <div class="regular-buttons">
-        <ActionButton type="submit" :busy="busy" busy-label="Проверяю…">{{
+        <ActionButton type="submit" :disabled="step === 'confirm' && !code" :busy="busy" busy-label="Проверяю…">{{
           step === 'password' ? (linked ? 'Связать копии' : 'Получить код для копий') : 'Проверить код'
         }}</ActionButton>
         <ActionButton variant="secondary" :disabled="busy" @click="cancel">Отмена</ActionButton>

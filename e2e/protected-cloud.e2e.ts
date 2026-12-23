@@ -3,11 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 import { test, expect, type Page } from './fixtures';
 import { readDemoPayload } from './demo-data';
-import { protectDiary, unlockDiary, isProtectedDiary } from '../src/services/diaryProtection';
+import { openDiarySession, protectDiary, unlockDiary, isProtectedDiary } from '../src/services/diaryProtection';
 import { expectPageFitsViewport } from './layout-assertions';
 
 test('locks a protected profile and preserves in-app reminders without pushing data', async ({ page, browser, browserName }) => {
-  test.setTimeout(125000);
+  test.setTimeout(160000);
   page.setDefaultTimeout(12000);
   const backend = 'https://diary.example.test';
   const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -94,6 +94,9 @@ test('locks a protected profile and preserves in-app reminders without pushing d
             return route.fulfill({ status: 409, json: { code: '23505' } });
           }
           if (req.method() === 'PATCH') {
+            if (new URL(req.url()).searchParams.get('revision') !== 'eq.' + row.revision) {
+              return route.fulfill({ json: [] });
+            }
             const updated = req.postDataJSON();
             expect(isProtectedDiary(updated.payload)).toBe(true);
             row = updated;
@@ -109,12 +112,15 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await prepareProfile(transition, 'transition-session');
       await transition.goto(origin + '/today');
       const offer = transition.getByRole('complementary', { name: 'Защита дневника' });
-      await expect(offer).toBeVisible();
+      await expect(offer).toBeVisible({ timeout: 15000 });
       await expectPageFitsViewport(transition);
       await offer.screenshot({ path: test.info().outputPath('privacy-offer.png') });
       await offer.getByRole('button', { name: 'Напомнить через месяц' }).click();
       await expect(offer).toBeHidden();
-      const cloud = transition.getByRole('link', { name: /В облаке · Защитить/ });
+      await expect(transition.locator('.brand .cloud-status')).toHaveText('Синхронизировано');
+      await expect(transition.locator('.brand a.cloud-status')).toHaveCount(0);
+      await transition.getByLabel('Открыть меню аккаунта').click();
+      const cloud = transition.getByRole('link', { name: 'Синхронизация', exact: true });
       await expect(cloud).toBeVisible();
       await expect(offer).toBeHidden();
       await cloud.click();
@@ -131,21 +137,21 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await panel.getByRole('checkbox', { name: /Я проверил другие устройства/ }).check();
       await transition.getByRole('button', { name: 'Получить код' }).click();
       await expect(panel).toContainText('Сохраните код восстановления');
-      await expect(panel.getByRole('button', { name: 'Скопировать код' })).toBeVisible();
+      await expect(panel.getByLabel('Последние 4 символа кода')).toHaveCount(0);
+      await expect(panel.getByRole('button', { name: 'Включить шифрование' })).toBeDisabled();
       await expect(panel.getByRole('button', { name: 'Скачать памятку в PDF' })).toBeVisible();
       await expectPageFitsViewport(transition);
       await panel.screenshot({ path: test.info().outputPath('recovery.png'), animations: 'disabled' });
-      await panel.getByText('Показать код', { exact: true }).click();
       const code = await readCode(panel);
       await confirmSuffix(panel, 'incorrect');
-      await panel.getByRole('button', { name: 'Включить шифрование' }).click();
+      await expect(panel.getByRole('button', { name: 'Включить шифрование' })).toBeDisabled();
       await expect(panel.getByRole('alert')).toContainText('Символы не совпадают');
       expect(conversions).toBe(0);
       await confirmSuffix(panel, code);
       await panel.getByRole('button', { name: 'Включить шифрование' }).click();
       await expect(transition.locator('#cloud-settings')).toContainText('Копия в облаке проверена');
       await expect(transition.locator('#cloud-settings')).toContainText('Дневник защищён');
-      await expect(transition.locator('.cloud-status')).toContainText('Защищено');
+      await expect(transition.locator('.cloud-status')).toHaveText('Синхронизировано');
       expect(conversions).toBe(1);
       expect(cancelled).toBe(1);
       expect(requests.join(' ')).not.toContain(code);
@@ -168,7 +174,6 @@ test('locks a protected profile and preserves in-app reminders without pushing d
       await panel.getByLabel('Повторите пароль дневника').fill(replacement);
       await panel.getByRole('checkbox').check();
       await panel.getByRole('button', { name: 'Получить код' }).click();
-      await panel.getByText('Показать код', { exact: true }).click();
       const renewed = await readCode(panel);
       expect(renewed).not.toEqual(code);
       await confirmSuffix(panel, renewed);
@@ -191,6 +196,49 @@ test('locks a protected profile and preserves in-app reminders without pushing d
         const restored = (await unlockDiary(firstFile, secret, { purpose: 'backup' })) as typeof payload;
         expect(restored.dailyEntries).toEqual(converted.dailyEntries);
       }
+      const renew = panel.getByRole('button', { name: 'Получить новый код восстановления' });
+      await renew.click();
+      await expect(panel.getByLabel('Новый пароль дневника')).toHaveCount(0);
+      await expect(panel.getByRole('button', { name: 'Подтвердить кодом' })).toHaveCount(0);
+      const currentPassword = panel.getByLabel('Действующий пароль');
+      const issue = panel.getByRole('button', { name: 'Получить код', exact: true });
+      await currentPassword.fill('Ошибочный пароль для проверки');
+      await panel.getByRole('checkbox').check();
+      await issue.click();
+      await expect(panel.getByRole('alert')).toBeVisible();
+      await expect(panel.getByRole('button', { name: 'Скачать памятку в PDF' })).toHaveCount(0);
+      await currentPassword.fill(replacement);
+      await issue.click();
+      const abandoned = await readCode(panel);
+      await panel.getByRole('button', { name: 'Отмена' }).click();
+      expect(conversions).toBe(2);
+      await expect(unlockDiary(row.payload, { recoveryCode: abandoned }, { ...context, revision: 3 })).rejects.toThrow();
+      await expect(unlockDiary(row.payload, { recoveryCode: renewed }, { ...context, revision: 3 })).resolves.toMatchObject({
+        dailyEntries: converted.dailyEntries,
+      });
+      await renew.click();
+      await currentPassword.fill(replacement);
+      await panel.getByRole('checkbox').check();
+      await panel.getByRole('button', { name: 'Получить код', exact: true }).click();
+      const lastCode = await readCode(panel);
+      expect(lastCode).not.toEqual(renewed);
+      expect(lastCode).not.toEqual(abandoned);
+      const replaceCode = panel.getByRole('button', { name: 'Заменить код' });
+      await expect(replaceCode).toBeDisabled();
+      expect(conversions).toBe(2);
+      await confirmSuffix(panel, lastCode);
+      await replaceCode.click();
+      await expect(renew).toBeVisible({ timeout: 15000 });
+      expect(conversions).toBe(3);
+      await expect(unlockDiary(row.payload, { recoveryCode: renewed }, { ...context, revision: 4 })).rejects.toThrow();
+      for (const secret of [{ password: replacement }, { recoveryCode: lastCode }]) {
+        const decoded = (await unlockDiary(row.payload, secret, { ...context, revision: 4 })) as typeof payload;
+        expect(decoded.dailyEntries).toEqual(converted.dailyEntries);
+      }
+      await expect(unlockDiary(fresh, { recoveryCode: renewed }, { purpose: 'backup' })).resolves.toMatchObject({
+        dailyEntries: converted.dailyEntries,
+      });
+      expect(requests.join(' ')).not.toContain(lastCode);
       expect(requests.join(' ')).not.toContain(renewed);
       expect(requests.join(' ')).not.toContain(replacement);
       await transition.reload();
@@ -366,10 +414,27 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await page.getByRole('button', { name: 'Избранное', exact: true }).click();
     await expect(page.locator('.journal-entry-link')).toHaveCount(1);
     expect(row.revision).toBe(offlineRevision);
+    // Another writer saves a principle while the first device has no connection.
+    const remote = await openDiarySession(row.payload, { password }, { ...context, revision: offlineRevision });
+    const snapshot = remote.payload as typeof payload & { selfReminders?: unknown[] };
+    const principle = {
+      id: 'offline-peer',
+      category: 'principle',
+      text: 'Сначала проверить расписание поездов',
+      createdAt: '2026-07-14T12:10:00.000Z',
+    };
+    const concurrent = { ...snapshot, selfReminders: [...(snapshot.selfReminders ?? []), principle] };
+    row = {
+      payload: await remote.write(concurrent, offlineRevision + 1),
+      revision: offlineRevision + 1,
+      updated_at: new Date().toISOString(),
+    };
     await page.evaluate(() => Reflect.deleteProperty(navigator, 'onLine'));
     await page.context().setOffline(false);
-    await expect.poll(() => row.revision, { timeout: 15000 }).toBeGreaterThan(offlineRevision);
+    await expect.poll(() => row.revision, { timeout: 15000 }).toBeGreaterThan(offlineRevision + 1);
     const synced = (await unlockDiary(row.payload, { recoveryCode }, { ...context, revision: row.revision })) as typeof payload;
+    expect(synced).toMatchObject({ selfReminders: expect.arrayContaining([principle]) });
+    expect(requests.join(' ')).not.toContain(principle.text);
     expect(synced.settings.journalFavorites).toEqual({ [key!]: true });
     expect(synced.dailyEntries.find((entry) => 'sleep:' + entry.date === key)?.sleepNote).toBe(marker);
     for (const secret of [marker, password, recoveryCode, 'journalFavorites', 'dailyEntries', 'weeklyReviews', 'reminder_push_devices']) {

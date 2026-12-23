@@ -38,10 +38,9 @@ test('protects the diary and opens it in an independent profile with password or
   await expect(card.locator('.regular [role=status]')).toHaveText('Пароли не совпадают.');
   await card.getByLabel('Повторите пароль').fill(password);
   await card.getByRole('button', { name: 'Получить код для копий' }).click();
-  await card.getByText('Показать код').click();
   const recoveryCode = await readCode(card);
   await expectPageFitsViewport(page);
-  const cardText = (await download(page, 'Скачать памятку в PDF')).toString();
+  const cardText = (await download(page, 'Скачать памятку ещё раз')).toString();
   expect(cardText.startsWith('%PDF-1.4')).toBe(true);
   expect(codeFromPdf(cardText)).toBe(recoveryCode);
   expect(cardText).not.toContain(password);
