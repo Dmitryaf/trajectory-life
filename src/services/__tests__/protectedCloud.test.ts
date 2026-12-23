@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://synthetic.test');
   vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'synthetic');
   backend.auth.getSession.mockResolvedValue({ data: { session: { user: { id: owner } } }, error: null });
-  backend.auth.getUser.mockResolvedValue({ error: null });
+  backend.auth.getUser.mockResolvedValue({ data: { user: { id: owner } }, error: null });
 });
 afterEach(() => {
   lockCloud();
@@ -21,8 +21,29 @@ afterEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
 });
+it('blocks first upload and plaintext reads when the current account requires protection even with a stale session', async () => {
+  const cloud = await import('../cloudSync');
+  const user = { id: 'new-owner', app_metadata: { diary_protection_required: true } };
+  backend.auth.getSession.mockResolvedValue({ data: { session: { user: { id: user.id, app_metadata: {} } } } });
+  backend.auth.getUser.mockResolvedValue({ data: { user }, error: null });
+  await expect(cloud.saveCloudSnapshot(source, 0)).rejects.toThrow('Откройте защищённый дневник');
+  expect(backend.from).not.toHaveBeenCalled();
+  const query = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi
+      .fn()
+      .mockResolvedValueOnce({ data: null })
+      .mockResolvedValueOnce({ data: { payload: source, revision: 1 } }),
+  };
+  backend.from.mockReturnValue(query);
+  await expect(cloud.loadCloudSnapshot()).rejects.toThrow('Защищённый снимок недоступен');
+  await expect(cloud.loadCloudSnapshot()).rejects.toThrow('Ожидался защищённый снимок');
+});
+
 it('keeps the transport encrypted across unlock, conflict, logout and offline recovery', async () => {
   const cloud = await import('../cloudSync');
+  backend.auth.getUser.mockResolvedValue({ data: { user: { id: owner, app_metadata: { diary_protection_required: true } } }, error: null });
   const { file, recoveryCode } = await protectDiary(source, password, context);
   let row = { payload: file, revision: 1, updated_at: '2026-12-16T00:00:00Z' };
   const query = {

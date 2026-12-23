@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { SeparatePasswordUpdateError } from '@/services/cloudOperation';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -192,12 +193,28 @@ describe('auth store lifecycle', () => {
     expect(cloud.resendConfirmation).toHaveBeenCalledWith('friend@example.com');
   });
 
+  it('keeps recovery gated if a unified account reaches the old password form', async () => {
+    const auth = useAuthStore();
+    auth.session = { user: { id: 'user-1', email: 'friend@example.com' } } as typeof auth.session;
+    auth.recoveryRequired = true;
+    await expect(auth.updatePassword('new-safe-password')).rejects.toThrow('Войдите');
+    expect(cloud.updatePassword).not.toHaveBeenCalled();
+    cloud.updatePassword.mockRejectedValueOnce(new SeparatePasswordUpdateError());
+    await expect(auth.completePasswordRecovery('new-safe-password')).rejects.toThrow('единый пароль');
+    expect(auth.recoveryRequired).toBe(true);
+    expect(auth.error).toContain('единый пароль');
+    expect(cloud.signOut).not.toHaveBeenCalled();
+  });
+
   it('updates the password only through the authenticated cloud session', async () => {
     cloud.updatePassword.mockResolvedValue(undefined);
     const auth = useAuthStore();
 
+    await expect(auth.updatePassword('new-safe-password')).rejects.toThrow('Войдите');
+    expect(cloud.updatePassword).not.toHaveBeenCalled();
+    auth.session = { user: { id: 'user-1', email: 'friend@example.com' } } as typeof auth.session;
     await auth.updatePassword('new-safe-password');
-    expect(cloud.updatePassword).toHaveBeenCalledWith('new-safe-password');
+    expect(cloud.updatePassword).toHaveBeenCalledWith('new-safe-password', 'user-1');
   });
 
   it('blocks a recovery session until the password changes and a normal sign-in starts', async () => {
@@ -218,7 +235,7 @@ describe('auth store lifecycle', () => {
 
     await auth.completePasswordRecovery('new-safe-password');
 
-    expect(cloud.updatePassword).toHaveBeenCalledWith('new-safe-password');
+    expect(cloud.updatePassword).toHaveBeenCalledWith('new-safe-password', 'user-1');
     expect(cloud.signOut).toHaveBeenCalledOnce();
     expect(auth.session).toBeNull();
     expect(auth.recoveryRequired).toBe(false);

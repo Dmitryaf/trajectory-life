@@ -7,9 +7,10 @@ import {
   type Session,
   type SupabaseClient,
 } from '@supabase/supabase-js';
-import { CloudOperationCancelledError, type CloudOperationScope } from './cloudOperation';
+import { CloudOperationCancelledError, SeparatePasswordUpdateError, type CloudOperationScope } from './cloudOperation';
 import { isCurrentTermsAcceptance, type TermsAcceptance } from '@/model/legalDocuments';
 import { BACKUP_VERSION } from '@/model/dataVersions';
+import { isProtectedDiary } from './diaryProtection';
 import { readCloudPayload, usesProtectedCloud, writeCloudPayload } from './cloudProtection';
 import { assertNoTransition, recoverTransition } from './protectionTransition';
 import { devicePath, deviceDiary } from './deviceDiary';
@@ -181,12 +182,15 @@ export async function getVerifiedCloudSession(): Promise<Session | null> {
     return null;
   }
 
-  const { error } = await getSupabaseClient().auth.getUser();
+  const { data, error } = await getSupabaseClient().auth.getUser();
   if (error) {
     throw error;
   }
-
-  return session;
+  if (!data?.user || data.user.id !== session.user.id) {
+    throw new CloudOperationCancelledError();
+  }
+  // An existing access token can predate the account's transition.
+  return { ...session, user: data.user };
 }
 
 async function verifyStartupSession(session: Session): Promise<void> {
@@ -343,7 +347,15 @@ export async function resendCloudSignupConfirmation(email: string): Promise<void
   }
 }
 
-export async function updateCloudPassword(password: string): Promise<void> {
+export async function updateCloudPassword(password: string, owner: string): Promise<void> {
+  const session = await getVerifiedCloudSession();
+  if (!owner || !session || session.user.id !== owner) {
+    throw new CloudOperationCancelledError();
+  }
+  // An Auth-only update would strand the diary on the previous password.
+  if (requiresProtectedSnapshot(session)) {
+    throw new SeparatePasswordUpdateError();
+  }
   const { error } = await getSupabaseClient().auth.updateUser({ password });
   if (error) {
     throw error;
@@ -394,13 +406,16 @@ export async function loadCloudSnapshot(scope?: CloudOperationScope): Promise<Cl
     throw error;
   }
   if (!data) {
-    if (usesProtectedCloud(session.user.id)) {
+    if (requiresProtectedSnapshot(session) || usesProtectedCloud(session.user.id)) {
       throw new Error('Защищённый снимок недоступен. Проверьте подключение.');
     }
     finishRecovery?.();
     return null;
   }
 
+  if (requiresProtectedSnapshot(session) && !isProtectedDiary(data.payload)) {
+    throw new Error('Ожидался защищённый снимок дневника.');
+  }
   const payload = await readCloudPayload(session.user.id, Number(data.revision), data.payload);
   scope?.assertCurrent();
   finishRecovery?.();
@@ -421,8 +436,14 @@ export class CloudRevisionConflictError extends Error {
 
 export async function saveCloudSnapshot(payload: unknown, expectedRevision: number, scope?: CloudOperationScope): Promise<CloudSnapshot> {
   const session = await requireSession(scope);
+  if (requiresProtectedSnapshot(session) && !usesProtectedCloud(session.user.id)) {
+    throw new Error('Откройте защищённый дневник перед синхронизацией.');
+  }
   const encoded = await writeCloudPayload(session.user.id, expectedRevision + 1, payload);
   scope?.assertCurrent();
+  if (requiresProtectedSnapshot(session) && !isProtectedDiary(encoded)) {
+    throw new Error('Не удалось защитить записи. Отправка остановлена.');
+  }
   assertNoTransition(session.user.id);
   const updatedAt = new Date().toISOString();
   const nextRevision = expectedRevision + 1;
@@ -555,6 +576,10 @@ function cloudSyncMetaKey(userId: string) {
 
 function legacyCloudSyncMetaKey(userId: string) {
   return `trajectory:cloud-sync:${userId}`;
+}
+
+function requiresProtectedSnapshot(session: Session) {
+  return session.user.app_metadata?.diary_protection_required === true;
 }
 
 async function requireSession(scope?: CloudOperationScope): Promise<Session> {

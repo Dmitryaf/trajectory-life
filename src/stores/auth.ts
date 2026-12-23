@@ -1,6 +1,7 @@
 import { clearProtectionOffer } from '@/features/backup/protectionOffer';
 import { clearDailyLayout } from '@/features/daily-entry/dailyLayout';
 import { clearMemoryPreference } from '@/features/journal/memory';
+import { SeparatePasswordUpdateError } from '@/services/cloudOperation';
 import { forgetDevice } from '@/services/deviceTrust';
 import { removeBackupPlan } from '@/services/backupPlan';
 import { productTelemetry } from '@/features/telemetry/productTelemetry';
@@ -283,12 +284,15 @@ export const useAuthStore = defineStore('auth', {
       }
     },
     async updatePassword(password: string) {
+      if (!this.session || this.recoveryRequired) {
+        throw new Error('Войдите в аккаунт для смены пароля.');
+      }
       this.operation = 'updating-password';
       this.error = '';
       try {
-        await updateCloudPassword(password);
+        await updateCloudPassword(password, this.session.user.id);
       } catch (error) {
-        this.error = 'Не удалось изменить пароль. Попробуйте ещё раз.';
+        this.error = error instanceof SeparatePasswordUpdateError ? error.message : 'Не удалось изменить пароль. Попробуйте ещё раз.';
         throw error;
       } finally {
         this.operation = null;
@@ -303,7 +307,7 @@ export const useAuthStore = defineStore('auth', {
       this.error = '';
       let passwordUpdated = false;
       try {
-        await updateCloudPassword(password);
+        await updateCloudPassword(password, this.session.user.id);
         passwordUpdated = true;
         await signOutFromCloud();
         this.session = null;
@@ -311,9 +315,10 @@ export const useAuthStore = defineStore('auth', {
         persistPasswordRecovery(false);
         this.notice = 'Пароль изменён. Войдите с новым паролем.';
       } catch (error) {
-        this.error = passwordUpdated
+        const message = passwordUpdated
           ? 'Пароль изменён, но выйти из аккаунта не удалось. Вернитесь ко входу и используйте новый пароль.'
           : 'Не удалось изменить пароль. Запросите новую ссылку и попробуйте ещё раз.';
+        this.error = error instanceof SeparatePasswordUpdateError ? error.message : message;
         throw error;
       } finally {
         this.operation = null;

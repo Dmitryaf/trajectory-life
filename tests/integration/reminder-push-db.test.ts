@@ -39,7 +39,7 @@ describe('reminder dispatcher schedule and access on PostgreSQL', () => {
     db = new PGlite();
     await db.exec(`
       create schema auth;
-      create table auth.users(id uuid primary key);
+      create table auth.users(id uuid primary key, raw_app_meta_data jsonb);
       create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id) on delete cascade);
       create function auth.jwt() returns jsonb language sql stable as $$
         select jsonb_build_object('session_id',current_setting('request.jwt.claim.sub',true))
@@ -58,14 +58,32 @@ describe('reminder dispatcher schedule and access on PostgreSQL', () => {
     await db.exec(readFileSync('supabase/migrations/20260820000000_add_snapshot_revision.sql', 'utf8'));
     await db.exec(readFileSync('supabase/migrations/20261210000000_reminder_push.sql', 'utf8'));
     await db.exec(readFileSync('supabase/migrations/20261216000000_protected_snapshot_boundary.sql', 'utf8'));
+    await db.exec(readFileSync('supabase/migrations/20261223000000_require_protected_first_snapshot.sql', 'utf8'));
   }, 30_000);
   beforeEach(async () => {
-    await db.exec('reset role; truncate auth.users cascade;');
+    await db.exec('reset role; reset request.jwt.claim.sub; truncate auth.users cascade;');
     await db.query('insert into auth.users(id) values ($1), ($2)', [owner, other]);
     await db.exec('insert into auth.sessions select id,id from auth.users');
     await seedDevice();
   });
   afterAll(() => db.close());
+
+  it('rejects plaintext and push before the first protected snapshot without changing legacy accounts', async () => {
+    await db.exec('delete from public.reminder_push_devices');
+    await db.query('update auth.users set raw_app_meta_data=$1::jsonb where id=$2', [
+      JSON.stringify({ diary_protection_required: true }),
+      owner,
+    ]);
+    await db.query('insert into public.trajectory_snapshots(user_id,payload) values ($1,$2)', [other, JSON.stringify({ version: 18 })]);
+    await db.exec(`grant select,insert,update on public.trajectory_snapshots to authenticated;
+      set role authenticated; set request.jwt.claim.sub = '${owner}'`);
+    await expect(seedSnapshot({ version: 18 })).rejects.toThrow('Protected snapshot required');
+    await expect(seedDevice()).rejects.toThrow('in-app reminders only');
+    expect((await db.query('select user_id from public.trajectory_snapshots')).rows).toHaveLength(0);
+    const { file } = await protectDiary({ version: 18 }, 'Пароль только для теста', { purpose: 'cloud', owner, revision: 1 });
+    await seedSnapshot(file);
+    expect((await db.query('select user_id from public.trajectory_snapshots')).rows).toEqual([{ user_id: owner }]);
+  });
 
   it('requires a single current session and fences delayed conversion requests after cancellation', async () => {
     const begin = async () =>
