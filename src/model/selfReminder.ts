@@ -21,6 +21,7 @@ export type SelfReminderText = {
   category: SelfReminderCategory;
   title?: string;
   text: string;
+  section?: string;
   principleGroup?: PrincipleGroup;
   pinned?: boolean;
   archived?: boolean;
@@ -61,7 +62,18 @@ export function normalizeSelfReminder(value: unknown): SelfReminder {
   };
 }
 
+function normalizeSection(value: unknown) {
+  if (value === undefined) {
+    return '';
+  }
+  if (typeof value !== 'string' || value.length > 80) {
+    throw new Error('Некорректное название раздела');
+  }
+  return value.trim();
+}
+
 function normalizeReminderProperties(record: Record<string, unknown>, principle: boolean) {
+  const section = normalizeSection(record.section);
   const { principleGroup, pinned, archived, order } = record;
   if (
     (principleGroup !== undefined && !isPrincipleGroup(principleGroup)) ||
@@ -72,6 +84,7 @@ function normalizeReminderProperties(record: Record<string, unknown>, principle:
     throw new Error('Некорректные свойства напоминания');
   }
   return {
+    ...(principle && section ? { section } : {}),
     ...(principle && principleGroup ? { principleGroup } : {}),
     ...(principle && pinned ? { pinned } : {}),
     ...(archived ? { archived } : {}),

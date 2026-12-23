@@ -17,8 +17,8 @@ import { JournalChangedError } from '../journal/version';
 import { setSyncEditorDirty } from '../sync/editing';
 
 const editorId = 'self-reminder';
-type ReminderForm = Required<Pick<SelfReminderText, 'category' | 'title' | 'text'>> & { principleGroup: PrincipleGroup | '' };
-const emptyForm: ReminderForm = { category: 'principle', title: '', text: '', principleGroup: '' };
+type ReminderForm = Required<Pick<SelfReminderText, 'category' | 'title' | 'text' | 'section'>> & { principleGroup: PrincipleGroup | '' };
+const emptyForm: ReminderForm = { category: 'principle', title: '', text: '', section: '', principleGroup: '' };
 
 export function useSelfReminderEditor() {
   const store = useAppStore();
@@ -29,7 +29,7 @@ export function useSelfReminderEditor() {
   const conflict = ref(false);
   const key = computed(() => editorDraftKey(editorId));
   const dirty = computed(() => {
-    if (!source.value && !form.value.text && !form.value.title && !form.value.principleGroup) {
+    if (!source.value && !form.value.text && !form.value.title && !form.value.section && !form.value.principleGroup) {
       return false;
     }
     const base = source.value ?? emptyForm;
@@ -38,6 +38,7 @@ export function useSelfReminderEditor() {
       (form.value.text !== base.text ||
         form.value.category !== base.category ||
         form.value.title !== (base.title ?? '') ||
+        form.value.section !== (base.section ?? '') ||
         form.value.principleGroup !== (base.principleGroup ?? ''))
     );
   });
@@ -52,6 +53,7 @@ export function useSelfReminderEditor() {
       if (
         typeof restored?.text !== 'string' ||
         (restored.title !== undefined && typeof restored.title !== 'string') ||
+        (restored.section !== undefined && (typeof restored.section !== 'string' || restored.section.length > 80)) ||
         !restored.category ||
         !selfReminderCategories.some((option) => option.value === restored.category) ||
         (restored.principleGroup !== undefined && restored.principleGroup !== '' && !isPrincipleGroup(restored.principleGroup))
@@ -64,6 +66,7 @@ export function useSelfReminderEditor() {
         category: restored.category,
         title: restored.title ?? '',
         text: restored.text,
+        section: restored.section ?? '',
         principleGroup: restored.principleGroup ?? '',
       };
       open.value = true;
@@ -73,7 +76,13 @@ export function useSelfReminderEditor() {
   function load(reminder: SelfReminder | null, show = true) {
     source.value = plainCopy(reminder);
     form.value = reminder
-      ? { category: reminder.category, title: reminder.title ?? '', text: reminder.text, principleGroup: reminder.principleGroup ?? '' }
+      ? {
+          category: reminder.category,
+          title: reminder.title ?? '',
+          text: reminder.text,
+          section: reminder.section ?? '',
+          principleGroup: reminder.principleGroup ?? '',
+        }
       : { ...emptyForm };
     conflict.value = false;
     open.value = show;

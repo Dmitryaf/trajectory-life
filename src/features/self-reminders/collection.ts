@@ -14,6 +14,6 @@ export function activeReminders(reminders: readonly SelfReminder[], category?: S
   return reminders.filter((reminder) => isActiveReminder(reminder) && (!category || reminder.category === category)).sort(compareReminders);
 }
 
-export function principlePeers(reminders: readonly SelfReminder[], pinned: boolean) {
-  return activeReminders(reminders, 'principle').filter((item) => Boolean(item.pinned) === pinned);
+export function principlePeers(reminders: readonly SelfReminder[], pinned: boolean, section?: string) {
+  return activeReminders(reminders, 'principle').filter((item) => Boolean(item.pinned) === pinned && item.section === section);
 }

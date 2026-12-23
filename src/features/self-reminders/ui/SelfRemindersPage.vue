@@ -41,10 +41,11 @@ const activeCategory = computed(() => {
 });
 const categoryEntries = computed(() => entries.value.filter((item) => sectionFor(item.category) === activeCategory.value));
 const editor = useSelfReminderEditor();
-const pinned = computed(() => principlePeers(entries.value, true));
-const unpinned = computed(() => principlePeers(entries.value, false));
+const sections = computed(() =>
+  [...new Set(store.selfReminders.flatMap((item) => (item.section ? [item.section] : [])))].sort((a, b) => a.localeCompare(b, 'ru')),
+);
 function peers(reminder: SelfReminder) {
-  return reminder.pinned ? pinned.value : unpinned.value;
+  return principlePeers(entries.value, !!reminder.pinned, reminder.section);
 }
 const { open, form, source, busy, conflict, dirty, drafts } = editor;
 const { notice, error } = drafts;
@@ -146,6 +147,26 @@ async function moveReminder(reminder: SelfReminder) {
             <option v-for="category in editableCategories" :key="category.value" :value="category.value">{{ category.label }}</option>
           </select>
         </label>
+        <details v-if="form.category === 'principle'" class="record-extras" :open="!!source?.section || sections.length > 0">
+          <summary>Раздел</summary>
+          <label
+            >Название раздела (необязательно)
+            <input v-model="form.section" type="text" maxlength="80" :readonly="busy" placeholder="Например, Отношения" />
+          </label>
+          <div v-if="sections.length || form.section" class="section-options">
+            <button type="button" :aria-pressed="!form.section.trim()" :disabled="busy" @click="form.section = ''">Без раздела</button>
+            <button
+              v-for="name in sections"
+              :key="name"
+              type="button"
+              :aria-pressed="form.section.trim() === name"
+              :disabled="busy"
+              @click="form.section = name"
+            >
+              {{ name }}
+            </button>
+          </div>
+        </details>
         <details class="record-extras" :open="!!source?.title">
           <summary>Заголовок</summary>
           <label>
@@ -209,7 +230,13 @@ async function moveReminder(reminder: SelfReminder) {
         </SectionIntro>
       </template>
       <div :key="`${activeCategory}-${archived}`" class="self-reminders__results">
-        <SelfReminderList v-if="categoryEntries.length" :reminders="categoryEntries" editable :selected-id="entryId">
+        <SelfReminderList
+          v-if="categoryEntries.length"
+          :reminders="categoryEntries"
+          :manage-sections="!open && !busy"
+          editable
+          :selected-id="entryId"
+        >
           <template #actions="{ reminder }">
             <QuestionAnswers v-if="!open && reminder.category === 'question'" :key="reminder.id" :question="reminder" />
             <div v-if="!open" class="self-reminders__record-actions">
@@ -267,6 +294,27 @@ async function moveReminder(reminder: SelfReminder) {
 </template>
 
 <style scoped>
+.section-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px;
+}
+.section-options button {
+  font: inherit;
+  border: 1px solid var(--chip-selected-border);
+  color: var(--navy);
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.section-options button:is(:hover, [aria-pressed='true']) {
+  background: var(--chip-selected-surface);
+  color: var(--chip-selected-text);
+}
 .writing-example {
   max-width: 62ch;
   margin-block: 12px 20px;

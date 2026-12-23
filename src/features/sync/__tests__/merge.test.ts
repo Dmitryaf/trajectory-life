@@ -114,6 +114,19 @@ describe('cloud snapshot merge', () => {
     ).toThrowError(expect.objectContaining({ conflicts: [{ path: 'selfReminders[one].principleGroup', kind: 'both_changed' }] }));
   });
 
+  it('preserves independent section and text changes and reports competing moves', () => {
+    const item = { id: 'p', category: 'principle', section: 'Семья', text: 'Исходный текст', createdAt: '2026-08-20T10:00:00.000Z' };
+    const base = { ...emptyPayload(), selfReminders: [item] };
+    const local = { ...base, selfReminders: [{ ...item, section: 'Близкие' }] };
+    const remote = { ...base, selfReminders: [{ ...item, text: 'Изменённый текст', pinned: true }] };
+    expect(mergeCloudSnapshots(base, local, remote).selfReminders).toEqual([
+      { ...item, section: 'Близкие', text: 'Изменённый текст', pinned: true },
+    ]);
+    expect(() => mergeCloudSnapshots(base, local, { ...base, selfReminders: [{ ...item, section: 'Общение' }] })).toThrowError(
+      expect.objectContaining({ conflicts: [{ path: 'selfReminders[p].section', kind: 'both_changed' }] }),
+    );
+  });
+
   it('keeps independent field edits made on two devices', () => {
     const entry = { ...emptyDailyEntry('2026-08-20'), energy: 3, importantFact: '' };
     const base = { ...emptyPayload(), dailyEntries: [entry] };

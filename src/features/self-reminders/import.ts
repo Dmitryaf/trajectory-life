@@ -36,7 +36,10 @@ export function parseReminderCollection(text: string): SelfReminder[] {
     } catch {
       throw new Error(`Запись ${number} содержит неверные данные.`);
     }
-    if (reminder.category !== 'principle' && ('principleGroup' in (item as object) || 'pinned' in (item as object))) {
+    if (
+      reminder.category !== 'principle' &&
+      ('section' in (item as object) || 'principleGroup' in (item as object) || 'pinned' in (item as object))
+    ) {
       throw new Error(`Запись ${number} содержит свойства принципа в другой категории.`);
     }
     if (seen.has(reminder.id)) {

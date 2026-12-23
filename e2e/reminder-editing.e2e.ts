@@ -43,6 +43,53 @@ test('keeps unsaved schedules while switching sections and creating the first pr
   await expect(save).toBeDisabled();
 });
 
+test('organizes principles only on request and keeps the text after removing sections', async ({ page }, info) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/self-reminders#principle');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const section = page.getByLabel('Название раздела');
+  const save = button('Сохранить запись');
+  await button('Добавить принцип').click();
+  await page.getByLabel('Текст записи').fill('Сначала выслушать');
+  await expect(section).toBeHidden();
+  await page.getByText('Раздел', { exact: true }).click();
+  await section.fill('Рабочее название');
+  await section.clear();
+  await expect(section).toBeVisible();
+  await section.fill('Общение');
+  await save.click();
+  await button('Изменить раздел «Общение»').click();
+  await page.getByLabel('Новое название').fill('Семья');
+  await button('Переименовать').click();
+  await expect(button('Изменить раздел «Семья»')).toBeVisible();
+  await page.reload();
+  await button('Добавить принцип').click();
+  await page.getByLabel('Текст записи').fill('Выключить телефон');
+  await button('Семья').click();
+  await save.click();
+  const group = page.locator('.reminder-group').filter({ hasText: 'Семья' });
+  await expect(group).toContainText('Выключить телефон');
+  await group.locator('summary').filter({ hasText: 'Сначала выслушать' }).click();
+  await button('Редактировать').click();
+  await section.fill('Друзья');
+  await save.click();
+  await expect(button('Изменить раздел «Друзья»')).toBeVisible();
+  await expectPageFitsViewport(page, 'two named sections');
+  await page.locator('.self-reminder-list').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.locator('.self-reminder-list').screenshot({ path: info.outputPath('sections.png') });
+  await button('Изменить раздел «Семья»').click();
+  await button('Убрать раздел').click();
+  await expect(page.getByRole('heading', { name: 'Без раздела' })).toBeVisible();
+  await expect(page.locator('.self-reminder-list')).toContainText('Выключить телефон');
+  await page.reload();
+  await page.locator('.reminder-group summary').filter({ hasText: 'Сначала выслушать' }).click();
+  await button('Редактировать').click();
+  await button('Без раздела').click();
+  await save.click();
+  await expect(page.locator('.self-reminder-list h3')).toHaveCount(0);
+  await expect(page.locator('.self-reminder-list summary')).toHaveCount(2);
+});
+
 test('keeps pins in directions on desktop and mobile', async ({ page }) => {
   const createdAt = '2026-10-25T10:00:00Z';
   const example = { category: 'principle', createdAt, text: 'Оставить паузу после работы', principleGroup: 'practice', pinned: true };

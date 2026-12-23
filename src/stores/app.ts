@@ -530,8 +530,36 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
+    async renamePrincipleSection(section: string, name: string) {
+      const target = name.trim();
+      if (!section || section === target) {
+        return;
+      }
+      const members = (rows: SelfReminder[]) =>
+        rows
+          .filter((item) => item.section === section || (target && item.section === target))
+          .map(normalizeSelfReminder)
+          .sort((a, b) => a.id.localeCompare(b.id));
+      const expected = members(this.selfReminders);
+      if (target && expected.some((item) => item.section === target)) {
+        throw new Error('Раздел с таким названием уже есть');
+      }
+      const scope = this.createCloudOperationScope();
+      await serializeLocalData(this, scope.assertCurrent, async () => {
+        const updated = await writeWithDraft(scope, db.selfReminders, async () => {
+          const all = (await db.selfReminders.toArray()).map(normalizeSelfReminder);
+          assertJournalVersion(members(all), expected);
+          const changed = expected.map((item) => normalizeSelfReminder({ ...item, section: target }));
+          await db.selfReminders.bulkPut(changed);
+          return [...all.filter((item) => item.section !== section), ...changed];
+        });
+        scope.assertCurrent();
+        this.selfReminders = updated;
+        void this.syncCloudSnapshot();
+      });
+    },
     async movePrinciple(source: SelfReminder, step: -1 | 1) {
-      const expected = principlePeers(this.selfReminders, !!source.pinned);
+      const expected = principlePeers(this.selfReminders, !!source.pinned, source.section);
       const index = expected.findIndex((item) => item.id === source.id);
       if (index < 0 || !expected[index + step]) {
         return;
@@ -540,7 +568,7 @@ export const useAppStore = defineStore('app', {
       await serializeLocalData(this, scope.assertCurrent, async () => {
         const updated = await writeWithDraft(scope, db.selfReminders, async () => {
           const all = (await db.selfReminders.toArray()).map(normalizeSelfReminder);
-          const peers = principlePeers(all, !!source.pinned);
+          const peers = principlePeers(all, !!source.pinned, source.section);
           assertJournalVersion(peers, expected.map(normalizeSelfReminder));
           peers.splice(index + step, 0, ...peers.splice(index, 1));
           const changed = peers.filter((item, order) => item.order !== order);

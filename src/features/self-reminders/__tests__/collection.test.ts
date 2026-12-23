@@ -28,7 +28,7 @@ describe('reminder collection', () => {
   });
 
   it('round-trips reminder groups, order and archive without exporting private answers', () => {
-    const principle = { ...row, principleGroup: 'practice' as const, order: 2, pinned: true };
+    const principle = { ...row, section: 'Отношения', principleGroup: 'practice' as const, order: 2, pinned: true };
     const question = { ...row, id: 'q', category: 'question' as const, archived: true };
     const lesson = { ...row, id: 'old', category: 'lesson' as const };
     const records = [principle, { ...question, answer: 'private' }, lesson];
@@ -45,6 +45,8 @@ describe('reminder collection', () => {
     expect(parseReminderCollection(file([row, { ...row, id: 'different' }]))).toEqual([row, { ...row, id: 'different' }]);
     expect(() => parseReminderCollection(file([row, { ...row, id: ' legacy ' }]))).toThrow('Запись 2');
     expect(() => parseReminderCollection(file([row, { ...row, order: -1 }]))).toThrow('Запись 2');
+    expect(() => parseReminderCollection(file([{ ...row, section: 'x'.repeat(81) }]))).toThrow('Запись 1');
+    expect(() => parseReminderCollection(file([{ ...row, category: 'question', section: 'Семья' }]))).toThrow('Запись 1');
     expect(() => parseReminderCollection(file([{ ...row, category: 'question', pinned: false }]))).toThrow('Запись 1');
     expect(() => parseReminderCollection('{"format":"trajectory-self-reminders","version":2,"items":[]}')).toThrow('Версия');
     expect(() => parseReminderCollection('{"version":1,"items":[]}')).toThrow('формат');

@@ -56,12 +56,49 @@ describe('self-reminder persistence', () => {
     expect(await loadCloudSyncBase('owner')).toMatchObject({ revision: 7, snapshot: { version: 18, selfReminders: [recent] } });
   });
 
+  it('keeps manual order changes inside the same section and pin state', async () => {
+    const store = useAppStore();
+    const row = { ...original, section: 'Личное', order: 0 };
+    const sibling = { ...recent, section: row.section };
+    const elsewhere = { ...recent, id: 'other', section: 'Друзья', order: 1 };
+    const pinned = { ...row, id: 'pin', pinned: true, order: 7 };
+    await store.importSelfReminders([row, sibling, elsewhere, pinned]);
+    await store.movePrinciple(sibling, -1);
+    expect(await db.selfReminders.get(row.id)).toMatchObject({ order: 1 });
+    expect(await db.selfReminders.get(sibling.id)).toMatchObject({ order: 0 });
+    expect(await db.selfReminders.get(elsewhere.id)).toEqual(elsewhere);
+    expect(await db.selfReminders.get(pinned.id)).toEqual(pinned);
+  });
+
+  it('renames active and archived principles atomically, retaining order and identity through snapshots', async () => {
+    const store = useAppStore();
+    const first = await store.saveSelfReminder({ category: 'principle', text: 'Один', pinned: true, order: 1, section: ' Личное ' }, null);
+    const second = await store.saveSelfReminder({ category: 'principle', text: 'Два', archived: true, section: 'Личное' }, null);
+    const other = await store.saveSelfReminder({ category: 'principle', text: 'Три', section: 'Друзья' }, null);
+    await expect(store.renamePrincipleSection('Личное', 'Друзья')).rejects.toThrow('уже есть');
+    await store.renamePrincipleSection('Личное', 'Семья');
+    const copy = JSON.parse(JSON.stringify(store.exportData()));
+    await saveCloudSyncBase('owner', 9, copy);
+    expect((await loadCloudSyncBase('owner'))?.snapshot.selfReminders).toContainEqual({ ...first, section: 'Семья' });
+    await store.importData(copy);
+    store.unload();
+    await store.load();
+    expect(store.selfReminders).toEqual(expect.arrayContaining([{ ...first, section: 'Семья' }, { ...second, section: 'Семья' }, other]));
+    await db.selfReminders.put({ ...second, section: 'Семья', text: 'Правка из другой вкладки' });
+    await expect(store.renamePrincipleSection('Семья', '')).rejects.toMatchObject({ name: 'JournalChangedError' });
+    expect((await db.selfReminders.get(first.id))?.section).toBe('Семья');
+    await store.load();
+    await store.renamePrincipleSection('Семья', '');
+    expect(store.selfReminders.filter((item) => item.section)).toEqual([other]);
+    expect(await db.selfReminders.get(second.id)).toMatchObject({ archived: true, text: 'Правка из другой вкладки' });
+  });
+
   it('keeps new fields across edit, reload and backup and clears principle-only fields on conversion', async () => {
     const store = useAppStore();
     await db.selfReminders.add(original);
     await store.load();
     const updated = await store.saveSelfReminder(
-      { text: 'Правка', category: 'principle', principleGroup: 'foresight', pinned: true, archived: true, order: 3 },
+      { text: 'Правка', category: 'principle', principleGroup: 'foresight', section: 'Семья', pinned: true, archived: true, order: 3 },
       store.selfReminders[0]!,
     );
     const changed = await store.saveSelfReminder({ category: 'principle', text: 'Только текст' }, updated);
@@ -84,6 +121,7 @@ describe('self-reminder persistence', () => {
     expect(converted).toMatchObject({ id: original.id, createdAt: original.createdAt, archived: true, order: 3 });
     expect(converted).not.toHaveProperty('principleGroup');
     expect(converted).not.toHaveProperty('pinned');
+    expect(converted).not.toHaveProperty('section');
   });
 
   it('refuses writes through a pre-upgrade editor baseline after metadata is added in another tab', async () => {
