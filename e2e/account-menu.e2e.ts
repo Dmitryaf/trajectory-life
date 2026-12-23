@@ -60,6 +60,13 @@ for (const width of [390, 1440]) {
     }
     await expect(settings).toBeFocused();
     await page.keyboard.press('Tab');
+    const sync = page.getByRole('link', { name: 'Синхронизация', exact: true });
+    if (windowsWebKit) {
+      await sync.focus();
+    }
+    await expect(sync).toBeFocused();
+    await expect(sync).toHaveAttribute('href', '/settings#cloud-settings');
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('#after')).toBeFocused();

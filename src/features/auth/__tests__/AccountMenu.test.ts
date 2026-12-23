@@ -46,7 +46,7 @@ describe('AccountMenu', () => {
     }
   });
 
-  it('groups settings and sign out under the current account', async () => {
+  it('groups settings, sync and sign out under the current account', async () => {
     Object.defineProperty(window.navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' });
     const wrapper = mount(AccountMenu, {
       props: { email: 'friend@example.com' },
@@ -64,7 +64,8 @@ describe('AccountMenu', () => {
     expect(wrapper.get('summary').attributes('aria-label')).toBe('Открыть меню аккаунта');
     expect(wrapper.get('.account-menu__chevron').element.tagName).toBe('svg');
     expect(wrapper.get('.account-menu__chevron path').attributes('d')).toBe('m4 6 4 4 4-4');
-    expect(wrapper.findAll('.account-menu__action svg[aria-hidden="true"]')).toHaveLength(2);
+    expect(wrapper.get('a[href="/settings#cloud-settings"]').text()).toContain('Синхронизация');
+    expect(wrapper.findAll('.account-menu__action svg[aria-hidden="true"]')).toHaveLength(3);
 
     const details = wrapper.get('details');
     expect((details.element as HTMLDetailsElement).open).toBe(false);

@@ -40,8 +40,8 @@ const {
       </div>
       <p v-else>Попробуйте одно изменение несколько дней или недель, а потом запишите, что вы заметили.</p>
     </header>
-    <details :open="!store.settings.experiment.active || !store.settings.experiment.title">
-      <summary>Условия и даты</summary>
+    <section aria-labelledby="experiment-conditions">
+      <h2 id="experiment-conditions">Условия и даты</h2>
       <label class="toggle-row"
         ><span><strong>Включить эксперимент</strong><small>В ежедневной записи появится один дополнительный вопрос.</small></span
         ><input v-model="experiment.active" type="checkbox"
@@ -75,7 +75,7 @@ const {
           ><DateInput v-model="experiment.endDate" :min="identityLocked ? store.settings.experiment.endDate : undefined"
         /></label>
       </FormRow>
-    </details>
+    </section>
     <FormHint v-if="canConclude">
       Можно подвести итог и завершить эксперимент раньше срока. В этом случае датой окончания станет сегодняшний день.
     </FormHint>
@@ -123,10 +123,9 @@ const {
   font: 1.28rem/1.45 var(--desk-type);
   color: var(--desk-ink);
 }
-summary {
-  min-height: 44px;
-  padding-block: 12px;
-  cursor: pointer;
+h2 {
+  margin: 20px 0 12px;
+  font-size: 1.125rem;
   color: var(--desk-leaf);
   font-weight: 700;
 }

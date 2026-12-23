@@ -249,6 +249,8 @@ test('keeps native mobile date and time inputs inside their cards', async ({ pag
   await page.goto('/settings#experiment-settings');
   await expect(page).toHaveURL(/\/today\/experiment$/);
   const experimentCard = page.locator('.settings-card--experiment');
+  await expect(experimentCard.getByRole('region', { name: 'Условия и даты' })).toBeVisible();
+  await expect(experimentCard.locator('input[type="date"]').first()).toBeVisible();
   const dateOverflow = await experimentCard.evaluate((card) => {
     const cardBox = card.getBoundingClientRect();
     return Array.from(card.querySelectorAll<HTMLInputElement>('input[type="date"]')).filter((input) => {
@@ -666,7 +668,8 @@ test('keeps one experiment identity while extending it across weekly slices', as
   const lockedCard = page.locator('.settings-card--experiment');
   await expect(lockedCard.getByLabel('Что хотите попробовать')).toHaveAttribute('readonly', '');
   await expect(lockedCard.locator('input[type="date"]').nth(0)).toBeDisabled();
-  await lockedCard.getByText('Условия и даты').click();
+  await expect(lockedCard.getByRole('heading', { name: 'Условия и даты' })).toBeVisible();
+  await expect(lockedCard.getByLabel('Что хотите попробовать')).toBeVisible();
   await lockedCard.locator('input[type="date"]').nth(1).fill(extendedEnd);
   await lockedCard.getByRole('button', { name: 'Продлить эксперимент' }).click();
   await expect(page.getByText('Эксперимент продлён', { exact: true })).toBeVisible();

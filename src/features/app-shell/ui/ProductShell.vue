@@ -20,7 +20,7 @@ import { createResumeCloudRefresh } from '@/features/sync/resume';
 import { prepareLocalCacheOwner, reconcileCloudSnapshotAfterResume, reconcileCloudSnapshotOnStartup } from '@/features/sync/startup';
 import { hasUnsavedSyncEditors, onUnsavedSyncEditorsChange } from '@/features/sync/editing';
 import { subscribeToCloudSnapshot } from '@/services/cloudSync';
-import { cloudLocked, lockCloud, usesProtectedCloud } from '@/services/cloudProtection';
+import { cloudLocked, lockCloud } from '@/services/cloudProtection';
 import UnlockDiary from '@/features/sync/ui/UnlockDiary.vue';
 import { configureErrorMonitoring, reportClientError } from '@/services/errorMonitoring';
 import { notifyInfo, notifyUnknownError } from '@/services/notifications';
@@ -134,10 +134,7 @@ const cloudLabel = computed(() => {
     return 'Ждём связи';
   }
   if (store.cloudSyncStatus === 'synced') {
-    if (import.meta.env.VITE_ENABLE_DIARY_PROTECTION === 'true' && auth.session && !deviceDiary) {
-      return usesProtectedCloud(auth.session.user.id) ? 'В облаке · Защищено' : 'В облаке · Защитить';
-    }
-    return 'В облаке';
+    return 'Синхронизировано';
   }
   if (store.cloudSyncStatus === 'conflict') {
     return 'Две версии';
@@ -484,15 +481,13 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
           aria-label="В браузере — хранение и резервные копии"
           >В браузере</RouterLink
         >
-        <RouterLink
+        <span
           v-else-if="auth.session && canOpenApp && !locked && appDataReady && store.loaded && !effectiveLoadError"
           class="local-status cloud-status"
-          to="/settings#cloud-settings"
-          :aria-label="cloudLabel + '. Настройки синхронизации'"
           :title="online ? store.cloudSyncMessage : 'Без сети. Сверим записи после подключения.'"
         >
           <span v-if="syncBusy" class="cloud-spinner" aria-hidden="true"></span>{{ cloudLabel }}
-        </RouterLink>
+        </span>
       </div>
       <RouterLink v-if="!canOpenApp && auth.initialized" class="auth-home" to="/">На главную</RouterLink>
       <div v-if="!locked && canOpenApp && appDataReady && store.loaded && !effectiveLoadError" class="header-actions">
@@ -638,6 +633,8 @@ function isPrimaryNavigationItemActive(item: PrimaryNavigationItem, path: string
 
 .brand .cloud-status {
   min-width: 0;
+  text-decoration: none;
+  font-weight: 500;
   white-space: nowrap;
   font-size: 11px;
 }

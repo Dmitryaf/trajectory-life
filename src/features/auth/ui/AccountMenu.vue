@@ -63,6 +63,9 @@ function signOut() {
       <RouterLink to="/settings" class="account-menu__action" @click="close">
         <span><UiIcon name="settings" /></span><strong>Настройки</strong>
       </RouterLink>
+      <RouterLink to="/settings#cloud-settings" class="account-menu__action" @click="close">
+        <span><UiIcon name="sync" /></span><strong>Синхронизация</strong>
+      </RouterLink>
       <RouterLink v-if="pwaPlatform !== 'other'" to="/install" class="account-menu__action" @click="close">
         <span><UiIcon name="install" /></span><strong>Установить приложение</strong>
       </RouterLink>
