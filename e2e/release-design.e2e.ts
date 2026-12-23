@@ -72,16 +72,16 @@ test('exposes selected scales and analysis controls to assistive technology', as
   await expect(metrics.getByRole('button', { pressed: true })).toHaveText('Энергия');
 });
 
-test('lets keyboard users read weekly entries on demand', async ({ page, browserName }) => {
+test('lets keyboard users filter weekly entries and return to all days', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/week?week=2026-08-24');
-  const toggle = page.locator('.sources > .view-all');
   const reading = page.locator('.period-reading');
-  await expect(reading).toBeHidden();
-  await toggle.press('Enter');
   await expect(reading).toBeVisible();
+  await page.locator('.dates button:enabled').first().press('Enter');
+  await expect(reading.locator('article')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Все дни недели' }).press('Enter');
+  await expect(reading.locator('article').nth(1)).toBeVisible();
   await expect(page.locator('.sources-read')).toBeFocused();
-  await page.keyboard.press('Tab');
   const first = reading.locator('a').first();
   if (browserName === 'webkit' && process.platform === 'win32') {
     // Windows WebKit skips links in native Tab order, as in accessibility.e2e.ts.

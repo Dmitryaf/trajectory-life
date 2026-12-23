@@ -72,7 +72,9 @@ test('uses one heading size for peer cards in weekly and monthly reviews', async
       await page.goto(route);
       const records = page.locator('.sources');
       await expect(records.locator('h2').first()).toBeVisible();
-      await records.locator(':scope > .view-all').click();
+      if (route === '/month') {
+        await records.locator(':scope > .view-all').click();
+      }
       const headings = page.locator('.period-reading h3');
       await expect(headings.first()).toBeVisible();
       const peerSize = await headings.first().evaluate((element) => getComputedStyle(element).fontSize);

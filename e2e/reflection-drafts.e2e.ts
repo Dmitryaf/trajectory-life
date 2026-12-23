@@ -42,15 +42,21 @@ for (const [period, query, label, storedTable, saveLabel] of [
       const text = `Было время выдохнуть. ${width}`;
       await expect(field).toHaveValue(initial);
       await field.fill(text);
-      await page.locator('.sources > .view-all').click();
-      await expect(page.locator('.sources-read')).toBeFocused();
+      if (period === 'month') {
+        await page.locator('.sources > .view-all').click();
+        await expect(page.locator('.sources-read')).toBeFocused();
+      } else {
+        await expect(field).toBeInViewport();
+        await expect(page.locator('.sources-read')).toBeVisible();
+        await page.locator('.sources-read').scrollIntoViewIfNeeded();
+      }
       const recordList = page.locator(`#${period}-journal`);
       await expect(recordList.getByRole('article').getByText(recordTitle, { exact: true })).toBeInViewport();
       await expect(field).toHaveValue(text);
       await expectPageFitsViewport(page, `${period} review at ${width}px`);
       await page.locator('.period-impression').screenshot({ path: testInfo.outputPath(`${period}-${width}.png`) });
       await page.getByLabel('Предыдущий период').click();
-      await expect(page.locator('.sources > .view-all')).toHaveCount(0);
+      await expect(page.locator('.sources > .view-all,.sources-read')).toHaveCount(0);
       await page.getByLabel('Следующий период').click();
       await expect(field).toHaveValue(text);
       await page.getByRole('button', { name: saveLabel, exact: true }).click();

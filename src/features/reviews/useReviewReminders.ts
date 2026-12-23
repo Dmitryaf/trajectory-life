@@ -1,7 +1,14 @@
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, watch, type InjectionKey, type Ref } from 'vue';
-import { todayKey } from '@/services/dates';
+import { startOfWeek, todayKey } from '@/services/dates';
 import type { useAppStore } from '@/stores/app';
-import { readDismissedReviews, reviewReminders, writeDismissedReviews, type DismissedReviews, type ReviewReminder } from './reminders';
+import {
+  claimWeeklyReading,
+  readDismissedReviews,
+  reviewReminders,
+  writeDismissedReviews,
+  type DismissedReviews,
+  type ReviewReminder,
+} from './reminders';
 
 const reminderKey: InjectionKey<ReturnType<typeof provideReviewReminders>> = Symbol('review-reminders');
 
@@ -24,6 +31,18 @@ export function provideReviewReminders(store: ReturnType<typeof useAppStore>, ow
     dismissed.value = { ...dismissed.value, [period]: start };
     writeDismissedReviews(owner.value, dismissed.value);
   }
+  const lastReading = new Map<string, string>();
+  function claimOrientation() {
+    if (!ready.value || !owner.value) {
+      return false;
+    }
+    const week = startOfWeek(todayKey());
+    if (lastReading.get(owner.value) === week || !claimWeeklyReading(owner.value, week)) {
+      return false;
+    }
+    lastReading.set(owner.value, week);
+    return true;
+  }
   function refreshDate() {
     today.value = todayKey();
   }
@@ -38,7 +57,7 @@ export function provideReviewReminders(store: ReturnType<typeof useAppStore>, ow
     window.removeEventListener('focus', refreshDate);
     document.removeEventListener('visibilitychange', refreshDate);
   });
-  const context = { today, reminders, dismissed, dismiss };
+  const context = { today, reminders, dismissed, dismiss, claimOrientation };
   provide(reminderKey, context);
   return context;
 }

@@ -93,7 +93,29 @@ export function writeDismissedReviews(owner: string, dismissed: DismissedReviews
   }
 }
 
+// Push delivery reads DismissedReviews directly. Keep reading preferences local.
+function readingKey(owner: string) {
+  return 'trajectory:weekly-reading:v1:' + owner;
+}
+export function claimWeeklyReading(owner: string, week: string) {
+  try {
+    const key = readingKey(owner);
+    if (window.localStorage.getItem(key) === week) {
+      return false;
+    }
+    window.localStorage.setItem(key, week);
+  } catch {
+    // The mounted shell still limits invitations when storage is disabled.
+  }
+  return true;
+}
+
 export function clearDismissedReviews(owner: string, storage?: Pick<Storage, 'getItem' | 'removeItem'>) {
+  try {
+    (storage ?? window.localStorage).removeItem(readingKey(owner));
+  } catch {
+    // Continue clearing other reminders independently.
+  }
   for (const key of [reviewReminderStorageKey, legacyReminderStorageKey]) {
     try {
       const target = storage ?? window.localStorage;

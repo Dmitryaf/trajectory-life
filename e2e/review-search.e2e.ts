@@ -83,7 +83,9 @@ for (const [period, date] of [
     await seed(page);
     await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
     await page.goto(`/${period}?${period}=${date}`);
-    await page.locator('.sources > .view-all').click();
+    if (period === 'month') {
+      await page.locator('.sources > .view-all').click();
+    }
     const reading = page.locator('.period-reading');
     await expect(reading.locator('article')).toHaveCount(6);
     await expect(reading.locator('article').first().locator('.entry')).toHaveText([/Озеро утром/, /Прогулка 1/, /Встреча на набережной/]);
@@ -137,7 +139,9 @@ for (const [period, date] of [
     await page.goto(`/${period}?${period}=${date}#${period}-review`);
     const impression = page.locator(`#${period}-impression`);
     await impression.fill('Незаконченный обзор');
-    await page.locator('.sources > .view-all').click();
+    if (period === 'month') {
+      await page.locator('.sources > .view-all').click();
+    }
     const entry = page.locator('.period-reading .entry').filter({ hasText: 'Прогулка 1' });
     await expect(entry).toContainText('Название места 1');
     await expectPageFitsViewport(page);
@@ -145,7 +149,7 @@ for (const [period, date] of [
     await source.click();
     await expect(page).toHaveURL(/\/results\?entry=1$/);
     await page.goBack();
-    await expect(page.locator('.sources > .view-all')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.sources-read')).toBeVisible();
     await expect(source).toBeFocused();
     await expect(source).toBeInViewport();
     await expect(impression).toHaveValue('Незаконченный обзор');
@@ -164,7 +168,9 @@ test('only reads archived weeks and months through field links, history and empt
     await expect(page.locator('.reading')).toBeInViewport();
     await expect(page.locator('.period-review-save,.reading button,.review-jump,.period-impression')).toHaveCount(0);
     await page.goto(`/${period}?${period}=2026-12-07#${period}-review`);
-    await page.locator('.sources > .view-all').click();
+    if (period === 'month') {
+      await page.locator('.sources > .view-all').click();
+    }
     await expect(page.locator('.period-reading')).toContainText('Прогулка 1');
     await expect(page.locator('.period-review-save,.review-jump,.period-impression')).toHaveCount(0);
     await expect(page.getByText(/появится в конце/)).toHaveCount(0);

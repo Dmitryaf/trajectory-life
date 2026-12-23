@@ -240,6 +240,7 @@ export function usePeriodReview<T extends PeriodReview>(options: PeriodReviewOpt
       current: () => changePeriod(todayKey()),
     },
     actions: reactive({
+      period: options.period,
       saving: reviewSaving,
       result: saveResult,
       conflict: reviewConflict,

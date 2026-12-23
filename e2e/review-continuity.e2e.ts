@@ -47,6 +47,45 @@ for (const width of [390, 1440]) {
   });
 }
 
+test('offers the five newest active principles once after saving a week', async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date('2026-08-23T12:00:00Z'));
+  if (info.project.name === 'webkit') {
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  const payload = { ...readDemoPayload(visualDemoFilePath), weeklyReviews: [], courses: [], selfReminders: [] as unknown[] };
+  payload.settings.activeFocusTitle = 'Вечерние прогулки';
+  payload.selfReminders = Array.from({ length: 7 }, (_, index) => ({
+    id: 'p' + index,
+    category: 'principle',
+    text: 'Принцип ' + index,
+    createdAt: '2026-08-0' + (index + 1) + 'T12:00:00Z',
+    order: index,
+    archived: index === 6,
+  }));
+  await page.goto('/settings');
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles({ name: 'week.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
+  await expect(input).toHaveValue('');
+  await page.goto('/week?week=2026-08-17');
+  const invite = page.locator('.weekly-reading');
+  await page.locator('#week-impression').fill('Неделя прошла спокойно');
+  await expect(invite).toHaveCount(0);
+  await page.getByRole('button', { name: 'Сохранить обзор', exact: true }).click();
+  await invite.locator('summary').click();
+  await expect(invite).toContainText('Вечерние прогулки');
+  await expect(invite.locator('li')).toHaveText([5, 4, 3, 2, 1].map((n) => 'Принцип ' + n));
+  await expectPageFitsViewport(page);
+  await invite.screenshot({ path: info.outputPath('principles.png') });
+  await invite.getByRole('button', { name: 'Пропустить' }).click();
+  await expect(invite).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Редактировать обзор' }).click();
+  await page.locator('#week-impression').fill('Много гулял');
+  await page.getByRole('button', { name: 'Сохранить обзор', exact: true }).click();
+  await expect(page.getByText('Обзор недели сохранён', { exact: true })).toBeVisible();
+  await expect(invite).toHaveCount(0);
+});
+
 test('carries the outgoing Sunday plan into Monday and supports a text-only review', async ({ page }, info) => {
   await page.clock.setFixedTime(new Date('2026-08-23T12:00:00.000Z'));
   const payload = readDemoPayload(visualDemoFilePath);

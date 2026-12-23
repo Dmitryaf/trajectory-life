@@ -452,8 +452,10 @@ describe('period review navigation', () => {
     store.lifeEvents = [{ ...record, type: 'event' }];
     for (const component of [WeekView, MonthView]) {
       const wrapper = mount(component, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
-      expect(wrapper.find('.period-reading').exists()).toBe(false);
-      await wrapper.get('.sources > .view-all').trigger('click');
+      expect(wrapper.find('.period-reading').exists()).toBe(component === WeekView);
+      if (component === MonthView) {
+        await wrapper.get('.sources > .view-all').trigger('click');
+      }
       const rows = wrapper.findAll('.period-reading .entry');
       expect(rows).toHaveLength(2);
       expect(rows[0]!.text()).toContain('Встреча');
@@ -462,7 +464,7 @@ describe('period review navigation', () => {
     }
   });
 
-  it('reveals one chronological list on demand for each period', async () => {
+  it('shows weekly records immediately and keeps monthly records on demand', async () => {
     const { pinia, store } = createStore();
     store.dailyEntries = [{ ...emptyDailyEntry('2026-07-21'), importantFact: 'Есть данные недели' }];
     store.results = Array.from({ length: 6 }, (_, index) => ({
@@ -482,11 +484,17 @@ describe('period review navigation', () => {
       createdAt: `2026-07-21T${String(12 + index).padStart(2, '0')}:00:00.000Z`,
     }));
     const global = { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } };
-    for (const wrapper of [mount(WeekView, { global }), mount(MonthView, { global })]) {
-      expect(wrapper.find('.period-reading').exists()).toBe(false);
-      await wrapper.get('.sources > .view-all').trigger('click');
+    for (const component of [WeekView, MonthView]) {
+      const wrapper = mount(component, { global });
+      expect(wrapper.find('.period-reading').exists()).toBe(component === WeekView);
+      if (component === MonthView) {
+        await wrapper.get('.sources > .view-all').trigger('click');
+      }
       expect(wrapper.findAll('.period-reading article')).toHaveLength(1);
       expect(wrapper.findAll('.period-reading .entry')).toHaveLength(13);
+      if (component === WeekView) {
+        continue;
+      }
       await wrapper.get('.sources-read .view-all').trigger('click');
       expect(wrapper.find('.period-reading').exists()).toBe(false);
     }
@@ -518,6 +526,8 @@ describe('period review navigation', () => {
     expect(wrapper.get('.period-reading').text()).not.toContain('Отдых');
     await wrapper.findAll('.dates button')[2]!.trigger('click');
     expect(wrapper.get('.period-reading').text()).toContain('Отдых');
+    await wrapper.get('.sources-read .view-all').trigger('click');
+    expect(wrapper.findAll('.period-reading article')).toHaveLength(2);
   });
   it('combines topics from text and daily entries once per day and filters the source records', async () => {
     const { pinia, store } = createStore();
@@ -591,7 +601,9 @@ describe('period review navigation', () => {
       expect(wrapper.find('.period-empty-guide').exists()).toBe(false);
       expect(wrapper.find('.period-data-guide').exists()).toBe(false);
       expect(wrapper.find('.metrics-grid').exists()).toBe(false);
-      await wrapper.get('.sources > .view-all').trigger('click');
+      if (wrapper === month) {
+        await wrapper.get('.sources > .view-all').trigger('click');
+      }
       expect(wrapper.text()).toContain('Завершённый итог без дневной записи');
       expect(wrapper.text()).toContain('Важное событие без дневной записи');
     }

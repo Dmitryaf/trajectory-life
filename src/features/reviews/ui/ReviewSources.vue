@@ -20,7 +20,7 @@ const auth = useAuthStore();
 const key = () => [props.period, props.start, auth.session?.user.id ?? 'local', window.history.state?.position].join(':');
 const saved = takeBack(key());
 const legacyTarget = [`#${props.period}-journal`, '#month-daily-notes'].includes(window.location.hash);
-const filter = ref(saved?.filter ?? (legacyTarget ? 'all' : ''));
+const filter = ref(saved?.filter ?? (props.period === 'week' || legacyTarget ? 'all' : ''));
 const read = ref<HTMLElement>();
 function close() {
   filter.value = '';
@@ -80,7 +80,11 @@ const selectedDays = computed(() =>
   props.entries.filter((e) => matches(e) && (e.importantFact.trim() || filter.value.startsWith('area:'))),
 );
 async function toggle(id: string) {
-  filter.value = filter.value === id ? '' : id;
+  if (props.period === 'week') {
+    filter.value = filter.value === id ? 'all' : id;
+  } else {
+    filter.value = filter.value === id ? '' : id;
+  }
   await nextTick();
   if (filter.value && read.value) {
     read.value.focus({ preventScroll: true });
@@ -136,7 +140,7 @@ function takeBack(key: string) {
         {{ showAll ? 'Свернуть' : 'Все области · ' + areas.length }} {{ showAll ? '−' : '＋' }}
       </button>
     </section>
-    <button v-if="count" class="view-all" :aria-expanded="filter === 'all'" @click="toggle('all')">
+    <button v-if="count && period === 'month'" class="view-all" :aria-expanded="filter === 'all'" @click="toggle('all')">
       {{ filter === 'all' ? 'Скрыть записи' : 'Все записи' }} <span>{{ count }}</span
       ><b>→</b>
     </button>
@@ -154,10 +158,11 @@ function takeBack(key: string) {
       </button>
     </template>
   </section>
-  <section v-if="filter" :id="period + '-journal'" ref="read" tabindex="-1" class="sources-read">
+  <section v-if="filter && (period === 'month' || count)" :id="period + '-journal'" ref="read" tabindex="-1" class="sources-read">
     <header>
       <h2>{{ filter.startsWith('area:') ? areas.find((a) => a.id === filter.slice(5))?.label : 'Записи' }}</h2>
-      <button class="view-all" @click="close()">Свернуть ↑</button>
+      <button v-if="period === 'month'" class="view-all" @click="close()">Свернуть ↑</button>
+      <button v-else-if="filter !== 'all'" class="view-all" @click="toggle('all')">Все дни недели</button>
     </header>
     <PeriodReading
       :key="filter"

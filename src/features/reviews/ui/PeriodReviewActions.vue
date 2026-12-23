@@ -2,11 +2,13 @@
 import { nextTick } from 'vue';
 import EditorDraftNotice from '@/features/editor-drafts/EditorDraftNotice.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
+import WeeklyReadingInvite from './WeeklyReadingInvite.vue';
 import ReviewConflictNotice from './ReviewConflictNotice.vue';
 
 const props = defineProps<{
   label: string;
   actions: {
+    period: 'week' | 'month';
     saving: boolean;
     result: 'idle' | 'error' | 'saved';
     notice: string;
@@ -65,6 +67,7 @@ async function save(event: MouseEvent) {
     <EditorDraftNotice :notice="actions.notice" :error="actions.draftError" @retry="actions.retryDraft" />
     <p v-if="actions.result === 'saved' && !actions.notice">Записано на этом устройстве.</p>
   </div>
+  <WeeklyReadingInvite v-if="actions.period === 'week' && actions.result === 'saved'" />
 </template>
 
 <style scoped>
