@@ -21,6 +21,8 @@
 
 ## Документы и готовность
 
+Перед выпуском сверьте [хранение и восстановление данных](operations/DATA_GOVERNANCE.md), [порядок разбора сбоя](operations/INCIDENT_RESPONSE.md), [установку PWA](operations/PWA_INSTALLATION.md) и [условия сбора продуктовых событий](product/OBSERVABILITY_CONTRACT.md).
+
 [Текущая работа](../openspec/changes/project-work/tasks.md) · [Доступ Orbit](../openspec/changes/orbit-weekly-access/tasks.md) · [Действующие требования](../openspec/specs/diary-data/spec.md) · [Маршруты Мастерской](project.json)
 
 Ветка разработки — `develop`. Для поставки проверьте дерево и целевую ветку по [порядку выпуска](operations/DELIVERY.md). Готовность сборки, опубликованная версия и проверка установленной PWA — отдельные результаты. Если сайт обновился, а установленный дневник выглядит иначе, сверьте [оболочку и service worker](flows/PWA_UPDATE.md). До проверки [копии](flows/RESTORE_BACKUP.md) сохраните исходный профиль. Испытывайте замену только на вымышленных записях в отдельном профиле без рабочей облачной сессии.
