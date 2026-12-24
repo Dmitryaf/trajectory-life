@@ -2,7 +2,7 @@
   ".openspec-target": "243b0dc9b847e66c440dca985e10fe0ce9e29c379b018ddd5747ba8948f84cc8",
   "LICENSE-OPENSPEC.txt": "7f478b75fcd5ba243710589e44333520ec1542267193209a17fd57c1e48b05ed",
   "LICENSE-SUPERPOWERS.txt": "a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400",
-  "README.md": "066577f1b1e140dad0340cd32f846bb60bd9c9a2391389307ac8314c8f36be14",
+  "README.md": "355c5c82b91e101cb6d19deef44b3ead21045a9fe1eb72f8df01d7b7bf962d7a",
   "impeccable/LICENSE": "02bb8c3b4e70190e3986c0404ad2fd8d639b4f534252d82379cc1b502b6d1812",
   "impeccable/NOTICE.md": "c60a093c2845fd9fb82f9c6f742ece31f379f8190b535309d32d66c45ccffdcb",
   "impeccable/SKILL.md": "7c9415f027291f028ad4fe4a6694698849314138457c7cb5e346f462f4fc7c2d",
@@ -76,7 +76,7 @@
   "impeccable/scripts/modern-screenshot.umd.js": "bb36665889124a0b6e15f16045265737449c3bdcf2712cdb08af3cfa01563e2b",
   "openspec-apply-change/SKILL.md": "db257a5123c9552bbc37da1c16bbfd388111d3e11c967d7b734aa05216e08e64",
   "openspec-archive-change/SKILL.md": "f640747037f784e5efea61d85e6110339035480944513b50ff92301eb97e08c0",
-  "openspec-explore/SKILL.md": "a112b3b8739af80a36c27b678f0d0ebfaa9e55794729b663d7ba5b8c5a59d211",
+  "openspec-explore/SKILL.md": "2d80f94adb8c84721520170317a498e189109854d6ca473aed5fb680528dcd46",
   "openspec-propose/SKILL.md": "b293df391b46cc3f8e2de010d87ba6798e6a63bef90436daf6d4469f7b7e9992",
   "openspec-sync-specs/SKILL.md": "282d66a928e6548bb70436e3dee129410a4b4a676a614934da84bda1a054a7e4",
   "openspec-update-change/SKILL.md": "1351cbf78f8662eeab888848a0f210ebddcb0bb3bbf7a94a978b4f93bff9fa6a",
@@ -98,5 +98,7 @@
   "test-driven-development/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
   "test-driven-development/writing-good-tests.md": "51471c853306ff92ca8bb41dcaea05f31c0e46b03651f8f3c99754b7172f4ae1",
   "verification-before-completion/SKILL.md": "2befe7fc55bcadaa3d97dd9e8efeb633d2561c0ebe74c5a8b17c4d9e7e4520b3",
-  "verification-before-completion/agents/openai.yaml": "8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935"
+  "verification-before-completion/agents/openai.yaml": "8619a54e8c098122a7f3881394f84ca89b684366e848233a29ad18b6ec363935",
+  "openspec-explore/references/create-change.md": "2b94bb3cc25cb5e348fa99f0a1d59a21048deae4d14023d9b1f5f9eb678b2644",
+  "openspec-explore/references/project-recovery.md": "72dbd6da8398e7bea1166e148b983c2ca851ab8acebb025bf0f998a92f9f8552"
 }

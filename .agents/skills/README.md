@@ -6,7 +6,7 @@
 
 | Источник                                                       | Версия                                                   | Передаваемые навыки                                                                                                                                       |
 | -------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/v2.4.1) | 2.4.1                                                    | openspec (маршрутизатор), openspec-explore, openspec-propose, openspec-apply-change, openspec-update-change, openspec-sync-specs, openspec-archive-change |
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/v2.4.2) | 2.4.2                                                    | openspec (маршрутизатор), openspec-explore, openspec-propose, openspec-apply-change, openspec-update-change, openspec-sync-specs, openspec-archive-change |
 | [Superpowers](https://github.com/obra/superpowers/tree/v7.1.0) | 7.1.0, commit `522986dabe61efd8bee711a6ffe30df679cf6195` | systematic-debugging, test-driven-development, verification-before-completion, requesting-code-review                                                     |
 
 В комплект также входит [Impeccable 4.13.2](https://github.com/pbakaus/impeccable/tree/179c3919db60d1b097268e241c96cd198698a929/.agents/skills/impeccable) (движок 0.1.36), с [Apache-2.0](impeccable/LICENSE) и [NOTICE](impeccable/NOTICE.md).
