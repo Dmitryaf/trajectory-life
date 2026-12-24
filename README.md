@@ -1,51 +1,43 @@
 # Траектория · Trajectory Life
 
-[Открыть дневник](https://trajectory-life.ru) · [Политика конфиденциальности](https://trajectory-life.ru/data-policy) · [Документация для разработки](docs/README.md)
+[Открыть дневник](https://trajectory-life.ru) · [Политика конфиденциальности](https://trajectory-life.ru/data-policy) · [Концепция дневника](docs/README.md#концепция-дневника) · [Запуск](#запуск) · [Документация](docs/README.md)
 
-Что я делал всё лето? Когда мы в последний раз собирались вместе? Почему я решил сменить работу? В Траектории можно записать пару слов про обычный день, а через несколько месяцев перечитать, чем вы жили и что тогда было для вас важно. Писать каждый день необязательно.
+Личный дневник для самонаблюдения, рефлексии и сохранения истории своей жизни.
+
+В Траектории можно записывать мысли, события и решения, формулировать свои принципы и задавать себе вопросы. Обзоры недели и месяца помогают сопоставить то, что было важно в тот момент, с тем, как на самом деле проходили дни.
 
 ![Сегодня — первая строка и записи дня](src/features/landing/assets/today-desktop.webp)
 
 ## Как устроен дневник
 
-- **Сегодня.** Запишите итог, мысль или событие. По желанию добавьте заметку о сне, отметьте энергию или тренировку.
-- **Ориентиры.** Запишите, как хотите жить и что требует внимания сейчас. Сформулируйте принципы и вопросы к себе. Сравните, как меняются ваши ответы. Здесь же можно начать эксперимент.
-- **Обзоры.** Перечитайте неделю или месяц рядом с планами того времени. Для обзора достаточно одного впечатления.
-- **Моя история.** Листайте месяцы в «Записях», сравнивайте сон, энергию и темы записей в «Наблюдениях». Найдите запись по словам, датам, области или виду и откройте исходный текст.
+- **Сегодня** — мысли, события, решения и итоги дня.
+- **Ориентиры** — личные принципы, вопросы к себе и история изменений приоритетов.
+- **Обзоры** — итоги недели и месяца.
+- **Моя история** — записи, обзоры и ориентиры разных периодов жизни.
 
 | Неделя | Наблюдения | Записи |
 | --- | --- | --- |
 | ![Обзор недели](src/features/landing/assets/week.webp) | ![Сравнение месяцев](src/features/landing/assets/history.webp) | ![История записей](src/features/landing/assets/journal.webp) |
 
-На снимках вымышленные записи. Дневник можно установить как PWA.
+Дневник можно установить как PWA.
 
 ## Хранение записей
 
 Без регистрации дневник остаётся в этом браузере. Скачайте резервную копию до очистки данных или смены устройства. У аккаунта отдельный дневник с синхронизацией. Файл для анализа в нейросети отличается от резервной копии. Вы сами решаете, передавать ли его внешнему сервису.
 
-## Local development
+Черновики остаются на устройстве. Они не входят в синхронизацию и резервные копии JSON. Статистика использования включается по желанию и не содержит текстов дневника и записанных значений.
 
-Use Node.js 22.22.2 or a later 22.x release, matching [package.json](package.json) and `.nvmrc`.
+## Запуск
+
+Для локального запуска установите Node.js версии 22.x начиная с 22.22.2. В корне проекта выполните
 
 ```sh
 npm ci
 npm run dev
 ```
 
-The supplied environment defaults to local browser storage without mandatory authentication. Cloud sync requires a configured Supabase-compatible backend, migrations and Edge Functions. Keep privileged credentials out of all `VITE_*` values. Signup, feedback, error monitoring and product telemetry have separate configuration gates.
+Откройте адрес из терминала. По умолчанию дневник хранит данные в браузере. Для синхронизации отдельно настройте совместимый с Supabase сервер, миграции и Edge Functions. Не помещайте секретные ключи в переменные `VITE_*`.
 
-During development, run the tests for the behavior you changed and its direct dependencies. For example, to check backup downloads in Chromium, run the following commands.
+[Руководство по разработке](docs/README.md) · [Лицензия MIT](LICENSE)
 
-```sh
-npm test -- src/features/backup/__tests__/regular.test.ts
-npx playwright install chromium
-npm run test:e2e -- e2e/regular-backup.e2e.ts --project=chromium
-```
-
-Built with Vue 3, TypeScript, Pinia, Vue Router, Dexie, Supabase, ECharts and Vite. `npm run storybook` opens the component catalogue; `npm run landing:capture` refreshes screenshots using synthetic data.
-
-## Data boundary
-
-Product telemetry is opt-in and excludes journal text and recorded values. Local backup, cloud sync and analysis export are different operations. Unsaved editor drafts stay on the device, outside cloud sync and JSON backups.
-
-[MIT License](LICENSE)
+Vue 3 · TypeScript · Pinia · IndexedDB · Dexie · Supabase · ECharts
