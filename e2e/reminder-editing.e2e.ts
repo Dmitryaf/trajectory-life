@@ -57,6 +57,7 @@ test('keeps pins in directions on desktop and mobile', async ({ page }) => {
     selfReminders: [
       { ...example, id: 'hidden', title: 'В архиве', archived: true },
       { ...example, id: 'visible', title: 'Сделать перерыв' },
+      { ...example, id: 'second-pin', title: 'Свериться с планом' },
       { ...example, id: 'ordinary', title: 'Прогуляться', principleGroup: 'foundation', pinned: false },
     ],
   };
@@ -78,6 +79,20 @@ test('keeps pins in directions on desktop and mobile', async ({ page }) => {
     await page.goto('/self-reminders?entry=visible');
     await expect(page.getByText('Сделать перерыв', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Открепить' })).toBeVisible();
+    const controls = page.locator('.self-reminders__record-actions:visible').first();
+    const icons = controls.locator('button[aria-label] svg');
+    await expect(icons).toHaveCount(4);
+    for (const icon of await icons.all()) {
+      const offset = await icon.evaluate((node) => {
+        const button = node.closest('button')!.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        return Math.max(
+          Math.abs(rect.x + rect.width / 2 - button.x - button.width / 2),
+          Math.abs(rect.y + rect.height / 2 - button.y - button.height / 2),
+        );
+      });
+      expect(offset).toBeLessThan(1);
+    }
     await expectPageFitsViewport(page, 'pinned principles at ' + width);
     await expect(page.getByRole('button', { name: 'Обратная связь', exact: true })).toBeVisible();
   }

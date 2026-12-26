@@ -9,9 +9,9 @@ const href = computed(() => `/icons/ui-icons.svg#${props.name}`);
 <template>
   <svg class="ui-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
     <!-- These controls also mount after saving while the device is offline. -->
-    <path v-if="name === 'edit'" d="m5 16-.75 3.75L8 19 18 9l-3-3L5 16Zm8.5-8.5 3 3" />
-    <path v-else-if="name === 'delete'" d="M5 7h14M9 7V4.5h6V7m2 0-.75 12H7.75L7 7m3 4v5m4-5v5" />
-    <path v-else-if="name === 'arrow-down'" d="M12 4v12m-4-4 4 4 4-4" />
+    <path v-if="name === 'edit'" d="M4 16.5 16.5 4a2.475 2.475 0 0 1 3.5 3.5L7.5 20 3 21l1-4.5ZM14 6.5 17.5 10" />
+    <path v-else-if="name === 'delete'" d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7" />
+    <path v-else-if="name === 'arrow-down'" d="M12 4v16m-6-6 6 6 6-6" />
     <use v-else :href="href" />
   </svg>
 </template>

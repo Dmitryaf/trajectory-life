@@ -512,20 +512,23 @@ async function moveReminder(reminder: SelfReminder) {
   gap: var(--space-action);
 }
 .self-reminders__record-actions {
-  padding: 4px 6px 10px;
+  padding: 8px 6px 14px;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 }
 .self-reminders__record-actions .move-up {
   transform: rotate(180deg);
 }
 .self-reminders__record-actions button[aria-label] {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
   width: 44px;
   padding: 0;
 }
 .self-reminders__record-actions button svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .self-reminders__record-actions button {
   min-height: 44px;
