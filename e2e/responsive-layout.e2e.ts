@@ -1083,10 +1083,14 @@ test('switches settings scenarios with the keyboard on a mobile screen', async (
 
   await page.goto('/trends#analysis-settings');
   const rangeFieldsBox = await page.locator('#analysis-settings .analysis-dates').boundingBox();
-  const rangeActionsBox = await page.locator('#analysis-settings .analysis-export__actions').boundingBox();
+  const actionGroups = page.locator('#analysis-settings .analysis-export__actions');
+  await expect(actionGroups).toHaveCount(2);
   expect(rangeFieldsBox).not.toBeNull();
-  expect(rangeActionsBox).not.toBeNull();
-  expect(rangeActionsBox!.y - (rangeFieldsBox!.y + rangeFieldsBox!.height)).toBeGreaterThanOrEqual(10);
+  for (const group of await actionGroups.all()) {
+    const box = await group.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.y - (rangeFieldsBox!.y + rangeFieldsBox!.height)).toBeGreaterThanOrEqual(10);
+  }
 
   const widths = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
