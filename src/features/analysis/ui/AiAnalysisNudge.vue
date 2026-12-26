@@ -8,11 +8,13 @@ defineEmits<{ dismiss: []; prepare: [] }>();
 <template>
   <ReviewNudge tag="aside" class="ai-analysis-nudge" aria-label="Анализ записей во внешней нейросети">
     <div class="ai-analysis-nudge__copy">
-      <strong>Разобрать записи в нейросети</strong>
-      <p>Скачайте файл за неделю и приложите его к чату вместе с инструкцией.</p>
+      <strong>Что помогало в трудные дни?</strong>
+      <p>Подготовьте записи за неделю. Вставьте их в чат с выбранной нейросетью и получите ответ там.</p>
     </div>
     <div class="ai-analysis-nudge__actions">
-      <ActionButton :as="RouterLink" variant="secondary" to="/week#ai-analysis" @click="$emit('prepare')">Подготовить разбор</ActionButton>
+      <ActionButton :as="RouterLink" variant="secondary" to="/week#ai-analysis" @click="$emit('prepare')"
+        >Записи для чата с нейросетью</ActionButton
+      >
       <button class="ai-analysis-nudge__dismiss" type="button" aria-label="Больше не показывать подсказку" @click="$emit('dismiss')">
         Больше не показывать
       </button>

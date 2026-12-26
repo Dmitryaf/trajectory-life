@@ -63,7 +63,7 @@ test('saves a personal reminder offline and rereads it while reviewing a month w
   await page.getByText(firstText, { exact: true }).click();
   await page.getByRole('button', { name: 'Редактировать' }).click();
   await expect(page.getByLabel('Категория').locator('option')).toHaveText(['Принципы', 'Вопросы к себе']);
-  await page.locator('.record-extras summary').click();
+  await page.getByText('Заголовок', { exact: true }).click();
   await page.getByLabel('Заголовок').fill('Проверка идеи');
   const editedText = 'После разговора стало понятнее, что проверить дальше.';
   await page.getByLabel('Текст записи').fill(editedText);
@@ -218,7 +218,7 @@ test('previews a reminders file, imports once and finds archived entries in prin
   const record = page.locator('#reminder-entry-group-one');
   await record.locator('summary').click();
   await record.getByRole('button', { name: 'Редактировать' }).click();
-  await expect(page.locator('.record-extras')).toHaveAttribute('open', '');
+  await expect(page.locator('.record-extras').filter({ hasText: 'Заголовок' })).toHaveAttribute('open', '');
   await expect(page.getByLabel('Группа принципа')).toHaveCount(0);
   await page.getByLabel('Текст записи').fill(foundation.text + '\nЧерновик');
   await expect(input).toBeDisabled();

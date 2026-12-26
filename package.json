@@ -26,6 +26,8 @@
     "format:check": "prettier . --check --ignore-unknown",
     "landing:capture": "node scripts/capture-landing-media.mjs",
     "build": "vue-tsc -b && vite build",
+    "build:native": "vue-tsc -b && vite build --mode native",
+    "test:native": "npm run build:native && node scripts/check-native-preview.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "lint:styles": "stylelint \"src/**/*.css\" && node scripts/check-style-colors.mjs && node scripts/check-style-boundaries.mjs",

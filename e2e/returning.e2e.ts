@@ -194,7 +194,7 @@ for (const width of [390, 1440]) {
     await expect(week).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(ribbon.locator('ul')).not.toHaveCSS('filter', 'none');
     await page.screenshot({ path: info.outputPath('combined.png') });
-    for (const selector of ['.focus-strip', '.today-lines a:first-child', '.today-lines a:last-child']) {
+    for (const selector of ['.focus-strip', '.saved-line:first-child > a', '.saved-line:last-child > a']) {
       const row = page.locator(selector).first();
       await expect(row).toBeVisible();
       const background = () => row.evaluate((node) => getComputedStyle(node).backgroundColor);

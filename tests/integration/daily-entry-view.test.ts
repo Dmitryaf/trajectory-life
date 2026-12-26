@@ -162,8 +162,8 @@ describe('daily entry scenario', () => {
     const children = Array.from(wrapper.get('.page--today').element.children);
     expect(children.indexOf(nudge.element)).toBeGreaterThan(children.indexOf(wrapper.get('.checkin-grid').element));
     expect(wrapper.find('[aria-label="Пульс недели"]').exists()).toBe(false);
-    expect(nudge.text()).toContain('Скачайте файл за неделю и приложите его к чату вместе с инструкцией.');
-    expect(nudge.text()).toContain('Подготовить разбор');
+    expect(nudge.text()).toContain('Подготовьте записи за неделю. Вставьте их в чат с выбранной нейросетью и получите ответ там.');
+    expect(nudge.text()).toContain('Записи для чата с нейросетью');
     expect(nudge.get('a').attributes('href')).toBe('/week#ai-analysis');
 
     await nudge.get('.ai-analysis-nudge__dismiss').trigger('click');

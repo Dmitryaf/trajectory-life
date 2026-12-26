@@ -31,7 +31,6 @@ import BackupNotice from '@/features/backup/ui/BackupNotice.vue';
 import { initializeEditorDraftTab } from '@/model/editorDraft';
 import { useAuthStore } from '@/stores/auth';
 import { provideReviewReminders } from '@/features/reviews/useReviewReminders';
-import { provideScheduledReminders } from '@/features/scheduled-reminders/useScheduledReminders';
 import { useOrbitWeeklyDecision } from '../useOrbitWeeklyDecision';
 import { usePageTurn } from '../usePageTurn';
 import { useOrbitSummary } from '../useOrbitSummary';
@@ -92,7 +91,7 @@ const reminderDataReady = computed(
     !effectiveLoadError.value &&
     !auth.recoveryRequired,
 );
-const reviewReminders = provideReviewReminders(store, reminderOwner, reminderDataReady);
+provideReviewReminders(store, reminderOwner, reminderDataReady);
 provideRegularBackups(store, reminderOwner, reminderDataReady);
 // The optional extension supplies a private port only after the user enables sharing in Orbit.
 useOrbitWeeklyDecision(store, reminderDataReady);
@@ -102,7 +101,6 @@ const {
   allow: allowOrbit,
   disconnect: disconnectOrbit,
 } = useOrbitSummary(store, reminderDataReady);
-provideScheduledReminders(store, reminderOwner, reminderDataReady, reviewReminders.reminders, reviewReminders.dismissed);
 const flushProductTelemetry = useProductTelemetry(
   () =>
     !locked.value &&

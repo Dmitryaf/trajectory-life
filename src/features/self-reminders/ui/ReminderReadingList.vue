@@ -51,7 +51,9 @@ watch(
   <ul class="reminder-reading-list">
     <li v-for="{ reminder, label, expandable } in rows" :id="editable ? `reminder-entry-${reminder.id}` : undefined" :key="reminder.id">
       <details v-if="expandable" data-disclosure :open="selectedId === reminder.id" @toggle="revealQuestion">
-        <summary>{{ label }}</summary>
+        <summary>
+          <span>{{ label }}</span>
+        </summary>
         <p v-if="label !== reminder.text">{{ reminder.text }}</p>
         <slot name="actions" :reminder="reminder" />
       </details>
@@ -91,5 +93,13 @@ watch(
   color: var(--text);
   line-height: 1.5;
   white-space: pre-wrap;
+}
+.reminder-reading-list details:not([open]) summary span {
+  display: inline-block;
+  max-width: calc(100% - 1.75rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 </style>

@@ -61,17 +61,10 @@ async function edit() {
     >
       <h2 v-if="!compact">{{ period === 'week' ? 'Мой обзор недели' : 'Мой обзор месяца' }}</h2>
       <template v-if="!compact && fields.length">
-        <div>
-          <strong v-if="fields[0][0]">{{ fields[0][0] }}</strong>
-          <p>{{ fields[0][1] }}</p>
+        <div v-for="[label, text] in fields" :key="label">
+          <strong v-if="label">{{ label }}</strong>
+          <p>{{ text }}</p>
         </div>
-        <details v-if="fields.length > 1" :open="archived && fieldLink" data-disclosure>
-          <summary>Остальные записи обзора</summary>
-          <div v-for="[label, text] in fields.slice(1)" :key="label">
-            <strong>{{ label }}</strong>
-            <p>{{ text }}</p>
-          </div>
-        </details>
       </template>
       <ActionButton v-if="!archived" type="button" variant="secondary" @click="edit">Редактировать обзор</ActionButton>
     </section>
@@ -82,27 +75,24 @@ async function edit() {
 .reading {
   display: grid;
   justify-items: start;
-  gap: 14px;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+  gap: 16px;
   overflow-wrap: anywhere;
+}
+.reading > div {
+  min-width: 0;
+  width: 100%;
+}
+.reading > div + div {
+  border-top: 1px solid var(--desk-rule);
+  padding-top: 14px;
 }
 .reading p {
   white-space: pre-line;
   font: 1.09rem/1.6 var(--desk-type);
   margin: 0;
   max-width: 70ch;
-}
-.reading details {
-  width: 100%;
-  min-width: 0;
-}
-.reading summary {
-  cursor: pointer;
-  color: var(--desk-leaf);
-  padding: 12px 0;
-  border-top: 1px solid var(--desk-rule);
-}
-.reading details div + div {
-  margin-top: 12px;
 }
 .reading strong {
   font-size: 0.875rem;

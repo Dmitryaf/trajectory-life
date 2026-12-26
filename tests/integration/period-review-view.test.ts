@@ -623,8 +623,8 @@ describe('period review navigation', () => {
     for (const wrapper of [mount(WeekView, { global }), mount(MonthView, { global })]) {
       expect(wrapper.find('.review-jump').exists()).toBe(false);
       expect(wrapper.get('.reading > div p').text()).toBe(impression);
-      expect(wrapper.get('.reading details').text()).toContain(support);
-      expect((wrapper.get('.reading details').element as HTMLDetailsElement).open).toBe(false);
+      expect(wrapper.get('.reading').text()).toContain(support);
+      expect(wrapper.find('.reading details').exists()).toBe(false);
       await wrapper.get('.reading button').trigger('click');
       expect((wrapper.get('.period-impression textarea').element as HTMLTextAreaElement).value).toBe(impression);
       const old = wrapper.get('textarea[id$="-support"]').element as HTMLTextAreaElement;

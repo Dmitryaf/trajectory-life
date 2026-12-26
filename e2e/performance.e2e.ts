@@ -13,6 +13,7 @@ type RoundResult = {
   firstOpenMs: number;
   repeatOpenMs: number;
   monthTransitionMs: number;
+  analyticsOpenMs: number;
   todayLoadedCharts: boolean;
   monthLoadedCharts: boolean;
   workerLoadedChartsOnToday: boolean;
@@ -130,6 +131,12 @@ async function runRound(browser: Browser, verifyOffline: boolean): Promise<Round
     analyticsChunkPatternSource,
   );
 
+  // The chart bundle is cached on demand, after the first online visit.
+  const analyticsOpenMs = await elapsed(async () => {
+    await page.locator('.desk-foot a').click();
+    await expect(page.locator('.echart-panel canvas').first()).toBeVisible({ timeout: 15000 });
+  });
+
   if (verifyOffline) {
     await context.setOffline(true);
     await page.goto('/today');
@@ -140,7 +147,7 @@ async function runRound(browser: Browser, verifyOffline: boolean): Promise<Round
     await expect(page.locator('.echart-panel canvas').first()).toBeVisible();
   }
   await context.close();
-  return { firstOpenMs, repeatOpenMs, monthTransitionMs, todayLoadedCharts, monthLoadedCharts, workerLoadedChartsOnToday };
+  return { firstOpenMs, repeatOpenMs, monthTransitionMs, analyticsOpenMs, todayLoadedCharts, monthLoadedCharts, workerLoadedChartsOnToday };
 }
 
 function median(values: number[]) {
@@ -159,6 +166,7 @@ test('measures production PWA entry and the analytics route on a mid-range mobil
     landingOpenMs: median(landingResults.map((result) => result.landingOpenMs)),
     firstOpenMs: median(results.map((result) => result.firstOpenMs)),
     repeatOpenMs: median(results.map((result) => result.repeatOpenMs)),
+    analyticsOpenMs: median(results.map((result) => result.analyticsOpenMs)),
     monthTransitionMs: median(results.map((result) => result.monthTransitionMs)),
   };
   await testInfo.attach('mobile-performance.json', {

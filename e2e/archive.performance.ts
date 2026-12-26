@@ -1,3 +1,4 @@
+import { readCode, confirmSuffix } from './recovery-code';
 import { readFile } from 'node:fs/promises';
 import { devices, expect, test, type Page } from '@playwright/test';
 import { buildDemoPayload } from '../scripts/generate-test-user-data.mjs';
@@ -105,9 +106,8 @@ for (const years of [1, 5, 10]) {
     await card.getByLabel('Повторите пароль').fill(secret);
     start = performance.now();
     await card.getByRole('button', { name: 'Получить код для копий' }).click();
-    await card.getByText('Показать код для копий').click();
-    const code = await card.locator('code').innerText();
-    await card.getByLabel('Код для копий', { exact: true }).fill(code);
+    const code = await readCode(card);
+    await confirmSuffix(card, code);
     await card.getByRole('button', { name: 'Проверить код' }).click();
     const encrypted = await download(page, 'Скачать первую копию');
     mark('protect');

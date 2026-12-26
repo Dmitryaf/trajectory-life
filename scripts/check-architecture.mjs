@@ -13,7 +13,7 @@ const reportThresholds = new Map([
 ]);
 const hotspotContentBudgets = new Map([
   // The Today route delegates its layout, review invitations and dated follow-ups to feature components.
-  ['src/views/TodayView.vue', 13895],
+  ['src/views/TodayView.vue', 13718],
   ['src/views/WeekView.vue', 9406],
   ['src/views/MonthView.vue', 4489],
   // File protection and restore are handled by BackupActions.
@@ -21,7 +21,15 @@ const hotspotContentBudgets = new Map([
 ]);
 const allowedDbOwners = new Set(['src/stores/app.ts', 'src/features/sync/base.ts']);
 const allowedServiceFeatureEdges = new Set();
-const allowedNonRuntimeModules = new Set();
+// 8.5: keep the paused scheduler out of the client graph until device delivery is revisited.
+// Preferences and push cleanup remain reachable for account removal and data reset.
+const allowedNonRuntimeModules = new Set([
+  'src/features/scheduled-reminders/sound.ts',
+  'src/features/scheduled-reminders/ui/ReminderSettings.vue',
+  'src/features/scheduled-reminders/ui/TodaySelectedPrinciple.vue',
+  'src/features/scheduled-reminders/useReminderSettingsDraft.ts',
+  'src/features/scheduled-reminders/useScheduledReminders.ts',
+]);
 const legacyRouteImplementations = new Set(['src/views/MonthView.vue', 'src/views/TodayView.vue', 'src/views/WeekView.vue']);
 const forbiddenRouteDependencyLayers = new Set(['db.ts', 'model', 'services', 'stores', 'types.ts']);
 const styleOwnerRules = [

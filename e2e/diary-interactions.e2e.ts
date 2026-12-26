@@ -52,14 +52,14 @@ for (const width of [320, 390, 1440]) {
 test('switches settings in place and keeps keyboard selection visible', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await page.goto('/settings');
-  const reminders = page.locator('.settings-nav').getByText('Уведомления');
-  await reminders.focus();
+  const dataTab = page.locator('.settings-nav').getByText('Данные');
+  await dataTab.focus();
   await page.evaluate(() => window.scrollTo(0, 60));
-  const before = await readLayoutBox(reminders, 'settings tab');
-  await reminders.press('Enter');
-  await expect(reminders).toHaveAttribute('aria-current', 'page');
-  await expect(reminders).toBeFocused();
-  expectSamePosition(before, await readLayoutBox(reminders, 'active settings tab'), 'settings tab');
+  const before = await readLayoutBox(dataTab, 'settings tab');
+  await dataTab.press('Enter');
+  await expect(dataTab).toHaveAttribute('aria-current', 'page');
+  await expect(dataTab).toBeFocused();
+  expectSamePosition(before, await readLayoutBox(dataTab, 'active settings tab'), 'settings tab');
 });
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {

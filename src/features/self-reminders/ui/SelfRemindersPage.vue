@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import SectionIntro from '@/features/first-use/ui/SectionIntro.vue';
 import { computed, nextTick, useTemplateRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
@@ -91,16 +92,6 @@ async function moveReminder(reminder: SelfReminder) {
       <ActionButton :disabled="busy" @click="start(null)"
         ><span aria-hidden="true">＋ </span>{{ activeCategory === 'question' ? 'Добавить вопрос' : 'Добавить принцип' }}</ActionButton
       >
-      <RouterLink
-        class="self-reminders__schedule"
-        :class="{
-          'self-reminders__schedule--hidden': archived || entryId || activeCategory !== 'principle' || !categoryEntries.length,
-        }"
-        aria-label="Настроить напоминание о принципе"
-        to="/settings#reminder-settings"
-      >
-        Напоминание
-      </RouterLink>
     </div>
 
     <p v-if="entryId && !requestedEntry" role="status">Эта запись больше недоступна.</p>
@@ -240,7 +231,9 @@ async function moveReminder(reminder: SelfReminder) {
           <template #actions="{ reminder }">
             <QuestionAnswers v-if="!open && reminder.category === 'question'" :key="reminder.id" :question="reminder" />
             <div v-if="!open" class="self-reminders__record-actions">
-              <ActionButton variant="secondary" :disabled="busy" @click="start(reminder)">Редактировать</ActionButton>
+              <ActionButton variant="secondary" aria-label="Редактировать" title="Редактировать" :disabled="busy" @click="start(reminder)"
+                ><UiIcon name="edit"
+              /></ActionButton>
               <ActionButton
                 v-if="reminder.category === 'principle'"
                 variant="secondary"
@@ -255,28 +248,32 @@ async function moveReminder(reminder: SelfReminder) {
                 <ActionButton
                   variant="secondary"
                   :disabled="busy || peers(reminder)[0]?.id === reminder.id"
+                  aria-label="Выше"
+                  title="Переместить выше"
                   @click="editor.move(reminder, -1)"
-                  >Выше</ActionButton
-                >
+                  ><UiIcon class="move-up" name="arrow-down"
+                /></ActionButton>
                 <ActionButton
                   variant="secondary"
                   :disabled="busy || peers(reminder).at(-1)?.id === reminder.id"
+                  aria-label="Ниже"
+                  title="Переместить ниже"
                   @click="editor.move(reminder, 1)"
-                  >Ниже</ActionButton
-                >
+                  ><UiIcon name="arrow-down"
+                /></ActionButton>
               </template>
-              <RouterLink
-                v-if="reminder.category === 'principle' && !reminder.archived"
-                class="schedule-this"
-                :to="{ path: '/settings', hash: '#reminder-settings', state: { schedulePrinciple: reminder.id } }"
-                >Настроить уведомление</RouterLink
-              >
               <ActionButton variant="secondary" :disabled="busy" @click="moveReminder(reminder)">
                 {{ reminder.archived ? 'Вернуть из архива' : 'В архив' }}
               </ActionButton>
-              <ActionButton variant="danger" class="reminder-remove" :disabled="busy" @click="editor.remove(reminder)"
-                >Удалить</ActionButton
-              >
+              <ActionButton
+                variant="danger"
+                class="reminder-remove"
+                :disabled="busy"
+                aria-label="Удалить"
+                title="Удалить"
+                @click="editor.remove(reminder)"
+                ><UiIcon name="delete"
+              /></ActionButton>
             </div>
           </template>
         </SelfReminderList>
@@ -333,8 +330,7 @@ async function moveReminder(reminder: SelfReminder) {
   margin-block: 0.65rem;
 }
 
-.record-extras summary,
-.schedule-this {
+.record-extras summary {
   padding: 10px 6px;
   text-decoration: none;
   min-height: 44px;
@@ -342,7 +338,6 @@ async function moveReminder(reminder: SelfReminder) {
   cursor: pointer;
   font-weight: 650;
 }
-.schedule-this:is(:hover, :focus-visible, :active),
 .record-extras summary:is(:hover, :focus-visible, :active),
 .writing-example summary:is(:hover, :focus-visible, :active) {
   background: var(--desk-wash);
@@ -352,25 +347,6 @@ async function moveReminder(reminder: SelfReminder) {
   display: grid;
   gap: 6px;
   margin-block: 8px;
-}
-.self-reminders__schedule {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  padding-inline: 8px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--brand-strong);
-  font-size: 0.875rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-.self-reminders__schedule:hover {
-  background: var(--surface-success);
-}
-.self-reminders__schedule--hidden {
-  visibility: hidden;
 }
 .self-reminders__views {
   position: relative;
@@ -460,12 +436,6 @@ async function moveReminder(reminder: SelfReminder) {
     font-size: 0.8125rem;
     padding-inline: 3px;
   }
-  .self-reminders__schedule {
-    font-size: 0.8125rem;
-  }
-}
-.self-reminders__record-actions {
-  padding: 4px 6px 10px;
 }
 .self-reminders__editor,
 .self-reminders__collection {
@@ -541,6 +511,22 @@ async function moveReminder(reminder: SelfReminder) {
   flex-wrap: wrap;
   gap: var(--space-action);
 }
+.self-reminders__record-actions {
+  padding: 4px 6px 10px;
+  align-items: center;
+  gap: 5px;
+}
+.self-reminders__record-actions .move-up {
+  transform: rotate(180deg);
+}
+.self-reminders__record-actions button[aria-label] {
+  width: 44px;
+  padding: 0;
+}
+.self-reminders__record-actions button svg {
+  width: 18px;
+  height: 18px;
+}
 .self-reminders__record-actions button {
   min-height: 44px;
   padding: 8px 12px;
@@ -551,7 +537,8 @@ async function moveReminder(reminder: SelfReminder) {
   opacity: 0.88;
 }
 .self-reminders__record-actions .reminder-remove {
-  border: 1px solid var(--action-danger-text);
+  margin-inline-start: auto;
+  border: 1px solid var(--desk-rule);
   background: var(--surface);
 }
 .self-reminders__record-actions .reminder-remove:hover:not(:disabled) {

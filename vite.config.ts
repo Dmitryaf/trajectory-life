@@ -13,7 +13,7 @@ function workerScript(file: string) {
   return `/${file}?v=${version}`;
 }
 
-export default defineConfig({
+const web = defineConfig({
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(
       JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version,
@@ -70,7 +70,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        importScripts: [workerScript('reminder-push.js'), workerScript('public-update.js')],
+        importScripts: [workerScript('public-update.js')],
         clientsClaim: true,
         skipWaiting: false,
         cleanupOutdatedCaches: true,
@@ -91,4 +91,18 @@ export default defineConfig({
       },
     }),
   ],
+});
+
+// Isolated storage rehearsal only. Never inherit a deployment's cloud credentials.
+export default defineConfig(({ mode }) => {
+  if (mode !== 'native') {
+    return web;
+  }
+  return {
+    ...web,
+    envDir: false,
+    envPrefix: 'TRAJECTORY_NATIVE_PREVIEW_',
+    build: { ...web.build, outDir: '.local/native-preview' },
+    plugins: [vue(), VitePWA({ disable: true })],
+  };
 });

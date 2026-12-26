@@ -40,7 +40,7 @@ watch(
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
-        <UiIcon name="download" /> Подготовить разбор
+        <UiIcon name="download" /> Записи для чата с нейросетью
       </ActionButton>
     </div>
     <section v-show="expanded" id="analysis-settings" class="analysis-range" aria-labelledby="analysis-toggle">

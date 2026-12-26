@@ -64,7 +64,8 @@ async function verify(identity) {
     process.env.E2E_PORT ||= '4393';
     process.env.PLAYWRIGHT_JSON_OUTPUT_FILE = resolve('test-results.json');
     try {
-      npm('run', 'test:e2e:ci', '--', '--forbid-only', '--workers=2', '--timeout=60000', '--reporter=list,json', '--update-snapshots=none');
+      const workers = process.env.TRAJECTORY_SERIAL_E2E === '1' ? '--workers=1' : '--workers=2';
+      npm('run', 'test:e2e:ci', '--', '--forbid-only', workers, '--timeout=60000', '--reporter=list,json', '--update-snapshots=none');
     } finally {
       if (existsSync('test-results.json')) {
         copyFileSync('test-results.json', join(storage, 'tests.json'));

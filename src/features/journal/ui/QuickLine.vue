@@ -25,6 +25,7 @@ const today = todayKey();
 const originalQuestion = ref(props.question?.text);
 const date = ref(props.day || today);
 const note = ref('');
+const failure = ref('');
 const input = computed({
   get: () => (props.editing ? (props.text ?? '') : note.value),
   set: (value: string) => {
@@ -60,6 +61,7 @@ const recent = computed(() => {
 const key = computed(() => editorDraftKey(props.question ? 'answer:' + props.question.id : 'line:' + (props.day || 'first')));
 const dirty = computed(() => Boolean(note.value));
 function reset() {
+  failure.value = '';
   originalQuestion.value = props.question?.text;
   note.value = '';
   area.value = unassignedResultArea;
@@ -109,6 +111,7 @@ async function save() {
   const origin = router?.currentRoute.value;
   const day = date.value;
   const selected = kind.value;
+  failure.value = '';
   saving.value = true;
   emit('busy', true);
   try {
@@ -145,7 +148,8 @@ async function save() {
       await router.replace({ path: '/today', query: { date: day } });
     }
   } catch (error) {
-    notifyUnknownError(error, 'Не удалось записать. Текст остался в форме.');
+    failure.value = 'Не удалось сохранить запись на устройстве. Текст остался в форме. Повторите попытку.';
+    notifyUnknownError(error, failure.value);
   } finally {
     drafts.suspended.value = false;
     saving.value = false;
@@ -183,6 +187,7 @@ async function save() {
       :aria-label="question ? 'Ответ на вопрос' : 'Текст записи'"
       :placeholder="question ? 'Что я думаю об этом сейчас?' : day ? 'Пара слов об этом дне…' : 'Что запомнилось за день?'"
     ></textarea>
+    <p v-if="failure" role="alert">{{ failure }}</p>
     <template v-if="editing">
       <slot name="previous" />
       <button class="new-line" type="button" @click="emit('close')">К новой записи</button>

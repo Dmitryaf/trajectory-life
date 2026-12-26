@@ -36,14 +36,6 @@ function readPermission() {
 }
 
 onMounted(async () => {
-  const requested = window.history.state?.schedulePrinciple;
-  if (typeof requested === 'string' && !settings?.dirty.value && currentPrinciples.value.some((row) => row.id === requested)) {
-    draft.value.principleId = requested;
-    draft.value.schedules.principle.enabled = true;
-    const state = { ...window.history.state };
-    delete state.schedulePrinciple;
-    window.history.replaceState(state, '');
-  }
   readPermission();
   window.addEventListener('focus', readPermission);
   checking.value = true;

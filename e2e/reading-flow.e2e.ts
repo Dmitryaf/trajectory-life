@@ -88,7 +88,6 @@ test('keeps focus clear of the mobile navigation in both directions', async ({ p
   await page.goto('/events?create=1');
   const row = page.locator('.timeline-item').first();
   await row.waitFor();
-  await row.locator('.archive-entry__actions summary').click();
   await row.locator('.archive-entry__actions button').first().focus();
   for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
     await page.keyboard.press(key);

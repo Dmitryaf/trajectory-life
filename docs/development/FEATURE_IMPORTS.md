@@ -8,7 +8,7 @@
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | [analysis](../../src/features/analysis/)                       | analytics, export                                                                |
 | [analytics](../../src/features/analytics/)                     | experiments, journal, reviews                                                    |
-| [app-shell](../../src/features/app-shell/)                     | auth, backup, feedback, first-use, reviews, scheduled-reminders, sync, telemetry |
+| [app-shell](../../src/features/app-shell/)                     | auth, backup, feedback, first-use, reviews, sync, telemetry                      |
 | [auth](../../src/features/auth/)                               | pwa, settings, telemetry                                                         |
 | [backup](../../src/features/backup/)                           | experiments, export                                                              |
 | [course](../../src/features/course/)                           | editor-drafts, first-use, sync                                                   |

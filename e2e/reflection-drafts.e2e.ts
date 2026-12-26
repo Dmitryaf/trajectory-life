@@ -251,10 +251,8 @@ test('keeps separate edit drafts and requires an explicit choice before replacin
   }
   const first = page.locator('.result-item').filter({ hasText: 'Первая запись' });
   const second = page.locator('.result-item').filter({ hasText: 'Вторая запись' });
-  await first.locator('.archive-entry__actions summary').first().click();
   await first.getByLabel('Редактировать итог').click();
   await note.fill('Черновик первой записи');
-  await second.locator('.archive-entry__actions summary').first().click();
   await second.getByLabel('Редактировать итог').click();
   await note.fill('Черновик второй записи');
   await page.locator('.journal-drafts > summary').click();

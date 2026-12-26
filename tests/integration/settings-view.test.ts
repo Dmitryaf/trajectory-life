@@ -131,7 +131,7 @@ describe('settings scenarios', () => {
     const wrapper = mountSettings(pinia);
     const tabs = wrapper.findAll('[aria-label="Разделы настроек"] button');
 
-    expect(tabs.map((tab) => tab.text())).toEqual(['Дневник', 'Уведомления', 'Данные', 'Аккаунт']);
+    expect(tabs.map((tab) => tab.text())).toEqual(['Дневник', 'Данные', 'Аккаунт']);
     expect(tabs[0]!.attributes('aria-current')).toBe('page');
     expect(wrapper.get('#daily-settings').isVisible()).toBe(true);
     expect(wrapper.find('#experiment-settings').exists()).toBe(false);
@@ -139,18 +139,14 @@ describe('settings scenarios', () => {
     expect(wrapper.find('#goal-settings').exists()).toBe(false);
     expect(wrapper.get('#daily-settings').text()).not.toContain('Текущая цель');
 
+    expect(wrapper.find('#reminder-settings').exists()).toBe(false);
     await tabs[1]!.trigger('click');
-    expect(wrapper.get('#reminder-settings').isVisible()).toBe(true);
-    expect(wrapper.get('#daily-settings').attributes('style')).toContain('display: none');
-    expect(wrapper.get('#data-settings').attributes('style')).toContain('display: none');
-
-    await tabs[2]!.trigger('click');
     expect(wrapper.get('#daily-settings').attributes('style')).toContain('display: none');
     expect(wrapper.get('#data-settings').isVisible()).toBe(true);
     expect(wrapper.get('#data-settings').text()).toContain('Автоматическая облачная копия');
     expect(wrapper.get('#data-settings').text()).not.toContain('Удалить аккаунт');
 
-    await tabs[3]!.trigger('click');
+    await tabs[2]!.trigger('click');
     expect(wrapper.get('#account-settings').isVisible()).toBe(true);
     expect(wrapper.get('#account-settings').text()).toContain('friend@example.com');
     expect(wrapper.get('#account-settings').findAll('button[aria-label="Показать пароль"]')).toHaveLength(2);
@@ -185,7 +181,7 @@ describe('settings scenarios', () => {
     });
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     const wrapper = mountSettings(pinia);
-    await wrapper.findAll('[aria-label="Разделы настроек"] button')[2]!.trigger('click');
+    await wrapper.findAll('[aria-label="Разделы настроек"] button')[1]!.trigger('click');
     const cloudCard = wrapper.get('#cloud-settings');
 
     expect(cloudCard.text()).toContain('Обнаружены разные версии');

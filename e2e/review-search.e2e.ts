@@ -165,6 +165,12 @@ test('only reads archived weeks and months through field links, history and empt
   ] as const) {
     await page.goto(`/${period}?${period}=${anchor}#${period}-${field}`);
     await expect(page.locator('.reading')).toContainText(text);
+    const padding = await page.locator('.reading').evaluate((el) => {
+      const css = getComputedStyle(el);
+      return Math.min(...[css.paddingTop, css.paddingBottom, css.paddingLeft, css.paddingRight].map((value) => parseFloat(value)));
+    });
+    expect(padding).toBeGreaterThanOrEqual(16);
+    await expect(page.locator('.reading summary')).toHaveCount(0);
     await expect(page.locator('.reading')).toBeInViewport();
     await expect(page.locator('.period-review-save,.reading button,.review-jump,.period-impression')).toHaveCount(0);
     await page.goto(`/${period}?${period}=2026-12-07#${period}-review`);

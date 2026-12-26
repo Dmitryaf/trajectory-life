@@ -39,7 +39,7 @@ function startProductPwaRuntime(): Promise<void> {
   productPwaRuntime ??= Promise.all([import('virtual:pwa-register'), import('./features/pwa/installation')]).then(
     ([{ registerSW }, { initPwaInstallation }]) => {
       initPwaInstallation();
-      registerSW({ immediate: true, onNeedReload: publicUpdates.onUpdate });
+      registerSW({ immediate: true, onNeedReload: publicUpdates?.onUpdate });
     },
   );
   return productPwaRuntime;
@@ -153,16 +153,19 @@ router.beforeEach((to) => {
   }
 });
 
-if (devicePath) {
+if (devicePath || import.meta.env.MODE === 'native') {
   router.beforeEach((to) => (to.path === '/' && !to.hash ? '/today' : true));
 } else {
   installAuthenticatedLandingRedirect(router);
 }
 
-const publicUpdates = observePublicPageUpdates(() => {
-  const meta = router.currentRoute.value.meta;
-  return meta.publicLanding === true || meta.publicPage === true;
-});
+const publicUpdates =
+  import.meta.env.MODE === 'native'
+    ? undefined
+    : observePublicPageUpdates(() => {
+        const meta = router.currentRoute.value.meta;
+        return meta.publicLanding === true || meta.publicPage === true;
+      });
 
 router.afterEach((to) => {
   document.title = to.meta.publicLanding
@@ -185,6 +188,9 @@ router.afterEach((to) => {
       document.head.append(tag);
     }
     document.querySelectorAll('link[rel="canonical"],script[type="application/ld+json"]').forEach((node) => node.remove());
+  }
+  if (!publicUpdates) {
+    return;
   }
   if (!to.meta.publicLanding && !to.meta.publicPage) {
     void startProductPwaRuntime();

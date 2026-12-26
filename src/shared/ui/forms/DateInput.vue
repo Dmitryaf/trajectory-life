@@ -7,6 +7,18 @@ const model = defineModel<string>();
 const element = ref<HTMLInputElement>();
 defineExpose({ element });
 
+function openCalendar(event: MouseEvent) {
+  const input = element.value;
+  if (!input || input.matches(':disabled') || input.readOnly || !event.detail || event.defaultPrevented) {
+    return;
+  }
+  try {
+    input.showPicker?.();
+  } catch {
+    // Embedded browsers can restrict showPicker. Keep native input handling available.
+  }
+}
+
 function updateModel(event: Event) {
   model.value = (event.target as HTMLInputElement).value;
 }
@@ -27,6 +39,7 @@ async function restoreControlledValue() {
     class="date-input"
     type="date"
     v-bind="$attrs"
+    @click="openCalendar"
     @input="updateModel"
     @change="restoreControlledValue"
   />
