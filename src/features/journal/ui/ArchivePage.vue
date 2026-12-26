@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
 import type { UiIconName } from '@/shared/ui/icons/icons';
 import SurfaceCard from '@/shared/ui/layout/SurfaceCard.vue';
@@ -27,6 +27,7 @@ const props = defineProps<{
   emptyTitle: string;
   emptyDescription: string;
 }>();
+const selectedEditing = computed(() => props.selectedEntry && props.editingId !== null);
 const composer = ref<HTMLElement | null>(null);
 const filtersOpen = ref(false);
 const composerOpen = ref(props.editingId !== null || Boolean(props.openComposer));
@@ -67,7 +68,9 @@ watch(
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     await nextTick();
     if (props.editingId === id) {
-      const title = composer.value?.querySelector<HTMLInputElement>('input[type="text"]');
+      const text = composer.value?.querySelector<HTMLTextAreaElement>('textarea');
+      const heading = composer.value?.querySelector<HTMLInputElement>('input[type="text"]');
+      const title = text?.value || !heading?.value ? text : heading;
       title?.focus({ preventScroll: true });
       title?.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
@@ -80,7 +83,7 @@ watch(
     <JournalSectionHeader :title="tone === 'results' ? archiveTitle : undefined" :section="tone" :description="headingDescription">
       <template #action>
         <ActionButton
-          v-if="editingId !== null || (openComposer && !selectedEntry)"
+          v-if="!selectedEntry && (editingId !== null || openComposer)"
           :variant="composerOpen ? 'secondary' : 'primary'"
           :aria-expanded="composerOpen"
           :aria-controls="`archive-editor-${tone}`"
@@ -98,7 +101,7 @@ watch(
     </div>
 
     <section class="archive-panel">
-      <SectionHeading>
+      <SectionHeading v-show="!selectedEditing">
         <div>
           <EyebrowText>{{ archiveEyebrow }}</EyebrowText>
           <h2>{{ selectedEntry ? 'Выбранная запись' : archiveTitle }}</h2>
@@ -121,7 +124,7 @@ watch(
           <slot name="filters"></slot>
         </div>
       </div>
-      <slot v-if="hasItems"></slot>
+      <div v-if="hasItems" v-show="!selectedEditing"><slot /></div>
       <div v-else class="archive-empty">
         <span><UiIcon :name="emptyIcon" /></span>
         <h3>{{ selectedEntry ? 'Запись не найдена' : emptyTitle }}</h3>

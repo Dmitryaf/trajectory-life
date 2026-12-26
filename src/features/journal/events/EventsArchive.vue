@@ -9,7 +9,7 @@ import { formatDate } from '@/services/dates';
 import { notifyInfo, notifyUnknownError } from '@/services/notifications';
 import { useAppStore } from '@/stores/app';
 import { lifeEventTypeOptions, type LifeEventRecord } from '@/types';
-import { archiveRangeFromQuery, newJournalDate, useArchiveEntryId } from '../archiveQuery';
+import { archiveRangeFromQuery, newJournalDate, useAfterEntryRemoval, useArchiveEntryId } from '../archiveQuery';
 import { useArchiveList } from '../useArchiveList';
 import ArchiveDateRange from '../ui/ArchiveDateRange.vue';
 import ArchiveEntryCard from '../ui/ArchiveEntryCard.vue';
@@ -68,6 +68,7 @@ const {
 });
 
 const requestedEntry = useArchiveEntryId();
+const afterRemoval = useAfterEntryRemoval();
 const visibleEvents = computed(() =>
   requestedEntry.value === null ? pagedEvents.value : recentEvents.value.filter((item) => String(item.id) === requestedEntry.value),
 );
@@ -85,6 +86,7 @@ async function remove(event: LifeEventRecord) {
       await drafts.discard();
       await editor.reload();
     }
+    afterRemoval(id);
     notifyInfo(thought ? 'Мысль удалена' : 'Событие удалено');
   } catch (error) {
     notifyUnknownError(error, 'Не удалось удалить событие');
@@ -237,8 +239,9 @@ function eventKey(event: LifeEventRecord) {
         :metadata="`${eventMeta(event.type).label} · ${formatDate(event.date, { day: 'numeric', month: 'short', year: 'numeric' })}`"
       >
         <p v-if="event.question" class="answer-context">Вопрос на день ответа · {{ event.question.text }}</p>
+        <p v-if="requestedEntry !== null && event.note && event.note !== event.title" class="selected-note">{{ event.note }}</p>
         <ClampedText
-          v-if="event.note && event.note !== event.title"
+          v-else-if="event.note && event.note !== event.title"
           :text="event.note"
           :content-id="`event-note-${eventKey(event)}`"
           text-class="timeline-item__note"

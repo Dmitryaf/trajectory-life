@@ -4,6 +4,7 @@ import { useAppStore } from '@/stores/app';
 import { journalRecordPath } from '../journalFeed';
 import { courseAt } from '@/model/course';
 import { todayKey } from '@/services/dates';
+import TodayRecordActions from './TodayRecordActions.vue';
 import QuickLine from './QuickLine.vue';
 import { RouterLink } from 'vue-router';
 import UiIcon from '@/shared/ui/icons/UiIcon.vue';
@@ -32,7 +33,8 @@ const rows = computed(() =>
     ...store.results
       .filter((r) => r.date === props.selectedDate)
       .map((r) => ({
-        ...r,
+        record: r,
+        createdAt: r.createdAt,
         target: 'journal-result-' + r.id,
         label: r.kind === 'entry' ? 'Запись' : 'Итог',
         to: journalRecordPath('/results', r),
@@ -40,7 +42,8 @@ const rows = computed(() =>
     ...store.lifeEvents
       .filter((r) => r.date === props.selectedDate)
       .map((r) => ({
-        ...r,
+        record: r,
+        createdAt: r.createdAt,
         target: 'journal-event-' + r.id,
         label: r.type === 'insight' ? 'Мысль' : 'Событие',
         to: journalRecordPath('/events', r),
@@ -80,11 +83,13 @@ const rows = computed(() =>
       </button>
     </div>
     <div v-if="rows.length" class="today-lines">
-      <RouterLink v-for="r in rows" :id="r.id === undefined ? undefined : r.target" :key="r.to" :to="r.to">
-        <strong>{{ r.label }}</strong
-        ><span>{{ r.title || r.note }}</span
-        ><i class="today-mark" aria-hidden="true"><UiIcon name="arrow-right" /></i>
-      </RouterLink>
+      <div v-for="r in rows" :key="r.to" class="saved-line">
+        <RouterLink :id="r.record.id === undefined ? undefined : r.target" :to="r.to">
+          <strong>{{ r.label }}</strong>
+          <span>{{ r.record.title || r.record.note }}</span>
+        </RouterLink>
+        <TodayRecordActions v-if="r.record.id !== undefined" :record="r.record" :label="r.label" />
+      </div>
     </div>
   </section>
 </template>
@@ -129,14 +134,15 @@ const rows = computed(() =>
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.today-lines button {
+.today-lines > button {
   width: 100%;
   border: 0;
   background: transparent;
   text-align: left;
   cursor: pointer;
 }
-.today-lines :is(a, button) {
+.today-lines > button,
+.saved-line > a {
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr) 18px;
   gap: 10px;
@@ -159,10 +165,30 @@ const rows = computed(() =>
   font: 650 12px/1.3 system-ui;
 }
 .today-lines span {
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   overflow: hidden;
+}
+.saved-line {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--desk-rule);
+}
+.saved-line > a {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  grid-template-columns: 62px minmax(0, 1fr);
+}
+.saved-line > a:is(:hover, :focus-visible) {
+  background: var(--desk-wash);
+  border-radius: 8px;
+}
+@media (max-width: 540px) {
+  .saved-line > a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding-inline: 3px;
+  }
 }
 </style>

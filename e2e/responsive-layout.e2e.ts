@@ -439,7 +439,7 @@ test('separates analysis guidance from the chart and centers period arrows', asy
     await page.setViewportSize(viewport);
     await page.goto('/trends');
 
-    const toggle = page.getByRole('button', { name: 'Подготовить разбор' });
+    const toggle = page.getByRole('button', { name: 'Записи для чата с нейросетью' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.click();
     const exportPanel = page.locator('#analysis-settings');

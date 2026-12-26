@@ -16,7 +16,7 @@ export function notifyJournalAdded(kind: keyof typeof added, date: string, id?: 
   notifySaved(added[kind], () => h(JournalMark, { kind: mark, target, date }));
 }
 
-export function notifyReminderAdded(id: string) {
+export function notifyReminderAdded(id: string, question: boolean) {
   const target = `reminder-entry-${id}`;
-  notifySaved('Запись сохранена', () => h(JournalMark, { kind: 'reminder', target }));
+  notifySaved(question ? 'Вопрос добавлен' : 'Принцип добавлен', () => h(JournalMark, { kind: 'reminder', target }));
 }

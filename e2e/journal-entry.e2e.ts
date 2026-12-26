@@ -129,7 +129,6 @@ test('reads existing entries and filters by kind without another composer', asyn
   }
   await page.locator('.journal-entry-link').first().click();
   await expect(page.locator('.journal-section-header__action button')).toHaveCount(0);
-  await page.locator('.archive-entry summary').last().click();
   await expect(page.getByRole('button', { name: /Редактировать событие/ })).toBeVisible();
 });
 
@@ -203,7 +202,6 @@ test('keeps cancellation for the remaining archive edit scenarios', async ({ pag
   await page.goto('/results');
   await openComposer(page);
   const resultTitle = page.getByPlaceholder('Что вы сделали или какой результат получили');
-  await page.locator('.archive-entry__actions summary').first().click();
   await page.getByRole('button', { name: 'Редактировать итог' }).first().click();
   await resultTitle.fill('Изменение, которое не нужно сохранять');
   await page.getByRole('button', { name: 'Отменить редактирование' }).click();
@@ -213,7 +211,6 @@ test('keeps cancellation for the remaining archive edit scenarios', async ({ pag
   await page.goto('/events');
   await openComposer(page);
   const eventTitle = page.getByPlaceholder('Короткое название');
-  await page.locator('.archive-entry__actions summary').first().click();
   await page.getByRole('button', { name: 'Редактировать событие' }).first().click();
   await eventTitle.fill('Другое несохранённое изменение');
   await page.getByRole('button', { name: 'Отменить редактирование' }).click();
@@ -231,12 +228,11 @@ test('opens edits with Enter without saving on key release and returns focus aft
     await page.goto(scenario.route);
     const card = page.locator(scenario.card).first();
     const originalTitle = await card.locator('strong').first().innerText();
-    await card.locator('summary').last().click();
     const edit = card.getByRole('button', { name: scenario.edit });
     await expect(edit).toBeVisible();
     await edit.focus();
     await page.keyboard.press('Enter');
-    const input = page.locator('.result-composer input[type="text"]');
+    const input = page.locator('.result-composer :is(textarea, input[type="text"]):focus');
     await expect(page.locator('.archive-add')).toBeVisible();
     await expect(input).toBeFocused();
     await expect(input).toBeInViewport();
@@ -261,7 +257,6 @@ test('shows direct delete buttons in both archives and requires confirmation', a
     await page.goto(route);
     const cards = page.locator(selector);
     const firstCard = cards.first();
-    await firstCard.locator('.archive-entry__actions summary').click();
     const remove = firstCard.getByRole('button', { name: action });
     await expect(remove).toBeVisible();
     const title = await firstCard.locator('strong').innerText();

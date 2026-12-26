@@ -3,7 +3,7 @@ import { toast } from 'vue-sonner';
 import { reportClientError } from './errorMonitoring';
 
 const toastOptions = {
-  duration: 2600,
+  duration: 3500,
 };
 
 export function notifySaved(message = 'Сохранено', icon?: Component) {
@@ -15,11 +15,11 @@ export function notifyInfo(message: string) {
 }
 
 export function notifyWarning(message: string) {
-  toast.warning(message, toastOptions);
+  toast.warning(message, { ...toastOptions, duration: 5500 });
 }
 
 export function notifyError(message = 'Действие не выполнено') {
-  toast.error(message, { ...toastOptions, duration: 4200 });
+  toast.error(message, { ...toastOptions, duration: 7000 });
 }
 
 export function notifyUnknownError(error: unknown, fallback = 'Действие не выполнено') {

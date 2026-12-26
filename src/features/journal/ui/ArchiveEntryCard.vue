@@ -19,10 +19,7 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
       <small>{{ metadata }}</small>
       <slot></slot>
     </div>
-    <details class="archive-entry__actions">
-      <summary :aria-label="`Действия с записью «${title}»`">Действия</summary>
-      <div><slot name="actions"></slot></div>
-    </details>
+    <div class="archive-entry__actions"><slot name="actions"></slot></div>
   </article>
 </template>
 
@@ -38,6 +35,10 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
 .archive-entry__content > strong {
   color: var(--desk-ink);
   font: 400 1.25rem / 1.35 var(--desk-type);
+}
+.archive-entry__content :deep(.selected-note) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .archive-entry__content :deep(p) {
   line-height: 1.65;
@@ -73,6 +74,11 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
 .archive-entry strong {
   overflow-wrap: anywhere;
 }
+.archive-entry:has(.archive-entry__content p) strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .archive-entry small {
   margin-top: 4px;
@@ -81,16 +87,6 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
 
 .archive-entry__actions {
   grid-column: 2 / -1;
-}
-.archive-entry__actions summary {
-  min-height: 44px;
-  padding: 12px 0;
-  color: var(--desk-leaf);
-  font-weight: 650;
-  cursor: pointer;
-  width: fit-content;
-}
-.archive-entry__actions > div {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -102,13 +98,6 @@ const legacyContentClass = props.tone === 'results' ? 'result-item__content' : u
   font-size: 0.875rem;
   font-weight: 600;
 }
-.archive-entry__actions :deep(button:not(:hover, :focus-visible, :active, :disabled)) {
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--desk-rule);
-}
-
 @media (max-width: 384px) {
   .archive-entry__actions {
     grid-column: 1 / -1;

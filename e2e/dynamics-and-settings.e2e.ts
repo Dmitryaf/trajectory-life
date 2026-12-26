@@ -78,7 +78,7 @@ test('links observations to their original month and keeps export collapsed acro
   await page.goto('/trends');
   await expect(page.getByRole('heading', { name: 'Моя история', exact: true })).toBeVisible();
   await expect(page.getByText('За этот период пока нет записей')).toBeVisible();
-  const exportToggle = page.getByRole('button', { name: 'Подготовить разбор' });
+  const exportToggle = page.getByRole('button', { name: 'Записи для чата с нейросетью' });
   await expect(exportToggle).toHaveCount(0);
   const demo = readDemoPayload();
   const updatedAt = '2026-11-13T12:00:00Z';
@@ -214,7 +214,7 @@ test('combines timeline filters and returns to the first page when they change',
   await expect(rows).toHaveCount(10);
   await expect(pager).toContainText('1 из 2');
   await expect(timeline).not.toContainText('Событие до выбранного периода');
-  await page.getByRole('button', { name: 'Подготовить разбор' }).click();
+  await page.getByRole('button', { name: 'Записи для чата с нейросетью' }).click();
   await expect(page.locator('#analysis-period')).toHaveValue('current');
   await expect(page.locator('#analysis-period option:checked')).toHaveText('Период наблюдений (3 мес.)');
   await expectPageFitsViewport(page);

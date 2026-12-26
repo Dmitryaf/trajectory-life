@@ -14,7 +14,6 @@ defineProps<{ decision: string; plan: string; period: string; source: string; ha
         <p v-if="decision && plan && decision !== plan">{{ plan }}</p>
         <small>{{ period }}</small>
         <RouterLink :to="source">Из обзора прошлой недели</RouterLink>
-        <RouterLink to="/settings#reminder-settings">Настроить напоминание</RouterLink>
       </div>
     </details>
   </section>

@@ -167,6 +167,9 @@ if (saved?.owner === owner && saved.position === position) {
         }
         document.querySelector<HTMLElement>('.diary-periods [data-period="' + saved.key + '"]')?.focus();
       }
+      if (!source && !['week', 'month', 'calendar'].includes(saved.key)) {
+        document.querySelector<HTMLInputElement>('.feed-search input')?.focus({ preventScroll: true });
+      }
       source?.focus({ preventScroll: true });
       source?.scrollIntoView({ block: 'center', behavior: 'instant' });
     }),

@@ -6,7 +6,7 @@ import { readDemoPayload } from './demo-data';
 import { openDiarySession, protectDiary, unlockDiary, isProtectedDiary } from '../src/services/diaryProtection';
 import { expectPageFitsViewport } from './layout-assertions';
 
-test('locks a protected profile and preserves in-app reminders without pushing data', async ({ page, browser, browserName }) => {
+test('locks a protected profile and keeps scheduled notifications hidden without pushing data', async ({ page, browser, browserName }) => {
   test.setTimeout(160000);
   page.setDefaultTimeout(12000);
   const backend = 'https://diary.example.test';
@@ -259,7 +259,8 @@ test('locks a protected profile and preserves in-app reminders without pushing d
     await expect(page.getByText('Не удалось открыть дневник.', { exact: false })).toBeVisible();
     await page.getByLabel('Пароль дневника', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Открыть', exact: true }).click();
-    await expect(page.getByText('В защищённом дневнике', { exact: false })).toBeVisible();
+    await expect(page.locator('.settings-nav')).toBeVisible();
+    await expect(page.locator('#reminder-settings')).toHaveCount(0);
     await expect(page.getByText('Фоновые уведомления')).toHaveCount(0);
     await page.getByRole('button', { name: 'Дневник', exact: true }).click();
     const toggle = page.getByRole('switch', { name: /Решение на неделю/ });

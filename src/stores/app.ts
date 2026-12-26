@@ -426,10 +426,13 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
-    async removeResult(id: number): Promise<void> {
+    async removeResult(id: number, expected?: ResultRecord): Promise<void> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
-        await runStorageWrite(() => db.results.delete(id));
+        await writeWithDraft(scope, db.results, async () => {
+          assertJournalVersion(await db.results.get(id), expected);
+          await db.results.delete(id);
+        });
         scope.assertCurrent();
         this.results = this.results.filter((result) => result.id !== id);
         void this.requestLocalStoragePersistence();
@@ -490,10 +493,13 @@ export const useAppStore = defineStore('app', {
         void this.syncCloudSnapshot();
       });
     },
-    async removeLifeEvent(id: number): Promise<void> {
+    async removeLifeEvent(id: number, expected?: LifeEventRecord): Promise<void> {
       const scope = this.createCloudOperationScope();
       return serializeLocalData(this, scope.assertCurrent, async () => {
-        await runStorageWrite(() => db.lifeEvents.delete(id));
+        await writeWithDraft(scope, db.lifeEvents, async () => {
+          assertJournalVersion(await db.lifeEvents.get(id), expected);
+          await db.lifeEvents.delete(id);
+        });
         scope.assertCurrent();
         this.lifeEvents = this.lifeEvents.filter((event) => event.id !== id);
         void this.requestLocalStoragePersistence();

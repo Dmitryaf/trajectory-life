@@ -69,7 +69,7 @@ describe('trends scenarios', () => {
     const wrapper = mount(TrendsView, { global: { plugins: [pinia], stubs: { EChartPanel: true, RouterLink: routerLinkStub } } });
 
     const exportToggle = wrapper.get('.analysis-tools__bar button[aria-controls="analysis-settings"]');
-    expect(exportToggle.text()).toContain('Подготовить разбор');
+    expect(exportToggle.text()).toContain('Записи для чата с нейросетью');
     expect(exportToggle.attributes('aria-expanded')).toBe('false');
     await exportToggle.trigger('click');
     const exportPeriod = wrapper.get<HTMLSelectElement>('#analysis-period');

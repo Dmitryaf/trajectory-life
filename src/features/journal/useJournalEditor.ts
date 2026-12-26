@@ -168,8 +168,7 @@ export function useJournalEditor<T extends Record>(options: {
 
   function titleForSave(record: T) {
     const preview = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, options.titleLimit);
-    const generated =
-      'kind' in record && record.kind === 'entry' && expected && record.title === expected.title && record.title === preview(expected.note);
+    const generated = expected && record.title === expected.title && record.title === preview(expected.note);
     if (generated && record.note.trim()) {
       return preview(record.note);
     }

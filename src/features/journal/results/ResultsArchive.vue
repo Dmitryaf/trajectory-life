@@ -10,7 +10,7 @@ import { formatDate } from '@/services/dates';
 import { notifyInfo, notifyUnknownError } from '@/services/notifications';
 import { useAppStore } from '@/stores/app';
 import { resultAreaOptions, unassignedResultArea, type ResultRecord } from '@/types';
-import { archiveRangeFromQuery, newJournalDate, useArchiveEntryId } from '../archiveQuery';
+import { archiveRangeFromQuery, newJournalDate, useAfterEntryRemoval, useArchiveEntryId } from '../archiveQuery';
 import { useArchiveList } from '../useArchiveList';
 import ArchiveDateRange from '../ui/ArchiveDateRange.vue';
 import ArchiveEntryCard from '../ui/ArchiveEntryCard.vue';
@@ -57,6 +57,7 @@ const {
 const plain = computed(() => store.results.some((item) => item.id === editingId.value && item.kind === 'entry'));
 const hasPlain = computed(() => store.results.some((item) => item.kind === 'entry'));
 const requestedEntry = useArchiveEntryId();
+const afterRemoval = useAfterEntryRemoval();
 const visibleResults = computed(() =>
   requestedEntry.value === null ? pagedResults.value : recentResults.value.filter((item) => String(item.id) === requestedEntry.value),
 );
@@ -76,6 +77,7 @@ async function remove(id?: number) {
       await drafts.discard();
       await editor.reload();
     }
+    afterRemoval(id);
     notifyInfo(entry ? 'Запись удалена' : 'Итог удалён');
   } catch (error) {
     notifyUnknownError(error, entry ? 'Не удалось удалить запись' : 'Не удалось удалить итог');
@@ -226,8 +228,9 @@ function resultKey(result: ResultRecord) {
         :title="result.title"
         :metadata="`${areaMeta(result.area).label} · ${formatDate(result.date, { day: 'numeric', month: 'short', year: 'numeric' })}`"
       >
+        <p v-if="requestedEntry !== null && result.note && result.note !== result.title" class="selected-note">{{ result.note }}</p>
         <ClampedText
-          v-if="result.note && result.note !== result.title"
+          v-else-if="result.note && result.note !== result.title"
           :text="result.note"
           :content-id="`result-note-${resultKey(result)}`"
           text-class="result-item__note"

@@ -54,6 +54,9 @@
   overflow-wrap: anywhere;
 }
 .journal-entry-link strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
   display: block;
   margin-block: 5px;
   font-family: var(--desk-type);
