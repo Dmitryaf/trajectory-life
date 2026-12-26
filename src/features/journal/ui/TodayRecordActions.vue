@@ -7,7 +7,8 @@ import ActionButton from '@/shared/ui/actions/ActionButton.vue';
 import { notifyInfo, notifySaved, notifyUnknownError } from '@/services/notifications';
 
 type Entry = LifeEventRecord | ResultRecord;
-const props = defineProps<{ record: Entry; label: string }>();
+const props = defineProps<{ record?: Entry; label: string; previousText?: string }>();
+const emit = defineEmits<{ edit: []; remove: [] }>();
 const store = useAppStore();
 const dialog = ref<HTMLDialogElement>();
 const original = shallowRef<Entry>();
@@ -16,6 +17,10 @@ const busy = ref(false);
 const failure = ref('');
 
 async function edit() {
+  if (!props.record) {
+    emit('edit');
+    return;
+  }
   original.value = props.record;
   text.value = props.record.note || props.record.title;
   failure.value = '';
@@ -59,6 +64,10 @@ async function save() {
 
 async function remove() {
   const record = props.record;
+  if (!record) {
+    emit('remove');
+    return;
+  }
   if (busy.value || record.id === undefined || !window.confirm('Удалить запись «' + (record.title || record.note).slice(0, 60) + '»?')) {
     return;
   }
@@ -87,7 +96,7 @@ async function remove() {
     class="record-tool"
     :disabled="busy"
     title="Редактировать"
-    :aria-label="'Редактировать · ' + label + ' · ' + record.title"
+    :aria-label="'Редактировать · ' + label + ' · ' + (record?.title || previousText || 'Области дня')"
     @click="edit"
   >
     <UiIcon name="edit" />
@@ -97,7 +106,7 @@ async function remove() {
     class="record-tool remove"
     :disabled="busy"
     title="Удалить"
-    :aria-label="'Удалить · ' + label + ' · ' + record.title"
+    :aria-label="'Удалить · ' + label + ' · ' + (record?.title || previousText || 'Области дня')"
     @click="remove"
   >
     <UiIcon name="delete" />
@@ -124,6 +133,7 @@ async function remove() {
   display: grid;
   place-items: center;
   flex: 0 0 44px;
+  padding: 0;
   height: 44px;
   cursor: pointer;
   color: var(--desk-leaf);
@@ -135,8 +145,8 @@ async function remove() {
   background: var(--desk-wash);
 }
 .record-tool svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 .remove {
   color: var(--muted);

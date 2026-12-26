@@ -16,7 +16,7 @@ const props = defineProps<{
   editing: boolean;
   text: string;
 }>();
-defineEmits<{ edit: [boolean]; text: [string]; save: [] }>();
+defineEmits<{ edit: [boolean]; text: [string]; save: []; remove: [] }>();
 
 const store = useAppStore();
 const course = computed(() => courseAt(store.courses, props.selectedDate));
@@ -76,15 +76,17 @@ const rows = computed(() =>
       <template #previous><slot name="previous" /></template>
       <template v-if="remember" #ideas><slot name="ideas" /></template>
     </QuickLine>
-    <div v-if="previous && !editing" class="today-lines">
-      <button type="button" @click="$emit('edit', true)">
-        <strong>Запись</strong><span>{{ text || 'Области дня' }}</span
-        ><i class="today-mark" aria-hidden="true"><UiIcon name="arrow-right" /></i>
-      </button>
-    </div>
-    <div v-if="rows.length" class="today-lines">
+    <div v-if="(previous && !editing) || rows.length" class="today-lines">
+      <div v-if="previous && !editing" class="saved-line">
+        <button type="button" class="line-main" @click="$emit('edit', true)">
+          <strong>Запись</strong>
+          <span>{{ text || 'Области дня' }}</span>
+          <i class="today-mark" aria-hidden="true"><UiIcon name="arrow-right" /></i>
+        </button>
+        <TodayRecordActions label="Запись" :previous-text="text" @edit="$emit('edit', true)" @remove="$emit('remove')" />
+      </div>
       <div v-for="r in rows" :key="r.to" class="saved-line">
-        <RouterLink :id="r.record.id === undefined ? undefined : r.target" :to="r.to">
+        <RouterLink :id="r.record.id === undefined ? undefined : r.target" class="line-main" :to="r.to">
           <strong>{{ r.label }}</strong>
           <span>{{ r.record.title || r.record.note }}</span>
           <i class="today-mark" aria-hidden="true"><UiIcon name="arrow-right" /></i>
@@ -135,21 +137,21 @@ const rows = computed(() =>
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.today-lines > button {
-  width: 100%;
+button.line-main {
   border: 0;
   background: transparent;
   text-align: left;
   cursor: pointer;
 }
-.today-lines > button,
-.saved-line > a {
+.line-main {
+  min-width: 0;
+  flex: 1;
+  border-radius: 8px;
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr) 18px;
   gap: 10px;
   align-items: center;
-  padding: 14px 10px;
-  border-top: 1px solid var(--desk-rule);
+  padding: 14px 12px;
   text-decoration: none;
   color: var(--desk-ink);
   font: 400 17px/1.45 var(--desk-type);
@@ -165,33 +167,30 @@ const rows = computed(() =>
   color: var(--desk-leaf);
   font: 650 12px/1.3 system-ui;
 }
-.today-lines span {
+.line-main > span {
+  max-width: 42ch;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
 }
+.today-lines {
+  margin-top: 12px;
+}
 .saved-line {
   display: flex;
+  padding: 4px;
+  gap: 4px;
   align-items: center;
   border-top: 1px solid var(--desk-rule);
-}
-.saved-line > a {
-  flex: 1;
-  min-width: 0;
-  border: none;
-}
-.saved-line > a:is(:hover, :focus-visible) {
-  background: var(--desk-wash);
-  border-radius: 8px;
 }
 @media (max-width: 540px) {
   .saved-line .today-mark {
     grid-area: 1 / 2 / 3;
   }
-  .saved-line > a {
+  .line-main {
     grid-template-columns: minmax(0, 1fr) 18px;
     gap: 4px;
-    padding-inline: 3px;
+    padding-inline: 8px;
   }
 }
 </style>

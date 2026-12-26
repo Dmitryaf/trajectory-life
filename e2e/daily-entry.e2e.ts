@@ -199,7 +199,7 @@ for (const width of [390, 1440]) {
     await page.locator('.floating-save-button').click();
     await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
     await page.reload();
-    await page.locator('.today-lines button').click();
+    await page.locator('.today-lines button.line-main').click();
     await expect(page.getByLabel('Текст записи', { exact: true })).toHaveValue('Несохранённый черновик перед настройками');
     await expect(page.locator('.floating-save-button')).toBeHidden();
   });
@@ -505,7 +505,7 @@ test('selects and preserves a past daily entry on mobile', async ({ page }) => {
   await selectEntryDate(page, today!);
   await expect(note).toHaveValue('');
   await selectEntryDate(page, pastDateKey);
-  await page.locator('.today-lines button').click();
+  await page.locator('.today-lines button.line-main').click();
   await expect(note).toHaveValue('Запись за выбранную дату');
 });
 

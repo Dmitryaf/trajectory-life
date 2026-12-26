@@ -47,7 +47,7 @@ test('keeps saved notes editable without a separate visibility switch', async ({
   const visibility = page.getByRole('switch', { name: /Прежние заметки дня/ });
   await expect(visibility).toHaveCount(0);
   await page.goto(entryUrl);
-  await expect(page.locator('.today-lines button')).toContainText(text);
+  await expect(page.locator('.today-lines button.line-main')).toContainText(text);
   await expect(note).toHaveValue('');
   await expect(page.getByRole('button', { name: /^(Итог|Мысль|Событие)$/ })).toHaveCount(0);
   await expect(page.locator('.today-writing textarea')).toBeVisible();
@@ -69,8 +69,63 @@ test('keeps saved notes editable without a separate visibility switch', async ({
   expect(backup.dailyEntries.find((entry) => entry.date === date)?.importantFact).toBe(editedText);
 
   await page.goto(entryUrl);
-  await page.locator('.today-lines button').click();
+  await page.locator('.today-lines button.line-main').click();
   await expect(note).toHaveValue(editedText);
+});
+
+test('shows compact legacy and quick rows with separate actions and preserves the rest of the day', async ({ page }) => {
+  test.slow();
+  const url = '/today?date=2026-01-12';
+  const text = 'По пути домой зашёл в книжный магазин. '.repeat(5);
+  await page.goto(url);
+  await openLegacyNote(page);
+  await page.locator('#day-note textarea').fill(text.trim());
+  const sleep = page.getByLabel('Заметка о сне', { exact: true });
+  await sleep.fill('Сон не меняется');
+  await page.getByRole('button', { name: 'Добавить область', exact: true }).click();
+  await page.getByRole('group', { name: 'Области записи' }).getByRole('button', { name: /Спорт/ }).click();
+  await page.locator('.floating-save-button').click();
+  await expect(page.getByText('День сохранён на устройстве', { exact: true })).toBeVisible();
+  await page.goto(url);
+  const input = page.locator('.quick-line textarea');
+  await input.fill('Прогулка вечером');
+  await page.locator('.quick-line button[type=submit]').click();
+  const rows = page.locator('.saved-line');
+  await expect(rows).toHaveCount(2);
+  const old = rows.filter({ hasText: 'книжный магазин' });
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expectPageFitsViewport(page, 'previous and new rows');
+    const title = old.locator('.line-main > span');
+    await expect(title).toHaveCSS('text-overflow', 'ellipsis');
+    expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth && el.clientWidth < 480)).toBe(true);
+    for (const action of [/Редактировать/, /Удалить/]) {
+      const buttons = rows.getByRole('button', { name: action });
+      await expect(buttons).toHaveCount(2);
+      const positions = await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().x));
+      expect(Math.abs(positions[0] - positions[1])).toBeLessThan(1);
+    }
+  }
+  await old.getByRole('button', { name: /Редактировать/ }).click();
+  await expect(page.locator('#day-note textarea')).toHaveValue(text.trim());
+  await expect(page.locator('.note-areas__selected')).toContainText('Спорт');
+  await page.getByRole('button', { name: 'К новой записи' }).click();
+  await input.fill('Отдельный черновик');
+  await expect(page.locator('.quick-line .line-status')).toContainText('Черновик сохранён');
+  page.removeAllListeners('dialog');
+  page.once('dialog', (d) => d.dismiss());
+  await old.getByRole('button', { name: /Удалить/ }).click();
+  await expect(old).toBeVisible();
+  const confirmation = page.waitForEvent('dialog');
+  page.once('dialog', (d) => d.accept());
+  await old.getByRole('button', { name: /Удалить/ }).click();
+  expect((await confirmation).message()).toContain('выбранные области дня');
+  await expect(old).toHaveCount(0);
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Прогулка вечером');
+  await expect(input).toHaveValue('Отдельный черновик');
+  await expect(sleep).toHaveValue('Сон не меняется');
 });
 
 test('keeps the selected historical day for quick capture and finds the saved source through the journal', async ({ page }) => {

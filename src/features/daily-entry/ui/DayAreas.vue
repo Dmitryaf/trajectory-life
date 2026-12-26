@@ -6,7 +6,10 @@ import { lifeAreaOptions, type LifeAreaId } from '@/types';
 import ChipGroup from '@/shared/ui/forms/ChipGroup.vue';
 
 const props = defineProps<{ areas: LifeAreaId[] }>();
-const emit = defineEmits<{ areas: [value: string | string[] | null] }>();
+const emit = defineEmits<{ areas: [value: LifeAreaId[]] }>();
+function updateAreas(value: string | string[] | null) {
+  emit('areas', Array.isArray(value) ? (value as LifeAreaId[]) : []);
+}
 const store = useAppStore();
 const expanded = ref(false);
 const options = computed(() => {
@@ -32,7 +35,7 @@ const selected = computed(() => options.value.filter((item) => props.areas.inclu
       <RouterLink v-if="expanded" class="card-settings-link" to="/settings#life-areas">Настроить</RouterLink>
     </div>
     <div v-show="expanded" id="note-area-options" role="group" aria-label="Области записи">
-      <ChipGroup :model-value="areas" :options="options" multiple @update:model-value="emit('areas', $event)" />
+      <ChipGroup :model-value="areas" :options="options" multiple @update:model-value="updateAreas" />
     </div>
     <div v-if="!expanded && selected.length" class="note-areas__selected">
       <span v-for="area in selected" :key="area.id">{{ area.label }}</span>

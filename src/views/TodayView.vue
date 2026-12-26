@@ -75,6 +75,7 @@ const {
   changeSelectedDate,
   selectDate,
   resolveDraftConflict,
+  removePrevious,
   save,
 } = useDailyEntryForm(store);
 useDailyBlocksDisclosure(validationError);
@@ -159,8 +160,8 @@ function setActivities(value: string | string[] | null) {
   markRecorded('activities');
 }
 
-function setLifeAreas(value: string | string[] | null) {
-  form.lifeAreas = Array.isArray(value) ? (value as LifeAreaId[]) : [];
+function setLifeAreas(value: LifeAreaId[]) {
+  form.lifeAreas = value;
   form.lifeAreasRecorded = true;
   markRecorded('lifeAreas');
 }
@@ -218,6 +219,7 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
         :text="form.importantFact"
         @edit="editingPrevious = $event"
         @text="form.importantFact = $event"
+        @remove="removePrevious"
         @save="save"
       >
         <template #previous>

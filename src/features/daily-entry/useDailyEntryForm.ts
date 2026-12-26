@@ -262,22 +262,31 @@ export function useDailyEntryForm(store: AppStore) {
   }
 
   function save() {
-    saveOperation ??= saveCurrentEntry().finally(() => {
+    return submit(false);
+  }
+
+  function removePrevious() {
+    if (saveOperation) {
+      return;
+    }
+    let subject = 'запись';
+    if (form.lifeAreas.length) {
+      subject = form.importantFact ? 'запись и выбранные области дня' : 'выбранные области дня';
+    }
+    const detail = isDirty.value ? 'Остальные изменения дня будут сохранены.' : 'Остальные данные дня сохранятся.';
+    if (window.confirm(`Удалить ${subject}? ${detail}`)) {
+      return submit(true);
+    }
+  }
+
+  function submit(removingPrevious: boolean) {
+    saveOperation ??= saveCurrentEntry(removingPrevious).finally(() => {
       saveOperation = undefined;
     });
     return saveOperation;
   }
 
-  async function saveCurrentEntry() {
-    if (draftConflict.value) {
-      notifyError('Сначала выберите, какую версию записи оставить.');
-      return;
-    }
-    validationError.value = validateDailyEntryMetrics(currentMetrics(), blockIsActive('sleep')) || validateDailyEntryText(form);
-    if (validationError.value) {
-      notifyError(validationError.value.message);
-      return;
-    }
+  function entryForSubmission(removingPrevious: boolean) {
     const entry = prepareDailyEntryForSave(
       form,
       currentMetrics(),
@@ -292,6 +301,28 @@ export function useDailyEntryForm(store: AppStore) {
       },
       !hasSavedEntry.value,
     );
+    if (removingPrevious) {
+      // Only change the submitted copy: a failed write must leave the original text visible.
+      entry.importantFact = '';
+      if (entry.lifeAreas.length) {
+        entry.lifeAreas = [];
+        entry.lifeAreasRecorded = true;
+      }
+    }
+    return entry;
+  }
+
+  async function saveCurrentEntry(removingPrevious: boolean) {
+    if (draftConflict.value) {
+      notifyError('Сначала выберите, какую версию записи оставить.');
+      return;
+    }
+    validationError.value = validateDailyEntryMetrics(currentMetrics(), blockIsActive('sleep')) || validateDailyEntryText(form);
+    if (validationError.value) {
+      notifyError(validationError.value.message);
+      return;
+    }
+    const entry = entryForSubmission(removingPrevious);
     const submittedDraft = currentDraftEntry();
     const submittedSnapshot = currentEntrySnapshot.value;
     const wasExistingEntry = expectedVersion !== null;
@@ -335,7 +366,7 @@ export function useDailyEntryForm(store: AppStore) {
       const localSaveMessage = wasExistingEntry
         ? `Запись за ${formatDate(selectedDate.value, { day: 'numeric', month: 'long' })} обновлена на устройстве`
         : 'День сохранён на устройстве';
-      notifySaved(localSaveMessage);
+      notifySaved(removingPrevious ? 'Запись удалена' : localSaveMessage);
       if (savedTimer !== undefined) {
         window.clearTimeout(savedTimer);
       }
@@ -503,6 +534,7 @@ export function useDailyEntryForm(store: AppStore) {
     changeSelectedDate,
     selectDate,
     resolveDraftConflict,
+    removePrevious,
     save,
   };
 }

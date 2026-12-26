@@ -79,17 +79,17 @@
     transform: rotate(-7deg) scale(1.08);
   }
 }
-.today-workspace :deep(:is(.today-lines :is(a, button), .focus-strip)) {
+.today-workspace :deep(:is(.today-lines .line-main, .focus-strip)) {
   text-decoration: none;
   transition: var(--control-transition);
 }
-.today-workspace :deep(:is(.today-lines :is(a, button), .focus-strip):is(:hover, :active, :focus-visible)) {
+.today-workspace :deep(:is(.today-lines .line-main, .focus-strip):is(:hover, :active, :focus-visible)) {
   background: color-mix(in srgb, var(--desk-leaf) 13%, var(--desk-sheet));
   color: var(--desk-ink);
   box-shadow: inset 3px 0 var(--desk-leaf);
   text-decoration: none;
 }
-.today-workspace :deep(:is(.today-lines :is(a, button), .focus-strip):focus-visible) {
+.today-workspace :deep(:is(.today-lines .line-main, .focus-strip):focus-visible) {
   outline: 2px solid var(--desk-accent);
   outline-offset: -2px;
 }
@@ -98,7 +98,7 @@
   .today-workspace :deep(.review-invitations svg) {
     transition: transform var(--motion-base) var(--motion-ease);
   }
-  .today-workspace :deep(.today-lines :is(a, button):is(:hover, :focus-visible) .today-mark),
+  .today-workspace :deep(.today-lines .line-main:is(:hover, :focus-visible) .today-mark),
   .today-workspace :deep(.review-invitations a:is(:hover, :focus-visible) svg) {
     transform: translateX(3px);
   }
