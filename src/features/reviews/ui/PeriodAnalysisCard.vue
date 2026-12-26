@@ -26,7 +26,7 @@ const payload = computed(() => (exportOpen.value ? (props.loadExport?.() ?? null
       class="period-analysis-card__external"
       @toggle="exportOpen = ($event.currentTarget as HTMLDetailsElement).open"
     >
-      <summary>Разобрать в нейросети</summary>
+      <summary>Подготовить записи для внешней нейросети</summary>
       <AnalysisExport v-if="exportOpen" class="period-analysis-card__export" :payload="payload" />
       <ReviewNudge class="range-custom-action period-analysis-card__range">
         <div>

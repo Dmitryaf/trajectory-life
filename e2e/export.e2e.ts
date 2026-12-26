@@ -55,14 +55,21 @@ test('previews the weekly JSON and copies instructions that refer to the downloa
     await page.getByRole('button', { name: 'Предыдущий период' }).click();
   }
 
-  await expect(disclosure).toHaveText('Разобрать в нейросети');
+  await expect(disclosure).toHaveText('Подготовить записи для внешней нейросети');
   await disclosure.click();
   const exportPanel = page.locator('#ai-analysis .analysis-export');
-  await expect(exportPanel.locator('.analysis-export__file strong')).toHaveText(/JSON · [\d,]+ КБ/);
+  await expect(exportPanel.locator('.analysis-export__file strong')).toHaveText(/Данные · [\d,]+ КБ/);
+  const preview = exportPanel.getByRole('textbox', { name: 'Вопрос и записи для чата' });
+  await expect(preview).toHaveValue(/^Что повторялось/);
+  const textDownload = page.waitForEvent('download');
+  await exportPanel.getByRole('button', { name: 'Скачать текст' }).click();
+  const textFile = await textDownload;
+  expect(textFile.suggestedFilename()).toMatch(/\.txt$/);
+  expect(await readFile((await textFile.path())!, 'utf8')).toBe(await preview.inputValue());
   const instruction = await copyDiaryPrompt(exportPanel, page, browserName);
 
   const downloadPromise = page.waitForEvent('download');
-  await exportPanel.getByRole('button', { name: 'Скачать JSON' }).click();
+  await exportPanel.getByRole('button', { name: 'Скачать данные' }).click();
   const download = await downloadPromise;
   const downloadPath = await download.path();
   expect(downloadPath).not.toBeNull();
@@ -97,7 +104,7 @@ test('includes daily reflections from an exact cross-month period', async ({ pag
   await end.fill(range.end);
   await expect(end).toBeFocused();
   const exportPanel = page.locator('#analysis-settings .analysis-export');
-  const downloadButton = exportPanel.getByRole('button', { name: 'Скачать JSON' });
+  const downloadButton = exportPanel.getByRole('button', { name: 'Скачать данные' });
   // Hold through the navigation transition at the point where it would cover the download action.
   await downloadButton.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
@@ -120,6 +127,13 @@ test('includes daily reflections from an exact cross-month period', async ({ pag
   expect(payload.end).toBe(range.end);
   expect(payload.entries.length).toBeGreaterThan(0);
   expect(payload.entries.every((entry) => entry.date >= payload.start && entry.date <= payload.end)).toBe(true);
+  const preview = exportPanel.getByRole('textbox', { name: 'Вопрос и записи для чата' });
+  await expect(preview).toHaveValue(/^Что повторялось/);
+  const textDownload = page.waitForEvent('download');
+  await exportPanel.getByRole('button', { name: 'Скачать текст' }).click();
+  const textFile = await textDownload;
+  expect(textFile.suggestedFilename()).toMatch(/\.txt$/);
+  expect(await readFile((await textFile.path())!, 'utf8')).toBe(await preview.inputValue());
   const instruction = await copyDiaryPrompt(exportPanel, page, browserName);
   expect(instruction).toContain(`${range.start} — ${range.end}`);
   await expect(exportPanel.locator('.analysis-export__counts div').filter({ hasText: 'Дневные записи' }).locator('dd')).toHaveText(
@@ -140,20 +154,27 @@ test('uses the same JSON preview and prompt on the monthly and trends pages', as
     await page.goto(route);
     const disclosure =
       route === '/trends'
-        ? page.getByRole('button', { name: 'Подготовить разбор' })
+        ? page.getByRole('button', { name: 'Записи для чата с нейросетью' })
         : page.locator('.period-analysis-card__external > summary');
     if (period === 'month') {
-      await expect(disclosure).toHaveText('Разобрать в нейросети');
+      await expect(disclosure).toHaveText('Подготовить записи для внешней нейросети');
     }
     await disclosure.click();
     const exportPanel = page.locator('.analysis-export');
     await expect(exportPanel).toHaveCount(1);
-    await expect(exportPanel.getByRole('button', { name: 'Скачать JSON' })).toBeVisible();
+    await expect(exportPanel.getByRole('button', { name: 'Скачать данные' })).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await exportPanel.getByRole('button', { name: 'Скачать JSON' }).click();
+    await exportPanel.getByRole('button', { name: 'Скачать данные' }).click();
     const download = await downloadPromise;
     const file = await readFile(await download.path());
     const payload = JSON.parse(file.toString('utf8')) as { period: string; weeklyReviews: unknown[] };
+    const preview = exportPanel.getByRole('textbox', { name: 'Вопрос и записи для чата' });
+    await expect(preview).toHaveValue(/^Что повторялось/);
+    const textDownload = page.waitForEvent('download');
+    await exportPanel.getByRole('button', { name: 'Скачать текст' }).click();
+    const textFile = await textDownload;
+    expect(textFile.suggestedFilename()).toMatch(/\.txt$/);
+    expect(await readFile((await textFile.path())!, 'utf8')).toBe(await preview.inputValue());
     const instruction = await copyDiaryPrompt(exportPanel, page, browserName);
     expect(instruction).toContain(download.suggestedFilename());
     expect(payload.period).toBe(period);
