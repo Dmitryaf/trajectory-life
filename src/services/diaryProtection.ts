@@ -135,6 +135,37 @@ export async function protectDiary(payload: unknown, password: string, context: 
   return { file: await protectWithWriter(payload, writer, context), recoveryCode };
 }
 
+// Local transition rehearsal only. A password change preserves the existing recovery
+// slot. A compromised key or recovery code requires a full rotation instead.
+export async function preparePasswordChange(
+  file: ProtectedDiary,
+  context: Extract<DiaryContext, { purpose: 'cloud' }>,
+  current: string,
+  next: string,
+): Promise<ProtectedDiary> {
+  if (next.trim().length < 12 || current === next) {
+    throw new Error('Укажите новый пароль из 12 или более символов');
+  }
+  const { payload } = await openDiarySession(file, { password: current }, context);
+  const updated = { ...context, revision: context.revision + 1 };
+  const salt = encode(crypto.getRandomValues(new Uint8Array(16)));
+  const wrap = await passwordKey(next, salt, ['encrypt']);
+  const raw = await open(await passwordKey(current, file.keys.salt), file.keys.password, aad(context, 'password'), 48);
+  try {
+    const keys = {
+      salt,
+      password: await seal(wrap, raw, aad(updated, 'password')),
+      recovery: { ...file.keys.recovery },
+    };
+    const content = await seal(await importKey(raw), utf8.encode(JSON.stringify(payload)), aad(updated, 'content', keys));
+    const candidate = { format, keys, content } as const;
+    await unlockDiary(candidate, { password: next }, updated);
+    return candidate;
+  } finally {
+    raw.fill(0);
+  }
+}
+
 const backup = { purpose: 'backup' } as const;
 
 export async function prepareDiaryRotation(payload: unknown, password: string, context: Extract<DiaryContext, { purpose: 'cloud' }>) {
