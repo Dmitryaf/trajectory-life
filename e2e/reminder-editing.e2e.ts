@@ -2,47 +2,6 @@ import { expect, test } from './fixtures';
 import { expectPageFitsViewport } from './layout-assertions';
 import { buildRepeatedUsePayload } from './demo-data';
 
-test('keeps unsaved schedules while switching sections and creating the first principle', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto('/settings#reminder-settings');
-  const form = page.locator('.reminder-settings');
-  const weekly = form.getByRole('checkbox', { name: 'Недельный обзор' });
-  const monthly = form.getByRole('checkbox', { name: 'Месячный обзор' });
-  const enabled = form.getByRole('checkbox', { name: 'Выбранный принцип' });
-  const save = form.getByRole('button', { name: 'Сохранить', exact: true });
-  const status = form.getByRole('status');
-  await weekly.check();
-  await expect(save).toBeInViewport();
-  await save.click();
-  await expect(status).toHaveText('Настройки сохранены.');
-  await monthly.check();
-  await expect(status).toHaveText('Изменения не сохранены');
-  await page.getByRole('button', { name: 'Дневник', exact: true }).click();
-  await page.getByRole('button', { name: 'Уведомления', exact: true }).click();
-  await expect(monthly).toBeChecked();
-  await expect(status).toHaveText('Изменения не сохранены');
-  await enabled.check();
-  await expect(save).toBeDisabled();
-  await form.getByRole('link', { name: /Добавьте принцип/ }).click();
-  await page.getByRole('button', { name: /Добавить (вопрос|принцип)$/ }).click();
-  await page.getByLabel('Текст записи').fill('Сначала перечитать');
-  // The navigation must not intercept pointerup as the textarea loses focus.
-  await page.getByRole('button', { name: 'Сохранить запись' }).click({ delay: 220 });
-  await page.getByRole('link', { name: 'Настроить напоминание о принципе' }).click();
-  await expect(enabled).toBeChecked();
-  await expect(monthly).toBeChecked();
-  await expect(weekly).toBeChecked();
-  await expectPageFitsViewport(page, 'restored schedule draft');
-  const principle = form.getByRole('combobox', { name: 'Принцип', exact: true });
-  await principle.selectOption({ label: 'Сначала перечитать' });
-  await save.click();
-  await expect(status).toHaveText('Настройки сохранены.');
-  await page.reload();
-  await expect(monthly).toBeChecked();
-  await expect(principle.locator('option:checked')).toHaveText('Сначала перечитать');
-  await expect(save).toBeDisabled();
-});
-
 test('organizes principles only on request and keeps the text after removing sections', async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/self-reminders#principle');
@@ -124,17 +83,17 @@ test('keeps pins in directions on desktop and mobile', async ({ page }) => {
   }
 });
 
-test('opens the selected principle in a schedule without saving it automatically', async ({ page }) => {
+test('keeps notification controls out of the principle list and card', async ({ page }) => {
   await page.goto('/self-reminders#principle');
   await page.getByRole('button', { name: /Добавить (вопрос|принцип)$/ }).click();
   await page.getByLabel('Текст записи').fill('Отложить ответ до утра');
   await page.getByRole('button', { name: 'Сохранить запись' }).click();
+  await expect(page.getByText('Отложить ответ до утра', { exact: true })).toBeVisible();
+  await expect(page.locator('a[href*="reminder-settings"]')).toHaveCount(0);
   await page.getByText('Отложить ответ до утра', { exact: true }).click();
-  await page.getByRole('link', { name: 'Настроить уведомление' }).click();
-  const schedule = page.locator('.reminder-settings');
-  await expect(schedule.getByRole('checkbox', { name: 'Выбранный принцип' })).toBeChecked();
-  await expect(schedule.getByRole('combobox', { name: 'Принцип', exact: true }).locator('option:checked')).toHaveText(
-    'Отложить ответ до утра',
-  );
-  await expect(schedule.getByRole('status')).toHaveText('Изменения не сохранены');
+  const actions = page.locator('.self-reminders__record-actions');
+  await expect(actions.getByRole('button', { name: 'Редактировать' })).toBeVisible();
+  await expect(actions.locator('a[href*="reminder-settings"]')).toHaveCount(0);
+  await expect(actions.getByRole('button', { name: /уведомлен/i })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /напоминание/i })).toHaveCount(0);
 });

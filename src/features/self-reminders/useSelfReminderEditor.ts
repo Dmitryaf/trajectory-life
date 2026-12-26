@@ -124,9 +124,9 @@ export function useSelfReminderEditor() {
       const saved = await store.saveSelfReminder(input, replace ? plainCopy(latest()) : source.value, key.value);
       load(null, false);
       if (creating) {
-        notifyReminderAdded(saved.id);
+        notifyReminderAdded(saved.id, saved.category === 'question');
       } else {
-        notifySaved('Запись сохранена');
+        notifySaved(saved.category === 'question' ? 'Вопрос обновлён' : 'Принцип обновлён');
       }
       return saved;
     } catch (error) {
@@ -134,7 +134,7 @@ export function useSelfReminderEditor() {
         conflict.value = true;
         await store.load().catch(() => undefined);
       } else {
-        notifyUnknownError(error, 'Не удалось сохранить напоминание');
+        notifyUnknownError(error, 'Не удалось сохранить запись. Проверьте текст и повторите попытку.');
       }
     } finally {
       drafts.suspended.value = false;
@@ -144,18 +144,16 @@ export function useSelfReminderEditor() {
 
   async function remove(reminder: SelfReminder) {
     const answered = reminder.category === 'question' && store.lifeEvents.some((item) => item.question?.id === reminder.id);
-    if (
-      busy.value ||
-      !window.confirm(answered ? 'Удалить вопрос? Ваши ответы вместе с текстом вопроса останутся в мыслях.' : 'Удалить это напоминание?')
-    ) {
+    const prompt = reminder.category === 'question' ? 'Удалить вопрос?' : 'Удалить принцип?';
+    if (busy.value || !window.confirm(answered ? 'Удалить вопрос? Ваши ответы вместе с текстом вопроса останутся в мыслях.' : prompt)) {
       return;
     }
     busy.value = true;
     try {
       await store.removeSelfReminder(plainCopy(reminder));
-      notifySaved('Напоминание удалено');
+      notifySaved(reminder.category === 'question' ? 'Вопрос удалён' : 'Принцип удалён');
     } catch (error) {
-      notifyUnknownError(error, 'Не удалось удалить напоминание');
+      notifyUnknownError(error, 'Не удалось удалить запись. Обновите список и повторите попытку.');
       if (error instanceof JournalChangedError) {
         await store.load().catch(() => undefined);
       }
@@ -194,7 +192,7 @@ export function useSelfReminderEditor() {
       notifySaved(message);
       return saved;
     } catch (error) {
-      notifyUnknownError(error, 'Не удалось изменить напоминание');
+      notifyUnknownError(error, 'Не удалось изменить запись. Обновите список.');
       if (error instanceof JournalChangedError) {
         await store.load().catch(() => undefined);
       }

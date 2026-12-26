@@ -4,7 +4,7 @@ import { buildRepeatedUsePayload } from './demo-data';
 
 test.use({ timezoneId: 'Asia/Yekaterinburg' });
 
-test('configures all reminder schedules and opens the selected principle on a small screen', async ({ page }, info) => {
+test('hides schedules and leaves existing device preferences untouched', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-28T03:30:00Z'));
   await page.setViewportSize({ width: 320, height: 844 });
   const payload = {
@@ -27,46 +27,21 @@ test('configures all reminder schedules and opens the selected principle on a sm
     buffer: Buffer.from(JSON.stringify(payload)),
   });
   await expect(page.getByText('Резервная копия восстановлена на этом устройстве', { exact: true })).toBeVisible();
-  await page.goto('/today');
-  await page.locator('#weekly-decision summary').click();
-  await page.getByRole('link', { name: 'Настроить напоминание', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Уведомления на этом устройстве' })).toBeVisible();
-  await page.goto('/self-reminders#principle');
-  await page.getByRole('link', { name: 'Настроить напоминание о принципе' }).click();
-  await expect(page.getByRole('heading', { name: 'Уведомления на этом устройстве' })).toBeVisible();
-  for (const name of ['Решение недели', 'Выбранный принцип', 'Недельный обзор', 'Месячный обзор']) {
-    const checkbox = page.getByRole('checkbox', { name, exact: true });
-    await expect(checkbox).not.toBeChecked();
-    await checkbox.check();
-    await page.getByLabel('Время для «' + name + '»', { exact: true }).fill('08:30');
-  }
-  await page.getByLabel('День недели').selectOption('3');
-  await page.getByRole('combobox', { name: 'Принцип', exact: true }).selectOption({ label: 'Вернуться к важному' });
-  await page.getByRole('checkbox', { name: 'Звук в открытом приложении' }).check();
-  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Настройки сохранены.' })).toBeVisible();
-  await expectPageFitsViewport(page, 'all four reminder schedules');
-  await page.screenshot({ path: info.outputPath('reminder-settings-320.png'), fullPage: true, animations: 'disabled' });
-
-  await page.reload();
-  await expect(page.getByRole('checkbox', { name: 'Месячный обзор' })).toBeChecked();
-  await expect(page.getByLabel('Время для «Месячный обзор»', { exact: true })).toHaveValue('08:30');
-  await expect(page.getByRole('checkbox', { name: 'Звук в открытом приложении' })).toBeChecked();
-  await page.setViewportSize({ width: 1440, height: 960 });
-  await expectPageFitsViewport(page, 'desktop reminder settings');
-  await page.screenshot({ path: info.outputPath('reminder-settings-1440.png'), fullPage: true, animations: 'disabled' });
-
-  await page.goto('/today');
-  const principle = page.getByRole('region', { name: 'Вернуться к важному' });
-  await expect(principle).toContainText('Оставь время для решения');
-  await principle.getByRole('link', { name: 'Перечитать полностью' }).click();
-  await expect(page).toHaveURL(/\/self-reminders\?entry=/);
-  await page.goto('/today');
-  await principle.getByRole('button', { name: 'Скрыть на сегодня' }).click();
-  await expect(principle).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole('region', { name: 'Текущий план недели' })).toBeVisible();
-  await expect(principle).toHaveCount(0);
+  const key = 'trajectory:scheduled-reminders:v1:local';
+  const saved = JSON.stringify({
+    principleId: 'chosen-principle',
+    schedules: { principle: { enabled: true, time: '08:00' } },
+    sound: true,
+  });
+  await page.evaluate(({ key, saved }) => localStorage.setItem(key, saved), { key, saved });
   await page.goto('/today?reminder=principle#selected-principle');
-  await expect(principle).toBeVisible();
+  await page.locator('#weekly-decision summary').click();
+  await expect(page.getByRole('link', { name: 'Из обзора прошлой недели' })).toBeVisible();
+  await expect(page.locator('a[href*="reminder-settings"], #selected-principle, .selected-principle')).toHaveCount(0);
+  await page.goto('/settings#reminder-settings');
+  await expect(page.locator('#daily-settings')).toBeVisible();
+  await expect(page.locator('.settings-nav')).not.toContainText('Уведомления');
+  await expect(page.locator('#reminder-settings, .reminder-settings')).toHaveCount(0);
+  await expectPageFitsViewport(page, 'settings without notification schedules');
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(saved);
 });

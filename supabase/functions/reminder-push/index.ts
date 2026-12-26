@@ -9,7 +9,10 @@ const publicKey = Deno.env.get('REMINDER_VAPID_PUBLIC_KEY');
 const privateKey = Deno.env.get('REMINDER_VAPID_PRIVATE_KEY');
 const secret = Deno.env.get('REMINDER_DISPATCH_KEY');
 
-if (!url || !serviceKey || !subject || !publicKey || !privateKey || !secret) {
+// Pause existing subscriptions without deleting device registrations.
+if (Deno.env.get('REMINDER_DISPATCH_ENABLED') !== 'true') {
+  Deno.serve(() => new Response(null, { status: 204 }));
+} else if (!url || !serviceKey || !subject || !publicKey || !privateKey || !secret) {
   Deno.serve(() => new Response(null, { status: 503 }));
 } else {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import TodayFollowUps from '@/features/daily-entry/ui/TodayFollowUps.vue';
 import DiaryMemory from '@/features/journal/ui/DiaryMemory.vue';
-import TodaySelectedPrinciple from '@/features/scheduled-reminders/ui/TodaySelectedPrinciple.vue';
 import TodayWeeklyPlan from '@/features/daily-entry/ui/TodayWeeklyPlan.vue';
 import ReviewInvitations from '@/features/reviews/ui/ReviewInvitations.vue';
 import ActionButton from '@/shared/ui/actions/ActionButton.vue';
@@ -258,7 +257,6 @@ function unmarkRecorded(field: DailyRecordedFieldId) {
             <summary>Прежние отметки об этом дне</summary>
             <p>{{ previousContext }}</p>
           </details>
-          <TodaySelectedPrinciple v-if="isToday" :open="initialHash === '#selected-principle'" />
           <TodayFollowUps v-if="isToday" :today="localToday" />
           <RouterLink v-if="isToday && canResume" class="card-settings-link form-card--wide" to="/today?first-use=resume"
             >Продолжить начатый обзор</RouterLink
