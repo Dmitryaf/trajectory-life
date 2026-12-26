@@ -87,6 +87,7 @@ const rows = computed(() =>
         <RouterLink :id="r.record.id === undefined ? undefined : r.target" :to="r.to">
           <strong>{{ r.label }}</strong>
           <span>{{ r.record.title || r.record.note }}</span>
+          <i class="today-mark" aria-hidden="true"><UiIcon name="arrow-right" /></i>
         </RouterLink>
         <TodayRecordActions v-if="r.record.id !== undefined" :record="r.record" :label="r.label" />
       </div>
@@ -178,15 +179,17 @@ const rows = computed(() =>
   flex: 1;
   min-width: 0;
   border: none;
-  grid-template-columns: 62px minmax(0, 1fr);
 }
 .saved-line > a:is(:hover, :focus-visible) {
   background: var(--desk-wash);
   border-radius: 8px;
 }
 @media (max-width: 540px) {
+  .saved-line .today-mark {
+    grid-area: 1 / 2 / 3;
+  }
   .saved-line > a {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 18px;
     gap: 4px;
     padding-inline: 3px;
   }

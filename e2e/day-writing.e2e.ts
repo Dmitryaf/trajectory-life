@@ -81,7 +81,7 @@ test('edits and deletes on Today without losing another draft', async ({ page })
   await page.locator('.quick-line button[type=submit]').click();
   const row = page.locator('.saved-line');
   await expect(row).toBeVisible();
-  expect(await row.locator('a span').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await row.locator('a > span').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   await field.fill('Другой черновик');
   const dialog = page.getByRole('dialog', { name: 'Редактировать запись' });
   await row.getByRole('button', { name: /Редактировать/ }).click();
